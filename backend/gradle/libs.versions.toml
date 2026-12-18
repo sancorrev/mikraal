@@ -1,0 +1,26 @@
+# Versiones fijadas: la última estable compatible (diciembre de 2026).
+[versions]
+spring-boot = "4.2.1"
+flyway = "13.15.0"
+postgresql = "42.7.15"
+testcontainers = "2.0.5"
+archunit = "1.5.1"
+uuid = "5.2.0"
+json-schema-validator = "3.0.9"
+awssdk = "2.61.3"
+snakeyaml = "2.7"
+
+[libraries]
+spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+testcontainers-bom = { module = "org.testcontainers:testcontainers-bom", version.ref = "testcontainers" }
+awssdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "awssdk" }
+flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
+flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway" }
+postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
+archunit = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
+uuid = { module = "com.fasterxml.uuid:java-uuid-generator", version.ref = "uuid" }
+json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
+snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
