@@ -1,0 +1,39 @@
+# Configuración común. Sin secretos: en cada entorno llegan por variables de entorno.
+spring:
+  application:
+    name: mikraal-backend
+  main:
+    banner-mode: off
+  jackson:
+    default-property-inclusion: non_null
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: 8080
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-exception: false
+    include-binding-errors: never
+    whitelabel:
+      enabled: false
+
+mikraal:
+  bd:
+    pool: 10
+  eventos:
+    intervalo-ms: 500
+    max-intentos: 10
+  permisos:
+    openfga:
+      almacen: mikraal
+
+logging:
+  level:
+    root: INFO
+    # Nunca se registran las sentencias SQL con sus valores.
+    org.springframework.jdbc: WARN
+    org.flywaydb: WARN
+    com.zaxxer.hikari: WARN

@@ -43,8 +43,8 @@ public final class RevisorDeMigraciones {
                 if (entrada.isPresent()) {
                     if (entrada.get().rls() == TablasSinGrupo.Rls.CUENTA) {
                         revisarRls(c, esquema, tabla, nombre, fallos);
-                        if (!politicasCompletas(c, esquema, tabla, "app.cuenta_id")) {
-                            fallos.add(new Incumplimiento(nombre, "sin política por app.cuenta_id"));
+                        if (!politicaPorCuenta(c, esquema, tabla)) {
+                            fallos.add(new Incumplimiento(nombre, "sin política por app.cuenta_id con WITH CHECK"));
                         }
                     }
                     continue;
@@ -119,6 +119,20 @@ public final class RevisorDeMigraciones {
             ps.setString(2, tabla);
             ps.setString(3, variable);
             ps.setString(4, variable);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    /** Tabla de la lista protegida por cuenta: política para todo con USING por app.cuenta_id y con WITH CHECK. */
+    private static boolean politicaPorCuenta(Connection c, String esquema, String tabla) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("""
+                select 1 from pg_policies
+                where schemaname = ? and tablename = ? and cmd = 'ALL'
+                  and qual like '%app.cuenta_id%' and with_check is not null""")) {
+            ps.setString(1, esquema);
+            ps.setString(2, tabla);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
             }

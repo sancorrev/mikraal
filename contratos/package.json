@@ -1,0 +1,14 @@
+{
+  "name": "mikraal-contratos",
+  "private": true,
+  "type": "module",
+  "description": "Genera familia.yaml y kraal.yaml a partir de los contratos por módulo",
+  "scripts": {
+    "generar": "node herramientas/generar.mjs",
+    "comprobar": "node herramientas/generar.mjs --comprobar",
+    "test": "node --test herramientas/*.test.mjs"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  }
+}

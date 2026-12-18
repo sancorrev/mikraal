@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "acceso.prueba-hecha.v1 (solo pruebas)",
+  "type": "object",
+  "required": ["cosaId"],
+  "additionalProperties": false,
+  "properties": { "cosaId": { "type": "string", "format": "uuid" } }
+}

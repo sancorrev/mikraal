@@ -1,0 +1,109 @@
+# Semilla de desarrollo de mikraal. TODO ES INVENTADO: personas, fechas y correos (@example.com).
+# Se carga con `make semilla` y es idempotente. Los identificadores son fijos para que Bruno y las pruebas
+# puedan referirse a ellos; las cuentas coinciden con los usuarios de infra/local/keycloak/mikraal-realm.json.
+#
+# Para probar fugas hay dos grupos: Brezo 214 (Madrid) y Drago 77 (Canarias).
+
+grupos:
+  - clave: brezo
+    id: 019af232-b201-75ae-ba82-4d79846cb045
+    nombre: "Grupo Scout Brezo 214"
+    zona_horaria: Europe/Madrid
+    provincia: Madrid
+    secciones:
+      - { clave: ardillas, id: 019af232-b202-7a41-8c97-3ad86a33c211, nombre: Ardillas, edad_min: 4, edad_max: 5 }
+      - { clave: castores, id: 019af232-b203-770f-85fa-369e8a35a0c0, nombre: Castores, edad_min: 6, edad_max: 7 }
+      - { clave: manada, id: 019af232-b204-7688-b85f-7714e898a703, nombre: Manada, edad_min: 8, edad_max: 11 }
+      - { clave: tropa, id: 019af232-b205-7355-8064-6c220aedf656, nombre: Tropa, edad_min: 12, edad_max: 14 }
+      - { clave: esculta, id: 019af232-b206-73eb-aa2c-c9eec3232360, nombre: Esculta, edad_min: 15, edad_max: 16 }
+      - { clave: clan, id: 019af232-b207-7ad8-962d-759febd4e6c9, nombre: Clan, edad_min: 17, edad_max: 21 }
+    rondas:
+      - { clave: "2026-27", id: 019af232-b208-7a7d-85d7-b6852a69a0c3, nombre: "2026–27", desde: "2026-09-01", hasta: "2027-08-31", estado: abierta }
+    personas:
+      - { clave: ana, id: 019af232-b209-7ce6-9685-a3bd8ca39a6a, nombre: "Ana", apellidos: "Campos Rey", fecha_nacimiento: "1982-04-11" }
+      - { clave: javier, id: 019af232-b20a-7ecb-8b5d-deaaaa843096, nombre: "Javier", apellidos: "Herrero Gil", fecha_nacimiento: "1980-10-02" }
+      - { clave: lucia, id: 019af232-b20b-7fd7-80d3-50eb0cd61f92, nombre: "Lucía", apellidos: "Herrero Campos", fecha_nacimiento: "2014-05-12" }
+      - { clave: mario, id: 019af232-b20c-7d9f-8feb-e3603a2593bd, nombre: "Mario", apellidos: "Herrero Campos", fecha_nacimiento: "2017-03-03" }
+      - { clave: sofia, id: 019af232-b20d-7dc2-92e3-a2999be59486, nombre: "Sofía", apellidos: "Navarro Pinto", fecha_nacimiento: "2008-06-15" }
+      - { clave: daniel, id: 019af232-b20e-7c08-8eed-8d9bb29d4b06, nombre: "Daniel", apellidos: "Ortega Salas", fecha_nacimiento: "2009-08-20" }
+      - { clave: carmen, id: 019af232-b20f-7abb-a6b7-5480258b73f1, nombre: "Carmen", apellidos: "Vidal Roca", fecha_nacimiento: "1984-02-27" }
+      - { clave: hugo, id: 019af232-b210-7cbd-97cc-7e8bc94e69fd, nombre: "Hugo", apellidos: "Vidal Roca", fecha_nacimiento: "2016-01-21" }
+      - { clave: marta, id: 019af232-b211-7b2a-a9f5-c0e1a170ec2d, nombre: "Marta", apellidos: "Gil Serrano", fecha_nacimiento: "1975-07-30" }
+      - { clave: pablo, id: 019af232-b212-75e3-a077-0bdfeb9f68c3, nombre: "Pablo", apellidos: "Ruiz Mena", fecha_nacimiento: "1979-12-05" }
+      - { clave: elena, id: 019af232-b213-76e0-8a92-330e327c59d8, nombre: "Elena", apellidos: "Soto Lara", fecha_nacimiento: "1985-03-18" }
+      - { clave: irene, id: 019af232-b214-77cf-b37b-8fedf4c3d49f, nombre: "Irene", apellidos: "Molina Cruz", fecha_nacimiento: "1990-09-09" }
+      - { clave: raul, id: 019af232-b215-703b-bc99-1bd5741f1d1f, nombre: "Raúl", apellidos: "Prieto Sanz", fecha_nacimiento: "1996-11-14" }
+    pertenencias:
+      - { id: 019af232-b216-7c4c-937c-b8a0a186dfa6, persona: lucia, seccion: tropa, ronda: "2026-27", rol: educando, desde: "2026-09-01" }
+      - { id: 019af232-b217-7367-8682-4fa0810153b9, persona: mario, seccion: manada, ronda: "2026-27", rol: educando, desde: "2026-09-01" }
+      - { id: 019af232-b218-7a25-a869-a909bcb2d4ac, persona: sofia, seccion: clan, ronda: "2026-27", rol: educando, desde: "2026-09-01" }
+      - { id: 019af232-b219-7064-85ba-de4f735c691d, persona: daniel, seccion: clan, ronda: "2026-27", rol: educando, desde: "2026-09-01" }
+      - { id: 019af232-b21a-796c-9e9d-3fcdd4afd5c5, persona: hugo, seccion: manada, ronda: "2026-27", rol: educando, desde: "2026-09-01" }
+    tutelas:
+      - { id: 019af232-b21b-7a0f-af66-1983f4a279ef, tutor: ana, educando: lucia, desde: "2026-09-01",
+           derechos: [puede_ver, puede_documentar, puede_firmar, puede_pagar, recibe_avisos, puede_recoger] }
+      - { id: 019af232-b21c-7aae-99e0-af8ee4b0e07e, tutor: ana, educando: mario, desde: "2026-09-01",
+           derechos: [puede_ver, puede_documentar, puede_firmar, puede_pagar, recibe_avisos, puede_recoger] }
+      - { id: 019af232-b21d-7db9-91c7-caaf6e3c4ed2, tutor: javier, educando: lucia, desde: "2026-09-01",
+           derechos: [puede_ver, puede_documentar, puede_firmar, puede_pagar, recibe_avisos, puede_recoger] }
+      - { id: 019af232-b21e-7b1e-9501-28fb331a6c6c, tutor: javier, educando: mario, desde: "2026-09-01",
+           derechos: [puede_ver, puede_documentar, puede_firmar, puede_pagar, recibe_avisos, puede_recoger] }
+      - { id: 019af232-b21f-70e5-86cf-0918e243adb9, tutor: carmen, educando: hugo, desde: "2026-09-01",
+           derechos: [puede_ver, puede_documentar, puede_firmar, puede_pagar, recibe_avisos, puede_recoger] }
+    cargos:
+      - { id: 019af232-b220-7c55-a093-fac227b011f6, persona: marta, cargo: coordinacion-grupo, desde: "2026-09-01" }
+      - { id: 019af232-b221-770b-8fbe-0aa4facb57b3, persona: pablo, cargo: secretaria, desde: "2026-09-01" }
+      - { id: 019af232-b222-709f-a5a0-f1ca90e0ea0a, persona: elena, cargo: tesoreria, desde: "2026-09-01" }
+      - { id: 019af232-b223-7e23-beff-ad1b76393e68, persona: irene, cargo: coordinacion-seccion, seccion: tropa, desde: "2026-09-01" }
+      - { id: 019af232-b224-7fc6-afa1-1c26e999ee99, persona: raul, cargo: scouter, seccion: tropa, desde: "2026-09-01" }
+  - clave: drago
+    id: 019af232-b225-70da-92cb-9038314e15ad
+    nombre: "Grupo Scout Drago 77"
+    zona_horaria: Atlantic/Canary
+    provincia: Santa Cruz de Tenerife
+    secciones:
+      - { clave: ardillas, id: 019af232-b226-7a14-a3aa-d95bb2985d9d, nombre: Ardillas, edad_min: 4, edad_max: 5 }
+      - { clave: castores, id: 019af232-b227-7e47-8329-738e5bc3c056, nombre: Castores, edad_min: 6, edad_max: 7 }
+      - { clave: manada, id: 019af232-b228-799a-8e29-b992835ca59b, nombre: Manada, edad_min: 8, edad_max: 11 }
+      - { clave: tropa, id: 019af232-b229-7d33-8c38-275d90ee4d7f, nombre: Tropa, edad_min: 12, edad_max: 14 }
+      - { clave: esculta, id: 019af232-b22a-7a0c-8017-47cc5b339b21, nombre: Esculta, edad_min: 15, edad_max: 16 }
+      - { clave: clan, id: 019af232-b22b-7228-b636-03c6cf2e88db, nombre: Clan, edad_min: 17, edad_max: 21 }
+    rondas:
+      - { clave: "2026-27", id: 019af232-b22c-7796-b8c5-964414c3cc33, nombre: "2026–27", desde: "2026-09-01", hasta: "2027-08-31", estado: abierta }
+    personas:
+      - { clave: tomas, id: 019af232-b22d-75ee-bd01-420cad42b2f0, nombre: "Tomás", apellidos: "Rivero Díaz", fecha_nacimiento: "1978-05-22" }
+      - { clave: carmen, id: 019af232-b22e-75bb-acac-dc24be42275b, nombre: "Carmen", apellidos: "Vidal Roca", fecha_nacimiento: "1984-02-27" }
+      - { clave: ivan, id: 019af232-b250-7a11-9c3e-5b2f0c7d8e01, nombre: "Iván", apellidos: "Hernández Afonso", fecha_nacimiento: "1983-08-14" }
+      - { clave: noa, id: 019af232-b22f-7777-86e8-9a5555f62a25, nombre: "Noa", apellidos: "Hernández Afonso", fecha_nacimiento: "2015-09-09" }
+    pertenencias:
+      - { id: 019af232-b230-7e2b-8c98-fa112f7c6501, persona: noa, seccion: manada, ronda: "2026-27", rol: educando, desde: "2026-09-01" }
+    tutelas:
+      - { id: 019af232-b251-7c22-8d4f-6a3e1d8e9f02, tutor: ivan, educando: noa, desde: "2026-09-01",
+           derechos: [puede_ver, puede_documentar, puede_firmar, puede_pagar, recibe_avisos, puede_recoger] }
+    cargos:
+      - { id: 019af232-b231-7b27-acff-f346dc83b2b9, persona: tomas, cargo: coordinacion-grupo, desde: "2026-09-01" }
+      - { id: 019af232-b232-76f7-8987-829f0b1e86e5, persona: carmen, cargo: scouter, seccion: manada, desde: "2026-09-01" }
+
+# Cuentas: una por persona en toda la plataforma. idp_sujeto es el id del usuario en el Keycloak local.
+# Las que tienen cargo tienen además el segundo paso (TOTP) con el secreto de prueba de la semilla.
+cuentas:
+  - { clave: ana, id: 019af232-b233-761d-a015-07f434de533a, idp_sujeto: 019af232-b234-75d1-8ee2-c6d7c9e1f195, correo: ana.campos@example.com, segundo_paso: false,
+      personas: [brezo/ana] }
+  - { clave: javier, id: 019af232-b235-79eb-bdab-e91d4440ea25, idp_sujeto: 019af232-b236-7b29-9e83-3bf39fc0ef87, correo: javier.herrero@example.com, segundo_paso: false,
+      personas: [brezo/javier] }
+  - { clave: sofia, id: 019af232-b237-721a-a08b-eb1d0cfca611, idp_sujeto: 019af232-b238-7c9f-a3c6-8dc1e76fb3fc, correo: sofia.navarro@example.com, segundo_paso: false,
+      personas: [brezo/sofia] }
+  - { clave: carmen, id: 019af232-b239-734c-a802-204ef6056c13, idp_sujeto: 019af232-b23a-715f-85aa-3bf09985282d, correo: carmen.vidal@example.com, segundo_paso: true,
+      personas: [brezo/carmen, drago/carmen] }
+  - { clave: marta, id: 019af232-b23b-70ff-b795-f0ee322af30e, idp_sujeto: 019af232-b23c-7101-aaea-a476e0784d5c, correo: marta.gil@example.com, segundo_paso: true,
+      personas: [brezo/marta] }
+  - { clave: pablo, id: 019af232-b23d-7923-9bf0-6118274d81c2, idp_sujeto: 019af232-b23e-7663-ae4b-3f8ec8d89510, correo: pablo.ruiz@example.com, segundo_paso: true,
+      personas: [brezo/pablo] }
+  - { clave: elena, id: 019af232-b23f-7817-aeea-98289d3352d2, idp_sujeto: 019af232-b240-70d5-8d5a-d1f3f6b4475d, correo: elena.soto@example.com, segundo_paso: true,
+      personas: [brezo/elena] }
+  - { clave: irene, id: 019af232-b241-7551-b05d-c881a3b345ec, idp_sujeto: 019af232-b242-7811-ae29-6382600bd55d, correo: irene.molina@example.com, segundo_paso: true,
+      personas: [brezo/irene] }
+  - { clave: raul, id: 019af232-b243-785a-bb39-1dc273fb810b, idp_sujeto: 019af232-b244-7e7f-ae42-8937e64a6d47, correo: raul.prieto@example.com, segundo_paso: true,
+      personas: [brezo/raul] }
+  - { clave: tomas, id: 019af232-b245-7727-86ab-c13f0cbf0b49, idp_sujeto: 019af232-b246-7f36-a458-e1ee11a902d8, correo: tomas.rivero@example.com, segundo_paso: true,
+      personas: [drago/tomas] }

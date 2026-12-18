@@ -1,0 +1,13 @@
+# Keycloak local
+
+`mikraal-realm.json` se importa al arrancar `make arriba`. SOLO para local (D4: en producción el proveedor
+está por decidir y el backend solo habla OIDC estándar).
+
+- Usuarios: las cuentas de `infra/local/semilla/semilla.yaml`, con el mismo id (`idp_sujeto`). Una prueba
+  comprueba que coinciden.
+- Contraseña de todos: `SEMILLA_CLAVE` del `.env` (ver `.env.ejemplo`). Quien tiene cargo tiene además el segundo
+  paso con el secreto `SEMILLA_TOTP`.
+- Cliente `mikraal-app`: código de autorización con PKCE, para la app y la web.
+- Cliente `bruno`: usuario y contraseña (más el código si hay segundo paso). **No puede existir en ningún otro
+  entorno**: solo está en este fichero, que no se despliega.
+- Los tokens duran 5 minutos y llevan la audiencia `mikraal-api` y el `sid` de la sesión.

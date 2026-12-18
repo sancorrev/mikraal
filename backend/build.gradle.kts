@@ -6,7 +6,8 @@
 subprojects {
     apply(plugin = "java-library")
 
-    group = "app.mikraal"
+    // Grupo por módulo: si no, los proyectos «api» (e «impl») de módulos distintos se confunden entre sí.
+    group = if (parent?.parent?.name == "modulos") "app.mikraal.${parent!!.name}" else "app.mikraal"
 
     extensions.configure<JavaPluginExtension> {
         toolchain { languageVersion.set(JavaLanguageVersion.of(21)) }

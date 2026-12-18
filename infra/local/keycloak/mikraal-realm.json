@@ -1,0 +1,289 @@
+{
+  "realm": "mikraal",
+  "displayName": "mikraal",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "bruteForceProtected": true,
+  "failureFactor": 10,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "defaultLocale": "es",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "es",
+    "ca",
+    "eu"
+  ],
+  "clients": [
+    {
+      "clientId": "mikraal-app",
+      "name": "App de familias y web del kraal",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "redirectUris": [
+        "app.mikraal.familia:/oauth2redirect",
+        "http://localhost:3000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000"
+      ],
+      "protocolMappers": [
+        {
+          "name": "audiencia-mikraal-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "mikraal-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "bruno",
+      "name": "SOLO LOCAL: colecciones de Bruno con usuario y contraseña",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "audiencia-mikraal-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "mikraal-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "019af232-b234-75d1-8ee2-c6d7c9e1f195",
+      "username": "ana.campos@example.com",
+      "email": "ana.campos@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Ana",
+      "lastName": "Campos Rey",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SEMILLA_CLAVE}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "019af232-b236-7b29-9e83-3bf39fc0ef87",
+      "username": "javier.herrero@example.com",
+      "email": "javier.herrero@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Javier",
+      "lastName": "Herrero Gil",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SEMILLA_CLAVE}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "019af232-b238-7c9f-a3c6-8dc1e76fb3fc",
+      "username": "sofia.navarro@example.com",
+      "email": "sofia.navarro@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Sofía",
+      "lastName": "Navarro Pinto",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SEMILLA_CLAVE}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "019af232-b23a-715f-85aa-3bf09985282d",
+      "username": "carmen.vidal@example.com",
+      "email": "carmen.vidal@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Carmen",
+      "lastName": "Vidal Roca",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SEMILLA_CLAVE}",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "semilla",
+          "secretData": "{\"value\": \"${SEMILLA_TOTP}\"}",
+          "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ]
+    },
+    {
+      "id": "019af232-b23c-7101-aaea-a476e0784d5c",
+      "username": "marta.gil@example.com",
+      "email": "marta.gil@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Marta",
+      "lastName": "Gil Serrano",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SEMILLA_CLAVE}",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "semilla",
+          "secretData": "{\"value\": \"${SEMILLA_TOTP}\"}",
+          "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ]
+    },
+    {
+      "id": "019af232-b23e-7663-ae4b-3f8ec8d89510",
+      "username": "pablo.ruiz@example.com",
+      "email": "pablo.ruiz@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Pablo",
+      "lastName": "Ruiz Mena",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SEMILLA_CLAVE}",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "semilla",
+          "secretData": "{\"value\": \"${SEMILLA_TOTP}\"}",
+          "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ]
+    },
+    {
+      "id": "019af232-b240-70d5-8d5a-d1f3f6b4475d",
+      "username": "elena.soto@example.com",
+      "email": "elena.soto@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Elena",
+      "lastName": "Soto Lara",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SEMILLA_CLAVE}",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "semilla",
+          "secretData": "{\"value\": \"${SEMILLA_TOTP}\"}",
+          "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ]
+    },
+    {
+      "id": "019af232-b242-7811-ae29-6382600bd55d",
+      "username": "irene.molina@example.com",
+      "email": "irene.molina@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Irene",
+      "lastName": "Molina Cruz",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SEMILLA_CLAVE}",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "semilla",
+          "secretData": "{\"value\": \"${SEMILLA_TOTP}\"}",
+          "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ]
+    },
+    {
+      "id": "019af232-b244-7e7f-ae42-8937e64a6d47",
+      "username": "raul.prieto@example.com",
+      "email": "raul.prieto@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Raúl",
+      "lastName": "Prieto Sanz",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SEMILLA_CLAVE}",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "semilla",
+          "secretData": "{\"value\": \"${SEMILLA_TOTP}\"}",
+          "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ]
+    },
+    {
+      "id": "019af232-b246-7f36-a458-e1ee11a902d8",
+      "username": "tomas.rivero@example.com",
+      "email": "tomas.rivero@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Tomás",
+      "lastName": "Rivero Díaz",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SEMILLA_CLAVE}",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "semilla",
+          "secretData": "{\"value\": \"${SEMILLA_TOTP}\"}",
+          "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ]
+    }
+  ]
+}

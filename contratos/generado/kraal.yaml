@@ -1,0 +1,75 @@
+# GENERADO por `make contratos`. No editar: cambia contratos/openapi/*.yaml.
+openapi: 3.1.0
+info:
+  title: mikraal · API de la web del kraal
+  version: "1"
+  description: GENERADO por make contratos a partir de contratos/openapi. No se edita a mano.
+security:
+  - oidc: []
+paths:
+  /salud:
+    get:
+      operationId: salud
+      x-publico: comun
+      x-paquete: "00"
+      tags:
+        - comun
+      summary: El backend responde
+      description: Sin sesión. Lo usan los clientes y la infraestructura para saber si el backend está en marcha.
+      security: []
+      responses:
+        "200":
+          description: En marcha
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Salud"
+        "500":
+          $ref: "#/components/responses/Problema"
+components:
+  securitySchemes:
+    oidc:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token del proveedor de identidad (OIDC). El grupo activo sale de la sesión, nunca de la petición.
+  schemas:
+    Problema:
+      x-publico: comun
+      type: object
+      description: RFC 9457. Nunca lleva trazas internas ni datos personales.
+      required:
+        - status
+        - codigo
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        codigo:
+          type: string
+          description: Código estable, por ejemplo `sin-permiso`, `sin-grupo-activo`, `no-autenticado`, `error-interno`.
+        id:
+          type: string
+          description: Identificador para encontrar un error interno en el registro.
+      additionalProperties: true
+    Salud:
+      x-publico: comun
+      type: object
+      required:
+        - estado
+      properties:
+        estado:
+          type: string
+          enum:
+            - ok
+  responses:
+    Problema:
+      description: Error con un `codigo` estable. El texto lo pone el cliente en el idioma de la persona.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problema"

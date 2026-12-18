@@ -30,6 +30,7 @@ dependencies {
     testFixturesImplementation(libs.postgresql)
     testFixturesImplementation(libs.snakeyaml)
     testImplementation(libs.postgresql)
+    testImplementation("org.springframework:spring-test")
 }
 
 // Los esquemas de eventos viven en contratos/eventos: se empaquetan como recursos.

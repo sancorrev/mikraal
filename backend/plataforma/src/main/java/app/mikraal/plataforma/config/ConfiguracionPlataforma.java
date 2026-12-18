@@ -64,7 +64,8 @@ public class ConfiguracionPlataforma {
     @Bean
     AlmacenDeClaves almacenDeClaves(Environment env) {
         String local = env.getProperty("mikraal.cifrado.clave-maestra-local");
-        if (local == null || local.isBlank()) {
+        boolean desarrollo = env.acceptsProfiles(org.springframework.core.env.Profiles.of("local | test"));
+        if (local == null || local.isBlank() || !desarrollo) {
             throw new IllegalStateException(
                     "No hay AlmacenDeClaves: el adaptador de KMS está pendiente y la clave local solo existe en el perfil local");
         }

@@ -1,0 +1,10 @@
+openapi: 3.1.0
+info:
+  title: mikraal · módulo tesoreria
+  version: 0.1.0
+  description: Operaciones del módulo tesoreria. Vacío en el paquete 00; cada paquete añade las suyas antes del código.
+security:
+  - oidc: []
+paths: {}
+components:
+  schemas: {}

@@ -1,0 +1,10 @@
+openapi: 3.1.0
+info:
+  title: mikraal · módulo acceso
+  version: 0.1.0
+  description: Operaciones del módulo acceso. Vacío en el paquete 00; cada paquete añade las suyas antes del código.
+security:
+  - oidc: []
+paths: {}
+components:
+  schemas: {}

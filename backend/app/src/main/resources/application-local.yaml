@@ -1,0 +1,35 @@
+# Perfil local: todo en esta máquina con datos inventados (infra/local). Las contraseñas y la clave maestra
+# son de desarrollo y no valen en ningún otro entorno. Con Docker Compose, las variables MIKRAAL_* de
+# infra/local/compose.yml cambian los host.
+mikraal:
+  bd:
+    url: jdbc:postgresql://localhost:5432/mikraal
+    pool: 5
+    plataforma: { usuario: plataforma_app, clave: plataforma_app, dueno-usuario: plataforma_dueno, dueno-clave: plataforma_dueno }
+    acceso: { usuario: acceso_app, clave: acceso_app, dueno-usuario: acceso_dueno, dueno-clave: acceso_dueno }
+    grupo: { usuario: grupo_app, clave: grupo_app, dueno-usuario: grupo_dueno, dueno-clave: grupo_dueno }
+    tesoreria: { usuario: tesoreria_app, clave: tesoreria_app, dueno-usuario: tesoreria_dueno, dueno-clave: tesoreria_dueno }
+    actividades: { usuario: actividades_app, clave: actividades_app, dueno-usuario: actividades_dueno, dueno-clave: actividades_dueno }
+  cifrado:
+    # 32 bytes de desarrollo. En producción, KMS (pendiente) y esta propiedad no existe.
+    clave-maestra-local: bWlrcmFhbC1zb2xvLWRlc2Fycm9sbG8tbm8tdmFsZS0=
+  permisos:
+    openfga:
+      url: http://localhost:8082
+  archivos:
+    endpoint: http://localhost:9000
+    endpoint-publico: http://localhost:9000
+    region: eu-south-2
+    cubo: mikraal-local
+    acceso: mikraal
+    secreto: mikraal-local-secreto
+    crear-cubo: true
+  correo:
+    remitente: "mikraal <no-responder@example.com>"
+    smtp:
+      host: localhost
+      puerto: 1025
+  seguridad:
+    emisor: http://localhost:8180/realms/mikraal
+    jwks: http://localhost:8180/realms/mikraal/protocol/openid-connect/certs
+    audiencia: mikraal-api
