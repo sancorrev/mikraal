@@ -1,0 +1,97 @@
+# Códigos de error estables de mikraal. Es la fuente: el backend no puede usar un código que no esté aquí
+# (lo comprueba CodigosDeErrorTest) y `make contratos` copia a familia.yaml y kraal.yaml los que les tocan,
+# en `x-codigos-error`. El texto lo pone cada cliente en el idioma de la persona; aquí solo se describe.
+#
+# Reglas:
+#   - Un código no cambia de significado ni desaparece mientras haya apps que lo conozcan. Si deja de usarse,
+#     se marca `retirado: "<paquete>"` en lugar de borrarlo.
+#   - publico: comun (las dos API), familia o kraal.
+#   - Los detalles que acompañan a un código nunca llevan datos personales.
+codigos:
+  peticion-no-valida:
+    estado: 400
+    publico: comun
+    paquete: "00"
+    descripcion: La petición está mal formada o le falta un dato obligatorio.
+  no-autenticado:
+    estado: 401
+    publico: comun
+    paquete: "00"
+    descripcion: No hay sesión, o el token no es válido o ha caducado. El cliente vuelve a pedir que se entre.
+  sin-permiso:
+    estado: 403
+    publico: comun
+    paquete: "00"
+    descripcion: La persona ha entrado pero no puede hacer esto.
+  no-encontrado:
+    estado: 404
+    publico: comun
+    paquete: "00"
+    descripcion: No existe, o no es visible para esta persona en el grupo activo.
+  metodo-no-permitido:
+    estado: 405
+    publico: comun
+    paquete: "00"
+    descripcion: La ruta existe pero no admite ese método.
+  formato-no-aceptable:
+    estado: 406
+    publico: comun
+    paquete: "00"
+    descripcion: El cliente pide un formato de respuesta que no se ofrece.
+  conflicto:
+    estado: 409
+    publico: comun
+    paquete: "00"
+    descripcion: El estado actual no permite el cambio. Suele llegar con un código más concreto.
+  sin-grupo-activo:
+    estado: 409
+    publico: comun
+    paquete: "00"
+    descripcion: La operación necesita un grupo y la sesión no tiene ninguno elegido.
+  clave-de-ronda-destruida:
+    estado: 409
+    publico: comun
+    paquete: "00"
+    descripcion: Los datos cifrados de esa ronda ya no se pueden leer porque su clave se destruyó.
+  demasiado-grande:
+    estado: 413
+    publico: comun
+    paquete: "00"
+    descripcion: El cuerpo o el archivo supera el tamaño admitido.
+  tipo-no-admitido:
+    estado: 415
+    publico: comun
+    paquete: "00"
+    descripcion: El tipo de contenido enviado no se admite.
+  demasiados-intentos:
+    estado: 429
+    publico: comun
+    paquete: "00"
+    descripcion: Demasiadas peticiones seguidas. El cliente espera antes de reintentar.
+  error-interno:
+    estado: 500
+    publico: comun
+    paquete: "00"
+    descripcion: Fallo del servidor. Llega con un `id` para encontrarlo en el registro, sin más detalles.
+  no-disponible:
+    estado: 503
+    publico: comun
+    paquete: "00"
+    descripcion: El servicio o una pieza de la que depende no responde. El cliente puede reintentar.
+  permisos-no-disponibles:
+    estado: 503
+    publico: comun
+    paquete: "00"
+    descripcion: No se puede decidir sobre los permisos ahora mismo; por seguridad, se rechaza. Se puede reintentar.
+  version-app-requerida:
+    estado: 400
+    publico: familia
+    paquete: "01"
+    descripcion: Falta la cabecera `Mikraal-App` o no tiene la forma `android/1.2.3` o `ios/1.2.3`.
+  version-no-admitida:
+    estado: 426
+    publico: familia
+    paquete: "01"
+    descripcion: >-
+      La versión de la app ya no se admite. La app muestra la pantalla de actualización obligatoria. Detalles:
+      `plataforma` y `versionMinima`.

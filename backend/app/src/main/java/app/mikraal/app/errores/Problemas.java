@@ -11,6 +11,9 @@ import org.springframework.http.ProblemDetail;
  */
 public final class Problemas {
 
+    /** Fallo del servidor: llega con un id para encontrarlo en el registro y nada más. */
+    public static final String CODIGO_ERROR_INTERNO = "error-interno";
+
     private Problemas() {
     }
 
@@ -43,7 +46,7 @@ public final class Problemas {
             case 415 -> "tipo-no-admitido";
             case 429 -> "demasiados-intentos";
             case 503 -> "no-disponible";
-            default -> estado >= 500 ? "error-interno" : "peticion-no-valida";
+            default -> estado >= 500 ? CODIGO_ERROR_INTERNO : "peticion-no-valida";
         };
     }
 }

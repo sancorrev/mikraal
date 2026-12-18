@@ -1,0 +1,33 @@
+meta {
+  name: Versión antigua sin sesión, version-no-admitida
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}/v1/familia/inicio
+  body: none
+  auth: none
+}
+
+headers {
+  Mikraal-App: android/0.9.9
+}
+
+assert {
+  res.status: eq 426
+  res.body.codigo: eq version-no-admitida
+  res.body.plataforma: eq android
+  res.body.versionMinima: eq 1.0.0
+}
+
+tests {
+  test("es un problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Una app Android 0.9.9 sin sesión: 426 con la versión mínima, para que enseñe la pantalla de actualización
+  aunque la persona no haya entrado. Paquete 01.
+}

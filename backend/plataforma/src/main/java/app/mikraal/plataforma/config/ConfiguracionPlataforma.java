@@ -123,4 +123,9 @@ public class ConfiguracionPlataforma {
                                 Clock reloj) {
         return new Outbox(bd, esquemas, errores, json, reloj);
     }
+
+    @Bean
+    app.mikraal.plataforma.idioma.CatalogoDeTextos catalogoDeTextos() {
+        return new app.mikraal.plataforma.idioma.CatalogoDeTextos();
+    }
 }

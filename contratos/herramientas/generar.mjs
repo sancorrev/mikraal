@@ -8,6 +8,9 @@
 //   - Una operación de un público solo usa tipos de ese público o comunes: un tipo del kraal nunca
 //     llega a familia.yaml, y al revés.
 //   - Las operaciones dev no van a ningún fichero generado.
+//   - Cada operación de familia declara la cabecera Mikraal-App (#/components/parameters/VersionApp) y la
+//     respuesta 426: hay apps instaladas que no se actualizan.
+//   - El catálogo contratos/errores.yaml es válido; cada API recibe en x-codigos-error los comunes y los suyos.
 //
 // Uso: node generar.mjs [--comprobar] [--origen dir] [--destino dir]
 import { readFileSync, readdirSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
@@ -27,8 +30,29 @@ export function leerContratos(dir) {
     .map((f) => ({ fichero: f, doc: YAML.parse(readFileSync(join(dir, f), "utf8")) }));
 }
 
-export function generar(contratos) {
+export function leerCatalogo(fichero) {
+  return YAML.parse(readFileSync(fichero, "utf8"));
+}
+
+function validarCatalogo(catalogo, errores) {
+  for (const [codigo, c] of Object.entries(catalogo?.codigos ?? {})) {
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(codigo)) errores.push(`errores.yaml: «${codigo}» no es kebab-case`);
+    if (!Number.isInteger(c?.estado) || c.estado < 400 || c.estado > 599) errores.push(`errores.yaml: ${codigo} sin estado HTTP de error`);
+    if (!["comun", "familia", "kraal"].includes(c?.publico)) errores.push(`errores.yaml: ${codigo} con publico no válido`);
+    if (!c?.descripcion) errores.push(`errores.yaml: ${codigo} sin descripcion`);
+    if (!c?.paquete) errores.push(`errores.yaml: ${codigo} sin paquete`);
+  }
+}
+
+function codigosPara(catalogo, publico) {
+  return Object.fromEntries(Object.entries(catalogo?.codigos ?? {})
+    .filter(([, c]) => c.publico === "comun" || c.publico === publico)
+    .map(([codigo, c]) => [codigo, { estado: c.estado, descripcion: c.descripcion, ...(c.retirado ? { retirado: c.retirado } : {}) }]));
+}
+
+export function generar(contratos, catalogo = { codigos: {} }) {
   const errores = [];
+  validarCatalogo(catalogo, errores);
   const componentes = Object.fromEntries(SECCIONES.map((s) => [s, {}]));
   const origenDe = {};
   const operaciones = [];
@@ -65,6 +89,13 @@ export function generar(contratos) {
         }
         if (publico === "comun" && Object.values(PREFIJOS).some((p) => ruta.startsWith(p))) {
           errores.push(`${nombre} es comun y no puede estar bajo ${ruta.split("/").slice(0, 3).join("/")}`);
+        }
+        if (publico === "familia") {
+          const parametros = [...(item.parameters ?? []), ...(op.parameters ?? [])];
+          if (!parametros.some((p) => p?.$ref === "#/components/parameters/VersionApp")) {
+            errores.push(`${nombre} no declara la cabecera Mikraal-App (#/components/parameters/VersionApp)`);
+          }
+          if (!op.responses?.["426"]) errores.push(`${nombre} no declara la respuesta 426 (versión no admitida)`);
         }
         operaciones.push({ fichero, ruta, metodo, op, item, publico, nombre });
       }
@@ -110,6 +141,7 @@ export function generar(contratos) {
       security: [{ oidc: [] }],
       paths: Object.fromEntries(Object.keys(paths).sort().map((r) => [r, paths[r]])),
       components,
+      "x-codigos-error": codigosPara(catalogo, publico),
     };
   }
   return { errores, resultado };
@@ -159,7 +191,8 @@ function principal() {
   const origen = opcion("--origen", join(raiz, "openapi"));
   const destino = opcion("--destino", join(raiz, "generado"));
   const comprobar = args.includes("--comprobar");
-  const { errores, resultado } = generar(leerContratos(origen));
+  const catalogoErrores = opcion("--errores", join(raiz, "errores.yaml"));
+  const { errores, resultado } = generar(leerContratos(origen), leerCatalogo(catalogoErrores));
   if (errores.length) {
     console.error("Los contratos no son válidos:\n  - " + errores.join("\n  - "));
     process.exit(1);

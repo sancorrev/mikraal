@@ -36,7 +36,7 @@ class ManejadorDeErrores extends ResponseEntityExceptionHandler {
         UUID id = Ids.nuevo();
         registrar(id, e);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Problemas.de(HttpStatus.INTERNAL_SERVER_ERROR, "error-interno", Map.of("id", id.toString())));
+                .body(Problemas.de(HttpStatus.INTERNAL_SERVER_ERROR, Problemas.CODIGO_ERROR_INTERNO, Map.of("id", id.toString())));
     }
 
     /**

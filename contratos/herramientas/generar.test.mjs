@@ -33,3 +33,46 @@ test("una operación de familia que usa un tipo del kraal falla", () => {
   assert.ok(errores.some((e) => e.includes("debe empezar por /v1/familia/")), errores.join("\n"));
   assert.ok(errores.some((e) => e.includes("no tiene x-publico")), errores.join("\n"));
 });
+
+test("una operación de familia sin la cabecera de versión o sin el 426 falla", () => {
+  const { errores } = generar(leerContratos(join(aqui, "pruebas", "sin-version")));
+  assert.ok(errores.some((e) => e.includes("no declara la cabecera Mikraal-App")), errores.join("\n"));
+  assert.ok(errores.some((e) => e.includes("no declara la respuesta 426")), errores.join("\n"));
+});
+
+const catalogo = {
+  codigos: {
+    "no-autenticado": { estado: 401, publico: "comun", paquete: "00", descripcion: "a" },
+    "version-no-admitida": { estado: 426, publico: "familia", paquete: "01", descripcion: "b" },
+    "nota-interna-bloqueada": { estado: 409, publico: "kraal", paquete: "05", descripcion: "c" },
+  },
+};
+
+test("cada API recibe los códigos de error comunes y los suyos", () => {
+  const { errores, resultado } = generar(leerContratos(join(aqui, "pruebas", "validos")), catalogo);
+  assert.deepEqual(errores, []);
+  assert.deepEqual(Object.keys(resultado.familia["x-codigos-error"]), ["no-autenticado", "version-no-admitida"]);
+  assert.deepEqual(Object.keys(resultado.kraal["x-codigos-error"]), ["no-autenticado", "nota-interna-bloqueada"]);
+  assert.equal(resultado.familia["x-codigos-error"]["version-no-admitida"].estado, 426);
+});
+
+test("un catálogo de errores mal escrito falla", () => {
+  const malo = {
+    codigos: {
+      "Con Mayusculas": { estado: 400, publico: "comun", paquete: "00", descripcion: "x" },
+      "sin-estado": { publico: "comun", paquete: "00", descripcion: "x" },
+      "publico-raro": { estado: 400, publico: "todos", paquete: "00", descripcion: "x" },
+      "sin-descripcion": { estado: 400, publico: "comun", paquete: "00" },
+    },
+  };
+  const { errores } = generar(leerContratos(join(aqui, "pruebas", "validos")), malo);
+  for (const c of ["Con Mayusculas", "sin-estado", "publico-raro", "sin-descripcion"]) {
+    assert.ok(errores.some((e) => e.includes(c)), `${c}: ${errores.join("\n")}`);
+  }
+});
+
+test("el catálogo real de errores es válido", async () => {
+  const { leerCatalogo } = await import("./generar.mjs");
+  const { errores } = generar(leerContratos(join(aqui, "..", "openapi")), leerCatalogo(join(aqui, "..", "errores.yaml")));
+  assert.deepEqual(errores, []);
+});

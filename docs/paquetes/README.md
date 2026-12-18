@@ -10,7 +10,7 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 |---|---|---|---|---|---|
 | **Base** | | | | | |
 | 00 | [Monorepo y backend](00-monorepo-y-backend.md) | — | Terminado | — | — |
-| 01 | [App base y sistema de diseño](01-app-base-y-diseno.md) | 00 | Pendiente | Pendiente | Pendiente |
+| 01 | [App base y sistema de diseño](01-app-base-y-diseno.md) | 00 | Terminado | Pendiente | Pendiente |
 | **Prioridad: entrar, inscribirse y documentar** | | | | | |
 | 02 | [Registro y acceso](02-registro-y-acceso.md) | 00, 01 | Pendiente | Pendiente | Pendiente |
 | 03 | [Familia, hijos y derechos](03-familia-hijos-y-derechos.md) | 02 | Pendiente | Pendiente | Pendiente |

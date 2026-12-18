@@ -21,6 +21,12 @@ server:
       enabled: false
 
 mikraal:
+  app:
+    # Versión mínima admitida de la app de familias por plataforma. Por debajo, 426 version-no-admitida.
+    # Se sube al publicar una versión con un cambio incompatible o un arreglo de seguridad.
+    version-minima:
+      android: 1.0.0
+      ios: 1.0.0
   bd:
     pool: 10
   eventos:

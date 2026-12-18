@@ -1,0 +1,35 @@
+meta {
+  name: iOS antigua con sesión, version-no-admitida
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{url}}/v1/familia/inicio
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+headers {
+  Mikraal-App: ios/0.10.3
+}
+
+assert {
+  res.status: eq 426
+  res.body.codigo: eq version-no-admitida
+  res.body.plataforma: eq ios
+}
+
+tests {
+  test("es un problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Con sesión válida (Ana) pero iOS 0.10.3: también 426. Tener sesión no salta la versión mínima. Paquete 01.
+}

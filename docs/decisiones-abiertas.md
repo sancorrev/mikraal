@@ -45,16 +45,6 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | S18 | Código anterior | Lo que había (tareas del kraal) está en `legado/`, fuera de los builds. Se puede borrar cuando se decida | Visto bueno del 18 dic |
 | S19 | Alerta de un evento con error | Fila en `plataforma.eventos_error` (sin el contenido del evento) y registro `ERROR` con el prefijo `ALERTA`. Convertirlo en aviso real depende de la infraestructura, fuera de esta fase | Paquete 00 |
 | S20 | Clave maestra | La clave local solo se acepta con los perfiles `local` o `test`. En cualquier otro, el backend no arranca hasta que haya un `AlmacenDeClaves` de KMS, que queda fuera (infraestructura en AWS) | Paquete 00. Protege los datos por defecto |
-
-## Diferencias entre documentos ya resueltas
-
-| Tema | Se sigue | Se descarta |
-|---|---|---|
-| Derechos de un tutor | Los seis de los requisitos: ver la ficha, actualizar documentación, firmar, pagar, recibir avisos, recoger | El derecho aparte «Ve datos de salud» de la pantalla de ficha. Va incluido en «ver la ficha» |
-| «Cualquier tutor puede editar el perfil» | Cada tutor edita directamente sus propios datos de contacto y su idioma | Editar directamente los datos del educando, que pasan por solicitud de cambio |
-| Secciones | Seis predefinidas y con nombre configurable: ardillas 4–5, castores 6–7, manada 8–11, tropa 12–14, esculta 15–16, clan 17–21 | Nombres y edades de las pantallas (lobatos, scouts, rovers; una esculta de 14 años), que son ejemplos |
-| Patrullas y seisenas | No se construyen | Aparecen en las pantallas, pero no en los requisitos |
-| Estado «Devuelto» de un pago | «Rechazado», con motivo | Viene de los recibos domiciliados; en el MVP solo hay transferencia |
-| Medidas de la interfaz | Los tokens del sistema de diseño (tarjeta 16 px, botón 10 px, `h1` 28 px) | Los valores sueltos de las pantallas (12, 8 y 30 px), que varían de una a otra |
-| `tokens.css` del sistema de diseño | El de este kit, generado desde `tokens.json` | El original: omite borde de controles, foco, espacios y radios, y pone el interletrado a cero |
-| Tarjeta, Bizum, SEPA, becas y fotos | Fuera | Aparecen en el documento v1.0 y en los roadmaps |
+| S21 | Versión mínima de la app | Cabecera `Mikraal-App: android/1.4.0` o `ios/1.4.0` en toda `/v1/familia/**`. Falta o mal formada: 400 `version-app-requerida`. Anterior a la mínima de su plataforma (configuración `mikraal.app.version-minima`): 426 `version-no-admitida`, antes que la sesión. Una versión previa (`1.0.0-beta`) cuenta como anterior a la final | Paquete 01 |
+| S22 | Idioma de la persona | El de cada petición sale de `Accept-Language` y cae a uno de los cuatro. El preferido, para lo que se envía fuera de una petición, se guarda con «Tus datos» en el 02. La API devuelve códigos, no textos | Paquete 01 |
+| S23 | Catálogo de códigos de error | `contratos/errores.yaml` es la fuente; los generados lo llevan en `x-codigos-error`. Un código no se borra: se marca `retirado` | Paquete 01 |

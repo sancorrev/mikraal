@@ -81,6 +81,7 @@ class SesionYContextoTest extends PruebaDeIntegracion {
     void un_sujeto_sin_cuenta_de_mikraal_no_tiene_cuenta_ni_grupo() throws Exception {
         HttpResponse<String> r = get("/v1/pruebas/contexto", Tokens.de(UUID.randomUUID().toString(), sid()));
         assertThat(r.statusCode()).isEqualTo(200);
-        assertThat(r.body()).isEqualTo("{}");
+        // Ni cuenta ni grupo: solo el idioma de la petición, que no depende de la sesión.
+        assertThat(r.body()).isEqualTo("{\"idioma\":\"es-ES\"}");
     }
 }

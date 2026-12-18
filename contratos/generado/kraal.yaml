@@ -51,7 +51,7 @@ components:
           type: integer
         codigo:
           type: string
-          description: Código estable, por ejemplo `sin-permiso`, `sin-grupo-activo`, `no-autenticado`, `error-interno`.
+          description: Código estable del catálogo `contratos/errores.yaml` (en los generados, `x-codigos-error`).
         id:
           type: string
           description: Identificador para encontrar un error interno en el registro.
@@ -73,3 +73,49 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problema"
+x-codigos-error:
+  peticion-no-valida:
+    estado: 400
+    descripcion: La petición está mal formada o le falta un dato obligatorio.
+  no-autenticado:
+    estado: 401
+    descripcion: No hay sesión, o el token no es válido o ha caducado. El cliente vuelve a pedir que se entre.
+  sin-permiso:
+    estado: 403
+    descripcion: La persona ha entrado pero no puede hacer esto.
+  no-encontrado:
+    estado: 404
+    descripcion: No existe, o no es visible para esta persona en el grupo activo.
+  metodo-no-permitido:
+    estado: 405
+    descripcion: La ruta existe pero no admite ese método.
+  formato-no-aceptable:
+    estado: 406
+    descripcion: El cliente pide un formato de respuesta que no se ofrece.
+  conflicto:
+    estado: 409
+    descripcion: El estado actual no permite el cambio. Suele llegar con un código más concreto.
+  sin-grupo-activo:
+    estado: 409
+    descripcion: La operación necesita un grupo y la sesión no tiene ninguno elegido.
+  clave-de-ronda-destruida:
+    estado: 409
+    descripcion: Los datos cifrados de esa ronda ya no se pueden leer porque su clave se destruyó.
+  demasiado-grande:
+    estado: 413
+    descripcion: El cuerpo o el archivo supera el tamaño admitido.
+  tipo-no-admitido:
+    estado: 415
+    descripcion: El tipo de contenido enviado no se admite.
+  demasiados-intentos:
+    estado: 429
+    descripcion: Demasiadas peticiones seguidas. El cliente espera antes de reintentar.
+  error-interno:
+    estado: 500
+    descripcion: Fallo del servidor. Llega con un `id` para encontrarlo en el registro, sin más detalles.
+  no-disponible:
+    estado: 503
+    descripcion: El servicio o una pieza de la que depende no responde. El cliente puede reintentar.
+  permisos-no-disponibles:
+    estado: 503
+    descripcion: No se puede decidir sobre los permisos ahora mismo; por seguridad, se rechaza. Se puede reintentar.

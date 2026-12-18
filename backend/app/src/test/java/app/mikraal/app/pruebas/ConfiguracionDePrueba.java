@@ -81,6 +81,7 @@ public class ConfiguracionDePrueba {
                 c.cuenta().ifPresent(v -> r.put("cuentaId", v));
                 c.tenant().ifPresent(v -> r.put("tenantId", v));
             });
+            r.put("idioma", app.mikraal.plataforma.idioma.Idioma.actual().etiqueta());
             return r;
         }
 

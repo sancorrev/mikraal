@@ -57,6 +57,18 @@ public abstract class PruebaDeIntegracion {
         return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
     }
 
+    /** GET con cabeceras: pares nombre, valor. */
+    protected HttpResponse<String> get(String ruta, String token, String... cabeceras) throws Exception {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + ruta)).GET();
+        if (token != null) {
+            b.header("Authorization", "Bearer " + token);
+        }
+        for (int i = 0; i < cabeceras.length; i += 2) {
+            b.header(cabeceras[i], cabeceras[i + 1]);
+        }
+        return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
     protected HttpResponse<String> enviar(String metodo, String ruta, String token, String json) throws Exception {
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + ruta))
                 .method(metodo, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json))

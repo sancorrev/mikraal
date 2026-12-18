@@ -50,7 +50,8 @@ class SaludYErroresTest extends PruebaDeIntegracion {
 
     @Test
     void una_ruta_que_no_existe_responde_404_en_problem_json() throws Exception {
-        HttpResponse<String> r = get("/v1/familia/no-existe", Tokens.de(DatosSemilla.sujeto("ana"), sid()));
+        HttpResponse<String> r = get("/v1/familia/no-existe", Tokens.de(DatosSemilla.sujeto("ana"), sid()),
+                "Mikraal-App", "android/1.0.0");
         problema(r, 404, "no-encontrado");
     }
 

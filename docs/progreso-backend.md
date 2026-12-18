@@ -5,11 +5,38 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 
 | # | Paquete | Estado | Commit |
 |---|---|---|---|
-| 00 | Monorepo y backend | Terminado, **esperando revisión** | `feat(00): monorepo y backend` |
-| 01–14 | | Sin empezar | |
+| 00 | Monorepo y backend | Terminado y aprobado | `feat(00): monorepo y backend` |
+| 01 | App base (solo backend) | Terminado | `feat(01): versión mínima, códigos de error e idioma` |
+| 02–14 | | Sin empezar | |
 
 **Para continuar:** abre una sesión nueva, lee este fichero, `CLAUDE.md`, `docs/decisiones-abiertas.md` y el
 paquete siguiente. Después: `make arriba && make semilla && make test && make bruno`.
+
+---
+
+## 01 · App base, solo la parte del backend
+
+El prompt limita el 01 a lo que afecta al servidor: versión mínima de la app, códigos de error estables e
+idioma de la persona. Pantallas, tokens, galería y caché del móvil son de la app y la web.
+
+| Qué | Prueba |
+|---|---|
+| Una versión anterior a la mínima recibe 426 `version-no-admitida` con `plataforma` y `versionMinima`, también sin sesión | `VersionDeLaAppTest` (5); Bruno `familia/01-version` |
+| Sin cabecera o mal formada: 400 `version-app-requerida`; una versión admitida sigue a la sesión; la web y `/salud` no la necesitan | `VersionDeLaAppTest`; Bruno `familia/01-version`, `kraal/01-version` |
+| Cada operación de familia declara la cabecera y el 426 en el contrato | `generar.test.mjs` (regla del generador) |
+| Todos los códigos del backend están en `contratos/errores.yaml` con su estado, y el catálogo no tiene sobrantes | `CodigosDeErrorTest` (3, con control positivo; comprobado con una mutación) y `generar.test.mjs` |
+| Cada API recibe sus códigos en `x-codigos-error` | `generar.test.mjs` |
+| Idioma de la petición desde Accept-Language, con preferencias `q` y caída a castellano | `IdiomaDeLaPeticionTest` (3), `IdiomaTest` |
+| Con valenciano y un texto sin traducir, sale el catalán y, si no existe, el castellano | `IdiomaTest.en_valenciano_un_texto_sin_traducir_cae_al_catalan_y_si_no_existe_al_castellano` (catálogo `CatalogoDeTextos` del servidor) |
+
+Además, `app/build.gradle.kts` declara como entradas de las pruebas los ficheros del repositorio que leen
+(`errores.yaml`, realm de Keycloak y fuentes), porque Gradle las daba por al día aunque cambiaran.
+
+Resultados: `make test` 91 pruebas del backend en 22 clases, 0 fallos; contratos 7/7; herramientas 4/4.
+`make bruno`: familia 13 peticiones y 34 asserts, kraal 12 y 31, recorridos 15 y 42. Cobertura 5/5.
+
+Supuestos S21 a S23. Pendiente: el idioma preferido guardado (02); el cliente móvil que envía la cabecera
+y traduce los códigos es de la app.
 
 ---
 
