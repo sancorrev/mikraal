@@ -19,7 +19,7 @@ paquete siguiente. Después: `make arriba && make semilla && make test && make b
 
 | Criterio | Prueba |
 |---|---|
-| `make arriba && make semilla` deja todo en marcha en una máquina limpia con Docker | Comprobado a mano en este contenedor (`docker compose up --wait`: todos los servicios sanos; `make semilla` dos veces seguidas). Lo repite el trabajo `bruno` de CI desde cero. `AislamientoYSemillaTest.la_semilla_es_idempotente` |
+| `make arriba && make semilla` deja todo en marcha en una máquina limpia con Docker | Comprobado a mano: en un clon limpio de la rama, sin `.env` ni volúmenes, `make arriba && make semilla && make test && make bruno && make bruno-cobertura` termina con salida 0. Lo repite el trabajo `bruno` de CI desde cero. `AislamientoYSemillaTest.la_semilla_es_idempotente` |
 | Una conexión del rol de aplicación sin grupo devuelve cero filas en todas las tablas con datos de grupo | `AislamientoEntreGruposTest.sin_grupo_fijado_no_se_ve_ninguna_fila` (plataforma) y `AislamientoYSemillaTest` (todas las tablas de todos los módulos, con la semilla cargada) |
 | Con el pool reducido a una conexión, dos peticiones seguidas de grupos distintos no se mezclan | `TransaccionesConGrupoTest.con_una_sola_conexion_dos_peticiones_seguidas_de_grupos_distintos_no_se_mezclan` |
 | Al quitar a propósito una política RLS, el test de fuga falla | `AislamientoEntreGruposTest.al_quitar_a_proposito_una_politica_rls_el_test_de_fuga_falla`, `…al_desactivar_rls_en_una_tabla…` y `…al_quitar_la_politica_sin_sustituirla…` |
