@@ -1,0 +1,76 @@
+# Colecciones de Bruno
+
+Sirven para dos cosas: que una persona pruebe la API a mano abriendo Bruno y que CI compruebe que los recorridos completos funcionan. No sustituyen a los tests del backend.
+
+## Estructura
+
+```
+bruno/
+  familia/        Todo /v1/familia, una carpeta por paquete
+  kraal/          Todo /v1/kraal, una carpeta por paquete
+  recorridos/     Historias completas que cruzan las dos API
+```
+
+Son tres colecciones independientes, cada una con su `bruno.json` y su `environments/local.bru`. Las operaciones comunes (cuenta, sesión, archivos) van en la colección desde la que se usan.
+
+Archivos `.bru` en texto plano, dentro del repositorio. Las carpetas y peticiones se numeran para que el orden sea el de ejecución: `04-inscripcion/03-enviar.bru`.
+
+## Qué cubre cada colección
+
+**`familia` y `kraal`**, por cada operación:
+
+- El caso correcto, comprobando el estado, los campos importantes y que **no** aparecen los prohibidos (por ejemplo, la nota interna en la API de familias).
+- Un error de negocio, comprobando el `codigo` del `problem+json`.
+- Un rechazo por permisos, con una persona que no debería poder.
+
+Cada petición lleva un bloque `docs` con qué hace, quién puede usarla y qué paquete la define.
+
+**`recorridos`**, con peticiones encadenadas:
+
+| # | Recorrido |
+|---|---|
+| 01 | Una familia nueva se registra, busca su grupo, pide plaza, la coordinación la admite y la familia ve a su hija |
+| 02 | Sección llena: lista de espera, admisión con confirmación expresa y rechazo |
+| 03 | «Ya estoy en este grupo»: petición de vínculo, invitación y aceptación |
+| 04 | Entregar la tarjeta sanitaria, rechazo con motivo, nueva entrega y aprobación |
+| 05 | Firmar los consentimientos, cambiar la respuesta de imagen y descargar la copia |
+| 06 | Ficha de salud: envío, cambio sin revisar, aprobación y registro de consultas |
+| 07 | Periodo de actualización con «Todo sigue igual» y con cambios |
+| 08 | Renovación de dos hijos, empezada por un tutor y terminada por el otro |
+| 09 | Rover de 19 años: se gestiona solo, su familia también actúa por él y él le retira la firma |
+| 10 | Actividad de pago: inscripción, firma, justificante, verificación y recibo |
+| 11 | Lista de espera de una actividad y plaza ofrecida |
+| 12 | Aviso a una sección, anuncio y confirmación de lectura |
+| 13 | Descargar los datos, pedir la baja y eliminar la cuenta |
+| 14 | Aislamiento: una persona del grupo Drago intenta cada operación sensible sobre Brezo |
+
+Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un reloj que se puede mover **solo en el perfil local**. Un test comprueba que ese endpoint no existe en producción.
+
+## Entrar
+
+- El inicio de sesión real usa el navegador y PKCE, que no se puede encadenar cómodamente. En el Keycloak **local** hay un cliente `bruno` que admite usuario y contraseña. No puede existir en ningún otro entorno: la configuración de producción no lo incluye y un test lo comprueba.
+- El segundo paso obligatorio de los cargos no se desactiva para Bruno: el cliente local genera el código con un secreto de prueba de la semilla.
+- La primera carpeta de cada colección entra con las personas de la semilla y guarda sus tokens: `token_ana`, `token_javier`, `token_coordinacion_tropa`, `token_secretaria`, `token_drago`…
+- Para verificar un correo nuevo, el recorrido lee el mensaje en el buzón de pruebas local por su API.
+
+## Reglas
+
+- Las contraseñas de prueba van en `vars:secret` y se pasan con `--env-var` desde un `.env` que no se sube. Hay un `.env.ejemplo`.
+- Nada de datos reales. Correos siempre `@example.com`.
+- Los identificadores los genera un script previo a la petición y se guardan en variables. Ninguno se escribe a mano.
+- Repetibles: ejecutar una colección dos veces seguidas da el mismo resultado. Cada ejecución crea sus propias familias con un sufijo único; `make bruno` no depende de borrar la base de datos.
+- Las comprobaciones van en `assert` y `tests`. Una petición sin comprobación no cuenta.
+- Lo que se actualiza mediante un evento se espera con reintentos y un límite, no con pausas fijas.
+- Los archivos de muestra (PDF y foto) están en `bruno/muestras/` y son inventados.
+
+## Comandos
+
+| Comando | Qué hace |
+|---|---|
+| `make bruno` | Las tres colecciones, con informe JUnit para CI |
+| `make bruno C=recorridos` | Solo una |
+| `make bruno-cobertura` | Falla si una operación de `familia.yaml` o `kraal.yaml` no tiene petición |
+
+Por dentro, desde la carpeta de cada colección: `bru run -r --env local --env-var clave=… --reporter-junit …`. La versión de `@usebruno/cli` se fija en un `package.json`. El informe omite cabeceras y cuerpos (`--reporter-skip-all-headers`, `--reporter-skip-request-body`, `--reporter-skip-response-body`), para que no guarde tokens ni datos de salud.
+
+Para usarlo a mano: abrir la colección en Bruno, elegir el entorno `local`, rellenar la contraseña de prueba y ejecutar primero la carpeta de entrada.
