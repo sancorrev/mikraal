@@ -1,0 +1,17 @@
+{
+  "name": "mikraal-bruno",
+  "private": true,
+  "description": "Colecciones de Bruno de mikraal. La versión de la CLI queda fijada aquí.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@usebruno/cli": "4.4.0",
+    "yaml": "2.9.1"
+  },
+  "scripts": {
+    "test": "node --test herramientas/*.test.mjs",
+    "cobertura": "node herramientas/cobertura.mjs"
+  }
+}

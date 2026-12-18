@@ -22,9 +22,8 @@ class SaludYErroresTest extends PruebaDeIntegracion {
     @Test
     void un_fallo_devuelve_problem_json_sin_trazas_ni_mensaje_interno() throws Exception {
         HttpResponse<String> r = get("/v1/pruebas/fallo", Tokens.de(DatosSemilla.sujeto("ana"), sid()));
-        assertThat(r.statusCode()).isEqualTo(500);
-        assertThat(r.headers().firstValue("Content-Type")).hasValue("application/problem+json");
-        assertThat(r.body()).contains("\"codigo\":\"error-interno\"").contains("\"id\":\"")
+        assertThat(problema(r, 500, "error-interno").path("id").asString()).isNotBlank();
+        assertThat(r.body())
                 .doesNotContain("Lucía").doesNotContain("IllegalStateException").doesNotContain("at app.mikraal")
                 .doesNotContain("trace").doesNotContain("exception");
     }
@@ -32,9 +31,7 @@ class SaludYErroresTest extends PruebaDeIntegracion {
     @Test
     void sin_token_responde_401_en_problem_json() throws Exception {
         HttpResponse<String> r = get("/v1/pruebas/contexto", null);
-        assertThat(r.statusCode()).isEqualTo(401);
-        assertThat(r.headers().firstValue("Content-Type")).hasValue("application/problem+json");
-        assertThat(r.body()).contains("\"codigo\":\"no-autenticado\"");
+        problema(r, 401, "no-autenticado");
     }
 
     @Test
@@ -47,17 +44,14 @@ class SaludYErroresTest extends PruebaDeIntegracion {
             Tokens.firmar(sujeto, sid(), Tokens.EMISOR, Tokens.AUDIENCIA, Instant.now().minusSeconds(600)),
             "no.es.un.token"}) {
             HttpResponse<String> r = get("/v1/pruebas/contexto", token);
-            assertThat(r.statusCode()).isEqualTo(401);
-            assertThat(r.body()).contains("\"codigo\":\"no-autenticado\"");
+            problema(r, 401, "no-autenticado");
         }
     }
 
     @Test
     void una_ruta_que_no_existe_responde_404_en_problem_json() throws Exception {
         HttpResponse<String> r = get("/v1/familia/no-existe", Tokens.de(DatosSemilla.sujeto("ana"), sid()));
-        assertThat(r.statusCode()).isEqualTo(404);
-        assertThat(r.headers().firstValue("Content-Type")).hasValue("application/problem+json");
-        assertThat(r.body()).contains("\"codigo\":\"no-encontrado\"");
+        problema(r, 404, "no-encontrado");
     }
 
     @Test

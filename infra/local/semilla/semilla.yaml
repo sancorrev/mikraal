@@ -107,3 +107,5 @@ cuentas:
       personas: [brezo/raul] }
   - { clave: tomas, id: 019af232-b245-7727-86ab-c13f0cbf0b49, idp_sujeto: 019af232-b246-7f36-a458-e1ee11a902d8, correo: tomas.rivero@example.com, segundo_paso: true,
       personas: [drago/tomas] }
+  - { clave: ivan, id: 019af232-b252-7d33-8e5a-7b4f2e9a0c03, idp_sujeto: 019af232-b253-7e44-9f6b-8c5a3fab1d04, correo: ivan.hernandez@example.com, segundo_paso: false,
+      personas: [drago/ivan] }

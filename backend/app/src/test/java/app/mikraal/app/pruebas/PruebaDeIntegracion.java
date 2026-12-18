@@ -67,6 +67,20 @@ public abstract class PruebaDeIntegracion {
         return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
     }
 
+    /**
+     * Comprueba que la respuesta es un problem+json con el código en el nivel superior, sin campos nulos ni
+     * anidados, y devuelve el cuerpo leído.
+     */
+    protected static tools.jackson.databind.JsonNode problema(HttpResponse<String> r, int estado, String codigo) {
+        org.assertj.core.api.Assertions.assertThat(r.statusCode()).isEqualTo(estado);
+        org.assertj.core.api.Assertions.assertThat(r.headers().firstValue("Content-Type")).hasValue("application/problem+json");
+        tools.jackson.databind.JsonNode n = tools.jackson.databind.json.JsonMapper.builder().build().readTree(r.body());
+        org.assertj.core.api.Assertions.assertThat(n.path("codigo").asString()).isEqualTo(codigo);
+        org.assertj.core.api.Assertions.assertThat(n.path("status").asInt()).isEqualTo(estado);
+        org.assertj.core.api.Assertions.assertThat(r.body()).doesNotContain("\"properties\"").doesNotContain(":null");
+        return n;
+    }
+
     protected static String sid() {
         return UUID.randomUUID().toString();
     }

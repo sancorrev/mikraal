@@ -57,11 +57,6 @@ public class ConfiguracionPlataforma {
     }
 
     @Bean
-    JsonMapper jsonMapperEventos() {
-        return JsonMapper.builder().build();
-    }
-
-    @Bean
     AlmacenDeClaves almacenDeClaves(Environment env) {
         String local = env.getProperty("mikraal.cifrado.clave-maestra-local");
         boolean desarrollo = env.acceptsProfiles(org.springframework.core.env.Profiles.of("local | test"));

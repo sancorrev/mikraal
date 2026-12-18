@@ -1,0 +1,20 @@
+meta {
+  name: El servicio responde
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}/salud
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.estado: eq ok
+}
+
+docs {
+  `GET /salud`. Paquete 00.
+}

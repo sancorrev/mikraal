@@ -5,7 +5,7 @@ COMPOSE := docker compose -f infra/local/compose.yml --env-file .env
 GRADLE := cd backend && ./gradlew --console=plain
 C ?=
 
-.PHONY: arriba abajo limpiar semilla test test-backend test-contratos contratos contratos-comprobar bruno bruno-cobertura registro
+.PHONY: arriba abajo limpiar semilla test test-backend test-contratos test-herramientas-bruno contratos contratos-comprobar bruno bruno-cobertura registro
 
 .env:
 	cp .env.ejemplo .env
@@ -25,17 +25,20 @@ limpiar: .env
 
 ## Carga los datos sintéticos de infra/local/semilla (idempotente).
 semilla: .env
-	$(COMPOSE) run --rm --no-deps backend --spring.main.web-application-type=none \
+	$(COMPOSE) run --rm --no-deps backend --server.port=0 \
 	  --mikraal.semilla.activa=true --mikraal.semilla.salir=true --mikraal.eventos.repartidor-activo=false
 
-## Todas las pruebas: backend (con PostgreSQL y OpenFGA en contenedores) y contratos.
-test: test-contratos test-backend
+## Todas las pruebas: backend (con PostgreSQL, OpenFGA, RustFS y Mailpit en contenedores), contratos y herramientas de Bruno.
+test: test-contratos test-herramientas-bruno test-backend
 
 test-backend:
 	$(GRADLE) test
 
 test-contratos: contratos/node_modules
 	cd contratos && npm test && node herramientas/generar.mjs --comprobar
+
+test-herramientas-bruno: bruno/node_modules
+	cd bruno && npm test
 
 contratos/node_modules: contratos/package-lock.json
 	cd contratos && npm ci --no-audit --no-fund

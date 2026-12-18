@@ -1,0 +1,109 @@
+# Progreso del backend
+
+Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paquete se cierra con `make test`,
+`make bruno` y `make bruno-cobertura` en verde, y se para a revisión tras el 00, el 07 y el 14.
+
+| # | Paquete | Estado | Commit |
+|---|---|---|---|
+| 00 | Monorepo y backend | Terminado, **esperando revisión** | `feat(00): monorepo y backend` |
+| 01–14 | | Sin empezar | |
+
+**Para continuar:** abre una sesión nueva, lee este fichero, `CLAUDE.md`, `docs/decisiones-abiertas.md` y el
+paquete siguiente. Después: `make arriba && make semilla && make test && make bruno`.
+
+---
+
+## 00 · Monorepo y backend
+
+### Criterios de aceptación y su prueba
+
+| Criterio | Prueba |
+|---|---|
+| `make arriba && make semilla` deja todo en marcha en una máquina limpia con Docker | Comprobado a mano en este contenedor (`docker compose up --wait`: todos los servicios sanos; `make semilla` dos veces seguidas). Lo repite el trabajo `bruno` de CI desde cero. `AislamientoYSemillaTest.la_semilla_es_idempotente` |
+| Una conexión del rol de aplicación sin grupo devuelve cero filas en todas las tablas con datos de grupo | `AislamientoEntreGruposTest.sin_grupo_fijado_no_se_ve_ninguna_fila` (plataforma) y `AislamientoYSemillaTest` (todas las tablas de todos los módulos, con la semilla cargada) |
+| Con el pool reducido a una conexión, dos peticiones seguidas de grupos distintos no se mezclan | `TransaccionesConGrupoTest.con_una_sola_conexion_dos_peticiones_seguidas_de_grupos_distintos_no_se_mezclan` |
+| Al quitar a propósito una política RLS, el test de fuga falla | `AislamientoEntreGruposTest.al_quitar_a_proposito_una_politica_rls_el_test_de_fuga_falla`, `…al_desactivar_rls_en_una_tabla…` y `…al_quitar_la_politica_sin_sustituirla…` |
+| Un revisor de migraciones rechaza una tabla sin `tenant_id` no nulo, RLS forzado y políticas, salvo que esté en la lista | `AislamientoEntreGruposTest.el_revisor_rechaza_una_tabla_sin_tenant_sin_rls_o_sin_politicas_y_vistas_o_funciones_inseguras` (también vistas sin `security_invoker` y `SECURITY DEFINER`); `todas_las_migraciones_pasan_el_revisor`. Lista: `backend/tablas-sin-grupo.yaml` |
+| Un módulo que importa una clase interna de otro no compila en CI | `ImportarLoInternoNoCompilaTest` (compila de verdad una clase que importa lo interno y espera el error) y `ArquitecturaTest` |
+| Si la transacción se deshace, no sale el evento. Si el consumidor recibe dos veces el mismo evento, actúa una vez | `OutboxTest.si_la_transaccion_se_deshace_no_sale_el_evento`, `…si_el_consumidor_recibe_dos_veces_el_mismo_evento_actua_una_vez` |
+| Tras destruir la clave de una ronda, sus campos cifrados no se pueden leer y el resto sí | `CifradoDeCamposTest.tras_destruir_la_clave_de_una_ronda_sus_campos_no_se_leen_y_los_de_otra_si` |
+| `make contratos` genera `familia.yaml` y `kraal.yaml`; en el primero no hay ninguna ruta ni tipo del kraal | `contratos/herramientas/generar.test.mjs`, `ContratosTest.familia_yaml_no_tiene_ninguna_ruta_ni_tipo_del_kraal`; `make test` comprueba que los generados están al día |
+| `GET /salud` responde, y un fallo devuelve `application/problem+json` sin trazas internas | `SaludYErroresTest` (6) y Bruno `familia|kraal/00-base` |
+
+### Alcance y dónde está
+
+| # | Qué | Dónde |
+|---|---|---|
+| 1 | Estructura y `Makefile` | Raíz: `make arriba`, `abajo`, `limpiar`, `semilla`, `test`, `contratos`, `bruno`, `bruno-cobertura`, `registro` |
+| 2 | Cuatro módulos, `plataforma` y `app`; pruebas de arquitectura | `backend/`; `ArquitecturaTest` (7): plataforma no conoce módulos, solo interfaz pública entre módulos, los BFF no tocan la base de datos, la API de familias no usa tipos del kraal ni al revés, solo `acceso` habla con OpenFGA |
+| 3 | PostgreSQL 17, esquema y dos roles por módulo, Flyway por módulo | `infra/local/postgres/01-roles-y-esquemas.sql`, `FabricaModuloBd`, `backend/**/db/<modulo>/` |
+| 4 | Tenant por transacción y RLS forzado | `GestorTransacciones` (rechaza antes de pedir conexión), `TransaccionesConGrupoTest` (5) |
+| 5 | Tablas sin grupo y vínculo cuenta-persona por `app.cuenta_id` | `tablas-sin-grupo.yaml`, `SesionYContextoTest.los_vinculos_cuenta_persona_solo_los_ve_su_cuenta_o_su_grupo`, `…las_sesiones_solo_las_ve_su_cuenta` |
+| 6 | Outbox con CloudEvents, reintentos, eventos procesados, errores y entrega grupo a grupo | `plataforma/outbox`, `OutboxTest` (7), esquemas en `contratos/eventos/` |
+| 7 | Cifrado por sobre, clave por grupo y ronda | `plataforma/cifrado`, `CifradoDeCamposTest` (6): AAD con grupo, ronda, tabla, columna y fila |
+| 8 | Auditoría de solo inserción | `plataforma.auditoria`, `AuditoriaTest` (3): ni el rol dueño puede modificarla |
+| 9 | OpenFGA tras `Permisos`, modelo y sus pruebas | `modulos/acceso/impl/src/main/resources/permisos/`, `ModeloDePermisosTest` (ejecuta la CLI de OpenFGA: 33 comprobaciones y que `modelo.json` es la traducción de `modelo.fga`), `AislamientoYSemillaTest.los_permisos_sembrados_siguen_el_modelo` |
+| 10 | Ficheros S3 con prefijo por grupo y URL firmadas | `AlmacenS3`, `AlmacenDeArchivosTest` (4, contra RustFS real): prefijo `grupos/<grupo>/`, sin escapar con `..`, URL de máximo 15 minutos que caducan |
+| 11 | Correo y buzón local | `CanalCorreoSmtp`, `CanalCorreoTest` (contra Mailpit real) |
+| 12 | CI con filtro por carpeta | `.github/workflows/ci.yml`: `make test` y el entorno completo con `make bruno` y `make bruno-cobertura` |
+| 13 | Bruno | `bruno/`: tres colecciones, entrada con TOTP, `make bruno`, `make bruno-cobertura`; ver abajo |
+
+Además: sesión con grupo activo en servidor por `sid` (S2) en `Sesiones` y `FiltroDeContexto`
+(`SesionYContextoTest`, 7); perfil de producción sin reloj móvil, sin semilla y sin clave local
+(`PerfilProduccionTest`, `ConfiguracionPlataformaTest`); registro sin datos personales
+(`RegistroSinDatosPersonalesTest`); semilla y realm de Keycloak coherentes y sintéticos (`SemillaYKeycloakTest`).
+
+### Resultados de la última ejecución (18 dic 2026)
+
+- `make test`: contratos 3/3, herramientas de Bruno 4/4, backend **74 pruebas en 18 clases, 0 fallos, 0 omitidas** (contra
+  PostgreSQL 17, OpenFGA, RustFS y Mailpit en contenedores).
+- `make bruno`, dos veces seguidas: familia 9 peticiones, 9 tests y 23 asserts; kraal 11, 11 y 29; recorridos
+  15, 13 y 42. Todo en verde. Los informes JUnit no contienen tokens ni contraseñas.
+- `make bruno-cobertura`: 5/5 operaciones (`salud` en familia y kraal, y las tres del reloj de `dev.yaml`).
+- Comprobaciones de que las pruebas detectan fallos: con el `JsonMapper` que rompía `ProblemDetail`,
+  `SaludYErroresTest` da 4 fallos de 6; con una expectativa de permisos cambiada o `modelo.json` alterado,
+  `ModeloDePermisosTest` falla; sin una petición, `make bruno-cobertura` falla; con contraseña errónea, Bruno
+  falla.
+
+### Bruno
+
+- `bruno/{familia,kraal,recorridos}`, cada una con `bruno.json`, `collection.bru` y `environments/local.bru`.
+  Contraseña y secreto TOTP en `vars:secret`, pasados por `--env-var` desde el `.env` de la raíz.
+- `00-entrar` en cada colección. Variables: `token_ana`, `token_javier`, `token_sofia`, `token_carmen`,
+  `token_drago` (Iván, familia de Drago), `token_coordinacion_grupo` (Marta), `token_secretaria` (Pablo),
+  `token_tesoreria` (Elena), `token_coordinacion_tropa` (Irene), `token_scouter_tropa` (Raúl),
+  `token_coordinacion_drago` (Tomás). El código TOTP lo calcula el script de la carpeta.
+- `familia|kraal/00-base`: salud, sin sesión (401), token falso (401) y ruta inexistente (404), todas con
+  `codigo` y sin detalles internos. `recorridos/00-entorno`: salud y el reloj local (fijar, ver, restablecer).
+- `bruno/herramientas/cobertura.mjs` también rechaza peticiones sin `assert` ni `tests`.
+
+### Supuestos nuevos
+
+S10 a S20 en [decisiones-abiertas.md](decisiones-abiertas.md): `api`/`impl` por módulo, un pool y un Flyway por
+módulo, auditoría en `plataforma`, contratos generados en el repositorio, contrato comprobado contra las rutas,
+RustFS, detalles del Keycloak local, tablas mínimas de personas, `legado/`, alerta por registro y clave maestra.
+
+La semilla añade una cuenta de familia en Drago (Iván, tutor de Noa) para probar fugas desde la app de familias.
+
+### Pendiente y fuera (nada escondido en el código)
+
+- **CI no se ha ejecutado en GitHub.** El flujo salta con `pull_request` y con `push` a `main`, y esta rama no
+  tiene PR. Los mismos comandos pasan en local. Las versiones de las acciones (`checkout@v5`,
+  `setup-java@v5`, `setup-node@v5`, `setup-gradle@v4`, `upload-artifact@v4`) no se han contrastado con la
+  última publicada.
+- **KMS:** no hay `AlmacenDeClaves` de producción (infraestructura en AWS, fuera del 00). Fuera de `local` y
+  `test` el backend no arranca a propósito (S20).
+- **Alerta real** de eventos con error: solo registro `ALERTA` y tabla (S19).
+- El reloj de `/v1/dev/reloj` mueve la hora del dominio, no la validación de caducidad de los tokens.
+- `bruno/muestras/` (PDF y foto inventados) llega con el paquete 05, que es el primero que sube archivos.
+- No hay todavía consumidores de eventos ni endpoints con grupo: los tests de fuga y permisos por endpoint
+  empiezan con el 02.
+- App y web: no aplican al 00.
+
+### Qué revisar con más cuidado
+
+1. El modelo de permisos (`modelo.fga` y `modelo.fga.yaml`): sobre él se apoyan todos los paquetes.
+2. Las políticas RLS y `tablas-sin-grupo.yaml`, sobre todo `acceso.cuenta_persona` y `acceso.sesion`, que se
+   protegen por cuenta y no por grupo.
+3. `GestorTransacciones` y `FiltroDeContexto`: de dónde sale el grupo y cuándo se fija.
+4. Los supuestos S10 a S20, en especial S12 (auditoría en `plataforma`) y S17 (tablas de personas ya en el 00).

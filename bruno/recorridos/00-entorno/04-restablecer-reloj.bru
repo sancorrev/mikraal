@@ -1,0 +1,26 @@
+meta {
+  name: Volver a la hora real
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{url}}/v1/dev/reloj
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.desfaseSegundos: eq 0
+}
+
+tests {
+  test("la hora vuelve a ser la real", function () {
+    expect(Math.abs(Date.parse(res.body.ahora) - Date.now())).to.be.below(60000);
+  });
+}
+
+docs {
+  `DELETE /v1/dev/reloj` (operación `restablecerReloj`, contrato dev.yaml). SOLO perfil local. Paquete 00.
+}

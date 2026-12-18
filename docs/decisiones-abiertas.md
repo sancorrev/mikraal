@@ -34,6 +34,17 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | S7 | Clave de cifrado de salud | Una por grupo y ronda | ARQ-03 (aceptado); el ADR-004 propone una por grupo |
 | S8 | Herramienta de monorepo | Gradle para backend y móvil, pnpm para web, un `Makefile` común. Sin Nx ni Turborepo | Simplicidad operativa (ADR-000) |
 | S9 | Límites de archivo | PDF, JPG, PNG y HEIC de hasta 10 MB | Sin definir en las fuentes |
+| S10 | Frontera entre módulos | Cada módulo son dos subproyectos de Gradle, `api` (comandos, consultas, eventos) e `impl`. Lo interno de otro módulo no está en el classpath de compilación, así que importarlo no compila; ArchUnit lo comprueba además | Paquete 00. Reversible: unir subproyectos no toca datos |
+| S11 | Conexiones y migraciones | Un pool, un rol de aplicación, un rol dueño y un Flyway por módulo, más uno para `plataforma` (claves de datos, auditoría y eventos con error) | Paquete 00 |
+| S12 | Dónde vive la auditoría | En `plataforma.auditoria`, de solo inserción, escrita desde cualquier módulo a través de `Auditoria`. `CLAUDE.md` la nombra en `plataforma` y en `acceso`; se elige `plataforma` porque todos los módulos auditan | Paquete 00. Mover la tabla sería una migración sencilla |
+| S13 | Contratos generados | `familia.yaml` y `kraal.yaml` se suben al repositorio; `make test` falla si no están al día. Cada operación y tipo de los YAML de módulo lleva `x-publico` (`familia`, `kraal`, `comun` o `dev`) | Paquete 00 |
+| S14 | Contrato frente a código | Sin generación de código: una prueba compara las operaciones del contrato con las rutas de Spring (ni de más ni de menos), y las pruebas de integración comprueban las respuestas | Paquete 00. Se puede sumar un validador de esquemas de respuesta más adelante |
+| S15 | Almacenamiento S3 en local | RustFS (la imagen de MinIO ya no se publica en Docker Hub), con rutas de estilo *path* y región `us-east-1` | Paquete 00. Solo local |
+| S16 | Keycloak local | El cliente `bruno` emite tokens de 30 minutos y un código TOTP vale dentro de sus 30 segundos aunque se repita. Solo en el realm local; el de la app sigue con 5 minutos | Paquete 00. Solo local |
+| S17 | Tablas de personas en el 00 | `grupo` crea ya `persona`, `pertenencia`, `tutela` y `cargo` mínimas, con vigencia `desde`/`hasta`, para la semilla, los permisos y las pruebas de fuga. Los paquetes 03 y siguientes las amplían | Paquete 00 |
+| S18 | Código anterior | Lo que había (tareas del kraal) está en `legado/`, fuera de los builds. Se puede borrar cuando se decida | Visto bueno del 18 dic |
+| S19 | Alerta de un evento con error | Fila en `plataforma.eventos_error` (sin el contenido del evento) y registro `ERROR` con el prefijo `ALERTA`. Convertirlo en aviso real depende de la infraestructura, fuera de esta fase | Paquete 00 |
+| S20 | Clave maestra | La clave local solo se acepta con los perfiles `local` o `test`. En cualquier otro, el backend no arranca hasta que haya un `AlmacenDeClaves` de KMS, que queda fuera (infraestructura en AWS) | Paquete 00. Protege los datos por defecto |
 
 ## Diferencias entre documentos ya resueltas
 

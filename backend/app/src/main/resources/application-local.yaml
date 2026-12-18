@@ -19,7 +19,7 @@ mikraal:
   archivos:
     endpoint: http://localhost:9000
     endpoint-publico: http://localhost:9000
-    region: eu-south-2
+    region: us-east-1  # la de RustFS en local
     cubo: mikraal-local
     acceso: mikraal
     secreto: mikraal-local-secreto

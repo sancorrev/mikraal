@@ -1,0 +1,34 @@
+meta {
+  name: Ruta inexistente con sesión, no-encontrado
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{url}}/v1/familia/no-existe
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.codigo: eq no-encontrado
+}
+
+tests {
+  test("es un problem+json sin detalles internos", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+    const permitidos = ["type", "title", "status", "codigo", "detail", "instance", "detalles"];
+    Object.keys(res.body).forEach(function (k) { expect(permitidos).to.include(k); });
+    expect(JSON.stringify(res.body)).to.not.match(/exception|trace|java\./i);
+  });
+}
+
+docs {
+  Con sesión válida (Ana), una ruta que no existe: 404 con `codigo: no-encontrado` en problem+json, sin
+  trazas ni nombres de clases. Paquete 00.
+}

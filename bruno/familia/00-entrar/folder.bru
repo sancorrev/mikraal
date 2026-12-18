@@ -1,0 +1,23 @@
+meta {
+  name: 00 · Entrar
+  seq: 1
+}
+
+script:pre-request {
+  // Código TOTP (RFC 6238, SHA-1, 6 cifras, 30 s) del segundo paso de los cargos, con el secreto de prueba de
+  // la semilla. El Keycloak local lo guarda como texto, así que la clave HMAC son sus bytes UTF-8.
+  const CryptoJS = require("crypto-js");
+  const paso = Math.floor(Date.now() / 1000 / 30);
+  const contador = paso.toString(16).padStart(16, "0");
+  const hmac = CryptoJS.HmacSHA1(CryptoJS.enc.Hex.parse(contador), CryptoJS.enc.Utf8.parse(bru.getEnvVar("totp_semilla") || "")).toString();
+  const desfase = parseInt(hmac.slice(-1), 16);
+  const codigo = (parseInt(hmac.substr(desfase * 2, 8), 16) & 0x7fffffff) % 1000000;
+  bru.setVar("totp", String(codigo).padStart(6, "0"));
+}
+
+docs {
+  Entra con las personas de la semilla por el cliente `bruno` del Keycloak local (usuario y contraseña, y el
+  código TOTP si tienen cargo) y guarda cada token en una variable `token_<persona o cargo>`.
+
+  El cliente `bruno` solo existe en local. Paquete 00.
+}

@@ -55,12 +55,12 @@ services:
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_CLAVE:?Falta .env: copia .env.ejemplo}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_CLAVE:?Falta .env, copia .env.ejemplo}"
       KC_HOSTNAME: http://localhost:8180
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HEALTH_ENABLED: "true"
-      SEMILLA_CLAVE: ${SEMILLA_CLAVE:?Falta .env: copia .env.ejemplo}
-      SEMILLA_TOTP: ${SEMILLA_TOTP:?Falta .env: copia .env.ejemplo}
+      SEMILLA_CLAVE: "${SEMILLA_CLAVE:?Falta .env, copia .env.ejemplo}"
+      SEMILLA_TOTP: "${SEMILLA_TOTP:?Falta .env, copia .env.ejemplo}"
     ports: ["8180:8080"]
     volumes:
       - ./keycloak/mikraal-realm.json:/opt/keycloak/data/import/mikraal-realm.json:ro

@@ -100,7 +100,7 @@ class AislamientoYSemillaTest extends PruebaDeIntegracion {
             assertThat(personasVisibles(c, null, null)).isEmpty();
             // Con grupo Drago y sin cuenta: solo vínculos de Drago.
             assertThat(personasVisibles(c, null, grupo("drago")))
-                    .containsExactlyInAnyOrder(persona("drago", "carmen"), persona("drago", "tomas"));
+                    .containsExactlyInAnyOrder(persona("drago", "carmen"), persona("drago", "tomas"), persona("drago", "ivan"));
             // Ana no ve los de Carmen.
             assertThat(personasVisibles(c, cuentaId("ana"), null)).containsExactly(persona("brezo", "ana"));
         }
@@ -148,7 +148,7 @@ class AislamientoYSemillaTest extends PruebaDeIntegracion {
         assertThat(recuento()).isEqualTo(antes);
         assertThat(antes.get("grupo.grupo")).isEqualTo(2);
         assertThat(antes.get("grupo.seccion")).isEqualTo(12);
-        assertThat(antes.get("acceso.cuenta")).isEqualTo(10);
+        assertThat(antes.get("acceso.cuenta")).isEqualTo(11);
     }
 
     private Map<String, Long> recuento() throws Exception {

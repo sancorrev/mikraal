@@ -1,0 +1,33 @@
+meta {
+  name: Token falso, rechazo con no-autenticado
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{url}}/v1/familia/inicio
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJpbnZlbnRhZG8ifQ.firma-falsa
+}
+
+assert {
+  res.status: eq 401
+  res.body.codigo: eq no-autenticado
+}
+
+tests {
+  test("es un problem+json sin detalles internos", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+    const permitidos = ["type", "title", "status", "codigo", "detail", "instance", "detalles"];
+    Object.keys(res.body).forEach(function (k) { expect(permitidos).to.include(k); });
+    expect(JSON.stringify(res.body)).to.not.match(/exception|trace|java\./i);
+  });
+}
+
+docs {
+  Un token que no firmó el proveedor de identidad: 401 con `codigo: no-autenticado`. Paquete 00.
+}

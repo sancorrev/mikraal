@@ -1,0 +1,44 @@
+meta {
+  name: Irene, coordinación de la Tropa (Brezo)
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{keycloak}}/protocol/openid-connect/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: password
+  client_id: bruno
+  username: irene.molina@example.com
+  password: {{clave_semilla}}
+  totp: {{totp}}
+  scope: openid
+}
+
+assert {
+  res.status: eq 200
+  res.body.access_token: isString
+  res.body.token_type: eq Bearer
+}
+
+script:post-response {
+  bru.setVar("token_coordinacion_tropa", res.body.access_token);
+}
+
+tests {
+  test("el token es para la API de mikraal y lleva la sesión", function () {
+    const parte = res.body.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const datos = JSON.parse(atob(parte + "=".repeat((4 - (parte.length % 4)) % 4)));
+    const aud = [].concat(datos.aud);
+    expect(aud).to.include("mikraal-api");
+    expect(datos.sid).to.be.a("string");
+  });
+}
+
+docs {
+  Entra como Irene, coordinación de la Tropa (Brezo) con segundo paso (TOTP) y guarda el token en `token_coordinacion_tropa`.
+}

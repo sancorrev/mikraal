@@ -10,4 +10,7 @@ está por decidir y el backend solo habla OIDC estándar).
 - Cliente `mikraal-app`: código de autorización con PKCE, para la app y la web.
 - Cliente `bruno`: usuario y contraseña (más el código si hay segundo paso). **No puede existir en ningún otro
   entorno**: solo está en este fichero, que no se despliega.
-- Los tokens duran 5 minutos y llevan la audiencia `mikraal-api` y el `sid` de la sesión.
+- Los tokens duran 5 minutos y llevan la audiencia `mikraal-api` y el `sid` de la sesión. Los del cliente `bruno`
+  duran 30 minutos, para que una ejecución larga de las colecciones no tenga que renovarlos.
+- Solo aquí, un código TOTP se puede reutilizar dentro de sus 30 segundos (`otpPolicyCodeReusable`): las tres
+  colecciones entran con las mismas personas casi a la vez.

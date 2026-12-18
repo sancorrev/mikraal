@@ -18,6 +18,7 @@
   "otpPolicyAlgorithm": "HmacSHA1",
   "otpPolicyDigits": 6,
   "otpPolicyPeriod": 30,
+  "otpPolicyCodeReusable": true,
   "defaultLocale": "es",
   "internationalizationEnabled": true,
   "supportedLocales": [
@@ -79,7 +80,10 @@
             "introspection.token.claim": "true"
           }
         }
-      ]
+      ],
+      "attributes": {
+        "access.token.lifespan": "1800"
+      }
     }
   ],
   "users": [
@@ -282,6 +286,22 @@
           "userLabel": "semilla",
           "secretData": "{\"value\": \"${SEMILLA_TOTP}\"}",
           "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ]
+    },
+    {
+      "id": "019af232-b253-7e44-9f6b-8c5a3fab1d04",
+      "username": "ivan.hernandez@example.com",
+      "email": "ivan.hernandez@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Iván",
+      "lastName": "Hernández Afonso",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SEMILLA_CLAVE}",
+          "temporary": false
         }
       ]
     }
