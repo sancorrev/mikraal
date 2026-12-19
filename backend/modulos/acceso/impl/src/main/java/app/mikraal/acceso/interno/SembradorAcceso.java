@@ -12,6 +12,7 @@ import static app.mikraal.acceso.api.Relaciones.TUTOR;
 import app.mikraal.acceso.api.Objeto;
 import app.mikraal.acceso.api.Condiciones;
 import app.mikraal.acceso.api.Permisos;
+import app.mikraal.acceso.api.Relaciones;
 import app.mikraal.acceso.api.Tupla;
 import app.mikraal.plataforma.bd.ModuloBd;
 import app.mikraal.plataforma.contexto.Contexto;
@@ -135,7 +136,7 @@ class SembradorAcceso implements Sembrador {
                 Objeto educando = Objeto.educando(ids.get(tu.texto("educando")));
                 t.add(Tupla.de(Objeto.cuenta(cuenta), TUTOR, educando));
                 for (String derecho : tu.textos("derechos")) {
-                    t.add(Tupla.de(Objeto.cuenta(cuenta), derecho, educando));
+                    t.add(Tupla.de(Objeto.cuenta(cuenta), Relaciones.deDerecho(derecho), educando));
                 }
             }
             for (Semilla.Nodo c : g.lista("cargos")) {

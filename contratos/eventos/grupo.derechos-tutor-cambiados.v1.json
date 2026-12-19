@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "grupo.derechos-tutor-cambiados.v1",
+  "description": "Los derechos de un tutor sobre un educando han cambiado (paquete 03). `derechos` es la lista completa vigente: acceso deja los permisos exactamente así. Sin motivo ni nombres.",
+  "type": "object",
+  "required": [
+    "tutorPersonaId",
+    "educandoId",
+    "derechos",
+    "origen"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "tutorPersonaId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "educandoId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "derechos": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "ver",
+          "documentar",
+          "firmar",
+          "pagar",
+          "avisos",
+          "recoger"
+        ]
+      }
+    },
+    "origen": {
+      "type": "string",
+      "enum": [
+        "coordinacion",
+        "titular"
+      ]
+    }
+  }
+}

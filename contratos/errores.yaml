@@ -130,3 +130,43 @@ codigos:
     publico: kraal
     paquete: "02"
     descripcion: La web del kraal exige haber entrado con el segundo paso (verificación en dos pasos).
+  sin-derecho:
+    estado: 403
+    publico: familia
+    paquete: "03"
+    descripcion: El tutor no tiene ese derecho sobre el educando (detalle `derecho`). La app explica que lo gestiona la coordinación o el propio educando.
+  invitacion-de-otro-correo:
+    estado: 403
+    publico: comun
+    paquete: "03"
+    descripcion: La invitación es para otro correo. Hay que entrar con ese correo o pedir a la secretaría que la corrija y la reenvíe.
+  invitacion-usada:
+    estado: 409
+    publico: comun
+    paquete: "03"
+    descripcion: La invitación ya se usó o se rechazó.
+  invitacion-caducada:
+    estado: 410
+    publico: comun
+    paquete: "03"
+    descripcion: Pasaron los 14 días. La secretaría puede reenviarla.
+  invitacion-anulada:
+    estado: 410
+    publico: comun
+    paquete: "03"
+    descripcion: La secretaría la anuló (por ejemplo, al reenviarla con otra dirección).
+  aun-no-es-mayor-de-edad:
+    estado: 409
+    publico: comun
+    paquete: "03"
+    descripcion: La persona aún no ha cumplido 18 años (fecha real, hora del grupo), así que no puede ser titular de su ficha.
+  derechos-los-decide-el-titular:
+    estado: 409
+    publico: kraal
+    paquete: "03"
+    descripcion: El educando es mayor de edad y ya decidió quién actúa por él. La coordinación no puede cambiarlo.
+  no-es-titular:
+    estado: 404
+    publico: familia
+    paquete: "03"
+    descripcion: La cuenta no es titular de ninguna ficha en el grupo activo.

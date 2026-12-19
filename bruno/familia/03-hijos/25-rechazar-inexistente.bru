@@ -1,0 +1,36 @@
+meta {
+  name: «No son mis hijos» en una invitación que no existe, no-encontrado
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{url}}/v1/invitaciones/rechazar
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  {
+    "invitacionId": "{{id_invitacion_inventada}}"
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.codigo: eq no-encontrado
+}
+
+tests {
+  test("es un problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  El caso correcto está en `recorridos/03-ya-estoy-en-este-grupo`. Paquete 03.
+}

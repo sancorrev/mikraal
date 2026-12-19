@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "grupo.mayoria-de-edad-alcanzada.v1",
+  "description": "Un educando con pertenencia vigente ha cumplido 18 años en la hora de su grupo (paquete 03). Se publica una sola vez por persona. Sin fecha de nacimiento.",
+  "type": "object",
+  "required": [
+    "personaId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "personaId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+meta {
+  name: Mis hijos (Ana)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}/v1/familia/hijos
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.hijos.length: eq 2
+  res.body.hijos[0].nombre: eq Lucía
+  res.body.hijos[1].nombre: eq Mario
+}
+
+script:post-response {
+  bru.setVar("id_lucia", res.body.hijos[0].id);
+  bru.setVar("id_mario", res.body.hijos[1].id);
+}
+
+tests {
+  test("con su sección y mis derechos, sin datos de contacto", function () {
+    expect(res.body.hijos[0].seccion.tipo).to.equal("tropa");
+    expect(res.body.hijos[0].misDerechos).to.include("ver");
+    expect(JSON.stringify(res.body)).to.not.match(/correo|telefono|@/);
+  });
+}
+
+docs {
+  Ana ve a Lucía y a Mario, y nada más. El grupo activo es Brezo (lo fija `02-cuenta`). Paquete 03.
+}

@@ -1,0 +1,38 @@
+meta {
+  name: La cuenta de servicio local obtiene su token
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{keycloak}}/protocol/openid-connect/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: client_credentials
+  client_id: mikraal-backend
+  client_secret: {{secreto_backend}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.access_token: isString
+}
+
+script:pre-request {
+  const m = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  bru.setVar("sufijo", m);
+  bru.setVar("correo_madre", `madre-${m}@example.com`);
+  bru.setVar("correo_padre", `padre-${m}@example.com`);
+  bru.setVar("url_admin", bru.getEnvVar("keycloak").replace("/realms/", "/admin/realms/"));
+}
+
+script:post-response {
+  bru.setVar("token_servicio", res.body.access_token);
+}
+
+docs {
+  Solo local. Sustituye al formulario de registro de Keycloak (el registro completo está en `01-familia-nueva`). Paquete 03.
+}

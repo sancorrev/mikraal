@@ -1,0 +1,31 @@
+meta {
+  name: Madre entra
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{keycloak}}/protocol/openid-connect/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: password
+  client_id: bruno
+  username: {{correo_madre}}
+  password: {{clave_semilla}}
+  scope: openid
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("token_madre", res.body.access_token);
+}
+
+docs {
+  Paquete 02.
+}

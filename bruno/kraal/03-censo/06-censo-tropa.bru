@@ -1,0 +1,30 @@
+meta {
+  name: Censo de la coordinación de tropa (Irene)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{url}}/v1/kraal/educandos
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_coordinacion_tropa}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.educandos.length: gte 1
+}
+
+tests {
+  test("solo tropa", function () {
+    res.body.educandos.forEach((x) => expect(x.seccion.tipo).to.equal("tropa"));
+  });
+}
+
+docs {
+  Irene ve solo su sección. Paquete 03.
+}

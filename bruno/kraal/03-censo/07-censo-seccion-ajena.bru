@@ -1,0 +1,24 @@
+meta {
+  name: Irene filtra por la manada: lista vacía
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/kraal/educandos?seccion={{seccion_manada}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_coordinacion_tropa}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.educandos.length: eq 0
+}
+
+docs {
+  Una sección que no ve da una lista vacía, igual que una que no existe. Paquete 03.
+}

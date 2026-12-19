@@ -1,0 +1,29 @@
+meta {
+  name: Mis hijos (Iván, en Drago)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}/v1/familia/hijos
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.hijos.length: eq 1
+  res.body.hijos[0].nombre: eq Noa
+}
+
+script:post-response {
+  bru.setVar("id_noa", res.body.hijos[0].id);
+}
+
+docs {
+  Iván solo ve a Noa. Paquete 03.
+}

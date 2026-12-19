@@ -1,0 +1,30 @@
+meta {
+  name: Mi ficha de quien no es titular (Ana), no-es-titular
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{url}}/v1/familia/yo/ficha
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.codigo: eq no-es-titular
+}
+
+tests {
+  test("es un problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Permisos: Ana es tutora, no titular de una ficha de educando. Paquete 03.
+}

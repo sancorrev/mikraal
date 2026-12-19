@@ -1,0 +1,30 @@
+meta {
+  name: Anular una invitación ya anulada, conflicto
+  type: http
+  seq: 26
+}
+
+delete {
+  url: {{url}}/v1/kraal/invitaciones/{{id_invitacion}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_coordinacion_grupo}}
+}
+
+assert {
+  res.status: eq 409
+  res.body.codigo: eq conflicto
+}
+
+tests {
+  test("es un problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Solo se anula una pendiente. Paquete 03.
+}

@@ -1,0 +1,31 @@
+meta {
+  name: La coordinación retira «ver» al padre
+  type: http
+  seq: 27
+}
+
+put {
+  url: {{url}}/v1/kraal/educandos/{{id_educanda}}/tutores/{{id_padre}}/derechos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_coordinacion_grupo}}
+}
+
+body:json {
+  {
+    "derechos": ["documentar", "pagar", "avisos"],
+    "motivo": "Resolución de custodia inventada"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.historialDeDerechos[0].origen: eq coordinacion
+}
+
+docs {
+  Paquete 03.
+}

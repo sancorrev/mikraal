@@ -100,7 +100,8 @@ class AislamientoYSemillaTest extends PruebaDeIntegracion {
             assertThat(personasVisibles(c, null, null)).isEmpty();
             // Con grupo Drago y sin cuenta: solo vínculos de Drago.
             assertThat(personasVisibles(c, null, grupo("drago")))
-                    .containsExactlyInAnyOrder(persona("drago", "carmen"), persona("drago", "tomas"), persona("drago", "ivan"));
+                    .containsExactlyInAnyOrder(persona("drago", "carmen"), persona("drago", "tomas"), persona("drago", "ivan"),
+                            persona("drago", "aday"));
             // Ana no ve los de Carmen.
             assertThat(personasVisibles(c, cuentaId("ana"), null)).containsExactly(persona("brezo", "ana"));
         }
@@ -154,7 +155,7 @@ class AislamientoYSemillaTest extends PruebaDeIntegracion {
                     .collect(java.util.stream.Collectors.joining(","));
             try (ResultSet rs = st.executeQuery("select count(*) from acceso.cuenta c join acceso.cuenta_datos d on d.cuenta_id = c.id where c.id in (" + ids + ")")) {
                 rs.next();
-                assertThat(rs.getInt(1)).isEqualTo(11);
+                assertThat(rs.getInt(1)).isEqualTo(DatosSemilla.SEMILLA.lista("cuentas").size());
             }
         }
     }

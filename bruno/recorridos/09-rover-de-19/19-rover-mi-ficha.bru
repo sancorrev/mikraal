@@ -1,0 +1,32 @@
+meta {
+  name: Su ficha y quién actúa por él
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{url}}/v1/familia/yo/ficha
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_rover}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{id_rover}}
+  res.body.autorizaciones[0].personaId: eq {{id_madre}}
+  res.body.autorizaciones[0].derechos.length: eq 6
+}
+
+tests {
+  test("aún no lo ha confirmado", function () {
+    expect(res.body.autorizaciones[0]).to.not.have.property("confirmadaEn");
+  });
+}
+
+docs {
+  Al aceptar, su madre conserva lo que tenía. Paquete 03.
+}

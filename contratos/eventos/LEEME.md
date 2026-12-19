@@ -15,3 +15,9 @@ sin grupo va a `plataforma.eventos_error`.
 | Tipo | Paquete | Ámbito |
 |---|---|---|
 | `acceso.cuenta-creada.v1` | 02 | cuenta |
+| `grupo.tutor-vinculado.v1` | 03 | grupo |
+| `grupo.titular-vinculado.v1` | 03 | grupo |
+| `grupo.derechos-tutor-cambiados.v1` | 03 | grupo |
+| `grupo.mayoria-de-edad-alcanzada.v1` | 03 | grupo |
+| `acceso.cuenta-vinculada.v1` | 03 | grupo |
+| `grupo.educando-dado-de-alta.v1` | 03 | grupo |

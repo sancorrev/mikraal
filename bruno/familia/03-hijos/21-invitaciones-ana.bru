@@ -1,0 +1,24 @@
+meta {
+  name: Mis invitaciones pendientes (Ana)
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{url}}/v1/invitaciones
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.invitaciones.length: eq 0
+}
+
+docs {
+  Las invitaciones se encuentran por el correo verificado de la cuenta. Ana no tiene ninguna. Paquete 03.
+}

@@ -23,6 +23,26 @@ public final class Relaciones {
     public static final String EDUCANDO = "educando";
     public static final String SOLICITANTE = "solicitante";
 
+    // Paquete 03
+    public static final String GESTIONAR_FAMILIAS = "gestionar_familias";
+    public static final String VER_CENSO = "ver_censo";
+    public static final String VER_EN_KRAAL = "ver_en_kraal";
+    public static final String GESTIONAR_DERECHOS = "gestionar_derechos";
+
+    /** Los seis derechos de un tutor, con el nombre de la API, y su relación en el modelo. */
+    public static final java.util.Map<String, String> DE_DERECHO = java.util.Map.of(
+            "ver", PUEDE_VER, "documentar", PUEDE_DOCUMENTAR, "firmar", PUEDE_FIRMAR,
+            "pagar", PUEDE_PAGAR, "avisos", RECIBE_AVISOS, "recoger", PUEDE_RECOGER);
+
+    /** Relación del modelo para un derecho de la API ({@code ver}, {@code firmar}…). */
+    public static String deDerecho(String derecho) {
+        String r = DE_DERECHO.get(derecho);
+        if (r == null) {
+            throw new IllegalArgumentException("Derecho desconocido: " + derecho);
+        }
+        return r;
+    }
+
     private Relaciones() {
     }
 }

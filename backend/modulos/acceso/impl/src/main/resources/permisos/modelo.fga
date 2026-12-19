@@ -13,12 +13,16 @@ type grupo
     define coordinacion: [cuenta]
     define secretaria: [cuenta]
     define tesoreria: [cuenta]
+    # Invitar, reenviar y anular invitaciones de familias (paquete 03).
+    define gestionar_familias: secretaria or coordinacion
 
 type seccion
   relations
     define grupo: [grupo]
     define coordinacion: [cuenta]
     define scouter: [cuenta] or coordinacion
+    # Ver el censo de la sección (paquete 03): su kraal, la secretaría y la coordinación de grupo.
+    define ver_censo: scouter or secretaria from grupo or coordinacion from grupo
 
 type educando
   relations
@@ -36,6 +40,10 @@ type educando
     define puede_recoger: [cuenta] or titular
     # Datos de salud: titular, tutor con derecho a ver la ficha, coordinación de su sección o del grupo.
     # La secretaría NO.
+    # Abrir su ficha en la web del kraal (paquete 03): el kraal de su sección, la secretaría y la coordinación de grupo.
+    define ver_en_kraal: scouter from seccion or secretaria from grupo or coordinacion from grupo
+    # Fijar los derechos de sus tutores según la custodia (paquete 03). Si es titular, decide él (lo comprueba grupo).
+    define gestionar_derechos: coordinacion from grupo
     define ver_salud: titular or (tutor and puede_ver) or coordinacion from seccion or coordinacion from grupo
 
 type solicitud

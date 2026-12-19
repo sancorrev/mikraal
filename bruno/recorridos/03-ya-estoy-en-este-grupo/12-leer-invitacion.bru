@@ -1,0 +1,27 @@
+meta {
+  name: Leer el correo de invitación
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{buzon}}/api/v1/message/{{mensaje_invitacion}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("trae el enlace y no el nombre de la educanda ni de los tutores", function () {
+    expect(res.body.Text).to.contain("mikraal://invitaciones/" + bru.getVar("inv_madre"));
+    expect(res.body.Text).to.not.contain("Vega");
+    expect(res.body.Text).to.not.contain(bru.getVar("sufijo"));
+  });
+}
+
+docs {
+  El mínimo dato: nombre del grupo y enlace. Paquete 03.
+}

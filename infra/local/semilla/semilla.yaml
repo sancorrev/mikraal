@@ -33,6 +33,9 @@ grupos:
       - { clave: elena, id: 019af232-b213-76e0-8a92-330e327c59d8, nombre: "Elena", apellidos: "Soto Lara", fecha_nacimiento: "1985-03-18" }
       - { clave: irene, id: 019af232-b214-77cf-b37b-8fedf4c3d49f, nombre: "Irene", apellidos: "Molina Cruz", fecha_nacimiento: "1990-09-09" }
       - { clave: raul, id: 019af232-b215-703b-bc99-1bd5741f1d1f, nombre: "Raúl", apellidos: "Prieto Sanz", fecha_nacimiento: "1996-11-14" }
+      # Paquete 03: tutores sin cuenta, para probar invitaciones y lo que decide una persona mayor de edad.
+      - { clave: pilar, id: 019af232-b254-7a01-9d11-2c3e4f5a6b07, nombre: "Pilar", apellidos: "Pinto Lago", fecha_nacimiento: "1978-01-19" }
+      - { clave: luis, id: 019af232-b255-7b02-8e22-3d4f5a6b7c08, nombre: "Luis", apellidos: "Ortega Mora", fecha_nacimiento: "1977-06-03" }
     pertenencias:
       - { id: 019af232-b216-7c4c-937c-b8a0a186dfa6, persona: lucia, seccion: tropa, ronda: "2026-27", rol: educando, desde: "2026-09-01" }
       - { id: 019af232-b217-7367-8682-4fa0810153b9, persona: mario, seccion: manada, ronda: "2026-27", rol: educando, desde: "2026-09-01" }
@@ -40,22 +43,29 @@ grupos:
       - { id: 019af232-b219-7064-85ba-de4f735c691d, persona: daniel, seccion: clan, ronda: "2026-27", rol: educando, desde: "2026-09-01" }
       - { id: 019af232-b21a-796c-9e9d-3fcdd4afd5c5, persona: hugo, seccion: manada, ronda: "2026-27", rol: educando, desde: "2026-09-01" }
     tutelas:
-      - { id: 019af232-b21b-7a0f-af66-1983f4a279ef, tutor: ana, educando: lucia, desde: "2026-09-01",
-           derechos: [puede_ver, puede_documentar, puede_firmar, puede_pagar, recibe_avisos, puede_recoger] }
-      - { id: 019af232-b21c-7aae-99e0-af8ee4b0e07e, tutor: ana, educando: mario, desde: "2026-09-01",
-           derechos: [puede_ver, puede_documentar, puede_firmar, puede_pagar, recibe_avisos, puede_recoger] }
-      - { id: 019af232-b21d-7db9-91c7-caaf6e3c4ed2, tutor: javier, educando: lucia, desde: "2026-09-01",
-           derechos: [puede_ver, puede_documentar, puede_firmar, puede_pagar, recibe_avisos, puede_recoger] }
-      - { id: 019af232-b21e-7b1e-9501-28fb331a6c6c, tutor: javier, educando: mario, desde: "2026-09-01",
-           derechos: [puede_ver, puede_documentar, puede_firmar, puede_pagar, recibe_avisos, puede_recoger] }
-      - { id: 019af232-b21f-70e5-86cf-0918e243adb9, tutor: carmen, educando: hugo, desde: "2026-09-01",
-           derechos: [puede_ver, puede_documentar, puede_firmar, puede_pagar, recibe_avisos, puede_recoger] }
+      - { id: 019af232-b21b-7a0f-af66-1983f4a279ef, tutor: ana, educando: lucia, parentesco: madre, orden: 1, desde: "2026-09-01",
+           derechos: [ver, documentar, firmar, pagar, avisos, recoger] }
+      - { id: 019af232-b21c-7aae-99e0-af8ee4b0e07e, tutor: ana, educando: mario, parentesco: madre, orden: 1, desde: "2026-09-01",
+           derechos: [ver, documentar, firmar, pagar, avisos, recoger] }
+      - { id: 019af232-b21d-7db9-91c7-caaf6e3c4ed2, tutor: javier, educando: lucia, parentesco: padre, orden: 2, desde: "2026-09-01",
+           derechos: [ver, documentar, firmar, pagar, avisos, recoger] }
+      - { id: 019af232-b21e-7b1e-9501-28fb331a6c6c, tutor: javier, educando: mario, parentesco: padre, orden: 2, desde: "2026-09-01",
+           derechos: [ver, documentar, firmar, pagar, avisos, recoger] }
+      - { id: 019af232-b21f-70e5-86cf-0918e243adb9, tutor: carmen, educando: hugo, parentesco: madre, orden: 1, desde: "2026-09-01",
+           derechos: [ver, documentar, firmar, pagar, avisos, recoger] }
+      - { id: 019af232-b256-7c03-9f33-4e5a6b7c8d09, tutor: pilar, educando: sofia, parentesco: madre, orden: 1, desde: "2026-09-01",
+           derechos: [ver, documentar, firmar, pagar, avisos, recoger] }
+      - { id: 019af232-b257-7d04-8a44-5f6b7c8d9e0a, tutor: luis, educando: daniel, parentesco: padre, orden: 1, desde: "2026-09-01",
+           derechos: [ver, documentar, firmar, pagar, avisos, recoger] }
     cargos:
       - { id: 019af232-b220-7c55-a093-fac227b011f6, persona: marta, cargo: coordinacion-grupo, desde: "2026-09-01" }
       - { id: 019af232-b221-770b-8fbe-0aa4facb57b3, persona: pablo, cargo: secretaria, desde: "2026-09-01" }
       - { id: 019af232-b222-709f-a5a0-f1ca90e0ea0a, persona: elena, cargo: tesoreria, desde: "2026-09-01" }
       - { id: 019af232-b223-7e23-beff-ad1b76393e68, persona: irene, cargo: coordinacion-seccion, seccion: tropa, desde: "2026-09-01" }
       - { id: 019af232-b224-7fc6-afa1-1c26e999ee99, persona: raul, cargo: scouter, seccion: tropa, desde: "2026-09-01" }
+    # Paquete 03: invitación pendiente a Pilar, madre de Sofía (sin cuenta). Se crea el día de la carga y caduca a los 14.
+    invitaciones:
+      - { id: 019af232-b258-7e05-9b55-6a7c8d9e0f1b, persona: pilar, correo: pilar.pinto@example.com }
   - clave: drago
     id: 019af232-b225-70da-92cb-9038314e15ad
     nombre: "Grupo Scout Drago 77"
@@ -75,11 +85,19 @@ grupos:
       - { clave: carmen, id: 019af232-b22e-75bb-acac-dc24be42275b, nombre: "Carmen", apellidos: "Vidal Roca", fecha_nacimiento: "1984-02-27" }
       - { clave: ivan, id: 019af232-b250-7a11-9c3e-5b2f0c7d8e01, nombre: "Iván", apellidos: "Hernández Afonso", fecha_nacimiento: "1983-08-14" }
       - { clave: noa, id: 019af232-b22f-7777-86e8-9a5555f62a25, nombre: "Noa", apellidos: "Hernández Afonso", fecha_nacimiento: "2015-09-09" }
+      # Paquete 03: Aday, 19 años, titular de su ficha; su madre Yaiza no tiene cuenta y tiene una invitación pendiente.
+      - { clave: aday, id: 019af232-b25b-7a08-9d77-8c9e0f1a2b3d, nombre: "Aday", apellidos: "Rodríguez Báez", fecha_nacimiento: "2007-03-10" }
+      - { clave: yaiza, id: 019af232-b25c-7b09-8e88-9d0f1a2b3c4e, nombre: "Yaiza", apellidos: "Báez Torres", fecha_nacimiento: "1980-11-28" }
     pertenencias:
       - { id: 019af232-b230-7e2b-8c98-fa112f7c6501, persona: noa, seccion: manada, ronda: "2026-27", rol: educando, desde: "2026-09-01" }
+      - { id: 019af232-b25d-7c0a-9f99-0e1a2b3c4d5f, persona: aday, seccion: clan, ronda: "2026-27", rol: educando, desde: "2026-09-01" }
     tutelas:
-      - { id: 019af232-b251-7c22-8d4f-6a3e1d8e9f02, tutor: ivan, educando: noa, desde: "2026-09-01",
-           derechos: [puede_ver, puede_documentar, puede_firmar, puede_pagar, recibe_avisos, puede_recoger] }
+      - { id: 019af232-b251-7c22-8d4f-6a3e1d8e9f02, tutor: ivan, educando: noa, parentesco: padre, orden: 1, desde: "2026-09-01",
+           derechos: [ver, documentar, firmar, pagar, avisos, recoger] }
+      - { id: 019af232-b25e-7d0b-8a0a-1f2b3c4d5e60, tutor: yaiza, educando: aday, parentesco: madre, orden: 1, desde: "2026-09-01",
+           derechos: [ver, documentar, firmar, pagar, avisos, recoger] }
+    invitaciones:
+      - { id: 019af232-b25f-7e0c-9b1b-2a3c4d5e6f71, persona: yaiza, correo: yaiza.baez@example.com }
     cargos:
       - { id: 019af232-b231-7b27-acff-f346dc83b2b9, persona: tomas, cargo: coordinacion-grupo, desde: "2026-09-01" }
       - { id: 019af232-b232-76f7-8987-829f0b1e86e5, persona: carmen, cargo: scouter, seccion: manada, desde: "2026-09-01" }
@@ -109,3 +127,5 @@ cuentas:
       personas: [drago/tomas] }
   - { clave: ivan, id: 019af232-b252-7d33-8e5a-7b4f2e9a0c03, idp_sujeto: 019af232-b253-7e44-9f6b-8c5a3fab1d04, correo: ivan.hernandez@example.com, segundo_paso: false,
       personas: [drago/ivan] }
+  - { clave: aday, id: 019af232-b260-7f0d-8c2c-3b4d5e6f7a82, idp_sujeto: 019af232-b25a-7f07-8c66-7b8d9e0f1a2c, correo: aday.rodriguez@example.com, segundo_paso: false,
+      personas: [drago/aday] }

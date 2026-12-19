@@ -1,0 +1,36 @@
+meta {
+  name: Cambiar autorizaciones sin ser titular (Ana), no-es-titular
+  type: http
+  seq: 20
+}
+
+put {
+  url: {{url}}/v1/familia/yo/autorizaciones/{{id_pilar}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  {
+    "derechos": []
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.codigo: eq no-es-titular
+}
+
+tests {
+  test("es un problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Permisos: solo el titular decide. Paquete 03.
+}

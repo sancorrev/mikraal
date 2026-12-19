@@ -30,6 +30,10 @@
   motivo: "La cuenta es única en toda la plataforma (S1). Solo identificadores: se lee por idp_sujeto antes de saber qué cuenta es. Los datos de contacto están en acceso.cuenta_datos, protegidos por cuenta."
   rls: ninguna
 
+- tabla: grupo.buzon_invitaciones
+  motivo: "Índice para que una cuenta encuentre sus invitaciones antes de estar en el grupo (S33): por el hash SHA-256 de su correo verificado o por el id del enlace. Solo ids y el hash; la invitación sigue en grupo.invitacion con RLS por grupo."
+  rls: ninguna
+
 - tabla: acceso.cuenta_persona
   motivo: Vínculo cuenta-persona. Se lee antes de saber el grupo, para ofrecer los contextos de la cuenta.
   rls: cuenta

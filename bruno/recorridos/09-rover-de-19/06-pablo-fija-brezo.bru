@@ -1,0 +1,29 @@
+meta {
+  name: Pablo fija su grupo activo
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{url}}/v1/sesion/contexto
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
+}
+
+body:json {
+  {
+    "grupoId": "{{grupo_brezo}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Pablo elige el grupo con el que trabaja esta sesión. Paquete 02.
+}

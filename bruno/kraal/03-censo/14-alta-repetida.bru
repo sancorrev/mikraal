@@ -1,0 +1,39 @@
+meta {
+  name: La misma alta otra vez: misma respuesta
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{url}}/v1/kraal/educandos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
+}
+
+body:json {
+  {
+    "id": "{{id_educando}}",
+    "nombre": "Alba",
+    "apellidos": "Prueba {{sufijo}}",
+    "fechaNacimiento": "2017-05-05",
+    "seccionId": "{{seccion_manada}}",
+    "tutores": [
+      { "id": "{{id_tutor_1}}", "nombre": "Rosa", "apellidos": "Prueba {{sufijo}}", "parentesco": "madre", "derechos": ["ver", "documentar", "firmar", "pagar", "avisos", "recoger"] },
+      { "id": "{{id_tutor_2}}", "nombre": "Jorge", "apellidos": "Prueba {{sufijo}}", "parentesco": "padre", "derechos": ["ver", "documentar", "firmar", "pagar", "avisos", "recoger"] }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{id_educando}}
+  res.body.tutores.length: eq 2
+}
+
+docs {
+  Idempotente por el id que genera el cliente. Paquete 03.
+}

@@ -1,0 +1,24 @@
+meta {
+  name: Mis invitaciones pendientes (Marta)
+  type: http
+  seq: 33
+}
+
+get {
+  url: {{url}}/v1/invitaciones
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_coordinacion_grupo}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.invitaciones.length: eq 0
+}
+
+docs {
+  Operación común; Marta no tiene ninguna. Paquete 03.
+}

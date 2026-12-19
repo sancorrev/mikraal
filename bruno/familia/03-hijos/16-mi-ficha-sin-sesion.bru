@@ -1,0 +1,26 @@
+meta {
+  name: Mi ficha sin sesión, no-autenticado
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{url}}/v1/familia/yo/ficha
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.codigo: eq no-autenticado
+}
+
+tests {
+  test("es un problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Sin token: 401. Paquete 03.
+}

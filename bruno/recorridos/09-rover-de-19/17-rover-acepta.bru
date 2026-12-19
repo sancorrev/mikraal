@@ -1,0 +1,30 @@
+meta {
+  name: El rover acepta y es titular de su ficha
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{url}}/v1/invitaciones/aceptar
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_rover}}
+}
+
+body:json {
+  {
+    "invitacionId": "{{inv_rover}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.tipo: eq titular
+}
+
+docs {
+  Paquete 03.
+}

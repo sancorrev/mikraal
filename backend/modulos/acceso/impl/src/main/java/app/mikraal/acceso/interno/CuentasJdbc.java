@@ -200,4 +200,20 @@ class CuentasJdbc implements Cuentas {
         return ContextoActual.con(Contexto.deCuenta(cuentaId, null), () -> bd.tx().sinGrupoNueva(() -> bd.jdbc()
                 .sql("select idioma from cuenta_datos where cuenta_id = ?").param(cuentaId).query(String.class).optional()));
     }
+
+    @Override
+    public java.util.Map<UUID, UUID> cuentasDePersonas(java.util.Collection<UUID> personas) {
+        java.util.Map<UUID, UUID> r = new java.util.HashMap<>();
+        if (personas.isEmpty()) {
+            return r;
+        }
+        Timestamp ahora = Timestamp.from(reloj.instant());
+        bd.tx().enGrupo(() -> bd.jdbc().sql("""
+                select persona_id, cuenta_id from cuenta_persona
+                where tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid and persona_id = any(?)
+                  and desde <= ? and (hasta is null or hasta > ?)""")
+                .params(personas.toArray(UUID[]::new), ahora, ahora)
+                .query((rs, n) -> r.put(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class))).list());
+        return r;
+    }
 }

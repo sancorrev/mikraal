@@ -58,4 +58,10 @@ public interface Cuentas {
 
     /** Idioma preferido de una cuenta, para lo que se envía fuera de una petición. */
     Optional<String> idiomaDe(UUID cuentaId);
+
+    /**
+     * Consulta (paquete 03): la cuenta vinculada hoy a cada persona del grupo activo que la tenga. Las personas sin
+     * cuenta no aparecen. Exige grupo activo, y solo ve ese grupo.
+     */
+    java.util.Map<UUID, UUID> cuentasDePersonas(java.util.Collection<UUID> personas);
 }

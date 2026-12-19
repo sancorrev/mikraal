@@ -1,0 +1,37 @@
+meta {
+  name: Cambiar derechos desde Drago, no-encontrado
+  type: http
+  seq: 31
+}
+
+put {
+  url: {{url}}/v1/kraal/educandos/{{id_educando}}/tutores/{{id_tutor_2}}/derechos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_coordinacion_drago}}
+}
+
+body:json {
+  {
+    "derechos": [],
+    "motivo": "Prueba"
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.codigo: eq no-encontrado
+}
+
+tests {
+  test("es un problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Fuga entre grupos. Paquete 03.
+}

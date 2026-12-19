@@ -1,0 +1,24 @@
+meta {
+  name: El padre abre la ficha
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{url}}/v1/familia/hijos/{{id_educanda}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_padre}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.tutores.length: eq 2
+}
+
+docs {
+  Paquete 03.
+}

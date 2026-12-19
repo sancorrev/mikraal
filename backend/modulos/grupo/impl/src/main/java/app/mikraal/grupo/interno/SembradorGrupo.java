@@ -44,7 +44,11 @@ class SembradorGrupo implements Sembrador {
                          + "on conflict (id) do nothing")
                     .params(tenant, g.texto("nombre"), zona.getId(), g.textoO("provincia", null), ahora())
                     .update());
-            ContextoActual.con(Contexto.sistema(tenant), () -> bd.tx().enGrupo(() -> sembrarGrupo(g, tenant, zona)));
+            ContextoActual.con(Contexto.sistema(tenant), () -> bd.tx().enGrupo(() -> {
+                sembrarGrupo(g, tenant, zona);
+                sembrarTitulares(semilla, g, tenant, zona);
+                sembrarInvitaciones(semilla, g, tenant);
+            }));
         }
     }
 
@@ -84,10 +88,19 @@ class SembradorGrupo implements Sembrador {
                     .update();
         }
         for (Semilla.Nodo t : g.lista("tutelas")) {
-            bd.jdbc().sql("insert into tutela (id, tenant_id, tutor_id, educando_id, desde) values (?, ?, ?, ?, ?) "
-                          + "on conflict (id) do nothing")
+            Timestamp desde = inicio(t.fecha("desde"), zona);
+            bd.jdbc().sql("""
+                          insert into tutela (id, tenant_id, tutor_id, educando_id, parentesco, orden_contacto, desde)
+                          values (?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing""")
                     .params(t.id("id"), tenant, personas.get(t.texto("tutor")), personas.get(t.texto("educando")),
-                            inicio(t.fecha("desde"), zona))
+                            t.textoO("parentesco", null), t.tiene("orden") ? t.entero("orden") : null, desde)
+                    .update();
+            // Derechos iniciales (paquete 03): id derivado de la tutela para que sea estable entre ejecuciones.
+            UUID derechos = UUID.nameUUIDFromBytes((t.id("id") + "/alta").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            bd.jdbc().sql("""
+                          insert into derechos_tutor (id, tenant_id, tutela_id, derechos, origen, desde)
+                          values (?, ?, ?, ?, 'alta', ?) on conflict (id) do nothing""")
+                    .params(derechos, tenant, t.id("id"), t.textos("derechos").toArray(String[]::new), desde)
                     .update();
         }
         for (Semilla.Nodo c : g.lista("cargos")) {
@@ -98,6 +111,58 @@ class SembradorGrupo implements Sembrador {
                             inicio(c.fecha("desde"), zona))
                     .update();
         }
+    }
+
+    /** Paquete 03: una cuenta vinculada a su propia ficha de educando, con 18 años cumplidos, es su titular. */
+    private void sembrarTitulares(Semilla semilla, Semilla.Nodo g, UUID tenant, ZoneId zona) {
+        Map<String, Semilla.Nodo> personas = new HashMap<>();
+        g.lista("personas").forEach(p -> personas.put(p.texto("clave"), p));
+        java.util.Set<String> educandos = new java.util.HashSet<>();
+        g.lista("pertenencias").stream().filter(p -> "educando".equals(p.texto("rol"))).forEach(p -> educandos.add(p.texto("persona")));
+        LocalDate hoy = LocalDate.ofInstant(reloj.instant(), zona);
+        for (Semilla.Nodo c : semilla.lista("cuentas")) {
+            for (String clave : c.textos("personas")) {
+                String[] gp = clave.split("/");
+                if (!gp[0].equals(g.texto("clave")) || !educandos.contains(gp[1])) {
+                    continue;
+                }
+                Semilla.Nodo p = personas.get(gp[1]);
+                if (java.time.Period.between(p.fecha("fecha_nacimiento"), hoy).getYears() < 18) {
+                    continue;
+                }
+                UUID id = UUID.nameUUIDFromBytes((c.id("id") + "/titular/" + p.id("id")).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                bd.jdbc().sql("""
+                              insert into titularidad (id, tenant_id, persona_id, cuenta_id, desde) values (?, ?, ?, ?, ?)
+                              on conflict do nothing""")
+                        .params(id, tenant, p.id("id"), c.id("id"), ahora()).update();
+            }
+        }
+    }
+
+    /** Paquete 03: invitaciones pendientes (con su entrada en el buzón) y mayorías de edad ya alcanzadas. */
+    private void sembrarInvitaciones(Semilla semilla, Semilla.Nodo g, UUID tenant) {
+        Map<String, UUID> personas = new HashMap<>();
+        g.lista("personas").forEach(p -> personas.put(p.texto("clave"), p.id("id")));
+        UUID actor = semilla.lista("cuentas").get(0).id("id");
+        if (g.tiene("invitaciones")) {
+            for (Semilla.Nodo i : g.lista("invitaciones")) {
+                String correo = i.texto("correo").toLowerCase(java.util.Locale.ROOT);
+                bd.jdbc().sql("""
+                              insert into invitacion (id, tenant_id, persona_id, tipo, correo, estado, creada_en, caduca_en, actor_cuenta_id)
+                              values (?, ?, ?, 'tutor', ?, 'enviada', ?, ?, ?) on conflict do nothing""")
+                        .params(i.id("id"), tenant, personas.get(i.texto("persona")), correo, ahora(),
+                                Timestamp.from(reloj.instant().plus(InvitacionesJdbc.VIGENCIA)), actor)
+                        .update();
+                bd.jdbc().sql("insert into buzon_invitaciones (invitacion_id, tenant_id, correo_sha256) values (?, ?, ?) on conflict do nothing")
+                        .params(i.id("id"), tenant, InvitacionesJdbc.sha256(correo)).update();
+            }
+        }
+        // Quien ya tenía 18 años al cargar la semilla no genera evento: ya se sabía.
+        bd.jdbc().sql("""
+                      insert into mayoria_alcanzada (tenant_id, persona_id, alcanzada_en)
+                      select distinct p.tenant_id, p.id, cast(? as timestamptz) from persona p join pertenencia pe on pe.persona_id = p.id
+                      where pe.rol = 'educando' and p.fecha_nacimiento <= ? on conflict do nothing""")
+                .params(ahora(), java.time.LocalDate.ofInstant(reloj.instant(), java.time.ZoneOffset.UTC).minusYears(18)).update();
     }
 
     private static Timestamp inicio(LocalDate dia, ZoneId zona) {

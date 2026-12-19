@@ -1,0 +1,30 @@
+meta {
+  name: Censo sin segundo paso (Ana), segundo-paso-requerido
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}/v1/kraal/educandos
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.codigo: eq segundo-paso-requerido
+}
+
+tests {
+  test("es un problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Permisos: la web del kraal exige TOTP. Paquete 03.
+}

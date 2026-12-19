@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "grupo.tutor-vinculado.v1",
+  "description": "Una cuenta ha aceptado su invitación como tutor (paquete 03). Lleva los educandos de los que es tutor con sus derechos vigentes, para que acceso vincule la cuenta y aplique los permisos. Solo identificadores.",
+  "type": "object",
+  "required": [
+    "cuentaId",
+    "personaId",
+    "educandos"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cuentaId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "personaId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "educandos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "educandoId",
+          "seccionId",
+          "derechos"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "educandoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "seccionId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "derechos": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "ver",
+                "documentar",
+                "firmar",
+                "pagar",
+                "avisos",
+                "recoger"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

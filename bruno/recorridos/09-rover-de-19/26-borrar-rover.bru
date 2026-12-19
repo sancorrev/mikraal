@@ -1,0 +1,23 @@
+meta {
+  name: Borrar a rover del proveedor
+  type: http
+  seq: 26
+}
+
+delete {
+  url: {{url_admin}}/users/{{idp_rover}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_servicio}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  Limpieza del proveedor local. La cuenta de mikraal queda, como en `01-familia-nueva`. Paquete 03.
+}

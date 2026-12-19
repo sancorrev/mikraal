@@ -1,0 +1,27 @@
+meta {
+  name: Pablo ve su grupo
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{url}}/v1/cuentas/yo/contextos
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("grupo_brezo", res.body.contextos[0].grupoId);
+}
+
+docs {
+  Paquete 02.
+}

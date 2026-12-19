@@ -171,6 +171,233 @@ paths:
           $ref: "#/components/responses/Problema"
         "404":
           $ref: "#/components/responses/Problema"
+  /v1/familia/hijos:
+    get:
+      operationId: listarMisHijos
+      x-publico: familia
+      x-paquete: "03"
+      tags:
+        - grupo
+      summary: Mis hijos en el grupo activo, con su sección y lo que puedo hacer por cada uno
+      description: Educandos de los que la cuenta es tutor vigente. Un tutor sin `ver` ve el nombre y la sección.
+      parameters:
+        - $ref: "#/components/parameters/VersionApp"
+      responses:
+        "200":
+          description: Mis hijos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MisHijos"
+        "400":
+          $ref: "#/components/responses/Problema"
+        "401":
+          $ref: "#/components/responses/Problema"
+        "403":
+          $ref: "#/components/responses/Problema"
+        "426":
+          $ref: "#/components/responses/VersionNoAdmitida"
+  /v1/familia/hijos/{id}:
+    get:
+      operationId: verFichaDeHijo
+      x-publico: familia
+      x-paquete: "03"
+      tags:
+        - grupo
+      summary: Ficha de un hijo
+      description: |
+        Exige el derecho `ver` (403 `sin-derecho`). Un educando que no es hijo de la cuenta responde igual que uno
+        que no existe (404 `no-encontrado`). De los otros tutores solo se ven el nombre, el parentesco y sus
+        derechos, nunca su contacto.
+      parameters:
+        - $ref: "#/components/parameters/VersionApp"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Ficha
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FichaDeHijo"
+        "400":
+          $ref: "#/components/responses/Problema"
+        "401":
+          $ref: "#/components/responses/Problema"
+        "403":
+          $ref: "#/components/responses/Problema"
+        "404":
+          $ref: "#/components/responses/Problema"
+        "426":
+          $ref: "#/components/responses/VersionNoAdmitida"
+  /v1/familia/yo/autorizaciones/{personaId}:
+    put:
+      operationId: cambiarAutorizacion
+      x-publico: familia
+      x-paquete: "03"
+      tags:
+        - grupo
+      summary: Confirmar, cambiar o retirar lo que un tutor puede hacer por mí
+      description: |
+        Solo el titular. Deja los derechos de ese tutor exactamente como se envían (lista vacía: los retira todos)
+        y guarda la confirmación (D2). Desde entonces la coordinación ya no puede cambiarlos. Retirar un derecho
+        tiene efecto antes de responder. Evento `grupo.derechos-tutor-cambiados.v1`.
+      parameters:
+        - $ref: "#/components/parameters/VersionApp"
+        - name: personaId
+          in: path
+          required: true
+          description: Persona del tutor
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioDeAutorizacion"
+      responses:
+        "200":
+          description: Mi ficha
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MiFicha"
+        "400":
+          $ref: "#/components/responses/Problema"
+        "401":
+          $ref: "#/components/responses/Problema"
+        "403":
+          $ref: "#/components/responses/Problema"
+        "404":
+          $ref: "#/components/responses/Problema"
+        "426":
+          $ref: "#/components/responses/VersionNoAdmitida"
+        "503":
+          $ref: "#/components/responses/Problema"
+  /v1/familia/yo/ficha:
+    get:
+      operationId: verMiFicha
+      x-publico: familia
+      x-paquete: "03"
+      tags:
+        - grupo
+      summary: Mi ficha de educando, si soy titular (mayor de edad con cuenta), y quién puede actuar por mí
+      parameters:
+        - $ref: "#/components/parameters/VersionApp"
+      responses:
+        "200":
+          description: Mi ficha
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MiFicha"
+        "400":
+          $ref: "#/components/responses/Problema"
+        "401":
+          $ref: "#/components/responses/Problema"
+        "403":
+          $ref: "#/components/responses/Problema"
+        "404":
+          $ref: "#/components/responses/Problema"
+        "426":
+          $ref: "#/components/responses/VersionNoAdmitida"
+  /v1/invitaciones:
+    get:
+      operationId: listarMisInvitaciones
+      x-publico: comun
+      x-paquete: "03"
+      tags:
+        - grupo
+      summary: Invitaciones pendientes para mi correo verificado
+      description: Aparecen solas al entrar, sin buscar el mensaje. Sin correo verificado, `correo-sin-verificar`.
+      responses:
+        "200":
+          description: Pendientes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MisInvitaciones"
+        "401":
+          $ref: "#/components/responses/Problema"
+        "403":
+          $ref: "#/components/responses/Problema"
+        "404":
+          $ref: "#/components/responses/Problema"
+  /v1/invitaciones/aceptar:
+    post:
+      operationId: aceptarInvitacion
+      x-publico: comun
+      x-paquete: "03"
+      tags:
+        - grupo
+      summary: Aceptar una invitación («Unirme a Brezo 214»)
+      description: |
+        Un solo uso, 14 días, y solo con una cuenta cuyo correo verificado es el de la invitación
+        (`invitacion-de-otro-correo`, `invitacion-usada`, `invitacion-caducada`, `invitacion-anulada`). La de un
+        educando no se acepta antes de que cumpla 18 años reales en la hora del grupo (`aun-no-es-mayor-de-edad`).
+        Vincula la cuenta a la persona; los hijos aparecen en cuanto se aplican los permisos. Eventos
+        `grupo.tutor-vinculado.v1` o `grupo.titular-vinculado.v1`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RespuestaAInvitacion"
+      responses:
+        "200":
+          description: Aceptada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitacionAceptada"
+        "400":
+          $ref: "#/components/responses/Problema"
+        "401":
+          $ref: "#/components/responses/Problema"
+        "403":
+          $ref: "#/components/responses/Problema"
+        "404":
+          $ref: "#/components/responses/Problema"
+        "409":
+          $ref: "#/components/responses/Problema"
+        "410":
+          $ref: "#/components/responses/Problema"
+  /v1/invitaciones/rechazar:
+    post:
+      operationId: rechazarInvitacion
+      x-publico: comun
+      x-paquete: "03"
+      tags:
+        - grupo
+      summary: «No son mis hijos»
+      description: No vincula. La invitación queda `rechazada` y la secretaría lo ve en el censo para corregirla.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RespuestaAInvitacion"
+      responses:
+        "204":
+          description: Rechazada
+        "400":
+          $ref: "#/components/responses/Problema"
+        "401":
+          $ref: "#/components/responses/Problema"
+        "403":
+          $ref: "#/components/responses/Problema"
+        "404":
+          $ref: "#/components/responses/Problema"
+        "409":
+          $ref: "#/components/responses/Problema"
+        "410":
+          $ref: "#/components/responses/Problema"
   /v1/sesion/contexto:
     put:
       operationId: fijarGrupoActivo
@@ -231,6 +458,45 @@ components:
           type: string
         idioma:
           $ref: "#/components/schemas/Idioma"
+    Autorizacion:
+      x-publico: familia
+      type: object
+      required:
+        - personaId
+        - nombre
+        - apellidos
+        - derechos
+      properties:
+        personaId:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        apellidos:
+          type: string
+        parentesco:
+          type: string
+        derechos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Derecho"
+        confirmadaEn:
+          type: string
+          format: date-time
+          description: Cuándo la confirmé o cambié yo (D2). Sin valor
+          aún no he confirmado: null
+    CambioDeAutorizacion:
+      x-publico: familia
+      type: object
+      required:
+        - derechos
+      additionalProperties: false
+      properties:
+        derechos:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/Derecho"
     CambioDeContexto:
       x-publico: comun
       type: object
@@ -362,6 +628,89 @@ components:
         version:
           type: integer
           format: int64
+    Derecho:
+      x-publico: comun
+      type: string
+      enum:
+        - ver
+        - documentar
+        - firmar
+        - pagar
+        - avisos
+        - recoger
+    FichaDeHijo:
+      x-publico: familia
+      type: object
+      required:
+        - id
+        - nombre
+        - apellidos
+        - fechaNacimiento
+        - mayorDeEdad
+        - gestionaTitular
+        - misDerechos
+        - tutores
+        - autorizadosARecoger
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        apellidos:
+          type: string
+        fechaNacimiento:
+          type: string
+          format: date
+        seccion:
+          $ref: "#/components/schemas/SeccionResumen"
+        enElGrupoDesde:
+          type: string
+          description: Nombre de la primera ronda
+          p. ej. «2022–23»: null
+        mayorDeEdad:
+          type: boolean
+        gestionaTitular:
+          type: boolean
+          description: Mayor de edad con cuenta que decide quién actúa por él
+        misDerechos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Derecho"
+        tutores:
+          type: array
+          items:
+            $ref: "#/components/schemas/TutorVisto"
+        autorizadosARecoger:
+          type: array
+          items:
+            $ref: "#/components/schemas/PersonaNombrada"
+        version:
+          type: integer
+          format: int64
+    Hijo:
+      x-publico: familia
+      type: object
+      required:
+        - id
+        - nombre
+        - apellidos
+        - misDerechos
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        apellidos:
+          type: string
+        seccion:
+          $ref: "#/components/schemas/SeccionResumen"
+        misDerechos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Derecho"
     Idioma:
       x-publico: comun
       type: string
@@ -371,6 +720,123 @@ components:
         - ca-ES
         - ca-ES-valencia
         - eu-ES
+    InvitacionAceptada:
+      x-publico: comun
+      type: object
+      required:
+        - grupoId
+        - tipo
+      properties:
+        grupoId:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          enum:
+            - tutor
+            - titular
+    InvitacionPendiente:
+      x-publico: comun
+      type: object
+      required:
+        - id
+        - grupoId
+        - grupoNombre
+        - tipo
+        - personas
+        - caducaEn
+      properties:
+        id:
+          type: string
+          format: uuid
+        grupoId:
+          type: string
+          format: uuid
+        grupoNombre:
+          type: string
+        tipo:
+          type: string
+          enum:
+            - tutor
+            - titular
+          description: tutor de unos educandos
+          o titular de su propia ficha: null
+        personas:
+          type: array
+          description: Los hijos a los que se vincula
+          o la propia persona: null
+          items:
+            $ref: "#/components/schemas/PersonaNombrada"
+        caducaEn:
+          type: string
+          format: date-time
+    MiFicha:
+      x-publico: familia
+      type: object
+      required:
+        - id
+        - nombre
+        - apellidos
+        - fechaNacimiento
+        - autorizaciones
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        apellidos:
+          type: string
+        fechaNacimiento:
+          type: string
+          format: date
+        seccion:
+          $ref: "#/components/schemas/SeccionResumen"
+        enElGrupoDesde:
+          type: string
+        autorizaciones:
+          type: array
+          items:
+            $ref: "#/components/schemas/Autorizacion"
+        version:
+          type: integer
+          format: int64
+    MisHijos:
+      x-publico: familia
+      type: object
+      required:
+        - hijos
+      properties:
+        hijos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Hijo"
+    MisInvitaciones:
+      x-publico: comun
+      type: object
+      required:
+        - invitaciones
+      properties:
+        invitaciones:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvitacionPendiente"
+    PersonaNombrada:
+      x-publico: comun
+      type: object
+      required:
+        - personaId
+        - nombre
+        - apellidos
+      properties:
+        personaId:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        apellidos:
+          type: string
     Problema:
       x-publico: comun
       type: object
@@ -393,6 +859,16 @@ components:
           type: string
           description: Identificador para encontrar un error interno en el registro.
       additionalProperties: true
+    RespuestaAInvitacion:
+      x-publico: comun
+      type: object
+      required:
+        - invitacionId
+      additionalProperties: false
+      properties:
+        invitacionId:
+          type: string
+          format: uuid
     Salud:
       x-publico: comun
       type: object
@@ -403,6 +879,71 @@ components:
           type: string
           enum:
             - ok
+    SeccionResumen:
+      x-publico: comun
+      type: object
+      required:
+        - id
+        - nombre
+        - tipo
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        tipo:
+          type: string
+          enum:
+            - ardillas
+            - castores
+            - manada
+            - tropa
+            - esculta
+            - clan
+    TutorVisto:
+      x-publico: familia
+      type: object
+      required:
+        - personaId
+        - nombre
+        - apellidos
+        - derechos
+        - soyYo
+      description: Sin teléfono ni correo de los otros tutores.
+      properties:
+        personaId:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        apellidos:
+          type: string
+        parentesco:
+          type: string
+        derechos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Derecho"
+        soyYo:
+          type: boolean
+    VersionNoAdmitida:
+      x-publico: familia
+      allOf:
+        - $ref: "#/components/schemas/Problema"
+        - type: object
+          required:
+            - plataforma
+            - versionMinima
+          properties:
+            plataforma:
+              type: string
+              enum:
+                - android
+                - ios
+            versionMinima:
+              type: string
+              example: 1.0.0
   responses:
     Problema:
       description: Error con un `codigo` estable. El texto lo pone el cliente en el idioma de la persona.
@@ -410,6 +951,12 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problema"
+    VersionNoAdmitida:
+      description: La versión de la app ya no se admite (`version-no-admitida`). Hay que actualizar.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/VersionNoAdmitida"
   parameters:
     AceptarIdioma:
       name: Accept-Language
@@ -422,6 +969,18 @@ components:
       schema:
         type: string
         example: ca-ES-valencia
+    VersionApp:
+      name: Mikraal-App
+      in: header
+      required: true
+      description: |
+        Plataforma y versión de la app: `android/1.4.0` o `ios/1.4.0`. Obligatoria en toda `/v1/familia/**`.
+        Si falta o está mal formada, 400 `version-app-requerida`; si es anterior a la mínima, 426
+        `version-no-admitida`, antes incluso de comprobar la sesión.
+      schema:
+        type: string
+        pattern: ^(android|ios)/[0-9]+\.[0-9]+\.[0-9]+([-+].*)?$
+        example: android/1.0.0
 x-codigos-error:
   peticion-no-valida:
     estado: 400
@@ -492,3 +1051,24 @@ x-codigos-error:
   sesion-cerrada:
     estado: 401
     descripcion: La sesión se cerró (por ejemplo, «cerrar todas las sesiones»). Hay que volver a entrar.
+  sin-derecho:
+    estado: 403
+    descripcion: El tutor no tiene ese derecho sobre el educando (detalle `derecho`). La app explica que lo gestiona la coordinación o el propio educando.
+  invitacion-de-otro-correo:
+    estado: 403
+    descripcion: La invitación es para otro correo. Hay que entrar con ese correo o pedir a la secretaría que la corrija y la reenvíe.
+  invitacion-usada:
+    estado: 409
+    descripcion: La invitación ya se usó o se rechazó.
+  invitacion-caducada:
+    estado: 410
+    descripcion: Pasaron los 14 días. La secretaría puede reenviarla.
+  invitacion-anulada:
+    estado: 410
+    descripcion: La secretaría la anuló (por ejemplo, al reenviarla con otra dirección).
+  aun-no-es-mayor-de-edad:
+    estado: 409
+    descripcion: La persona aún no ha cumplido 18 años (fecha real, hora del grupo), así que no puede ser titular de su ficha.
+  no-es-titular:
+    estado: 404
+    descripcion: La cuenta no es titular de ninguna ficha en el grupo activo.

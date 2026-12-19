@@ -1,0 +1,30 @@
+meta {
+  name: Anular desde Drago, no-encontrado
+  type: http
+  seq: 27
+}
+
+delete {
+  url: {{url}}/v1/kraal/invitaciones/{{id_invitacion}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_coordinacion_drago}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.codigo: eq no-encontrado
+}
+
+tests {
+  test("es un problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Fuga entre grupos. Paquete 03.
+}

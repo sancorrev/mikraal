@@ -1,0 +1,31 @@
+meta {
+  name: El padre sigue viendo el nombre y la sección
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{url}}/v1/familia/hijos
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_padre}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.hijos[0].seccion.tipo: eq tropa
+}
+
+tests {
+  test("sin «ver» ni «firmar»", function () {
+    expect(res.body.hijos[0].misDerechos).to.not.include("ver");
+    expect(res.body.hijos[0].misDerechos).to.not.include("firmar");
+  });
+}
+
+docs {
+  Paquete 03.
+}

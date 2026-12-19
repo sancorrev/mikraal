@@ -1,0 +1,31 @@
+meta {
+  name: El rover retira «firmar» a su madre
+  type: http
+  seq: 22
+}
+
+put {
+  url: {{url}}/v1/familia/yo/autorizaciones/{{id_madre}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_rover}}
+}
+
+body:json {
+  {
+    "derechos": ["ver", "documentar", "pagar", "avisos", "recoger"]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.autorizaciones[0].confirmadaEn: isString
+  res.body.autorizaciones[0].derechos.length: eq 5
+}
+
+docs {
+  Decide el titular. Paquete 03.
+}

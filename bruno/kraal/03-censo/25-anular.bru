@@ -1,0 +1,23 @@
+meta {
+  name: Anular la invitación (Marta)
+  type: http
+  seq: 25
+}
+
+delete {
+  url: {{url}}/v1/kraal/invitaciones/{{id_invitacion}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_coordinacion_grupo}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  Por ejemplo, porque el correo estaba mal. El enlace deja de valer. Paquete 03.
+}

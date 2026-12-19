@@ -1,6 +1,6 @@
 # Pruebas del modelo de permisos: docker run --rm -v "$PWD":/m openfga/cli model test --tests /m/modelo.fga.yaml
 # Las ejecuta también ModeloDePermisosTest en cada build.
-name: Modelo de permisos de mikraal (paquete 00)
+name: Modelo de permisos de mikraal (paquetes 00 y 03)
 model_file: ./modelo.fga
 
 tuples:
@@ -108,3 +108,50 @@ tests:
         type: educando
         assertions:
           ver_salud: ["educando:noa"]
+  - name: censo y ficha en el kraal solo de su sección; secretaría y coordinación de grupo, todo (paquete 03)
+    check:
+      - user: "cuenta:irene"
+        object: "educando:lucia"
+        assertions: { ver_en_kraal: true, gestionar_derechos: false }
+      - user: "cuenta:irene"
+        object: "educando:mario"
+        assertions: { ver_en_kraal: false }
+      - user: "cuenta:raul"
+        object: "educando:lucia"
+        assertions: { ver_en_kraal: true }
+      - user: "cuenta:pablo"
+        object: "educando:mario"
+        assertions: { ver_en_kraal: true, gestionar_derechos: false }
+      - user: "cuenta:marta"
+        object: "educando:mario"
+        assertions: { ver_en_kraal: true, gestionar_derechos: true }
+      - user: "cuenta:tomas"
+        object: "educando:lucia"
+        assertions: { ver_en_kraal: false, gestionar_derechos: false }
+      - user: "cuenta:ana"
+        object: "educando:lucia"
+        assertions: { ver_en_kraal: false }
+      - user: "cuenta:irene"
+        object: "seccion:tropa-brezo"
+        assertions: { ver_censo: true }
+      - user: "cuenta:irene"
+        object: "seccion:manada-brezo"
+        assertions: { ver_censo: false }
+      - user: "cuenta:pablo"
+        object: "seccion:manada-brezo"
+        assertions: { ver_censo: true }
+      - user: "cuenta:carmen"
+        object: "seccion:manada-brezo"
+        assertions: { ver_censo: false }
+      - user: "cuenta:pablo"
+        object: "grupo:brezo"
+        assertions: { gestionar_familias: true }
+      - user: "cuenta:marta"
+        object: "grupo:brezo"
+        assertions: { gestionar_familias: true }
+      - user: "cuenta:irene"
+        object: "grupo:brezo"
+        assertions: { gestionar_familias: false }
+      - user: "cuenta:tomas"
+        object: "grupo:brezo"
+        assertions: { gestionar_familias: false }

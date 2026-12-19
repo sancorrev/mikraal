@@ -8,10 +8,55 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 00 | Monorepo y backend | Terminado y aprobado | `feat(00): monorepo y backend` |
 | 01 | App base (solo backend) | Terminado | `feat(01): versión mínima, códigos de error e idioma` |
 | 02 | Registro y acceso | Terminado | `feat(02): registro y acceso` |
-| 03–14 | | Sin empezar | |
+| 03 | Familia, hijos y derechos | Terminado | `feat(03): familia, hijos y derechos` |
+| 04–14 | | Sin empezar | |
 
 **Para continuar:** abre una sesión nueva, lee este fichero, `CLAUDE.md`, `docs/decisiones-abiertas.md` y el
 paquete siguiente. Después: `make arriba && make semilla && make test && make bruno`.
+
+---
+
+## 03 · Familia, hijos y derechos
+
+Módulo `grupo` (fuente de tutores, derechos, titulares e invitaciones) y `acceso` (consumidor `VinculosYDerechos`,
+que vincula la cuenta y escribe las tuplas de OpenFGA). Contrato `contratos/openapi/grupo.yaml` 0.3.0; migración
+`V2__tutores_derechos_titulares_e_invitaciones.sql`; modelo de OpenFGA con `gestionar_familias`, `ver_censo`,
+`ver_en_kraal` y `gestionar_derechos` (5 pruebas y 52 comprobaciones del CLI de OpenFGA en verde).
+
+| Criterio | Prueba (`FamiliaHijosYDerechosTest` salvo otra indicación) |
+|---|---|
+| Acepta la invitación y ve a sus hijos, y a nadie más | `una_familia_nueva_acepta_su_invitacion_y_…` (familia nueva) y `ana_ve_a_lucia_y_a_mario_…` (semilla); Bruno `recorridos/03-ya-estoy-en-este-grupo` y `familia/03-hijos/hijos-ana` |
+| Sin «ver», ve el nombre y la sección y el servidor rechaza la ficha | `una_familia_nueva_…` (403 `sin-derecho` con `derecho: ver`); Bruno `recorridos/03…/padre-sin-ver`, `padre-ve-nombre-y-seccion` |
+| Al retirar «firmar», el siguiente intento se rechaza aunque tuviera la pantalla abierta | Al volver la operación de la coordinación, OpenFGA ya responde no a `puede_firmar` (misma prueba). La firma en sí llega con el 06, que comprobará el permiso en el módulo |
+| Invitación usada, caducada, anulada o abierta con otro correo: no vincula y lo explica | `una_familia_nueva_…` (`invitacion-de-otro-correo` sin revelar el correo, `invitacion-usada`), `una_invitacion_anulada_caducada_o_rechazada_no_vincula` (reloj +15 días); Bruno `padre-abre-la-de-la-madre`, `madre-acepta-otra-vez` |
+| El hijo de otra familia responde igual que uno que no existe | `pedir_el_hijo_de_otra_familia_o_de_otro_grupo_…` (compara los cuerpos); Bruno `fuga-hijo-de-otra-familia`, `id-inventado` |
+| Familia en Brezo y scouter en Drago, sin mezclar | `quien_es_familia_en_brezo_y_scouter_en_drago_…` (Carmen) |
+| El día en que cumple 18 sus tutores siguen igual y ya puede aceptar; antes, no | `el_dia_que_cumple_18_…` (reloj a las 00:05 del cumpleaños en la zona del grupo; el evento de mayoría sale una vez) |
+| Diciembre de 2008, en septiembre de 2026: aún no titular | `con_edad_de_ronda_18_pero_17_anos_reales_…` |
+| El titular retira «firmar» a su madre; la coordinación no puede devolvérselo | `el_dia_que_cumple_18_…`; Bruno `recorridos/09-rover-de-19` |
+| 19 años sin cuenta: lo gestiona su familia | `una_persona_de_19_anos_sin_cuenta_…` |
+| Cambiar derechos deja quién, cuándo, antes, después y motivo | `una_familia_nueva_…` (historial) y fila en `derechos_tutor`; Bruno `kraal/03-censo/retirar-derechos` |
+| Una coordinación de sección no abre la ficha de otra sección | `cada_persona_del_kraal_ve_solo_sus_secciones_…` (tropa frente a manada: la semilla no tiene coordinación de castores; es el mismo permiso `ver_en_kraal`); Bruno `ficha-irene` |
+| Fuga entre grupos de cada endpoint | Pruebas anteriores con Iván, Tomás y Carmen; el vínculo creado por el consumidor de acceso no abre Drago; `AislamientoYSemillaTest` con las tablas nuevas llenas en los dos grupos; Bruno `fuga-*`, `censo-drago`, `ficha-drago`, `anular-drago`, `derechos-drago` |
+| Permisos de cada operación (puede, no puede, sin sesión) | Las mismas pruebas y `el_alta_manual_es_…`; Bruno, una petición de rechazo y una sin sesión por operación |
+| Eventos sin datos personales | `una_familia_nueva_…` lee el outbox (sin nombres, correos ni motivo); los esquemas de `contratos/eventos/` solo tienen ids |
+| Reintentos simultáneos | `reintentos_simultaneos_del_alta_y_de_invitaciones_…` (sin 500; una sola invitación pendiente) |
+
+Resultados (19 dic 2026): `make test`: 122 pruebas del backend en 26 clases, 0 fallos (`cleanTest`, desde cero);
+contratos 7/7; herramientas 4/4. Entorno recreado desde cero (`down -v`, `make arriba`, `make semilla`).
+`make bruno`, dos veces seguidas con el mismo resultado: familia 50 peticiones y 122 asserts, kraal 60 y 139,
+recorridos 96 y 181. `make bruno-cobertura`: 35/35 operaciones, 206 peticiones.
+
+Supuestos S32 a S40. Pendiente y fuera:
+
+- Adjuntar el documento de custodia al cambiar derechos (S40): con los archivos del 05.
+- La «petición de vínculo» del recorrido 03 es del 04.
+- Nadie consume aún `grupo.mayoria-de-edad-alcanzada.v1` (S37).
+- Pantallas de la app y de la web.
+
+Qué revisar con más cuidado: la tabla `buzon_invitaciones` sin RLS (S33); que retirar un derecho espere a
+OpenFGA y responda 503 si no se confirma (S32); el estado `rechazada` y el alta manual, que no estaban en el
+paquete (S35, S38).
 
 ---
 

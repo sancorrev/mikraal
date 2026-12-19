@@ -1,0 +1,28 @@
+meta {
+  name: Tomás ve su grupo (Drago)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{url}}/v1/cuentas/yo/contextos
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_coordinacion_drago}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.contextos.length: eq 1
+}
+
+script:post-response {
+  bru.setVar("grupo_drago", res.body.contextos[0].grupoId);
+}
+
+docs {
+  Tomás coordina Drago. Paquete 02.
+}

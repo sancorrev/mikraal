@@ -1,0 +1,29 @@
+meta {
+  name: El padre acepta la suya
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{url}}/v1/invitaciones/aceptar
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_padre}}
+}
+
+body:json {
+  {
+    "invitacionId": "{{inv_padre}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Paquete 03.
+}

@@ -1,10 +1,541 @@
 openapi: 3.1.0
 info:
   title: mikraal · módulo grupo
-  version: 0.1.0
-  description: Operaciones del módulo grupo. Vacío en el paquete 00; cada paquete añade las suyas antes del código.
+  version: 0.3.0
+  description: |
+    Personas, tutores, secciones y rondas (paquete 03 en adelante). El grupo con el que se trabaja es siempre el
+    activo de la sesión (`PUT /v1/sesion/contexto`): ningún parámetro lo cambia.
+
+    Derechos de un tutor sobre un educando: `ver` (la ficha), `documentar`, `firmar`, `pagar`, `avisos` (recibir
+    avisos) y `recoger`. Los fija la coordinación del grupo; cuando el educando es mayor de edad y titular de su
+    ficha, los decide él.
 security:
   - oidc: []
-paths: {}
+paths:
+  /v1/familia/hijos:
+    get:
+      operationId: listarMisHijos
+      x-publico: familia
+      x-paquete: "03"
+      tags: [grupo]
+      summary: Mis hijos en el grupo activo, con su sección y lo que puedo hacer por cada uno
+      description: Educandos de los que la cuenta es tutor vigente. Un tutor sin `ver` ve el nombre y la sección.
+      parameters: [{ $ref: "#/components/parameters/VersionApp" }]
+      responses:
+        "200": { description: Mis hijos, content: { application/json: { schema: { $ref: "#/components/schemas/MisHijos" } } } }
+        "400": { $ref: "#/components/responses/Problema" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "426": { $ref: "#/components/responses/VersionNoAdmitida" }
+  /v1/familia/hijos/{id}:
+    get:
+      operationId: verFichaDeHijo
+      x-publico: familia
+      x-paquete: "03"
+      tags: [grupo]
+      summary: Ficha de un hijo
+      description: |
+        Exige el derecho `ver` (403 `sin-derecho`). Un educando que no es hijo de la cuenta responde igual que uno
+        que no existe (404 `no-encontrado`). De los otros tutores solo se ven el nombre, el parentesco y sus
+        derechos, nunca su contacto.
+      parameters:
+        - { $ref: "#/components/parameters/VersionApp" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Ficha, content: { application/json: { schema: { $ref: "#/components/schemas/FichaDeHijo" } } } }
+        "400": { $ref: "#/components/responses/Problema" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "426": { $ref: "#/components/responses/VersionNoAdmitida" }
+  /v1/familia/yo/ficha:
+    get:
+      operationId: verMiFicha
+      x-publico: familia
+      x-paquete: "03"
+      tags: [grupo]
+      summary: Mi ficha de educando, si soy titular (mayor de edad con cuenta), y quién puede actuar por mí
+      parameters: [{ $ref: "#/components/parameters/VersionApp" }]
+      responses:
+        "200": { description: Mi ficha, content: { application/json: { schema: { $ref: "#/components/schemas/MiFicha" } } } }
+        "400": { $ref: "#/components/responses/Problema" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "426": { $ref: "#/components/responses/VersionNoAdmitida" }
+  /v1/familia/yo/autorizaciones/{personaId}:
+    put:
+      operationId: cambiarAutorizacion
+      x-publico: familia
+      x-paquete: "03"
+      tags: [grupo]
+      summary: Confirmar, cambiar o retirar lo que un tutor puede hacer por mí
+      description: |
+        Solo el titular. Deja los derechos de ese tutor exactamente como se envían (lista vacía: los retira todos)
+        y guarda la confirmación (D2). Desde entonces la coordinación ya no puede cambiarlos. Retirar un derecho
+        tiene efecto antes de responder. Evento `grupo.derechos-tutor-cambiados.v1`.
+      parameters:
+        - { $ref: "#/components/parameters/VersionApp" }
+        - { name: personaId, in: path, required: true, description: Persona del tutor, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CambioDeAutorizacion" } } }
+      responses:
+        "200": { description: Mi ficha, content: { application/json: { schema: { $ref: "#/components/schemas/MiFicha" } } } }
+        "400": { $ref: "#/components/responses/Problema" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "426": { $ref: "#/components/responses/VersionNoAdmitida" }
+        "503": { $ref: "#/components/responses/Problema" }
+  /v1/invitaciones:
+    get:
+      operationId: listarMisInvitaciones
+      x-publico: comun
+      x-paquete: "03"
+      tags: [grupo]
+      summary: Invitaciones pendientes para mi correo verificado
+      description: Aparecen solas al entrar, sin buscar el mensaje. Sin correo verificado, `correo-sin-verificar`.
+      responses:
+        "200": { description: Pendientes, content: { application/json: { schema: { $ref: "#/components/schemas/MisInvitaciones" } } } }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+  /v1/invitaciones/aceptar:
+    post:
+      operationId: aceptarInvitacion
+      x-publico: comun
+      x-paquete: "03"
+      tags: [grupo]
+      summary: Aceptar una invitación («Unirme a Brezo 214»)
+      description: |
+        Un solo uso, 14 días, y solo con una cuenta cuyo correo verificado es el de la invitación
+        (`invitacion-de-otro-correo`, `invitacion-usada`, `invitacion-caducada`, `invitacion-anulada`). La de un
+        educando no se acepta antes de que cumpla 18 años reales en la hora del grupo (`aun-no-es-mayor-de-edad`).
+        Vincula la cuenta a la persona; los hijos aparecen en cuanto se aplican los permisos. Eventos
+        `grupo.tutor-vinculado.v1` o `grupo.titular-vinculado.v1`.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/RespuestaAInvitacion" } } }
+      responses:
+        "200": { description: Aceptada, content: { application/json: { schema: { $ref: "#/components/schemas/InvitacionAceptada" } } } }
+        "400": { $ref: "#/components/responses/Problema" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "409": { $ref: "#/components/responses/Problema" }
+        "410": { $ref: "#/components/responses/Problema" }
+  /v1/invitaciones/rechazar:
+    post:
+      operationId: rechazarInvitacion
+      x-publico: comun
+      x-paquete: "03"
+      tags: [grupo]
+      summary: «No son mis hijos»
+      description: No vincula. La invitación queda `rechazada` y la secretaría lo ve en el censo para corregirla.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/RespuestaAInvitacion" } } }
+      responses:
+        "204": { description: Rechazada }
+        "400": { $ref: "#/components/responses/Problema" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "409": { $ref: "#/components/responses/Problema" }
+        "410": { $ref: "#/components/responses/Problema" }
+  /v1/kraal/educandos:
+    get:
+      operationId: listarEducandos
+      x-publico: kraal
+      x-paquete: "03"
+      tags: [grupo]
+      summary: Censo de educandos del grupo activo
+      description: |
+        La secretaría y la coordinación de grupo ven todas las secciones; la coordinación y los scouters de una
+        sección, solo la suya. Con el estado de la app de cada tutor y, para mayores de edad, si tienen cuenta y si
+        han confirmado quién actúa por ellos.
+      parameters:
+        - { name: seccion, in: query, schema: { type: string, format: uuid } }
+        - { name: q, in: query, description: Busca en nombre y apellidos, schema: { type: string, maxLength: 80 } }
+        - { name: mayores, in: query, description: Solo mayores de edad (fecha de nacimiento real), schema: { type: boolean } }
+      responses:
+        "200": { description: Censo, content: { application/json: { schema: { $ref: "#/components/schemas/Censo" } } } }
+        "400": { $ref: "#/components/responses/Problema" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+    post:
+      operationId: darDeAltaEducando
+      x-publico: kraal
+      x-paquete: "03"
+      tags: [grupo]
+      summary: Alta manual de un educando y sus tutores en la ronda abierta
+      description: |
+        Secretaría o coordinación de grupo. Los ids los genera el cliente; repetir el alta con el mismo id devuelve
+        la misma ficha. Un tutor que ya es persona del grupo (hermanos) se reutiliza por su id. El importador de
+        Excel queda fuera. Evento `grupo.educando-dado-de-alta.v1`.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AltaDeEducando" } } }
+      responses:
+        "200": { description: Ficha del educando, content: { application/json: { schema: { $ref: "#/components/schemas/FichaDeEducando" } } } }
+        "400": { $ref: "#/components/responses/Problema" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "409": { $ref: "#/components/responses/Problema" }
+  /v1/kraal/educandos/{id}:
+    get:
+      operationId: verEducando
+      x-publico: kraal
+      x-paquete: "03"
+      tags: [grupo]
+      summary: Ficha de un educando para el kraal, con tutores, invitaciones e historial de derechos
+      description: Fuera de las secciones que la persona ve responde como si no existiera (404 `no-encontrado`).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Ficha, content: { application/json: { schema: { $ref: "#/components/schemas/FichaDeEducando" } } } }
+        "400": { $ref: "#/components/responses/Problema" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+  /v1/kraal/educandos/{id}/tutores/{tutorId}/derechos:
+    put:
+      operationId: cambiarDerechosDeTutor
+      x-publico: kraal
+      x-paquete: "03"
+      tags: [grupo]
+      summary: Fijar los derechos de un tutor según el documento de custodia
+      description: |
+        Solo la coordinación del grupo, con motivo. Queda en el historial quién, cuándo, antes, después y motivo.
+        Si el educando es mayor de edad y titular de su ficha, decide él: `derechos-los-decide-el-titular`. Retirar un derecho tiene efecto
+        antes de responder. Evento `grupo.derechos-tutor-cambiados.v1`.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: tutorId, in: path, required: true, description: Persona del tutor, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CambioDeDerechos" } } }
+      responses:
+        "200": { description: Ficha actualizada, content: { application/json: { schema: { $ref: "#/components/schemas/FichaDeEducando" } } } }
+        "400": { $ref: "#/components/responses/Problema" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "409": { $ref: "#/components/responses/Problema" }
+        "503": { $ref: "#/components/responses/Problema" }
+  /v1/kraal/invitaciones:
+    post:
+      operationId: invitar
+      x-publico: kraal
+      x-paquete: "03"
+      tags: [grupo]
+      summary: Invitar (o reenviar) a tutores o a educandos mayores de edad, uno a uno o en lote
+      description: |
+        Secretaría o coordinación de grupo. Reenviar a una persona anula su invitación pendiente y crea otra, con la
+        dirección corregida si hace falta. El correo sale al guardar. Cada id de invitación lo genera el cliente.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/LoteDeInvitaciones" } } }
+      responses:
+        "200": { description: Invitaciones enviadas, content: { application/json: { schema: { $ref: "#/components/schemas/InvitacionesEnviadas" } } } }
+        "400": { $ref: "#/components/responses/Problema" }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "409": { $ref: "#/components/responses/Problema" }
+  /v1/kraal/invitaciones/{id}:
+    delete:
+      operationId: anularInvitacion
+      x-publico: kraal
+      x-paquete: "03"
+      tags: [grupo]
+      summary: Anular una invitación pendiente
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Anulada }
+        "401": { $ref: "#/components/responses/Problema" }
+        "403": { $ref: "#/components/responses/Problema" }
+        "404": { $ref: "#/components/responses/Problema" }
+        "409": { $ref: "#/components/responses/Problema" }
 components:
-  schemas: {}
+  schemas:
+    Derecho:
+      x-publico: comun
+      type: string
+      enum: [ver, documentar, firmar, pagar, avisos, recoger]
+    SeccionResumen:
+      x-publico: comun
+      type: object
+      required: [id, nombre, tipo]
+      properties:
+        id: { type: string, format: uuid }
+        nombre: { type: string }
+        tipo: { type: string, enum: [ardillas, castores, manada, tropa, esculta, clan] }
+    MisHijos:
+      x-publico: familia
+      type: object
+      required: [hijos]
+      properties:
+        hijos: { type: array, items: { $ref: "#/components/schemas/Hijo" } }
+    Hijo:
+      x-publico: familia
+      type: object
+      required: [id, nombre, apellidos, misDerechos]
+      properties:
+        id: { type: string, format: uuid }
+        nombre: { type: string }
+        apellidos: { type: string }
+        seccion: { $ref: "#/components/schemas/SeccionResumen" }
+        misDerechos: { type: array, items: { $ref: "#/components/schemas/Derecho" } }
+    FichaDeHijo:
+      x-publico: familia
+      type: object
+      required: [id, nombre, apellidos, fechaNacimiento, mayorDeEdad, gestionaTitular, misDerechos, tutores, autorizadosARecoger, version]
+      properties:
+        id: { type: string, format: uuid }
+        nombre: { type: string }
+        apellidos: { type: string }
+        fechaNacimiento: { type: string, format: date }
+        seccion: { $ref: "#/components/schemas/SeccionResumen" }
+        enElGrupoDesde: { type: string, description: Nombre de la primera ronda, p. ej. «2022–23» }
+        mayorDeEdad: { type: boolean }
+        gestionaTitular: { type: boolean, description: Mayor de edad con cuenta que decide quién actúa por él }
+        misDerechos: { type: array, items: { $ref: "#/components/schemas/Derecho" } }
+        tutores: { type: array, items: { $ref: "#/components/schemas/TutorVisto" } }
+        autorizadosARecoger: { type: array, items: { $ref: "#/components/schemas/PersonaNombrada" } }
+        version: { type: integer, format: int64 }
+    TutorVisto:
+      x-publico: familia
+      type: object
+      required: [personaId, nombre, apellidos, derechos, soyYo]
+      description: Sin teléfono ni correo de los otros tutores.
+      properties:
+        personaId: { type: string, format: uuid }
+        nombre: { type: string }
+        apellidos: { type: string }
+        parentesco: { type: string }
+        derechos: { type: array, items: { $ref: "#/components/schemas/Derecho" } }
+        soyYo: { type: boolean }
+    PersonaNombrada:
+      x-publico: comun
+      type: object
+      required: [personaId, nombre, apellidos]
+      properties:
+        personaId: { type: string, format: uuid }
+        nombre: { type: string }
+        apellidos: { type: string }
+    MiFicha:
+      x-publico: familia
+      type: object
+      required: [id, nombre, apellidos, fechaNacimiento, autorizaciones, version]
+      properties:
+        id: { type: string, format: uuid }
+        nombre: { type: string }
+        apellidos: { type: string }
+        fechaNacimiento: { type: string, format: date }
+        seccion: { $ref: "#/components/schemas/SeccionResumen" }
+        enElGrupoDesde: { type: string }
+        autorizaciones: { type: array, items: { $ref: "#/components/schemas/Autorizacion" } }
+        version: { type: integer, format: int64 }
+    Autorizacion:
+      x-publico: familia
+      type: object
+      required: [personaId, nombre, apellidos, derechos]
+      properties:
+        personaId: { type: string, format: uuid }
+        nombre: { type: string }
+        apellidos: { type: string }
+        parentesco: { type: string }
+        derechos: { type: array, items: { $ref: "#/components/schemas/Derecho" } }
+        confirmadaEn: { type: string, format: date-time, description: Cuándo la confirmé o cambié yo (D2). Sin valor, aún no he confirmado }
+    CambioDeAutorizacion:
+      x-publico: familia
+      type: object
+      required: [derechos]
+      additionalProperties: false
+      properties:
+        derechos: { type: array, uniqueItems: true, items: { $ref: "#/components/schemas/Derecho" } }
+    MisInvitaciones:
+      x-publico: comun
+      type: object
+      required: [invitaciones]
+      properties:
+        invitaciones: { type: array, items: { $ref: "#/components/schemas/InvitacionPendiente" } }
+    InvitacionPendiente:
+      x-publico: comun
+      type: object
+      required: [id, grupoId, grupoNombre, tipo, personas, caducaEn]
+      properties:
+        id: { type: string, format: uuid }
+        grupoId: { type: string, format: uuid }
+        grupoNombre: { type: string }
+        tipo: { type: string, enum: [tutor, titular], description: tutor de unos educandos, o titular de su propia ficha }
+        personas: { type: array, description: Los hijos a los que se vincula, o la propia persona, items: { $ref: "#/components/schemas/PersonaNombrada" } }
+        caducaEn: { type: string, format: date-time }
+    RespuestaAInvitacion:
+      x-publico: comun
+      type: object
+      required: [invitacionId]
+      additionalProperties: false
+      properties:
+        invitacionId: { type: string, format: uuid }
+    InvitacionAceptada:
+      x-publico: comun
+      type: object
+      required: [grupoId, tipo]
+      properties:
+        grupoId: { type: string, format: uuid }
+        tipo: { type: string, enum: [tutor, titular] }
+    Censo:
+      x-publico: kraal
+      type: object
+      required: [educandos]
+      properties:
+        educandos: { type: array, items: { $ref: "#/components/schemas/EducandoDelCenso" } }
+    EducandoDelCenso:
+      x-publico: kraal
+      type: object
+      required: [id, nombre, apellidos, mayorDeEdad, tutores]
+      properties:
+        id: { type: string, format: uuid }
+        nombre: { type: string }
+        apellidos: { type: string }
+        seccion: { $ref: "#/components/schemas/SeccionResumen" }
+        mayorDeEdad: { type: boolean }
+        titular: { $ref: "#/components/schemas/EstadoDelTitular" }
+        tutores: { type: array, items: { $ref: "#/components/schemas/TutorDelCenso" } }
+    EstadoDelTitular:
+      x-publico: kraal
+      type: object
+      required: [estadoApp, confirmado]
+      description: Solo para mayores de edad.
+      properties:
+        estadoApp: { $ref: "#/components/schemas/EstadoApp" }
+        confirmado: { type: boolean, description: Ha confirmado quién puede actuar por él }
+    EstadoApp:
+      x-publico: kraal
+      type: string
+      enum: [sin-invitar, invitacion-enviada, invitacion-rechazada, activa]
+    TutorDelCenso:
+      x-publico: kraal
+      type: object
+      required: [personaId, nombre, apellidos, estadoApp]
+      properties:
+        personaId: { type: string, format: uuid }
+        nombre: { type: string }
+        apellidos: { type: string }
+        estadoApp: { $ref: "#/components/schemas/EstadoApp" }
+    FichaDeEducando:
+      x-publico: kraal
+      type: object
+      required: [id, nombre, apellidos, fechaNacimiento, mayorDeEdad, tutores, invitaciones, historialDeDerechos, version]
+      properties:
+        id: { type: string, format: uuid }
+        nombre: { type: string }
+        apellidos: { type: string }
+        fechaNacimiento: { type: string, format: date }
+        seccion: { $ref: "#/components/schemas/SeccionResumen" }
+        enElGrupoDesde: { type: string }
+        mayorDeEdad: { type: boolean }
+        titular: { $ref: "#/components/schemas/EstadoDelTitular" }
+        tutores: { type: array, items: { $ref: "#/components/schemas/TutorDeLaFicha" } }
+        invitaciones: { type: array, items: { $ref: "#/components/schemas/InvitacionDelKraal" } }
+        historialDeDerechos: { type: array, items: { $ref: "#/components/schemas/CambioDeDerechosHecho" } }
+        version: { type: integer, format: int64 }
+    TutorDeLaFicha:
+      x-publico: kraal
+      type: object
+      required: [personaId, nombre, apellidos, derechos, decideTitular, estadoApp]
+      properties:
+        personaId: { type: string, format: uuid }
+        nombre: { type: string }
+        apellidos: { type: string }
+        parentesco: { type: string }
+        ordenContacto: { type: integer }
+        derechos: { type: array, items: { $ref: "#/components/schemas/Derecho" } }
+        decideTitular: { type: boolean, description: Los fijó el propio educando mayor de edad; la coordinación ya no los cambia }
+        estadoApp: { $ref: "#/components/schemas/EstadoApp" }
+    InvitacionDelKraal:
+      x-publico: kraal
+      type: object
+      required: [id, personaId, correo, estado, creadaEn, caducaEn]
+      properties:
+        id: { type: string, format: uuid }
+        personaId: { type: string, format: uuid }
+        correo: { type: string, format: email }
+        estado: { type: string, enum: [enviada, aceptada, caducada, anulada, rechazada] }
+        creadaEn: { type: string, format: date-time }
+        caducaEn: { type: string, format: date-time }
+    CambioDeDerechosHecho:
+      x-publico: kraal
+      type: object
+      required: [tutorId, antes, despues, origen, en]
+      properties:
+        tutorId: { type: string, format: uuid }
+        antes: { type: array, items: { $ref: "#/components/schemas/Derecho" } }
+        despues: { type: array, items: { $ref: "#/components/schemas/Derecho" } }
+        origen: { type: string, enum: [coordinacion, titular, alta] }
+        motivo: { type: string }
+        porCuentaId: { type: string, format: uuid, description: Quién lo cambió }
+        en: { type: string, format: date-time }
+    CambioDeDerechos:
+      x-publico: kraal
+      type: object
+      required: [derechos, motivo]
+      additionalProperties: false
+      properties:
+        derechos: { type: array, uniqueItems: true, items: { $ref: "#/components/schemas/Derecho" } }
+        motivo: { type: string, minLength: 3, maxLength: 500, description: Por ejemplo, la referencia al documento de custodia }
+    LoteDeInvitaciones:
+      x-publico: kraal
+      type: object
+      required: [invitaciones]
+      additionalProperties: false
+      properties:
+        invitaciones:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            x-publico: kraal
+            required: [id, personaId, correo]
+            additionalProperties: false
+            properties:
+              id: { type: string, format: uuid }
+              personaId: { type: string, format: uuid }
+              correo: { type: string, format: email, maxLength: 254 }
+    InvitacionesEnviadas:
+      x-publico: kraal
+      type: object
+      required: [invitaciones]
+      properties:
+        invitaciones: { type: array, items: { $ref: "#/components/schemas/InvitacionDelKraal" } }
+    AltaDeEducando:
+      x-publico: kraal
+      type: object
+      required: [id, nombre, apellidos, fechaNacimiento, seccionId, tutores]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        nombre: { type: string, minLength: 1, maxLength: 80 }
+        apellidos: { type: string, minLength: 1, maxLength: 120 }
+        fechaNacimiento: { type: string, format: date }
+        seccionId: { type: string, format: uuid }
+        tutores:
+          type: array
+          maxItems: 4
+          items:
+            type: object
+            x-publico: kraal
+            required: [id, nombre, apellidos, derechos]
+            additionalProperties: false
+            properties:
+              id: { type: string, format: uuid }
+              nombre: { type: string, minLength: 1, maxLength: 80 }
+              apellidos: { type: string, minLength: 1, maxLength: 120 }
+              parentesco: { type: string, maxLength: 40 }
+              derechos: { type: array, uniqueItems: true, items: { $ref: "#/components/schemas/Derecho" } }

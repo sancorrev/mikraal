@@ -351,6 +351,22 @@
           "manage-users"
         ]
       }
+    },
+    {
+      "id": "019af232-b25a-7f07-8c66-7b8d9e0f1a2c",
+      "username": "aday.rodriguez@example.com",
+      "email": "aday.rodriguez@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Aday",
+      "lastName": "Rodríguez Báez",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SEMILLA_CLAVE}",
+          "temporary": false
+        }
+      ]
     }
   ],
   "verifyEmail": true,

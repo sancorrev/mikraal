@@ -1,0 +1,38 @@
+meta {
+  name: Invitar con un correo no válido, peticion-no-valida
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{url}}/v1/kraal/invitaciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
+}
+
+body:json {
+  {
+    "invitaciones": [
+      { "id": "{{id_otra_invitacion}}", "personaId": "{{id_tutor_2}}", "correo": "no-es-un-correo" }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.codigo: eq peticion-no-valida
+}
+
+tests {
+  test("es un problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Paquete 03.
+}

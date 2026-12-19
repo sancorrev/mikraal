@@ -1,0 +1,30 @@
+meta {
+  name: Mi ficha (Sofía, titular de 18 años)
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{url}}/v1/familia/yo/ficha
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.nombre: eq Sofía
+  res.body.autorizaciones.length: eq 1
+  res.body.autorizaciones[0].nombre: eq Pilar
+}
+
+script:post-response {
+  bru.setVar("id_pilar", res.body.autorizaciones[0].personaId);
+}
+
+docs {
+  Sofía es mayor de edad y titular de su ficha: ve quién actúa por ella y con qué derechos. Paquete 03.
+}

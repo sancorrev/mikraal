@@ -1,0 +1,24 @@
+meta {
+  name: El correo de invitación llega con el grupo y el enlace, nada más
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{buzon}}/api/v1/search?query=to:"{{correo_madre}}"
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.messages_count: gte 1
+}
+
+script:post-response {
+  bru.setVar("mensaje_invitacion", res.body.messages[0].ID);
+}
+
+docs {
+  Mailpit local. Paquete 03.
+}

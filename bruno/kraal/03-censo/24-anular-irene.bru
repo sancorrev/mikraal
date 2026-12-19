@@ -1,0 +1,30 @@
+meta {
+  name: Anular desde la coordinación de tropa, sin-permiso
+  type: http
+  seq: 24
+}
+
+delete {
+  url: {{url}}/v1/kraal/invitaciones/{{id_invitacion}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_coordinacion_tropa}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.codigo: eq sin-permiso
+}
+
+tests {
+  test("es un problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Permisos. Paquete 03.
+}

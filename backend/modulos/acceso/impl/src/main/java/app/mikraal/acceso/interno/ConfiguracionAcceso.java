@@ -75,4 +75,10 @@ class ConfiguracionAcceso {
     Sesiones sesiones(@Qualifier("accesoBd") ModuloBd bd, Clock reloj) {
         return new SesionesJdbc(bd, reloj);
     }
+
+    @Bean
+    app.mikraal.plataforma.outbox.ConsumidorDeEventos vinculosYDerechos(@Qualifier("accesoBd") ModuloBd bd,
+            @Qualifier("accesoOutbox") Outbox outbox, Permisos permisos, Clock reloj) {
+        return new VinculosYDerechos(bd, outbox, permisos, reloj);
+    }
 }

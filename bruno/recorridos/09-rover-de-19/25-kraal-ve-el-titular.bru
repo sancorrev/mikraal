@@ -1,0 +1,26 @@
+meta {
+  name: La coordinación ve que su app está activa y lo ha confirmado
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{url}}/v1/kraal/educandos/{{id_rover}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_coordinacion_grupo}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.titular.estadoApp: eq activa
+  res.body.titular.confirmado: eq true
+  res.body.tutores[0].decideTitular: eq true
+}
+
+docs {
+  Paquete 03.
+}

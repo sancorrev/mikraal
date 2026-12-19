@@ -1,0 +1,30 @@
+meta {
+  name: La secretaría ve las dos apps activas
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{url}}/v1/kraal/educandos/{{id_educanda}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretaria}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("las dos activas y las invitaciones aceptadas", function () {
+    res.body.tutores.forEach((t) => expect(t.estadoApp).to.equal("activa"));
+    res.body.invitaciones.forEach((i) => expect(i.estado).to.equal("aceptada"));
+  });
+}
+
+docs {
+  Paquete 03.
+}
