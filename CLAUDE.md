@@ -71,8 +71,9 @@ docs/               Paquetes, diseño y decisiones
 
 ## Nombres
 
-- Dominio en español sin tildes (`SolicitudInscripcion`, `educando`, `tutor`, `ronda`); lo técnico en inglés (`Repository`, `Controller`).
-- La marca se escribe «mikraal», siempre en minúsculas.
+- **Todo el código en inglés**: Java, SQL, API, eventos, permisos, configuración, Makefile, Bruno, pruebas y comentarios. Los términos de dominio salen de `docs/glosario.md` y se escriben igual en todas las capas (`EnrollmentApplication`, `member`, `guardian`, `round`).
+- En español: `docs/` y los textos que leen las personas (correos y catálogos de idioma).
+- La marca se escribe «mikraal», siempre en minúsculas. «kraal» no se traduce.
 
 ## Cómo trabajar
 

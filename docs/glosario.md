@@ -1,0 +1,199 @@
+# Glosario de nombres en inglés
+
+Decisión del 19 dic 2026: **todo el código está en inglés** (Java, SQL, API, eventos, permisos, configuración,
+Makefile, Bruno, pruebas y comentarios). Siguen en español `docs/` y los textos que leen las personas (correos y
+catálogos `es-ES`, `ca-ES`, `ca-ES-valencia`, `eu-ES`). Los datos de la semilla (nombres de personas inventadas)
+son datos, no código.
+
+Este glosario manda: un término de dominio se escribe siempre igual en todas las capas. Si falta uno, se añade
+aquí antes de usarlo.
+
+## No se traducen
+
+| Término | Por qué |
+|---|---|
+| mikraal | Marca, siempre en minúsculas |
+| kraal | Nombre propio del equipo de responsables scout; la API sigue siendo `/v1/kraal/**` |
+| scouter | Se usa igual en inglés |
+| `Mikraal-App` | Cabecera de la app (marca) |
+
+## Módulos, esquemas y paquetes
+
+| Antes | Ahora | Notas |
+|---|---|---|
+| `plataforma` | `platform` | Paquete `app.mikraal.platform` |
+| `modulos/` | `modules/` | |
+| `acceso` | `access` | Esquema `access`, roles `access_owner` / `access_app` |
+| `grupo` (módulo) | `groups` | Esquema `groups` (`group` es palabra reservada de SQL) |
+| `tesoreria` | `treasury` | |
+| `actividades` | `activities` | |
+| `interno` | `internal` | Paquete con lo que no es interfaz pública |
+| `*_dueno` / `*_app` | `*_owner` / `*_app` | Roles de PostgreSQL |
+| `bff/familia`, `bff/kraal`, `comun` | `bff/family`, `bff/kraal`, `common` | |
+
+## Dominio
+
+| Español | Inglés | Notas |
+|---|---|---|
+| grupo (scout) | group | Tabla `groups.scout_group` |
+| tenant / grupo activo | tenant / active group | `app.tenant_id` no cambia |
+| sección | section | `ardillas, castores, manada, tropa, esculta, clan` son valores del grupo y se quedan como datos |
+| ronda | round | Curso scout (p. ej. 2026–27) |
+| persona | person | |
+| educando | member | Niño, niña o joven del grupo |
+| tutor / tutora | guardian | |
+| tutela | guardianship | |
+| derechos del tutor | guardian rights | |
+| titular (18–21 años con cuenta) | holder | Relación FGA `holder` |
+| titularidad | holdership | |
+| pertenencia | membership | |
+| cargo | role | coordinación de grupo → `group_coordinator`, de sección → `section_coordinator`, secretaría → `secretary`, tesorería → `treasurer` |
+| coordinación | coordinator | |
+| secretaría | secretary | |
+| familia | family | API `/v1/family/**` |
+| hijo / hija | child | `/v1/family/children` |
+| censo | roster | `/v1/kraal/members` |
+| ficha | record | ficha de hijo → `ChildRecord`, mi ficha → `MyRecord` |
+| invitación | invitation | |
+| buzón (índice por hash o por cuenta) | inbox | `invitation_inbox`, `application_inbox` |
+| mayoría de edad | coming of age | evento `groups.member-came-of-age.v1` |
+| inscripción / solicitud de inscripción | enrollment / enrollment application | `/v1/family/enrollments`; tabla `enrollment_application` |
+| lista de espera | waiting list | estado `waitlisted` |
+| admitir / rechazar / retirar | admit / reject / withdraw | estados `admitted`, `rejected`, `withdrawn` |
+| borrador / enviada | draft / submitted | |
+| plazo (de inscripción) | enrollment period | `enrollmentOpen` |
+| tope de plazas | capacity | |
+| ficha pública | public profile | `groups.public_profile` |
+| enlace del grupo | group link | `/v1/family/links/{code}` |
+| petición de vínculo («Ya estoy en este grupo») | link request | `/v1/family/link-requests` |
+| bloqueo de cuenta | account block | |
+| ajustes | settings | `/v1/kraal/settings` |
+| cuenta | account | |
+| sesión | session | |
+| contexto (grupo activo de la sesión) | context | `/v1/session/context` |
+| condiciones | terms | `/v1/terms/current` |
+| segundo paso | second factor | |
+| documento | document | |
+| firma | signature | |
+| consentimiento | consent | |
+| ficha de salud | health record | |
+| tesorería / pago / justificante / recibo | treasury / payment / proof of payment / receipt | |
+| aviso / tablón | notice / board | |
+| actividad | activity | |
+| semilla | seed | `make seed` |
+| outbox | outbox | |
+| auditoría | audit | |
+| cifrado de campos | field encryption | |
+| actor (quién y en nombre de qué) | actor / on behalf of | |
+| vigencia (`desde` / `hasta`) | validity (`valid_from` / `valid_to`) | |
+| borrado | deleted | `deleted_at` |
+
+## Derechos de un tutor
+
+| Antes | Ahora | Relación de OpenFGA |
+|---|---|---|
+| ver | view | `can_view` |
+| documentar | documents | `can_submit_documents` |
+| firmar | sign | `can_sign` |
+| pagar | pay | `can_pay` |
+| avisos | notices | `receives_notices` |
+| recoger | pickup | `can_pick_up` |
+
+## OpenFGA
+
+| Antes | Ahora |
+|---|---|
+| tipos `cuenta`, `grupo`, `seccion`, `educando`, `solicitud` | `account`, `group`, `section`, `member`, `application` |
+| `coordinacion`, `secretaria`, `tesoreria` | `coordinator`, `secretary`, `treasurer` |
+| `titular`, `tutor`, `solicitante` | `holder`, `guardian`, `applicant` |
+| `ver_salud` | `view_health` |
+| `gestionar_familias` | `manage_families` |
+| `ver_censo` | `view_roster` |
+| `ver_en_kraal` | `view_in_kraal` |
+| `gestionar_derechos` | `manage_rights` |
+| `gestionar_inscripciones` | `manage_enrollments` |
+
+## Makefile
+
+| Antes | Ahora |
+|---|---|
+| `make arriba` / `abajo` / `limpiar` | `make up` / `down` / `clean` |
+| `make semilla` | `make seed` |
+| `make contratos` | `make contracts` |
+| `make registro` | `make logs` |
+| `make bruno`, `make test` | sin cambios |
+| `make bruno-cobertura` | `make bruno-coverage` |
+
+## Contratos y Bruno
+
+| Antes | Ahora |
+|---|---|
+| `contratos/` | `contracts/` |
+| `contratos/errores.yaml` | `contracts/errors.yaml` |
+| `contratos/generado/familia.yaml`, `kraal.yaml` | `contracts/generated/family.yaml`, `kraal.yaml` |
+| `contratos/eventos/` | `contracts/events/` |
+| `x-publico: familia / kraal / comun`, `x-paquete` | `x-audience: family / kraal / common`, `x-package` |
+| `bruno/familia`, `bruno/recorridos` | `bruno/family`, `bruno/journeys` |
+| códigos de error (`peticion-no-valida`…) | inglés en kebab-case (`invalid-request`…), tabla en `contracts/errors.yaml` |
+
+## Códigos de error
+
+| Antes | Ahora |
+|---|---|
+| peticion-no-valida | invalid-request |
+| no-autenticado | unauthenticated |
+| sin-permiso | forbidden |
+| no-encontrado | not-found |
+| metodo-no-permitido | method-not-allowed |
+| formato-no-aceptable | not-acceptable |
+| conflicto | conflict |
+| sin-grupo-activo | no-active-group |
+| clave-de-ronda-destruida | round-key-destroyed |
+| demasiado-grande | payload-too-large |
+| tipo-no-admitido | unsupported-media-type |
+| demasiados-intentos | too-many-requests |
+| error-interno | internal-error |
+| no-disponible | unavailable |
+| permisos-no-disponibles | permissions-unavailable |
+| version-app-requerida | app-version-required |
+| version-no-admitida | app-version-unsupported |
+| alta-pendiente | signup-pending |
+| correo-sin-verificar | email-not-verified |
+| mayoria-de-edad-no-confirmada | adulthood-not-confirmed |
+| condiciones-desactualizadas | terms-outdated |
+| sin-vinculo-en-el-grupo | not-linked-to-group |
+| sesion-cerrada | session-closed |
+| segundo-paso-requerido | second-factor-required |
+| sin-derecho | missing-right |
+| invitacion-de-otro-correo | invitation-for-another-email |
+| invitacion-usada | invitation-used |
+| invitacion-caducada | invitation-expired |
+| invitacion-anulada | invitation-cancelled |
+| aun-no-es-mayor-de-edad | not-yet-adult |
+| derechos-los-decide-el-titular | rights-decided-by-holder |
+| no-es-titular | not-a-holder |
+| plazo-cerrado | enrollment-closed |
+| inscripcion-incompleta | enrollment-incomplete |
+| transicion-no-permitida | transition-not-allowed |
+| inscripcion-ya-resuelta | enrollment-already-decided |
+| seccion-llena | section-full |
+| sin-seccion | no-section |
+| limite-de-solicitudes | application-limit-reached |
+| no-admite-solicitudes | applications-not-accepted |
+| grupo-sin-verificar | group-not-verified |
+
+## Eventos
+
+| Antes | Ahora |
+|---|---|
+| `acceso.cuenta-creada.v1` | `access.account-created.v1` |
+| `acceso.cuenta-vinculada.v1` | `access.account-linked.v1` |
+| `grupo.tutor-vinculado.v1` | `groups.guardian-linked.v1` |
+| `grupo.titular-vinculado.v1` | `groups.holder-linked.v1` |
+| `grupo.derechos-tutor-cambiados.v1` | `groups.guardian-rights-changed.v1` |
+| `grupo.mayoria-de-edad-alcanzada.v1` | `groups.member-came-of-age.v1` |
+| `grupo.educando-dado-de-alta.v1` | `groups.member-registered.v1` |
+| `grupo.inscripcion-enviada.v1` | `groups.enrollment-submitted.v1` |
+| `grupo.inscripcion-en-espera.v1` | `groups.enrollment-waitlisted.v1` |
+| `grupo.inscripcion-admitida.v1` | `groups.enrollment-admitted.v1` |
+| `grupo.inscripcion-rechazada.v1` | `groups.enrollment-rejected.v1` |

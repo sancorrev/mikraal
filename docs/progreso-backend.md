@@ -16,6 +16,29 @@ paquete siguiente. Después: `make arriba && make semilla && make test && make b
 
 ---
 
+## Paso de todo el código a inglés (en curso)
+
+Pedido el 19 dic 2026, durante el 04: todo el código en inglés, también 00–03. Los nombres salen de
+[glosario.md](glosario.md). Las migraciones se editan en su sitio (no hay ninguna base de datos fuera de local y
+de las pruebas): después hay que recrear el entorno con `docker compose down -v`.
+
+El 04 está a medias en el commit `wip(04)` (contrato, migración y módulo; faltan BFF, pruebas y Bruno). Se
+retoma ya en inglés cuando termine el paso.
+
+| Fase | Qué | Estado |
+|---|---|---|
+| 1 | Directorios, módulos de Gradle y paquetes Java (`platform`, `modules/access`, `groups`, `treasury`, `activities`, `internal`, `bff/family`, `common`) | Pendiente |
+| 2 | Esquemas, roles, tablas y columnas de PostgreSQL | Pendiente |
+| 3 | Clases, métodos, campos y variables de Java | Pendiente |
+| 4 | API: rutas, campos JSON, contratos OpenAPI, códigos de error y eventos | Pendiente |
+| 5 | Modelo de OpenFGA y derechos | Pendiente |
+| 6 | Infraestructura local, semilla, Keycloak, Makefile y CI | Pendiente |
+| 7 | Bruno y sus herramientas | Pendiente |
+| 8 | Comentarios, nombres de pruebas y mensajes de registro | Pendiente |
+| 9 | `make test`, `make bruno` (dos veces) y `make bruno-coverage` desde cero; CLAUDE.md y docs con los nombres nuevos | Pendiente |
+
+---
+
 ## 03 · Familia, hijos y derechos
 
 Módulo `grupo` (fuente de tutores, derechos, titulares e invitaciones) y `acceso` (consumidor `VinculosYDerechos`,
