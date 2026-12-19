@@ -14,16 +14,28 @@
   motivo: Eventos que llegaron sin grupo o fallaron. Guarda tipo, identificador y motivo técnico, nunca el contenido.
   rls: ninguna
 
+- tabla: "*.outbox_cuentas"
+  motivo: Eventos de cuenta (acceso.cuenta-creada.v1), que no son de ningún grupo. Solo identificadores en sus datos.
+  rls: ninguna
+
+- tabla: "*.eventos_cuenta_procesados"
+  motivo: Eventos de cuenta ya procesados por cada consumidor. Solo identificadores.
+  rls: ninguna
+
 - tabla: grupo.grupo
   motivo: El propio grupo (el tenant). Se lee para recorrer los grupos y para la ficha pública mínima.
   rls: ninguna
 
 - tabla: acceso.cuenta
-  motivo: La cuenta es única en toda la plataforma (S1). Solo identificadores; los datos de contacto llegan en el 02.
+  motivo: "La cuenta es única en toda la plataforma (S1). Solo identificadores: se lee por idp_sujeto antes de saber qué cuenta es. Los datos de contacto están en acceso.cuenta_datos, protegidos por cuenta."
   rls: ninguna
 
 - tabla: acceso.cuenta_persona
   motivo: Vínculo cuenta-persona. Se lee antes de saber el grupo, para ofrecer los contextos de la cuenta.
+  rls: cuenta
+
+- tabla: acceso.cuenta_datos
+  motivo: Correo, nombre, teléfono, idioma y condiciones aceptadas de la cuenta (02). Solo los ve la propia cuenta.
   rls: cuenta
 
 - tabla: acceso.sesion

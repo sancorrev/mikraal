@@ -88,9 +88,10 @@ public class ConfiguracionPlataforma {
     }
 
     @Bean(destroyMethod = "close")
-    Repartidor repartidor(List<Outbox> outboxes, List<ConsumidorDeEventos> consumidores, FuenteDeGrupos grupos,
-                          ErroresDeEventos errores, JsonMapper json, Clock reloj, Environment env) {
-        Repartidor r = new Repartidor(outboxes, consumidores, grupos, errores, json, reloj,
+    Repartidor repartidor(List<Outbox> outboxes, List<ConsumidorDeEventos> consumidores,
+                          List<app.mikraal.plataforma.outbox.ConsumidorDeEventosDeCuenta> consumidoresDeCuenta,
+                          FuenteDeGrupos grupos, ErroresDeEventos errores, JsonMapper json, Clock reloj, Environment env) {
+        Repartidor r = new Repartidor(outboxes, consumidores, consumidoresDeCuenta, grupos, errores, json, reloj,
                 env.getProperty("mikraal.eventos.max-intentos", Integer.class, 10));
         if (env.getProperty("mikraal.eventos.repartidor-activo", Boolean.class, true)) {
             r.arrancar(Duration.ofMillis(env.getProperty("mikraal.eventos.intervalo-ms", Long.class, 500L)));

@@ -1,0 +1,23 @@
+meta {
+  name: El proveedor envía el correo de verificación
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{url_admin}}/users/{{idp_nuevo}}/send-verify-email
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_servicio}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  Lo que hace Keycloak al terminar el formulario de registro. Paquete 02.
+}

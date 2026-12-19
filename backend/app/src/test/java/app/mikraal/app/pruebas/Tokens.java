@@ -33,12 +33,28 @@ public final class Tokens {
         return firmar(sujeto, sid, EMISOR, AUDIENCIA, Instant.now().plusSeconds(300));
     }
 
+    /** Con reclamaciones adicionales: email, email_verified, amr… */
+    public static String con(String sujeto, String sid, java.util.Map<String, Object> reclamaciones) {
+        return firmar(sujeto, sid, EMISOR, AUDIENCIA, Instant.now().plusSeconds(300), reclamaciones);
+    }
+
+    /** Con segundo paso (amr otp), como entra el kraal. */
+    public static String conSegundoPaso(String sujeto, String sid) {
+        return con(sujeto, sid, java.util.Map.of("amr", List.of("pwd", "otp")));
+    }
+
     public static String firmar(String sujeto, String sid, String emisor, String audiencia, Instant caduca) {
+        return firmar(sujeto, sid, emisor, audiencia, caduca, java.util.Map.of());
+    }
+
+    public static String firmar(String sujeto, String sid, String emisor, String audiencia, Instant caduca,
+                                java.util.Map<String, Object> reclamaciones) {
         try {
-            JWTClaimsSet claims = new JWTClaimsSet.Builder()
+            JWTClaimsSet.Builder b = new JWTClaimsSet.Builder()
                     .subject(sujeto).issuer(emisor).audience(List.of(audiencia))
-                    .claim("sid", sid).issueTime(new Date()).expirationTime(Date.from(caduca))
-                    .build();
+                    .claim("sid", sid).issueTime(new Date()).expirationTime(Date.from(caduca));
+            reclamaciones.forEach(b::claim);
+            JWTClaimsSet claims = b.build();
             SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID("prueba").build(), claims);
             jwt.sign(new RSASSASigner(CLAVE));
             return jwt.serialize();

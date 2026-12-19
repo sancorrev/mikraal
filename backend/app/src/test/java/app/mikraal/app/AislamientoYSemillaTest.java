@@ -148,14 +148,22 @@ class AislamientoYSemillaTest extends PruebaDeIntegracion {
         assertThat(recuento()).isEqualTo(antes);
         assertThat(antes.get("grupo.grupo")).isEqualTo(2);
         assertThat(antes.get("grupo.seccion")).isEqualTo(12);
-        assertThat(antes.get("acceso.cuenta")).isEqualTo(11);
+        // Están todas las cuentas de la semilla (otras pruebas crean más en la misma base).
+        try (Connection c = BaseDeDatosDePrueba.superusuario(BaseDeDatosDePrueba.url()); Statement st = c.createStatement()) {
+            String ids = DatosSemilla.SEMILLA.lista("cuentas").stream().map(n -> "'" + n.id("id") + "'")
+                    .collect(java.util.stream.Collectors.joining(","));
+            try (ResultSet rs = st.executeQuery("select count(*) from acceso.cuenta c join acceso.cuenta_datos d on d.cuenta_id = c.id where c.id in (" + ids + ")")) {
+                rs.next();
+                assertThat(rs.getInt(1)).isEqualTo(11);
+            }
+        }
     }
 
     private Map<String, Long> recuento() throws Exception {
         Map<String, Long> r = new LinkedHashMap<>();
         try (Connection c = BaseDeDatosDePrueba.superusuario(BaseDeDatosDePrueba.url()); Statement s = c.createStatement()) {
             for (String t : List.of("grupo.grupo", "grupo.seccion", "grupo.ronda", "grupo.persona", "grupo.pertenencia",
-                    "grupo.tutela", "grupo.cargo", "acceso.cuenta", "acceso.cuenta_persona")) {
+                    "grupo.tutela", "grupo.cargo", "acceso.cuenta", "acceso.cuenta_datos", "acceso.cuenta_persona")) {
                 try (ResultSet rs = s.executeQuery("select count(*) from " + t)) {
                     rs.next();
                     r.put(t, rs.getLong(1));

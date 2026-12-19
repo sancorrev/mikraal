@@ -33,3 +33,13 @@ mikraal:
     emisor: http://localhost:8180/realms/mikraal
     jwks: http://localhost:8180/realms/mikraal/protocol/openid-connect/certs
     audiencia: mikraal-api
+  condiciones:
+    # Solo en local: los textos legales son de muestra (D6).
+    permitir-borrador: true
+  idp:
+    # Adaptador local del proveedor de identidad (D4): la API de administración de Keycloak.
+    keycloak:
+      url: http://localhost:8180
+      realm: mikraal
+      cliente: mikraal-backend
+      secreto: ${KEYCLOAK_BACKEND_SECRETO:}

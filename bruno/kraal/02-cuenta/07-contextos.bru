@@ -1,0 +1,31 @@
+meta {
+  name: Mis grupos (Marta)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/cuentas/yo/contextos
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_coordinacion_grupo}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.contextos.length: eq 1
+  res.body.contextos[0].grupoNombre: isString
+  res.body.contextos[0].kraal: eq true
+  res.body.segundoPasoActivo: eq true
+}
+
+script:post-response {
+  bru.setVar("grupo_brezo", res.body.contextos[0].grupoId);
+}
+
+docs {
+  Marta está en un solo grupo (Brezo), como kraal. Entró con segundo paso (TOTP). Paquete 02.
+}

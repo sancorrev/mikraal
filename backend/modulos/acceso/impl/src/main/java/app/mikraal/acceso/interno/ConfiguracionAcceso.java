@@ -1,6 +1,9 @@
 package app.mikraal.acceso.interno;
 
 import app.mikraal.acceso.api.Permisos;
+import app.mikraal.acceso.api.Condiciones;
+import app.mikraal.acceso.api.Cuentas;
+import app.mikraal.acceso.api.ProveedorDeIdentidad;
 import app.mikraal.acceso.api.Sesiones;
 import app.mikraal.plataforma.bd.FabricaModuloBd;
 import app.mikraal.plataforma.bd.ModuloBd;
@@ -39,6 +42,33 @@ class ConfiguracionAcceso {
     @Bean
     Permisos permisos(OpenFgaCliente fga) {
         return new PermisosOpenFga(fga);
+    }
+
+    @Bean
+    Condiciones condiciones(Environment env) {
+        return CondicionesConfiguradas.de(env.getRequiredProperty("mikraal.condiciones.version"),
+                env.getRequiredProperty("mikraal.condiciones.url-condiciones"),
+                env.getRequiredProperty("mikraal.condiciones.url-privacidad"),
+                env.getProperty("mikraal.condiciones.permitir-borrador", Boolean.class, false));
+    }
+
+    /** Keycloak si está configurado (local); si no, un proveedor que no puede cerrar sesiones y lo dice. */
+    @Bean
+    ProveedorDeIdentidad proveedorDeIdentidad(Environment env, JsonMapper json) {
+        String url = env.getProperty("mikraal.idp.keycloak.url");
+        if (url == null || url.isBlank()) {
+            return sujeto -> {
+                throw new IllegalStateException("No hay proveedor de identidad configurado (D4)");
+            };
+        }
+        return new ProveedorKeycloak(url, env.getRequiredProperty("mikraal.idp.keycloak.realm"),
+                env.getRequiredProperty("mikraal.idp.keycloak.cliente"), env.getRequiredProperty("mikraal.idp.keycloak.secreto"), json);
+    }
+
+    @Bean
+    Cuentas cuentas(@Qualifier("accesoBd") ModuloBd bd, @Qualifier("accesoOutbox") Outbox outbox, Condiciones condiciones,
+                    ProveedorDeIdentidad proveedor, Clock reloj) {
+        return new CuentasJdbc(bd, outbox, condiciones, proveedor, reloj);
     }
 
     @Bean

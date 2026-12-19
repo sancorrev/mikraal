@@ -1,0 +1,30 @@
+meta {
+  name: Mi cuenta antes del alta, alta-pendiente
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{url}}/v1/cuentas/yo
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_nueva}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.codigo: eq alta-pendiente
+}
+
+tests {
+  test("es un problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  La app retoma el paso de alta. Paquete 02.
+}

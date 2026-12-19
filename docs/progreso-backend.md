@@ -7,10 +7,51 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 |---|---|---|---|
 | 00 | Monorepo y backend | Terminado y aprobado | `feat(00): monorepo y backend` |
 | 01 | App base (solo backend) | Terminado | `feat(01): versión mínima, códigos de error e idioma` |
-| 02–14 | | Sin empezar | |
+| 02 | Registro y acceso | Terminado | `feat(02): registro y acceso` |
+| 03–14 | | Sin empezar | |
 
 **Para continuar:** abre una sesión nueva, lee este fichero, `CLAUDE.md`, `docs/decisiones-abiertas.md` y el
 paquete siguiente. Después: `make arriba && make semilla && make test && make bruno`.
+
+---
+
+## 02 · Registro y acceso
+
+Módulo `acceso`. Las operaciones son comunes (`x-publico: comun`): están en `familia.yaml` y en `kraal.yaml`.
+Registro, verificación del correo, recuperación y límite de intentos son del proveedor de identidad (S31); el
+backend crea la cuenta de mikraal cuando el correo ya está verificado.
+
+| Criterio | Prueba |
+|---|---|
+| Una cuenta por persona; crearla no da acceso a nada | `CuentasYSesionesTest.el_alta_crea_la_cuenta_una_vez_publica_el_evento_sin_datos_personales_y_no_da_acceso_a_nada`; Bruno `recorridos/01-familia-nueva` (`sin-grupos`, `fijar-grupo-ajeno`) |
+| Solo mayores de edad; se guarda la versión de condiciones aceptada y cuándo | `el_alta_exige_mayoria_de_edad_y_las_condiciones_vigentes`; Bruno `alta-menor`, `alta-condiciones-antiguas`, `alta` |
+| Sin verificar el correo no hay cuenta (y por tanto ni invitación ni inscripción) | `sin_correo_verificado_no_hay_alta`; Bruno `entrar-sin-verificar` y la verificación leyendo Mailpit |
+| Si la app se cierra durante la verificación, continúa en el mismo paso | Backend: `GET /v1/cuentas/yo` da 404 `alta-pendiente` hasta el alta (Bruno `alta-pendiente`) y el alta es idempotente (`alta-repetida`). Conservar la invitación es de la app |
+| Quien tiene un cargo no entra en la web sin segundo paso, ni llamando a la API | `la_web_del_kraal_exige_el_segundo_paso_tambien_llamando_a_la_api`; Bruno `kraal/02-cuenta/sin-segundo-paso` con un token real sin OTP; `SemillaYKeycloakTest` comprueba que el realm emite `amr` (`pwd`, `otp`) |
+| Al cerrar todas las sesiones, el otro dispositivo pierde el acceso | `al_cerrar_todas_las_sesiones_las_demas_dejan_de_valer_al_instante_y_se_avisa_al_proveedor`, `si_el_proveedor_falla_las_sesiones_del_backend_quedan_cerradas_igualmente`; Bruno `cerrar-sesiones`, `token-viejo` (401 `sesion-cerrada`) y `refresco-viejo` (Keycloak real revoca el refresco) |
+| Un grupo distinto en la petición no cambia el grupo activo | `el_grupo_activo_solo_se_fija_donde_hay_vinculo_y_un_grupo_en_la_peticion_no_lo_cambia`, `SesionYContextoTest` |
+| Cada cuenta ve y cambia solo sus datos (fuga y permisos) | `cada_cuenta_ve_y_cambia_solo_sus_datos`, `los_datos_de_cuenta_solo_los_ve_su_cuenta_en_la_base_de_datos` (RLS), `cada_cuenta_ve_sus_contextos_y_ninguno_de_otros_grupos`; Bruno `familia/02-cuenta/fuga-fijar-otro-grupo` |
+| Sin sesión, nada | `sin_sesion_no_hay_nada_y_un_id_de_otra_cuenta_da_conflicto`; Bruno `yo-sin-sesion`, `cerrar-sesiones-sin-sesion` |
+| Evento `acceso.cuenta-creada.v1` sin datos personales | Prueba del alta y `EventosDeCuentaTest` (3) |
+| Condiciones de muestra marcadas BORRADOR que no pueden llegar a producción (D6) | `CondicionesConfiguradasTest` (2), `PerfilProduccionTest`; Bruno `condiciones` |
+| Límite de intentos al entrar | `SemillaYKeycloakTest` (realm con `bruteForceProtected`). **Comprobación manual** para recuperar y reenviar: el Keycloak local no los limita (S31) |
+| Registrarse o recuperar con un correo existente no lo revela | **Comprobación manual en el proveedor.** La recuperación de Keycloak responde igual; su registro dice «el correo ya existe». Queda como requisito del proveedor de producción (D4, S31) |
+| Un registro completo en menos de 3 minutos | Es de la app: se medirá con las pantallas |
+
+Además:
+
+- Eventos de cuenta (S24): `outbox_cuentas` y `eventos_cuenta_procesados` en cada esquema, `Outbox.publicarDeCuenta`
+  y `ConsumidorDeEventosDeCuenta`.
+- Keycloak local: flujos propios de navegador y de concesión directa cuyos autenticadores declaran `pwd` y `otp`
+  (sin ellos el mapper `amr` emitía una lista vacía), cliente `mikraal-backend` con `manage-users` y el ámbito
+  `kc-admin-api` (sin él la API de administración respondía 401), verificación de correo y SMTP a Mailpit.
+- Idioma preferido (pendiente del 01): se guarda en el alta (o sale de `Accept-Language`) y se cambia con «Tus datos».
+
+Resultados (19 dic 2026): `make test`: 110 pruebas del backend en 25 clases, 0 fallos (`cleanTest`, desde cero); contratos 7/7; herramientas 4/4. `make bruno`, dos veces seguidas con el mismo resultado: familia 25
+peticiones y 65 asserts, kraal 25 y 63, recorridos 38 y 87. `make bruno-cobertura`: 19/19 operaciones, 88 peticiones.
+
+Supuestos S24 a S31. Pendiente: las pantallas del proveedor con la marca de mikraal y la cookie de sesión de la
+web (son de la web y del proveedor, D4); desbloqueo con huella o cara (app).
 
 ---
 

@@ -18,6 +18,7 @@ import tools.jackson.databind.JsonNode;
 public class RegistroDeEsquemas {
 
     private final Map<String, ValidadorDeEsquema> esquemas = new HashMap<>();
+    private final Set<String> deCuenta = new java.util.HashSet<>();
 
     public RegistroDeEsquemas() {
         this("classpath*:eventos/*.json");
@@ -30,8 +31,15 @@ public class RegistroDeEsquemas {
                 if (nombre == null) {
                     continue;
                 }
+                String tipo = nombre.substring(0, nombre.length() - ".json".length());
+                byte[] bytes;
                 try (InputStream in = r.getInputStream()) {
-                    esquemas.put(nombre.substring(0, nombre.length() - ".json".length()), ValidadorDeEsquema.de(in));
+                    bytes = in.readAllBytes();
+                }
+                esquemas.put(tipo, ValidadorDeEsquema.de(new java.io.ByteArrayInputStream(bytes)));
+                if ("cuenta".equals(tools.jackson.databind.json.JsonMapper.builder().build().readTree(bytes)
+                        .path("x-ambito").asString(""))) {
+                    deCuenta.add(tipo);
                 }
             }
         } catch (IOException e) {
@@ -41,6 +49,11 @@ public class RegistroDeEsquemas {
 
     public Set<String> tipos() {
         return Set.copyOf(esquemas.keySet());
+    }
+
+    /** Si el tipo es un evento de cuenta ({@code "x-ambito": "cuenta"} en su esquema), sin grupo. */
+    public boolean esDeCuenta(String tipo) {
+        return deCuenta.contains(tipo);
     }
 
     public void validar(String tipo, JsonNode datos) {

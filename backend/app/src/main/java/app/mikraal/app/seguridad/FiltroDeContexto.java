@@ -19,10 +19,23 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 class FiltroDeContexto extends OncePerRequestFilter {
 
-    private final Sesiones sesiones;
+    static final String CODIGO_SESION_CERRADA = "sesion-cerrada";
+    static final String CODIGO_SEGUNDO_PASO = "segundo-paso-requerido";
 
-    FiltroDeContexto(Sesiones sesiones) {
+    private final Sesiones sesiones;
+    private final SegundoPaso segundoPaso;
+    private final tools.jackson.databind.json.JsonMapper json;
+
+    FiltroDeContexto(Sesiones sesiones, SegundoPaso segundoPaso, tools.jackson.databind.json.JsonMapper json) {
         this.sesiones = sesiones;
+        this.segundoPaso = segundoPaso;
+        this.json = json;
+    }
+
+    private void rechazar(HttpServletResponse res, org.springframework.http.HttpStatus estado, String codigo) throws IOException {
+        res.setStatus(estado.value());
+        res.setContentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        res.getOutputStream().write(json.writeValueAsBytes(app.mikraal.app.errores.Problemas.de(estado, codigo)));
     }
 
     @Override
@@ -33,6 +46,16 @@ class FiltroDeContexto extends OncePerRequestFilter {
             return;
         }
         Sesiones.SesionResuelta s = sesiones.resolver(token.getToken().getSubject(), token.getToken().getClaimAsString("sid"));
+        if (s.cerrada()) {
+            rechazar(res, org.springframework.http.HttpStatus.UNAUTHORIZED, CODIGO_SESION_CERRADA);
+            return;
+        }
+        // La web del kraal exige el segundo paso, también llamando directamente a la API.
+        String ruta = req.getRequestURI().substring(req.getContextPath().length());
+        if ((ruta.equals("/v1/kraal") || ruta.startsWith("/v1/kraal/")) && !segundoPaso.activo(token.getToken())) {
+            rechazar(res, org.springframework.http.HttpStatus.FORBIDDEN, CODIGO_SEGUNDO_PASO);
+            return;
+        }
         Contexto contexto = new Contexto(s.cuentaId().orElse(null), s.tenantId().orElse(null), null);
         try {
             ContextoActual.con(contexto, () -> {

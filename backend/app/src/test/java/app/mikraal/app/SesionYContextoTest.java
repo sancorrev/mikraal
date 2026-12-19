@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.mikraal.acceso.api.Sesiones;
-import app.mikraal.acceso.api.SinPermiso;
+import app.mikraal.acceso.api.SinVinculoEnElGrupo;
 import app.mikraal.app.pruebas.DatosSemilla;
 import app.mikraal.app.pruebas.PruebaDeIntegracion;
 import app.mikraal.app.pruebas.Tokens;
@@ -54,7 +54,7 @@ class SesionYContextoTest extends PruebaDeIntegracion {
         String sid = sid();
         get("/v1/pruebas/contexto", Tokens.de(DatosSemilla.sujeto("ana"), sid));
         assertThatThrownBy(() -> sesiones.fijarGrupo(DatosSemilla.cuentaId("ana"), sid, DatosSemilla.grupo("drago")))
-                .isInstanceOf(SinPermiso.class);
+                .isInstanceOf(SinVinculoEnElGrupo.class);
     }
 
     @Test
@@ -63,7 +63,7 @@ class SesionYContextoTest extends PruebaDeIntegracion {
         get("/v1/pruebas/contexto", Tokens.de(DatosSemilla.sujeto("ana"), sidDeAna));
         // Javier también tiene vínculo en Brezo, pero la sesión no es suya.
         assertThatThrownBy(() -> sesiones.fijarGrupo(DatosSemilla.cuentaId("javier"), sidDeAna, DatosSemilla.grupo("brezo")))
-                .isInstanceOf(SinPermiso.class);
+                .isInstanceOf(SinVinculoEnElGrupo.class);
     }
 
     @Test

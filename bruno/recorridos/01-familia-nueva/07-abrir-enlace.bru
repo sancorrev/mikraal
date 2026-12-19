@@ -1,0 +1,32 @@
+meta {
+  name: Abrir el enlace del correo
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{enlace_verificacion}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const m = String(res.body).match(/href="(http[^"]*action-token[^"]*)"/);
+  bru.setVar("enlace_confirmar", m ? m[1].replace(/&amp;/g, "&") : "");
+  const c = [].concat(res.getHeader("set-cookie") || []).map((x) => x.split(";")[0]).join("; ");
+  bru.setVar("cookies_verificacion", c);
+}
+
+tests {
+  test("pide confirmar el correo", function () {
+    expect(bru.getVar("enlace_confirmar")).to.contain("action-token");
+  });
+}
+
+docs {
+  Keycloak pide confirmar la dirección. Se guardan sus cookies, como haría el navegador. Paquete 02.
+}

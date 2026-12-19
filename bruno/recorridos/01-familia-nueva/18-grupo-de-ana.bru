@@ -1,0 +1,28 @@
+meta {
+  name: Ana ve su grupo
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{url}}/v1/cuentas/yo/contextos
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.contextos.length: eq 1
+}
+
+script:post-response {
+  bru.setVar("grupo_brezo", res.body.contextos[0].grupoId);
+}
+
+docs {
+  Para tener el id de Brezo. Paquete 02.
+}

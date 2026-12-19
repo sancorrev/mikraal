@@ -1,0 +1,34 @@
+meta {
+  name: Iván ve su grupo (Drago)
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{url}}/v1/cuentas/yo/contextos
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.contextos.length: eq 1
+}
+
+script:post-response {
+  bru.setVar("grupo_drago", res.body.contextos[0].grupoId);
+}
+
+tests {
+  test("no ve Brezo", function () {
+    expect(res.body.contextos[0].grupoId).to.not.equal(bru.getVar("grupo_brezo"));
+  });
+}
+
+docs {
+  Iván, de otro grupo, solo ve Drago. Paquete 02.
+}

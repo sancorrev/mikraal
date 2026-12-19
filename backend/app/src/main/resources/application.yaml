@@ -27,6 +27,16 @@ mikraal:
     version-minima:
       android: 1.0.0
       ios: 1.0.0
+  condiciones:
+    # Textos de muestra marcados BORRADOR (D6). Con una versión BORRADOR el backend no arranca salvo que se
+    # permita expresamente, y eso solo se hace en local y en pruebas.
+    version: BORRADOR-2026-12
+    url-condiciones: https://mikraal.app/legal/condiciones
+    url-privacidad: https://mikraal.app/legal/privacidad
+    permitir-borrador: false
+  seguridad:
+    segundo-paso:
+      amr: otp,mfa,hwk
   bd:
     pool: 10
   eventos:

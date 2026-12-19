@@ -1,0 +1,24 @@
+meta {
+  name: Condiciones vigentes
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}/v1/condiciones/vigentes
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.version: isString
+}
+
+script:post-response {
+  bru.setVar("condiciones_vigentes", res.body.version);
+}
+
+docs {
+  La versión que la persona va a aceptar. Paquete 02.
+}

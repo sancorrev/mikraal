@@ -1,0 +1,38 @@
+meta {
+  name: Cambiar mis datos (Marta)
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{url}}/v1/cuentas/yo
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_coordinacion_grupo}}
+}
+
+body:json {
+  {
+    "telefono": "+34 600 000 000",
+    "idioma": "ca-ES"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.idioma: eq ca-ES
+  res.body.telefono: eq +34 600 000 000
+}
+
+tests {
+  test("la versión sube", function () {
+    expect(res.body.version).to.be.above(Number(bru.getVar("version_cuenta")));
+  });
+}
+
+docs {
+  Marta cambia su teléfono y su idioma. Solo los campos enviados; nunca los de otra cuenta (no hay forma de nombrarla). Paquete 02.
+}

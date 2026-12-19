@@ -1,0 +1,40 @@
+meta {
+  name: Completar el alta
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{url}}/v1/cuentas
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept-Language: eu-ES
+}
+
+auth:bearer {
+  token: {{token_nueva}}
+}
+
+body:json {
+  {
+    "id": "{{id_cuenta_nueva}}",
+    "mayorDeEdad": true,
+    "versionCondiciones": "{{condiciones_vigentes}}"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.id: eq {{id_cuenta_nueva}}
+  res.body.correo: eq {{correo_nuevo}}
+  res.body.idioma: eq eu-ES
+  res.body.condiciones.version: eq {{condiciones_vigentes}}
+  res.body.datosCompletos: eq false
+}
+
+docs {
+  Crea la cuenta con el id del cliente; el idioma sale de `Accept-Language` si no se envía. Paquete 02.
+}

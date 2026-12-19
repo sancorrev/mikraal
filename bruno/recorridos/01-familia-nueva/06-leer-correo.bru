@@ -1,0 +1,31 @@
+meta {
+  name: Leer el enlace de verificación
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{buzon}}/api/v1/message/{{mensaje_verificacion}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const m = res.body.Text.match(/https?:\/\/\S+action-token\S+/);
+  bru.setVar("enlace_verificacion", m ? m[0] : "");
+}
+
+tests {
+  test("trae un enlace de verificación y no la contraseña", function () {
+    expect(bru.getVar("enlace_verificacion")).to.contain("action-token");
+    expect(res.body.Text).to.not.contain(bru.getEnvVar("clave_semilla"));
+  });
+}
+
+docs {
+  Saca el enlace del texto del mensaje. Paquete 02.
+}

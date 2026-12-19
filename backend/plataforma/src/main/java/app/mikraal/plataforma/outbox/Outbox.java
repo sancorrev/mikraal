@@ -55,16 +55,8 @@ public class Outbox {
         JsonNode datos = json.valueToTree(evento.datos());
         esquemas.validar(evento.tipo(), datos);
         Instant ahora = reloj.instant();
-        Map<String, Object> sobre = new LinkedHashMap<>();
-        sobre.put("specversion", "1.0");
-        sobre.put("id", evento.id().toString());
-        sobre.put("source", "/mikraal/" + modulo.nombre());
-        sobre.put("type", evento.tipo());
-        sobre.put("time", ahora.toString());
-        sobre.put("datacontenttype", "application/json");
+        Map<String, Object> sobre = sobre(evento, datos, ahora);
         sobre.put("tenantid", tenant.get().toString());
-        sobre.put("schemaversion", evento.version());
-        sobre.put("data", datos);
         modulo.jdbc()
                 .sql("insert into outbox (id, tenant_id, tipo, schema_version, sobre, creado_en, proximo_intento) "
                      + "values (?, ?, ?, ?, ?::jsonb, ?, ?)")
@@ -72,5 +64,48 @@ public class Outbox {
                         Timestamp.from(ahora), Timestamp.from(ahora))
                 .update();
         return evento.id();
+    }
+
+    /**
+     * Publica un evento de cuenta: trata de la cuenta, única en la plataforma, y no de un grupo. Lleva la
+     * extensión {@code cuentaid} en lugar de {@code tenantid}. Solo los tipos marcados en su esquema con
+     * {@code "x-ambito": "cuenta"} pueden publicarse así: el resto exige grupo.
+     */
+    public UUID publicarDeCuenta(Evento evento, UUID cuentaId) {
+        if (!evento.moduloOrigen().equals(modulo.nombre())) {
+            throw new IllegalArgumentException("El módulo " + modulo.nombre() + " no publica " + evento.tipo());
+        }
+        if (!TransactionSynchronizationManager.hasResource(modulo.dataSource())) {
+            throw new IllegalStateException("Un evento se publica dentro de una transacción del módulo " + modulo.nombre());
+        }
+        if (!esquemas.esDeCuenta(evento.tipo())) {
+            errores.registrar(modulo.nombre(), evento.tipo(), evento.id(), null, "no-es-de-cuenta");
+            throw new EventoSinGrupo(evento.tipo());
+        }
+        JsonNode datos = json.valueToTree(evento.datos());
+        esquemas.validar(evento.tipo(), datos);
+        Instant ahora = reloj.instant();
+        Map<String, Object> sobre = sobre(evento, datos, ahora);
+        sobre.put("cuentaid", cuentaId.toString());
+        modulo.jdbc()
+                .sql("insert into outbox_cuentas (id, cuenta_id, tipo, schema_version, sobre, creado_en, proximo_intento) "
+                     + "values (?, ?, ?, ?, ?::jsonb, ?, ?)")
+                .params(evento.id(), cuentaId, evento.tipo(), evento.version(), json.writeValueAsString(sobre),
+                        Timestamp.from(ahora), Timestamp.from(ahora))
+                .update();
+        return evento.id();
+    }
+
+    private Map<String, Object> sobre(Evento evento, JsonNode datos, Instant ahora) {
+        Map<String, Object> sobre = new LinkedHashMap<>();
+        sobre.put("specversion", "1.0");
+        sobre.put("id", evento.id().toString());
+        sobre.put("source", "/mikraal/" + modulo.nombre());
+        sobre.put("type", evento.tipo());
+        sobre.put("time", ahora.toString());
+        sobre.put("datacontenttype", "application/json");
+        sobre.put("schemaversion", evento.version());
+        sobre.put("data", datos);
+        return sobre;
     }
 }

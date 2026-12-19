@@ -1,0 +1,34 @@
+meta {
+  name: No puede entrar sin verificar el correo
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{keycloak}}/protocol/openid-connect/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: password
+  client_id: bruno
+  username: {{correo_nuevo}}
+  password: {{clave_semilla}}
+  scope: openid
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq invalid_grant
+}
+
+tests {
+  test("le falta verificar el correo", function () {
+    expect(res.body.error_description).to.contain("not fully set up");
+  });
+}
+
+docs {
+  Sin correo verificado el proveedor no da token, así que nunca llega a mikraal (que además responde `correo-sin-verificar`). Paquete 02.
+}

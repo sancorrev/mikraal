@@ -1,0 +1,26 @@
+meta {
+  name: Cerrar todas mis sesiones sin sesión, no-autenticado
+  type: http
+  seq: 12
+}
+
+delete {
+  url: {{url}}/v1/cuentas/yo/sesiones
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.codigo: eq no-autenticado
+}
+
+tests {
+  test("es un problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Sin token: 401. El caso correcto está en `recorridos/01-familia-nueva` con una persona nueva, para no cerrar las sesiones de la semilla. Paquete 02.
+}

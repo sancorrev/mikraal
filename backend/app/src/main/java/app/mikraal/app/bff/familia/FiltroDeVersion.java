@@ -15,7 +15,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Toda /v1/familia/** lleva la cabecera {@code Mikraal-App: android/1.4.0} (o {@code ios/…}). Si falta o está
+ * Toda /v1/familia/** lleva la cabecera (y en las rutas comunes se comprueba si viene) {@code Mikraal-App: android/1.4.0} (o {@code ios/…}). Si falta o está
  * mal formada: 400 {@code version-app-requerida}. Si la versión es anterior a la mínima de su plataforma: 426
  * {@code version-no-admitida} con la versión mínima, y la app enseña la actualización obligatoria. Va antes
  * de la seguridad, para que una app sin sesión también se entere. Contrato: parámetro VersionApp de comun.yaml.
@@ -35,16 +35,21 @@ public class FiltroDeVersion extends OncePerRequestFilter {
         this.json = json;
     }
 
-    @Override
-    protected boolean shouldNotFilter(HttpServletRequest peticion) {
+    private static boolean esDeFamilia(HttpServletRequest peticion) {
         String ruta = peticion.getRequestURI().substring(peticion.getContextPath().length());
-        return !(ruta.equals("/v1/familia") || ruta.startsWith("/v1/familia/"));
+        return ruta.equals("/v1/familia") || ruta.startsWith("/v1/familia/");
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest peticion, HttpServletResponse respuesta, FilterChain cadena)
             throws ServletException, IOException {
         String valor = peticion.getHeader(CABECERA);
+        // Fuera de /v1/familia (cuenta, sesión, archivos) la cabecera no es obligatoria, porque la web no la
+        // envía; pero si viene, una app antigua también recibe el 426.
+        if (valor == null && !esDeFamilia(peticion)) {
+            cadena.doFilter(peticion, respuesta);
+            return;
+        }
         Matcher m = valor == null ? null : FORMA.matcher(valor.trim());
         if (m == null || !m.matches()) {
             escribir(respuesta, HttpStatus.BAD_REQUEST, CODIGO_REQUERIDA, Map.of());

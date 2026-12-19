@@ -70,6 +70,26 @@ public class ConfiguracionDePrueba {
         return consumidor("actividades", bd);
     }
 
+    /** Proveedor de identidad falso: anota a quién se le cierran las sesiones y puede fallar a propósito. */
+    public static final class ProveedorFalso implements app.mikraal.acceso.api.ProveedorDeIdentidad {
+        public final java.util.List<String> cerradas = new java.util.concurrent.CopyOnWriteArrayList<>();
+        public volatile boolean fallar;
+
+        @Override
+        public void cerrarSesiones(String idpSujeto) {
+            if (fallar) {
+                throw new IllegalStateException("fallo provocado");
+            }
+            cerradas.add(idpSujeto);
+        }
+    }
+
+    @Bean
+    @org.springframework.context.annotation.Primary
+    ProveedorFalso proveedorFalso() {
+        return new ProveedorFalso();
+    }
+
     /** Devuelve el contexto con el que se atiende la petición, y falla a propósito. Solo en pruebas. */
     @RestController
     static class ControladorDePrueba {

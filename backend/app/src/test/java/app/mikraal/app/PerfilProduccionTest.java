@@ -37,7 +37,9 @@ import org.springframework.test.context.DynamicPropertySource;
             "mikraal.archivos.acceso=x", "mikraal.archivos.secreto=x",
             "mikraal.correo.smtp.host=localhost", "mikraal.correo.remitente=x@example.com",
             "mikraal.seguridad.emisor=" + Tokens.EMISOR, "mikraal.seguridad.audiencia=" + Tokens.AUDIENCIA,
-            "mikraal.seguridad.jwks=http://localhost:1/sin-uso"
+            "mikraal.seguridad.jwks=http://localhost:1/sin-uso",
+            // Producción solo arranca con condiciones publicadas, no con el BORRADOR (D6).
+            "mikraal.condiciones.version=2027-01"
         })
 @ActiveProfiles("test")
 @Import(ConfiguracionDePrueba.class)

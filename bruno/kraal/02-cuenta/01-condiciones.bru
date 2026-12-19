@@ -1,0 +1,33 @@
+meta {
+  name: Condiciones vigentes, sin sesión
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}/v1/condiciones/vigentes
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.version: isString
+  res.body.borrador: eq true
+}
+
+script:post-response {
+  bru.setVar("condiciones_vigentes", res.body.version);
+}
+
+tests {
+  test("los textos son borradores marcados y los enlaces son distintos", function () {
+    expect(res.body.version).to.match(/^BORRADOR/);
+    expect(res.body.urlCondiciones).to.not.equal(res.body.urlPrivacidad);
+  });
+}
+
+docs {
+  Sin sesión. Versión que la persona acepta en el alta y enlaces a las condiciones y a la información de privacidad
+  (informarse no es consentir). En local los textos son de muestra: `borrador` true. Paquete 02.
+}

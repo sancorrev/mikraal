@@ -95,3 +95,38 @@ codigos:
     descripcion: >-
       La versión de la app ya no se admite. La app muestra la pantalla de actualización obligatoria. Detalles:
       `plataforma` y `versionMinima`.
+  alta-pendiente:
+    estado: 404
+    publico: comun
+    paquete: "02"
+    descripcion: La persona ha entrado en el proveedor de identidad pero aún no ha completado el alta en mikraal.
+  correo-sin-verificar:
+    estado: 403
+    publico: comun
+    paquete: "02"
+    descripcion: El correo no está verificado. Sin verificarlo no hay alta, ni invitaciones, ni inscripciones.
+  mayoria-de-edad-no-confirmada:
+    estado: 400
+    publico: comun
+    paquete: "02"
+    descripcion: Para crear una cuenta hay que confirmar que se es mayor de edad. Los menores no tienen cuenta.
+  condiciones-desactualizadas:
+    estado: 409
+    publico: comun
+    paquete: "02"
+    descripcion: La versión de las condiciones aceptada no es la vigente. Detalle `versionVigente`.
+  sin-vinculo-en-el-grupo:
+    estado: 403
+    publico: comun
+    paquete: "02"
+    descripcion: La cuenta no tiene ningún vínculo vigente en ese grupo, así que no puede trabajar en él.
+  sesion-cerrada:
+    estado: 401
+    publico: comun
+    paquete: "02"
+    descripcion: La sesión se cerró (por ejemplo, «cerrar todas las sesiones»). Hay que volver a entrar.
+  segundo-paso-requerido:
+    estado: 403
+    publico: kraal
+    paquete: "02"
+    descripcion: La web del kraal exige haber entrado con el segundo paso (verificación en dos pasos).

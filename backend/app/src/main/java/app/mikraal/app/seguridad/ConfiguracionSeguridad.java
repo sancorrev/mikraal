@@ -31,14 +31,14 @@ import tools.jackson.databind.json.JsonMapper;
 public class ConfiguracionSeguridad {
 
     @Bean
-    SecurityFilterChain cadena(HttpSecurity http, Sesiones sesiones, JsonMapper json,
+    SecurityFilterChain cadena(HttpSecurity http, Sesiones sesiones, SegundoPaso segundoPaso, JsonMapper json,
                                org.springframework.core.env.Environment env) throws Exception {
         // Las rutas de desarrollo (reloj) solo existen y solo se abren en el perfil local.
         boolean local = env.acceptsProfiles(org.springframework.core.env.Profiles.of("local"));
         http.csrf(c -> c.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/salud", "/error").permitAll()
+                        .requestMatchers("/salud", "/error", "/v1/condiciones/vigentes").permitAll()
                         .requestMatchers("/v1/dev/**").access((auth, ctx) ->
                                 new org.springframework.security.authorization.AuthorizationDecision(local))
                         .anyRequest().authenticated())
@@ -48,7 +48,7 @@ public class ConfiguracionSeguridad {
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint((req, res, ex) -> escribir(res, json, HttpStatus.UNAUTHORIZED))
                         .accessDeniedHandler((req, res, ex) -> escribir(res, json, HttpStatus.FORBIDDEN)))
-                .addFilterAfter(new FiltroDeContexto(sesiones), BearerTokenAuthenticationFilter.class);
+                .addFilterAfter(new FiltroDeContexto(sesiones, segundoPaso, json), BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 

@@ -1,0 +1,41 @@
+meta {
+  name: Completar el alta de una cuenta que ya existe (Ana)
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{url}}/v1/cuentas
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  {
+    "id": "{{id_alta_repetida}}",
+    "mayorDeEdad": true,
+    "versionCondiciones": "{{condiciones_vigentes}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: neq {{id_alta_repetida}}
+}
+
+script:pre-request {
+  // UUIDv7 generado por el cliente.
+  const h = Date.now().toString(16).padStart(12, "0");
+  const r = () => Math.floor(Math.random() * 16).toString(16);
+  let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+  s = s.slice(0, 16) + "8" + s.slice(17);
+  bru.setVar("id_alta_repetida", `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`);
+}
+
+docs {
+  Ana ya tiene cuenta: devuelve la suya (200) y no crea otra. Paquete 02.
+}

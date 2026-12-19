@@ -1,0 +1,31 @@
+meta {
+  name: Mis grupos (Ana)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/cuentas/yo/contextos
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.contextos.length: eq 1
+  res.body.contextos[0].grupoNombre: isString
+  res.body.contextos[0].familia: eq true
+  res.body.segundoPasoActivo: eq false
+}
+
+script:post-response {
+  bru.setVar("grupo_brezo", res.body.contextos[0].grupoId);
+}
+
+docs {
+  Ana está en un solo grupo (Brezo), como familia. Entró sin segundo paso. Paquete 02.
+}

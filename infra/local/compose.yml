@@ -61,6 +61,7 @@ services:
       KC_HEALTH_ENABLED: "true"
       SEMILLA_CLAVE: "${SEMILLA_CLAVE:?Falta .env, copia .env.ejemplo}"
       SEMILLA_TOTP: "${SEMILLA_TOTP:?Falta .env, copia .env.ejemplo}"
+      KEYCLOAK_BACKEND_SECRETO: "${KEYCLOAK_BACKEND_SECRETO:?Falta en .env, copia .env.ejemplo}"
     ports: ["8180:8080"]
     volumes:
       - ./keycloak/mikraal-realm.json:/opt/keycloak/data/import/mikraal-realm.json:ro
@@ -99,6 +100,8 @@ services:
       MIKRAAL_ARCHIVOS_ENDPOINT_PUBLICO: http://localhost:9000
       MIKRAAL_CORREO_SMTP_HOST: mailpit
       MIKRAAL_SEGURIDAD_JWKS: http://keycloak:8080/realms/mikraal/protocol/openid-connect/certs
+      MIKRAAL_IDP_KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_BACKEND_SECRETO: "${KEYCLOAK_BACKEND_SECRETO:?Falta en .env, copia .env.ejemplo}"
     ports: ["8080:8080"]
     depends_on:
       postgres: { condition: service_healthy }

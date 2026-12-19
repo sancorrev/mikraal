@@ -10,6 +10,7 @@ import static app.mikraal.acceso.api.Relaciones.TITULAR;
 import static app.mikraal.acceso.api.Relaciones.TUTOR;
 
 import app.mikraal.acceso.api.Objeto;
+import app.mikraal.acceso.api.Condiciones;
 import app.mikraal.acceso.api.Permisos;
 import app.mikraal.acceso.api.Tupla;
 import app.mikraal.plataforma.bd.ModuloBd;
@@ -42,10 +43,13 @@ class SembradorAcceso implements Sembrador {
     private final Permisos permisos;
     private final Clock reloj;
 
-    SembradorAcceso(@Qualifier("accesoBd") ModuloBd bd, Permisos permisos, Clock reloj) {
+    private final Condiciones condiciones;
+
+    SembradorAcceso(@Qualifier("accesoBd") ModuloBd bd, Permisos permisos, Clock reloj, Condiciones condiciones) {
         this.bd = bd;
         this.permisos = permisos;
         this.reloj = reloj;
+        this.condiciones = condiciones;
     }
 
     @Override
@@ -58,9 +62,11 @@ class SembradorAcceso implements Sembrador {
         // grupo/persona -> (tenant, persona)
         Map<String, UUID[]> personas = new HashMap<>();
         Map<String, LocalDate> nacimientos = new HashMap<>();
+        Map<String, String[]> nombres = new HashMap<>();
         for (Semilla.Nodo g : semilla.lista("grupos")) {
             for (Semilla.Nodo p : g.lista("personas")) {
                 String clave = g.texto("clave") + "/" + p.texto("clave");
+                nombres.put(clave, new String[] {p.texto("nombre"), p.texto("apellidos")});
                 personas.put(clave, new UUID[] {g.id("id"), p.id("id")});
                 nacimientos.put(clave, p.fecha("fecha_nacimiento"));
             }
@@ -72,6 +78,14 @@ class SembradorAcceso implements Sembrador {
             bd.tx().sinGrupo(() -> bd.jdbc()
                     .sql("insert into cuenta (id, idp_sujeto, creada_en) values (?, ?, ?) on conflict (id) do nothing")
                     .params(cuenta, c.texto("idp_sujeto"), ahora).update());
+            // Alta completa (paquete 02): correo verificado, mayoría de edad y condiciones vigentes.
+            String[] nombre = nombres.get(c.textos("personas").get(0));
+            ContextoActual.con(Contexto.deCuenta(cuenta, null), () -> bd.tx().sinGrupo(() -> bd.jdbc().sql("""
+                    insert into cuenta_datos (cuenta_id, correo, correo_verificado_en, nombre, apellidos, idioma,
+                                              mayor_de_edad_en, condiciones_version, condiciones_aceptadas_en, actualizada_en)
+                    values (?, ?, ?, ?, ?, 'es-ES', ?, ?, ?, ?) on conflict do nothing""")
+                    .params(cuenta, c.texto("correo"), ahora, nombre[0], nombre[1], ahora, condiciones.vigentes().version(),
+                            ahora, ahora).update()));
             for (String p : c.textos("personas")) {
                 UUID[] tp = personas.get(p);
                 cuentaDePersona.put(p, cuenta);

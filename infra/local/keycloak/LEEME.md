@@ -14,3 +14,12 @@ está por decidir y el backend solo habla OIDC estándar).
   duran 30 minutos, para que una ejecución larga de las colecciones no tenga que renovarlos.
 - Solo aquí, un código TOTP se puede reutilizar dentro de sus 30 segundos (`otpPolicyCodeReusable`): las tres
   colecciones entran con las mismas personas casi a la vez.
+
+## Paquete 02
+
+- Flujos propios `mikraal navegador` y `mikraal concesion directa`: sus autenticadores declaran `pwd` y `otp`,
+  y así el mapper `amr` dice en el token si se entró con segundo paso. Sin ellos el claim sale vacío.
+- Cliente `mikraal-backend` (secreto `KEYCLOAK_BACKEND_SECRETO` del `.env`): solo cuenta de servicio con
+  `manage-users` y el ámbito `kc-admin-api`, que pone la audiencia de la API de administración. El backend lo usa
+  para cerrar todas las sesiones de una persona.
+- Verificación de correo obligatoria; los correos salen a Mailpit (http://localhost:8025).

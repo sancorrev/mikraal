@@ -44,6 +44,7 @@ for (const c of pedidas.length ? pedidas : TODAS) {
     "--env", "local",
     "--env-var", `clave_semilla=${env.SEMILLA_CLAVE}`,
     "--env-var", `totp_semilla=${env.SEMILLA_TOTP}`,
+    ...(c === "recorridos" ? ["--env-var", `secreto_backend=${env.KEYCLOAK_BACKEND_SECRETO ?? ""}`] : []),
     "--noproxy",
     "--reporter-junit", join(informes, `${c}.xml`),
     "--reporter-skip-all-headers",

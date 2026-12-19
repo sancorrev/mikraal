@@ -22,7 +22,7 @@ class ConfiguracionBffFamilia {
                 Map.of("android", FiltroDeVersion.Version.de(android), "ios", FiltroDeVersion.Version.de(ios)), json);
         FilterRegistrationBean<FiltroDeVersion> r = new FilterRegistrationBean<>(filtro);
         r.setOrder(ORDEN);
-        r.addUrlPatterns("/v1/familia", "/v1/familia/*");
+        r.addUrlPatterns("/*");
         return r;
     }
 }

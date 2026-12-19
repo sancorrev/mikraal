@@ -1,0 +1,24 @@
+meta {
+  name: Buscar el correo de verificación en el buzón
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{buzon}}/api/v1/search?query=to:"{{correo_nuevo}}"
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.messages_count: gte 1
+}
+
+script:post-response {
+  bru.setVar("mensaje_verificacion", res.body.messages[0].ID);
+}
+
+docs {
+  Mailpit local. El correo es inventado y `@example.com`. Paquete 02.
+}

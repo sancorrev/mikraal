@@ -36,6 +36,7 @@ public class Repartidor implements AutoCloseable {
 
     private final List<Outbox> outboxes;
     private final List<ConsumidorDeEventos> consumidores;
+    private final List<ConsumidorDeEventosDeCuenta> consumidoresDeCuenta;
     private final FuenteDeGrupos grupos;
     private final ErroresDeEventos errores;
     private final JsonMapper json;
@@ -45,8 +46,15 @@ public class Repartidor implements AutoCloseable {
 
     public Repartidor(List<Outbox> outboxes, List<ConsumidorDeEventos> consumidores, FuenteDeGrupos grupos,
                       ErroresDeEventos errores, JsonMapper json, Clock reloj, int maxIntentos) {
+        this(outboxes, consumidores, List.of(), grupos, errores, json, reloj, maxIntentos);
+    }
+
+    public Repartidor(List<Outbox> outboxes, List<ConsumidorDeEventos> consumidores,
+                      List<ConsumidorDeEventosDeCuenta> consumidoresDeCuenta, FuenteDeGrupos grupos,
+                      ErroresDeEventos errores, JsonMapper json, Clock reloj, int maxIntentos) {
         this.outboxes = List.copyOf(outboxes);
         this.consumidores = List.copyOf(consumidores);
+        this.consumidoresDeCuenta = List.copyOf(consumidoresDeCuenta);
         this.grupos = grupos;
         this.errores = errores;
         this.json = json;
@@ -92,7 +100,67 @@ public class Repartidor implements AutoCloseable {
                 tratados += ContextoActual.con(sistema, () -> repartirGrupo(outbox));
             }
         }
+        // Eventos de cuenta: sin grupo, cada uno en su transacción.
+        for (Outbox outbox : outboxes) {
+            int n = 0;
+            while (n < LOTE_POR_GRUPO && Boolean.TRUE.equals(outbox.modulo().tx().sinGrupoNueva(() -> tratarUnoDeCuenta(outbox)))) {
+                n++;
+            }
+            tratados += n;
+        }
         return tratados;
+    }
+
+    private boolean tratarUnoDeCuenta(Outbox outbox) {
+        Optional<Pendiente> fila = outbox.modulo().jdbc()
+                .sql("""
+                     select id, tipo, schema_version, sobre::text as sobre, intentos from outbox_cuentas
+                     where entregado_en is null and fallido_en is null and proximo_intento <= ?
+                     order by id limit 1 for update skip locked""")
+                .param(Timestamp.from(reloj.instant()))
+                .query((rs, n) -> new Pendiente(rs.getObject("id", UUID.class), rs.getString("tipo"),
+                        rs.getInt("schema_version"), rs.getString("sobre"), rs.getInt("intentos")))
+                .optional();
+        if (fila.isEmpty()) {
+            return false;
+        }
+        Pendiente p = fila.get();
+        try {
+            JsonNode sobre = json.readTree(p.sobre());
+            EventoDeCuentaRecibido evento = new EventoDeCuentaRecibido(p.id(), p.tipo(), p.version(),
+                    UUID.fromString(sobre.path("cuentaid").asString()), Instant.parse(sobre.path("time").asString()),
+                    sobre.path("data"));
+            for (ConsumidorDeEventosDeCuenta c : consumidoresDeCuenta) {
+                if (c.tipos().contains(p.tipo())) {
+                    c.modulo().tx().sinGrupoNueva(() -> {
+                        int nuevo = c.modulo().jdbc().sql("""
+                                insert into eventos_cuenta_procesados (consumidor, evento_id, cuenta_id, procesado_en)
+                                values (?, ?, ?, ?) on conflict do nothing""")
+                                .params(c.nombre(), evento.id(), evento.cuentaId(), Timestamp.from(reloj.instant()))
+                                .update();
+                        if (nuevo == 1) {
+                            c.procesar(evento);
+                        }
+                        return null;
+                    });
+                }
+            }
+            outbox.modulo().jdbc().sql("update outbox_cuentas set entregado_en = ?, intentos = intentos + 1 where id = ?")
+                    .params(Timestamp.from(reloj.instant()), p.id()).update();
+        } catch (RuntimeException e) {
+            int intentos = p.intentos() + 1;
+            String motivo = e.getClass().getSimpleName();
+            if (intentos >= maxIntentos) {
+                outbox.modulo().jdbc().sql("update outbox_cuentas set intentos = ?, ultimo_error = ?, fallido_en = ? where id = ?")
+                        .params(intentos, motivo, Timestamp.from(reloj.instant()), p.id()).update();
+                errores.registrar(outbox.modulo().nombre(), p.tipo(), p.id(), null, motivo);
+            } else {
+                Duration espera = Duration.ofSeconds(Math.min(3600, 1L << Math.min(intentos, 12)));
+                outbox.modulo().jdbc().sql("update outbox_cuentas set intentos = ?, ultimo_error = ?, proximo_intento = ? where id = ?")
+                        .params(intentos, motivo, Timestamp.from(reloj.instant().plus(espera)), p.id()).update();
+            }
+        }
+        return true;
     }
 
     private int repartirGrupo(Outbox outbox) {

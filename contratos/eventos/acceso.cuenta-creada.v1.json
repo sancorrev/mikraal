@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "acceso.cuenta-creada.v1",
+  "description": "Una persona adulta ha completado el alta de su cuenta de mikraal (paquete 02). Evento de cuenta: no pertenece a ningún grupo. Solo identificadores: ni correo ni nombre.",
+  "x-ambito": "cuenta",
+  "type": "object",
+  "required": ["cuentaId"],
+  "additionalProperties": false,
+  "properties": {
+    "cuentaId": { "type": "string", "format": "uuid" }
+  }
+}

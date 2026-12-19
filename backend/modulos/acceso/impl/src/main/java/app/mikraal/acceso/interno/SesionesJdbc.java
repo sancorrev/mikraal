@@ -1,7 +1,7 @@
 package app.mikraal.acceso.interno;
 
 import app.mikraal.acceso.api.Sesiones;
-import app.mikraal.acceso.api.SinPermiso;
+import app.mikraal.acceso.api.SinVinculoEnElGrupo;
 import app.mikraal.plataforma.bd.ModuloBd;
 import app.mikraal.plataforma.contexto.Contexto;
 import app.mikraal.plataforma.contexto.ContextoActual;
@@ -32,18 +32,23 @@ class SesionesJdbc implements Sesiones {
         if (cuenta.isEmpty() || sid == null || sid.isBlank()) {
             return new SesionResuelta(cuenta, Optional.empty());
         }
-        Optional<UUID> tenant = ContextoActual.con(Contexto.deCuenta(cuenta.get(), null), () -> bd.tx().sinGrupo(() -> {
+        record Estado(Optional<UUID> tenant, boolean cerrada) {
+        }
+        Estado estado = ContextoActual.con(Contexto.deCuenta(cuenta.get(), null), () -> bd.tx().sinGrupo(() -> {
             Timestamp ahora = Timestamp.from(reloj.instant());
             bd.jdbc().sql("""
                           insert into sesion (sid, cuenta_id, creada_en, cambiada_en) values (?, ?, ?, ?)
                           on conflict (sid) do nothing""")
                     .params(sid, cuenta.get(), ahora, ahora).update();
-            return bd.jdbc().sql("select tenant_id from sesion where sid = ? and cuenta_id = ? and cerrada_en is null")
+            return bd.jdbc().sql("select tenant_id, cerrada_en is not null from sesion where sid = ? and cuenta_id = ?")
                     .params(sid, cuenta.get())
-                    .query((rs, n) -> Optional.ofNullable(rs.getObject(1, UUID.class)))
-                    .optional().flatMap(t -> t);
+                    .query((rs, n) -> new Estado(Optional.ofNullable(rs.getObject(1, UUID.class)), rs.getBoolean(2)))
+                    .optional().orElse(new Estado(Optional.empty(), false));
         }));
-        return new SesionResuelta(cuenta, tenant);
+        if (estado.cerrada()) {
+            return new SesionResuelta(cuenta, Optional.empty(), true);
+        }
+        return new SesionResuelta(cuenta, estado.tenant());
     }
 
     @Override
@@ -54,13 +59,13 @@ class SesionesJdbc implements Sesiones {
                                               where cuenta_id = ? and tenant_id = ? and hasta is null)""")
                     .params(cuentaId, tenantId).query(Boolean.class).single();
             if (!vinculada) {
-                throw new SinPermiso();
+                throw new SinVinculoEnElGrupo();
             }
             int n = bd.jdbc().sql("update sesion set tenant_id = ?, cambiada_en = ? where sid = ? and cuenta_id = ? "
                                   + "and cerrada_en is null")
                     .params(tenantId, Timestamp.from(reloj.instant()), sid, cuentaId).update();
             if (n == 0) {
-                throw new SinPermiso();
+                throw new SinVinculoEnElGrupo();
             }
             return null;
         }));

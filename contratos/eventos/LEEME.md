@@ -8,4 +8,10 @@ El esquema describe el campo `data` del sobre CloudEvents; el sobre lo pone la p
 - Un cambio incompatible es un tipo nuevo (`.v2`); el anterior se mantiene mientras haya consumidores.
 - Los eventos nunca llevan datos de salud ni más datos personales de los imprescindibles: mejor identificadores.
 
-En el paquete 00 no hay eventos de dominio todavía.
+**Eventos de cuenta** (paquete 02): los que tratan de la cuenta, única en la plataforma, y no de un grupo. Su
+esquema lleva `"x-ambito": "cuenta"` y el sobre lleva `cuentaid` en lugar de `tenantid`. Cualquier otro tipo
+sin grupo va a `plataforma.eventos_error`.
+
+| Tipo | Paquete | Ámbito |
+|---|---|---|
+| `acceso.cuenta-creada.v1` | 02 | cuenta |
