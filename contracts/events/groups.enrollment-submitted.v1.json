@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.enrollment-submitted.v1",
+  "description": "A family has submitted an enrollment application with an expected section (package 04). Identifiers only.",
+  "type": "object",
+  "required": [
+    "enrollmentId",
+    "sectionId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "enrollmentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sectionId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

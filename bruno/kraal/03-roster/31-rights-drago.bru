@@ -1,0 +1,37 @@
+meta {
+  name: Change rights from Drago, not-found
+  type: http
+  seq: 31
+}
+
+put {
+  url: {{url}}/v1/kraal/members/{{member_id}}/guardians/{{guardian_id_2}}/rights
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  {
+    "rights": [],
+    "reason": "Prueba"
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Leak between groups. Package 03.
+}

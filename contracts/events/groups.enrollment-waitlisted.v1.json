@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.enrollment-waitlisted.v1",
+  "description": "The application is waitlisted: when submitted with no section covering the age, or by decision of the coordination (package 04). Identifiers only.",
+  "type": "object",
+  "required": [
+    "enrollmentId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "enrollmentId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

@@ -1,0 +1,44 @@
+meta {
+  name: Elena, treasurer (Brezo)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{keycloak}}/protocol/openid-connect/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: password
+  client_id: bruno
+  username: elena.soto@example.com
+  password: {{seed_password}}
+  totp: {{totp}}
+  scope: openid
+}
+
+assert {
+  res.status: eq 200
+  res.body.access_token: isString
+  res.body.token_type: eq Bearer
+}
+
+script:post-response {
+  bru.setVar("token_treasurer", res.body.access_token);
+}
+
+tests {
+  test("the token is for the mikraal API and carries the session", function () {
+    const part = res.body.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const data = JSON.parse(atob(part + "=".repeat((4 - (part.length % 4)) % 4)));
+    const aud = [].concat(data.aud);
+    expect(aud).to.include("mikraal-api");
+    expect(data.sid).to.be.a("string");
+  });
+}
+
+docs {
+  Logs in as Elena, treasurer (Brezo), with a second factor (TOTP), and stores the token in `token_treasurer`.
+}

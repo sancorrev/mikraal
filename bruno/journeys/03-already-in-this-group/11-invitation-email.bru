@@ -1,0 +1,24 @@
+meta {
+  name: The invitation email arrives with the group and the link, nothing else
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{mailbox}}/api/v1/search?query=to:"{{mother_email}}"
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.messages_count: gte 1
+}
+
+script:post-response {
+  bru.setVar("invitation_message", res.body.messages[0].ID);
+}
+
+docs {
+  Local Mailpit. Package 03.
+}

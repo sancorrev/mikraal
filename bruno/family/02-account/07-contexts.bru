@@ -1,0 +1,31 @@
+meta {
+  name: My groups (Ana)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/accounts/me/contexts
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.contexts.length: eq 1
+  res.body.contexts[0].groupName: isString
+  res.body.contexts[0].family: eq true
+  res.body.secondFactorActive: eq false
+}
+
+script:post-response {
+  bru.setVar("group_brezo", res.body.contexts[0].groupId);
+}
+
+docs {
+  Ana is in a single group (Brezo), as family. She logged in without a second factor. Package 02.
+}

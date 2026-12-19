@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.enrollment-rejected.v1",
+  "description": "The coordination has rejected the application (package 04). Neither the message for the family nor the internal note travel in the event.",
+  "type": "object",
+  "required": [
+    "enrollmentId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "enrollmentId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

@@ -1,0 +1,124 @@
+package app.mikraal.groups.internal;
+
+import app.mikraal.platform.db.ModuleDbFactory;
+import app.mikraal.platform.db.ModuleDb;
+import app.mikraal.platform.outbox.EventErrors;
+import app.mikraal.platform.outbox.Outbox;
+import app.mikraal.platform.outbox.SchemaRegistry;
+import app.mikraal.access.api.Accounts;
+import app.mikraal.access.api.Permissions;
+import app.mikraal.groups.api.Roster;
+import app.mikraal.groups.api.Families;
+import app.mikraal.groups.api.Invitations;
+import app.mikraal.platform.email.EmailChannel;
+import app.mikraal.platform.outbox.GroupSource;
+import app.mikraal.platform.outbox.Dispatcher;
+import java.time.Clock;
+import java.time.Duration;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.core.env.Environment;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import tools.jackson.databind.json.JsonMapper;
+
+@Configuration(proxyBeanMethods = false)
+class GroupsConfiguration {
+
+    @Bean(destroyMethod = "close")
+    ModuleDb groupsDb(ModuleDbFactory factory) {
+        return factory.createModule("groups");
+    }
+
+    @Bean
+    Outbox groupsOutbox(@Qualifier("groupsDb") ModuleDb db, SchemaRegistry schemas, EventErrors errors,
+                       JsonMapper json, Clock clock) {
+        return new Outbox(db, schemas, errors, json, clock);
+    }
+
+    // --- Package 03 ---
+
+    @Bean
+    Reads groupsReads(@Qualifier("groupsDb") ModuleDb db, Clock clock) {
+        return new Reads(db, clock);
+    }
+
+    @Bean
+    ApplyNow groupsApplyNow(ObjectProvider<Dispatcher> dispatcher) {
+        return new ApplyNow(dispatcher);
+    }
+
+    @Bean
+    GuardianRights groupsGuardianRights(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
+                                     Reads reads, Accounts accounts, Permissions permissions, ApplyNow apply) {
+        return new GuardianRights(db, outbox, reads, accounts, permissions, apply);
+    }
+
+    @Bean
+    Families families(@Qualifier("groupsDb") ModuleDb db, Reads reads, Accounts accounts, Permissions permissions,
+                      GuardianRights rights) {
+        return new FamiliesJdbc(db, reads, accounts, permissions, rights);
+    }
+
+    @Bean
+    InvitationsJdbc invitations(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
+                                  Reads reads, Accounts accounts, Permissions permissions, EmailChannel email,
+                                  ApplyNow apply) {
+        return new InvitationsJdbc(db, outbox, reads, accounts, permissions, email, apply);
+    }
+
+    @Bean
+    Roster roster(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox, Reads reads,
+                Accounts accounts, Permissions permissions, GuardianRights rights, InvitationsJdbc invitations) {
+        return new RosterJdbc(db, outbox, reads, accounts, permissions, rights, invitations);
+    }
+
+    // --- Package 04 ---
+
+    @Bean
+    ApplicantAccess groupsApplicantAccess(@Qualifier("groupsDb") ModuleDb db) {
+        return new ApplicantAccess(db);
+    }
+
+    @Bean
+    Applications groupsApplications(@Qualifier("groupsDb") ModuleDb db, JsonMapper json) {
+        return new Applications(db, json);
+    }
+
+    @Bean
+    PublicProfiles publicGroups(@Qualifier("groupsDb") ModuleDb db, Reads reads, ApplicantAccess access,
+                                  JsonMapper json, Clock clock) {
+        return new PublicProfiles(db, reads, access, new Limits(clock), json);
+    }
+
+    @Bean
+    app.mikraal.groups.api.Enrollments enrollments(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
+                                                      Reads reads, Applications applications, ApplicantAccess access,
+                                                      InvitationsJdbc invitations) {
+        return new EnrollmentsJdbc(db, outbox, reads, applications, access, invitations);
+    }
+
+    @Bean
+    app.mikraal.groups.api.EnrollmentManagement enrollmentManagement(@Qualifier("groupsDb") ModuleDb db,
+            @Qualifier("groupsOutbox") Outbox outbox, Reads reads, Applications applications, Accounts accounts,
+            Permissions permissions, InvitationsJdbc invitations, ApplyNow apply) {
+        return new EnrollmentManagementJdbc(db, outbox, reads, applications, accounts, permissions, invitations, apply);
+    }
+
+    @Bean
+    app.mikraal.groups.api.EnrollmentSettings enrollmentSettings(@Qualifier("groupsDb") ModuleDb db, Reads reads,
+                                                                    Permissions permissions, PublicProfiles records) {
+        return new SettingsJdbc(db, reads, permissions, records);
+    }
+
+    @Bean(destroyMethod = "close")
+    ComingOfAge comingOfAge(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
+                                  Reads reads, GroupSource groups, Environment env) {
+        ComingOfAge m = new ComingOfAge(db, outbox, reads, groups);
+        long ms = env.getProperty("mikraal.groups.coming-of-age.interval-ms", Long.class, Duration.ofHours(1).toMillis());
+        if (ms > 0) {
+            m.start(Duration.ofMillis(ms));
+        }
+        return m;
+    }
+}

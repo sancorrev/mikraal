@@ -1,0 +1,34 @@
+meta {
+  name: The local service account gets its token
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{keycloak}}/protocol/openid-connect/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: client_credentials
+  client_id: mikraal-backend
+  client_secret: {{backend_secret}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.access_token: isString
+}
+
+script:pre-request {
+  bru.setVar("new_email", `signup-${Date.now()}-${Math.floor(Math.random() * 1000)}@example.com`);
+}
+
+script:post-response {
+  bru.setVar("token_service", res.body.access_token);
+}
+
+docs {
+  Local only: the `mikraal-backend` client with the secret from `.env`. It stands in for the signup form. Package 02.
+}

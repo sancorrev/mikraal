@@ -1,0 +1,104 @@
+openapi: 3.1.0
+info:
+  title: mikraal · common
+  version: 0.1.0
+  description: |
+    Operations common to both APIs (account, session, files and health). Each operation carries `x-public`:
+    `family`, `kraal`, `common` or `dev`. Each type also carries `x-public`: a `kraal` type never appears
+    in the family API. `make contracts` generates `contracts/generated/family.yaml` and `kraal.yaml`.
+security:
+  - oidc: []
+paths:
+  /health:
+    get:
+      operationId: health
+      x-public: common
+      x-package: "00"
+      tags: [common]
+      summary: The backend answers
+      description: No session. Clients and infrastructure use it to know whether the backend is running.
+      security: []
+      responses:
+        "200":
+          description: Running
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "500": { $ref: "#/components/responses/Problem" }
+components:
+  securitySchemes:
+    oidc:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Identity provider token (OIDC). The active group comes from the session, never from the request.
+  parameters:
+    AppVersion:
+      name: Mikraal-App
+      in: header
+      required: true
+      description: |
+        App platform and version: `android/1.4.0` or `ios/1.4.0`. Required on every `/v1/family/**`.
+        If missing or malformed, 400 `app-version-required`; if older than the minimum, 426
+        `app-version-unsupported`, even before checking the session.
+      schema:
+        type: string
+        pattern: "^(android|ios)/[0-9]+\\.[0-9]+\\.[0-9]+([-+].*)?$"
+        example: android/1.0.0
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      description: |
+        The person's language. Accepted: `es-ES`, `ca-ES`, `ca-ES-valencia` and `eu-ES`; Valencian falls back to
+        Catalan and any other to Spanish. The API returns codes, not texts: the language only affects what the
+        server writes (emails and notifications).
+      schema: { type: string, example: ca-ES-valencia }
+  responses:
+    UnsupportedVersion:
+      description: The app version is no longer supported (`app-version-unsupported`). An update is required.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/UnsupportedVersion" }
+    Problem:
+      description: Error with a stable `code`. The client writes the text in the person's language.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    Health:
+      x-public: common
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok] }
+    Problem:
+      x-public: common
+      type: object
+      description: RFC 9457. Never carries internal traces or personal data.
+      required: [status, code]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        code:
+          type: string
+          description: Stable code from the `contracts/errors.yaml` catalog (in the generated files, `x-error-codes`).
+        id:
+          type: string
+          description: Identifier to find an internal error in the log.
+      additionalProperties: true
+    UnsupportedVersion:
+      x-public: family
+      allOf:
+        - { $ref: "#/components/schemas/Problem" }
+        - type: object
+          required: [platform, minVersion]
+          properties:
+            platform: { type: string, enum: [android, ios] }
+            minVersion: { type: string, example: 1.0.0 }
+    Language:
+      x-public: common
+      type: string
+      description: The person's language. Valencian falls back to Catalan and any other to Spanish.
+      enum: [es-ES, ca-ES, ca-ES-valencia, eu-ES]

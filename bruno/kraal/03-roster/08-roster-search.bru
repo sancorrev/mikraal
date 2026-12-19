@@ -1,0 +1,24 @@
+meta {
+  name: Search the roster by name
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}/v1/kraal/members?q=luc
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.members[0].name: eq Lucía
+}
+
+docs {
+  Case-insensitive search. Package 03.
+}

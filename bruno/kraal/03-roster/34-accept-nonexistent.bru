@@ -1,0 +1,36 @@
+meta {
+  name: Accept an invitation that does not exist, not-found
+  type: http
+  seq: 34
+}
+
+post {
+  url: {{url}}/v1/invitations/accept
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "invitationId": "{{other_invitation_id}}"
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Common operation. Package 03.
+}

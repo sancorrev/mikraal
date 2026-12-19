@@ -1,0 +1,40 @@
+meta {
+  name: Complete signup
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{url}}/v1/accounts
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept-Language: eu-ES
+}
+
+auth:bearer {
+  token: {{token_new}}
+}
+
+body:json {
+  {
+    "id": "{{new_account_id}}",
+    "adult": true,
+    "termsVersion": "{{current_terms}}"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.id: eq {{new_account_id}}
+  res.body.email: eq {{new_email}}
+  res.body.language: eq eu-ES
+  res.body.terms.version: eq {{current_terms}}
+  res.body.dataComplete: eq false
+}
+
+docs {
+  Creates the account with the client's id; the language comes from `Accept-Language` if not sent. Package 02.
+}

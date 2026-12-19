@@ -9,10 +9,10 @@ dependencyResolutionManagement {
 rootProject.name = "mikraal-backend"
 
 include(
-    "plataforma",
-    "modulos:acceso:api", "modulos:acceso:impl",
-    "modulos:grupo:api", "modulos:grupo:impl",
-    "modulos:tesoreria:api", "modulos:tesoreria:impl",
-    "modulos:actividades:api", "modulos:actividades:impl",
+    "platform",
+    "modules:access:api", "modules:access:impl",
+    "modules:groups:api", "modules:groups:impl",
+    "modules:treasury:api", "modules:treasury:impl",
+    "modules:activities:api", "modules:activities:impl",
     "app",
 )

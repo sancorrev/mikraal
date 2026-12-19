@@ -1,0 +1,29 @@
+meta {
+  name: The rover sets his active group
+  type: http
+  seq: 18
+}
+
+put {
+  url: {{url}}/v1/session/context
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_rover}}
+}
+
+body:json {
+  {
+    "groupId": "{{group_brezo}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  The rover chooses the group he works with in this session. Package 02.
+}

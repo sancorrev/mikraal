@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.enrollment-admitted.v1",
+  "description": "The coordination has admitted the application: the member now exists in their section (package 04). Identifiers only.",
+  "type": "object",
+  "required": [
+    "enrollmentId",
+    "memberId",
+    "sectionId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "enrollmentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sectionId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

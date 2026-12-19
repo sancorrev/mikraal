@@ -1,0 +1,49 @@
+package app.mikraal.access.api;
+
+/** Relations of the permission model ({@code modules/access/impl/src/main/resources/permissions/model.fga}). */
+public final class Relations {
+
+    // group
+    public static final String COORDINATOR = "coordinator";
+    public static final String SECRETARY = "secretary";
+    public static final String TREASURY = "treasurer";
+    // section, member and application
+    public static final String GROUP = "group";
+    public static final String SECTION = "section";
+    public static final String SCOUTER = "scouter";
+    public static final String HOLDER = "holder";
+    public static final String GUARDIAN = "guardian";
+    public static final String CAN_VIEW = "can_view";
+    public static final String CAN_SUBMIT_DOCUMENTS = "can_submit_documents";
+    public static final String CAN_SIGN = "can_sign";
+    public static final String CAN_PAY = "can_pay";
+    public static final String RECEIVES_NOTICES = "receives_notices";
+    public static final String CAN_PICK_UP = "can_pick_up";
+    public static final String VIEW_HEALTH = "view_health";
+    public static final String MEMBER = "member";
+    public static final String APPLICANT = "applicant";
+
+    // Package 03
+    public static final String MANAGE_FAMILIES = "manage_families";
+    public static final String VIEW_ROSTER = "view_roster";
+    public static final String VIEW_IN_KRAAL = "view_in_kraal";
+    public static final String MANAGE_RIGHTS = "manage_rights";
+    public static final String MANAGE_ENROLLMENTS = "manage_enrollments";
+
+    /** The six rights of a guardian, with their API name, and their relation in the model. */
+    public static final java.util.Map<String, String> OF_RIGHT = java.util.Map.of(
+            "view", CAN_VIEW, "documents", CAN_SUBMIT_DOCUMENTS, "sign", CAN_SIGN,
+            "pay", CAN_PAY, "notices", RECEIVES_NOTICES, "pickup", CAN_PICK_UP);
+
+    /** Model relation for an API right ({@code view}, {@code sign}…). */
+    public static String ofRight(String right) {
+        String r = OF_RIGHT.get(right);
+        if (r == null) {
+            throw new IllegalArgumentException("Unknown right: " + right);
+        }
+        return r;
+    }
+
+    private Relations() {
+    }
+}

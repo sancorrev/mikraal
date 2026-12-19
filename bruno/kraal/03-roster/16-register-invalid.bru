@@ -1,0 +1,36 @@
+meta {
+  name: Registration without a name, invalid-request
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{url}}/v1/kraal/members
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "id": "{{other_member_id}}"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Fields are missing. Package 03.
+}

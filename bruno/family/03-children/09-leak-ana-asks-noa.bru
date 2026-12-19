@@ -1,0 +1,30 @@
+meta {
+  name: Ana asks for Noa's record (Drago), not-found
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{url}}/v1/family/children/{{id_noa}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Leak between groups: with Brezo active, a Drago member does not exist. Package 03.
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Kraal without a second factor, second-factor-required
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}/v1/kraal/does-not-exist
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_no_second_factor}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq second-factor-required
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Every `/v1/kraal/**` requires a session with a second factor (`amr` with otp). It is checked before the route. Package 02.
+}

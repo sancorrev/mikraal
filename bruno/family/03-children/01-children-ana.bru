@@ -1,0 +1,39 @@
+meta {
+  name: My children (Ana)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}/v1/family/children
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.children.length: eq 2
+  res.body.children[0].name: eq Lucía
+  res.body.children[1].name: eq Mario
+}
+
+script:post-response {
+  bru.setVar("id_lucia", res.body.children[0].id);
+  bru.setVar("id_mario", res.body.children[1].id);
+}
+
+tests {
+  test("with their section and my rights, without contact details", function () {
+    expect(res.body.children[0].section.type).to.equal("troop");
+    expect(res.body.children[0].myRights).to.include("view");
+    expect(JSON.stringify(res.body)).to.not.match(/email|phone|@/);
+  });
+}
+
+docs {
+  Ana sees Lucía and Mario, and nothing else. The active group is Brezo (set by `02-account`). Package 03.
+}

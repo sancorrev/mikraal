@@ -1,0 +1,21 @@
+meta {
+  name: The clock stays on the set date
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{url}}/v1/dev/clock
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.now: startsWith 2027-09-01T08:
+  res.body.skewSeconds: gt 0
+}
+
+docs {
+  `GET /v1/dev/clock` (operation `viewClock`, contract dev.yaml). Local profile ONLY. Package 00.
+}

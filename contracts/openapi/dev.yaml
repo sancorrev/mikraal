@@ -1,0 +1,52 @@
+openapi: 3.1.0
+info:
+  title: mikraal · development
+  version: 0.1.0
+  description: |
+    Operations that ONLY exist in the local profile, for the Bruno journeys. They are not part of
+    family.yaml or kraal.yaml. A test checks that they do not exist outside the local profile.
+paths:
+  /v1/dev/clock:
+    get:
+      operationId: viewClock
+      x-public: dev
+      x-package: "00"
+      summary: Backend time and applied skew
+      security: []
+      responses:
+        "200": { description: Time, content: { application/json: { schema: { $ref: "#/components/schemas/Clock" } } } }
+    put:
+      operationId: setClock
+      x-public: dev
+      x-package: "00"
+      summary: Moves the backend clock to the given time
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              x-public: dev
+              type: object
+              required: [now]
+              properties:
+                now: { type: string, format: date-time }
+      responses:
+        "200": { description: Time, content: { application/json: { schema: { $ref: "#/components/schemas/Clock" } } } }
+    delete:
+      operationId: resetClock
+      x-public: dev
+      x-package: "00"
+      summary: Goes back to the real time
+      security: []
+      responses:
+        "200": { description: Time, content: { application/json: { schema: { $ref: "#/components/schemas/Clock" } } } }
+components:
+  schemas:
+    Clock:
+      x-public: dev
+      type: object
+      required: [now, skewSeconds]
+      properties:
+        now: { type: string, format: date-time }
+        skewSeconds: { type: integer }

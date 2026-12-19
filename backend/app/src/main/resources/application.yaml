@@ -1,4 +1,4 @@
-# Configuración común. Sin secretos: en cada entorno llegan por variables de entorno.
+# Common configuration. No secrets: in each environment they arrive through environment variables.
 spring:
   application:
     name: mikraal-backend
@@ -22,34 +22,34 @@ server:
 
 mikraal:
   app:
-    # Versión mínima admitida de la app de familias por plataforma. Por debajo, 426 version-no-admitida.
-    # Se sube al publicar una versión con un cambio incompatible o un arreglo de seguridad.
-    version-minima:
+    # Minimum supported family app version per platform. Below it, 426 app-version-unsupported.
+    # Raised when publishing a version with an incompatible change or a security fix.
+    min-version:
       android: 1.0.0
       ios: 1.0.0
-  condiciones:
-    # Textos de muestra marcados BORRADOR (D6). Con una versión BORRADOR el backend no arranca salvo que se
-    # permita expresamente, y eso solo se hace en local y en pruebas.
-    version: BORRADOR-2026-12
-    url-condiciones: https://mikraal.app/legal/condiciones
-    url-privacidad: https://mikraal.app/legal/privacidad
-    permitir-borrador: false
-  seguridad:
-    segundo-paso:
+  terms:
+    # Sample texts marked DRAFT (D6). With a DRAFT version the backend does not start unless explicitly
+    # allowed, and that only happens locally and in tests.
+    version: DRAFT-2026-12
+    terms-url: https://mikraal.app/legal/terms
+    privacy-url: https://mikraal.app/legal/privacy
+    allow-draft: false
+  security:
+    second-factor:
       amr: otp,mfa,hwk
-  bd:
+  db:
     pool: 10
-  eventos:
-    intervalo-ms: 500
-    max-intentos: 10
-  permisos:
+  events:
+    interval-ms: 500
+    max-attempts: 10
+  permissions:
     openfga:
-      almacen: mikraal
+      store: mikraal
 
 logging:
   level:
     root: INFO
-    # Nunca se registran las sentencias SQL con sus valores.
+    # SQL statements are never logged with their values.
     org.springframework.jdbc: WARN
     org.flywaydb: WARN
     com.zaxxer.hikari: WARN

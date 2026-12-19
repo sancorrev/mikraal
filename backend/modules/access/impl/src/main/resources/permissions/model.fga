@@ -1,0 +1,55 @@
+# mikraal permission model (package 00). Readable source; model.json is generated from it with
+#   docker run --rm -v "$PWD":/m openfga/cli model transform --file /m/model.fga > model.json
+# and a test checks that both match.
+#
+# Users are accounts. Objects use the same UUIDs as the backend.
+model
+  schema 1.1
+
+type account
+
+type group
+  relations
+    define coordinator: [account]
+    define secretary: [account]
+    define treasurer: [account]
+    # Invite, resend and cancel family invitations (package 03).
+    define manage_families: secretary or coordinator
+
+type section
+  relations
+    define group: [group]
+    define coordinator: [account]
+    define scouter: [account] or coordinator
+    # View the section roster (package 03): its kraal, the secretary and the group coordinator.
+    define view_roster: scouter or secretary from group or coordinator from group
+    # View and decide the section's enrollment applications (package 04): its coordinator and the group's.
+    define manage_enrollments: coordinator or coordinator from group
+
+type member
+  relations
+    define group: [group]
+    define section: [section]
+    # The person themselves, if adult and with an account. Can do everything about themselves.
+    define holder: [account]
+    define guardian: [account]
+    # A guardian's rights (the six from the requirements). Granted one by one.
+    define can_view: [account] or holder
+    define can_submit_documents: [account] or holder
+    define can_sign: [account] or holder
+    define can_pay: [account] or holder
+    define receives_notices: [account] or holder
+    define can_pick_up: [account] or holder
+    # Health data: holder, guardian with the right to view the record, coordinator of their section or of the group.
+    # NOT the secretary.
+    # Open their record in the kraal web (package 03): their section's kraal, the secretary and the group coordinator.
+    define view_in_kraal: scouter from section or secretary from group or coordinator from group
+    # Set their guardians' rights per custody (package 03). If they are holder, they decide (groups checks it).
+    define manage_rights: coordinator from group
+    define view_health: holder or (guardian and can_view) or coordinator from section or coordinator from group
+
+type application
+  relations
+    define member: [member]
+    define applicant: [account]
+    define section: [section]

@@ -1,0 +1,27 @@
+meta {
+  name: Pablo sees his group
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{url}}/v1/accounts/me/contexts
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("group_brezo", res.body.contexts[0].groupId);
+}
+
+docs {
+  Package 02.
+}

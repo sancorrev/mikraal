@@ -1,0 +1,31 @@
+meta {
+  name: The mother no longer has «sign»
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{url}}/v1/family/children
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_mother}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("sees, but does not sign", function () {
+    const h = res.body.children.find((x) => x.id === bru.getVar("rover_id"));
+    expect(h.myRights).to.include("view");
+    expect(h.myRights).to.not.include("sign");
+  });
+}
+
+docs {
+  Immediate effect. Package 03.
+}

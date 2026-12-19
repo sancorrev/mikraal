@@ -1,0 +1,26 @@
+meta {
+  name: The previous refresh token is revoked
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{keycloak}}/protocol/openid-connect/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: refresh_token
+  client_id: bruno
+  refresh_token: {{new_refresh}}
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq invalid_grant
+}
+
+docs {
+  The provider closed the sessions: the other device cannot refresh. Package 02.
+}

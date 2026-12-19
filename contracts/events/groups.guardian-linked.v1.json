@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.guardian-linked.v1",
+  "description": "An account has accepted its invitation as guardian (package 03). It carries the members it is guardian of with their current rights, so that access links the account and applies the permissions. Identifiers only.",
+  "type": "object",
+  "required": [
+    "accountId",
+    "personId",
+    "members"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "accountId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "personId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "memberId",
+          "sectionId",
+          "rights"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "memberId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sectionId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "rights": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "view",
+                "documents",
+                "sign",
+                "pay",
+                "notices",
+                "pickup"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

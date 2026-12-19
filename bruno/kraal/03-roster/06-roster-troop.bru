@@ -1,0 +1,30 @@
+meta {
+  name: Roster of the troop coordination (Irene)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{url}}/v1/kraal/members
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.members.length: gte 1
+}
+
+tests {
+  test("troop only", function () {
+    res.body.members.forEach((x) => expect(x.section.type).to.equal("troop"));
+  });
+}
+
+docs {
+  Irene sees only her section. Package 03.
+}

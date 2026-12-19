@@ -1,0 +1,27 @@
+meta {
+  name: The mother finds her invitation when logging in
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{url}}/v1/invitations
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_mother}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.invitations.length: eq 1
+  res.body.invitations[0].id: eq {{mother_inv}}
+  res.body.invitations[0].type: eq guardian
+  res.body.invitations[0].people[0].personId: eq {{female_member_id}}
+}
+
+docs {
+  Invitations are looked up by the account's verified email. Package 03.
+}

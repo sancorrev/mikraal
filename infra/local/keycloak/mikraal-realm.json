@@ -29,7 +29,7 @@
   "clients": [
     {
       "clientId": "mikraal-app",
-      "name": "App de familias y web del kraal",
+      "name": "Family app and kraal web",
       "enabled": true,
       "publicClient": true,
       "standardFlowEnabled": true,
@@ -40,7 +40,7 @@
         "post.logout.redirect.uris": "+"
       },
       "redirectUris": [
-        "app.mikraal.familia:/oauth2redirect",
+        "app.mikraal.family:/oauth2redirect",
         "http://localhost:3000/*"
       ],
       "webOrigins": [
@@ -48,7 +48,7 @@
       ],
       "protocolMappers": [
         {
-          "name": "audiencia-mikraal-api",
+          "name": "mikraal-api-audience",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
@@ -72,7 +72,7 @@
     },
     {
       "clientId": "bruno",
-      "name": "SOLO LOCAL: colecciones de Bruno con usuario y contraseña",
+      "name": "LOCAL ONLY: Bruno collections with username and password",
       "enabled": true,
       "publicClient": true,
       "standardFlowEnabled": false,
@@ -80,7 +80,7 @@
       "implicitFlowEnabled": false,
       "protocolMappers": [
         {
-          "name": "audiencia-mikraal-api",
+          "name": "mikraal-api-audience",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
@@ -107,10 +107,10 @@
     },
     {
       "clientId": "mikraal-backend",
-      "name": "Backend de mikraal: solo gestionar usuarios (cerrar sesiones)",
+      "name": "mikraal backend: only manage users (close sessions)",
       "enabled": true,
       "publicClient": false,
-      "secret": "${KEYCLOAK_BACKEND_SECRETO}",
+      "secret": "${KEYCLOAK_BACKEND_SECRET}",
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "implicitFlowEnabled": false,
@@ -135,7 +135,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${SEMILLA_CLAVE}",
+          "value": "${SEED_PASSWORD}",
           "temporary": false
         }
       ]
@@ -151,7 +151,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${SEMILLA_CLAVE}",
+          "value": "${SEED_PASSWORD}",
           "temporary": false
         }
       ]
@@ -167,7 +167,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${SEMILLA_CLAVE}",
+          "value": "${SEED_PASSWORD}",
           "temporary": false
         }
       ]
@@ -183,13 +183,13 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${SEMILLA_CLAVE}",
+          "value": "${SEED_PASSWORD}",
           "temporary": false
         },
         {
           "type": "otp",
-          "userLabel": "semilla",
-          "secretData": "{\"value\": \"${SEMILLA_TOTP}\"}",
+          "userLabel": "seed",
+          "secretData": "{\"value\": \"${SEED_TOTP}\"}",
           "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
         }
       ]
@@ -205,13 +205,13 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${SEMILLA_CLAVE}",
+          "value": "${SEED_PASSWORD}",
           "temporary": false
         },
         {
           "type": "otp",
-          "userLabel": "semilla",
-          "secretData": "{\"value\": \"${SEMILLA_TOTP}\"}",
+          "userLabel": "seed",
+          "secretData": "{\"value\": \"${SEED_TOTP}\"}",
           "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
         }
       ]
@@ -227,13 +227,13 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${SEMILLA_CLAVE}",
+          "value": "${SEED_PASSWORD}",
           "temporary": false
         },
         {
           "type": "otp",
-          "userLabel": "semilla",
-          "secretData": "{\"value\": \"${SEMILLA_TOTP}\"}",
+          "userLabel": "seed",
+          "secretData": "{\"value\": \"${SEED_TOTP}\"}",
           "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
         }
       ]
@@ -249,13 +249,13 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${SEMILLA_CLAVE}",
+          "value": "${SEED_PASSWORD}",
           "temporary": false
         },
         {
           "type": "otp",
-          "userLabel": "semilla",
-          "secretData": "{\"value\": \"${SEMILLA_TOTP}\"}",
+          "userLabel": "seed",
+          "secretData": "{\"value\": \"${SEED_TOTP}\"}",
           "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
         }
       ]
@@ -271,13 +271,13 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${SEMILLA_CLAVE}",
+          "value": "${SEED_PASSWORD}",
           "temporary": false
         },
         {
           "type": "otp",
-          "userLabel": "semilla",
-          "secretData": "{\"value\": \"${SEMILLA_TOTP}\"}",
+          "userLabel": "seed",
+          "secretData": "{\"value\": \"${SEED_TOTP}\"}",
           "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
         }
       ]
@@ -293,13 +293,13 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${SEMILLA_CLAVE}",
+          "value": "${SEED_PASSWORD}",
           "temporary": false
         },
         {
           "type": "otp",
-          "userLabel": "semilla",
-          "secretData": "{\"value\": \"${SEMILLA_TOTP}\"}",
+          "userLabel": "seed",
+          "secretData": "{\"value\": \"${SEED_TOTP}\"}",
           "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
         }
       ]
@@ -315,13 +315,13 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${SEMILLA_CLAVE}",
+          "value": "${SEED_PASSWORD}",
           "temporary": false
         },
         {
           "type": "otp",
-          "userLabel": "semilla",
-          "secretData": "{\"value\": \"${SEMILLA_TOTP}\"}",
+          "userLabel": "seed",
+          "secretData": "{\"value\": \"${SEED_TOTP}\"}",
           "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
         }
       ]
@@ -337,7 +337,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${SEMILLA_CLAVE}",
+          "value": "${SEED_PASSWORD}",
           "temporary": false
         }
       ]
@@ -363,7 +363,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${SEMILLA_CLAVE}",
+          "value": "${SEED_PASSWORD}",
           "temporary": false
         }
       ]
@@ -378,8 +378,8 @@
   },
   "authenticationFlows": [
     {
-      "alias": "mikraal navegador",
-      "description": "Navegador con referencias AMR (pwd, otp)",
+      "alias": "mikraal browser",
+      "description": "Browser with AMR references (pwd, otp)",
       "providerId": "basic-flow",
       "topLevel": true,
       "builtIn": false,
@@ -400,7 +400,7 @@
         },
         {
           "authenticatorFlow": true,
-          "flowAlias": "mikraal navegador formularios",
+          "flowAlias": "mikraal browser forms",
           "requirement": "ALTERNATIVE",
           "priority": 30,
           "userSetupAllowed": false
@@ -408,8 +408,8 @@
       ]
     },
     {
-      "alias": "mikraal navegador formularios",
-      "description": "Usuario, contraseña y OTP si lo tiene",
+      "alias": "mikraal browser forms",
+      "description": "Username, password and OTP if configured",
       "providerId": "basic-flow",
       "topLevel": false,
       "builtIn": false,
@@ -420,11 +420,11 @@
           "requirement": "REQUIRED",
           "priority": 10,
           "userSetupAllowed": false,
-          "authenticatorConfig": "amr-pwd-navegador"
+          "authenticatorConfig": "amr-pwd-browser"
         },
         {
           "authenticatorFlow": true,
-          "flowAlias": "mikraal navegador otp",
+          "flowAlias": "mikraal browser otp",
           "requirement": "CONDITIONAL",
           "priority": 20,
           "userSetupAllowed": false
@@ -432,8 +432,8 @@
       ]
     },
     {
-      "alias": "mikraal navegador otp",
-      "description": "OTP si la cuenta lo tiene configurado",
+      "alias": "mikraal browser otp",
+      "description": "OTP if the account has it configured",
       "providerId": "basic-flow",
       "topLevel": false,
       "builtIn": false,
@@ -451,13 +451,13 @@
           "requirement": "REQUIRED",
           "priority": 20,
           "userSetupAllowed": false,
-          "authenticatorConfig": "amr-otp-navegador"
+          "authenticatorConfig": "amr-otp-browser"
         }
       ]
     },
     {
-      "alias": "mikraal concesion directa",
-      "description": "Concesión directa (solo cliente bruno, local) con referencias AMR",
+      "alias": "mikraal direct grant",
+      "description": "Direct grant (bruno client only, local) with AMR references",
       "providerId": "basic-flow",
       "topLevel": true,
       "builtIn": false,
@@ -475,11 +475,11 @@
           "requirement": "REQUIRED",
           "priority": 20,
           "userSetupAllowed": false,
-          "authenticatorConfig": "amr-pwd-directa"
+          "authenticatorConfig": "amr-pwd-direct"
         },
         {
           "authenticatorFlow": true,
-          "flowAlias": "mikraal concesion directa otp",
+          "flowAlias": "mikraal direct grant otp",
           "requirement": "CONDITIONAL",
           "priority": 30,
           "userSetupAllowed": false
@@ -487,8 +487,8 @@
       ]
     },
     {
-      "alias": "mikraal concesion directa otp",
-      "description": "OTP si la cuenta lo tiene configurado",
+      "alias": "mikraal direct grant otp",
+      "description": "OTP if the account has it configured",
       "providerId": "basic-flow",
       "topLevel": false,
       "builtIn": false,
@@ -506,41 +506,41 @@
           "requirement": "REQUIRED",
           "priority": 20,
           "userSetupAllowed": false,
-          "authenticatorConfig": "amr-otp-directa"
+          "authenticatorConfig": "amr-otp-direct"
         }
       ]
     }
   ],
   "authenticatorConfig": [
     {
-      "alias": "amr-pwd-navegador",
+      "alias": "amr-pwd-browser",
       "config": {
         "default.reference.value": "pwd",
         "default.reference.maxAge": "36000"
       }
     },
     {
-      "alias": "amr-otp-navegador",
+      "alias": "amr-otp-browser",
       "config": {
         "default.reference.value": "otp",
         "default.reference.maxAge": "36000"
       }
     },
     {
-      "alias": "amr-pwd-directa",
+      "alias": "amr-pwd-direct",
       "config": {
         "default.reference.value": "pwd",
         "default.reference.maxAge": "36000"
       }
     },
     {
-      "alias": "amr-otp-directa",
+      "alias": "amr-otp-direct",
       "config": {
         "default.reference.value": "otp",
         "default.reference.maxAge": "36000"
       }
     }
   ],
-  "browserFlow": "mikraal navegador",
-  "directGrantFlow": "mikraal concesion directa"
+  "browserFlow": "mikraal browser",
+  "directGrantFlow": "mikraal direct grant"
 }

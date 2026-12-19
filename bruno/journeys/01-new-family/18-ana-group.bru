@@ -1,0 +1,28 @@
+meta {
+  name: Ana sees her group
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{url}}/v1/accounts/me/contexts
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.contexts.length: eq 1
+}
+
+script:post-response {
+  bru.setVar("group_brezo", res.body.contexts[0].groupId);
+}
+
+docs {
+  To get Brezo's id. Package 02.
+}

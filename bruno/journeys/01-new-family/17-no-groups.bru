@@ -1,0 +1,24 @@
+meta {
+  name: Not in any group yet
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{url}}/v1/accounts/me/contexts
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_new}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.contexts.length: eq 0
+}
+
+docs {
+  Creating an account gives no access to any group. Package 02.
+}

@@ -1,0 +1,26 @@
+meta {
+  name: Close all my sessions without a session, unauthenticated
+  type: http
+  seq: 12
+}
+
+delete {
+  url: {{url}}/v1/accounts/me/sessions
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq unauthenticated
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  No token: 401. The happy path is in `journeys/01-new-family` with a new person, so as not to close the seed's sessions. Package 02.
+}

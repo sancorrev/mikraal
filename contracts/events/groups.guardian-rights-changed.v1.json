@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.guardian-rights-changed.v1",
+  "description": "A guardian's rights over a member have changed (package 03). `rights` is the complete current list: access leaves the permissions exactly like that. No reason or names.",
+  "type": "object",
+  "required": [
+    "guardianPersonId",
+    "memberId",
+    "rights",
+    "origin"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "guardianPersonId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "rights": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "view",
+          "documents",
+          "sign",
+          "pay",
+          "notices",
+          "pickup"
+        ]
+      }
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "coordinator",
+        "holder"
+      ]
+    }
+  }
+}

@@ -1,0 +1,38 @@
+meta {
+  name: Change my details (Ana)
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{url}}/v1/accounts/me
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  {
+    "phone": "+34 600 000 000",
+    "language": "ca-ES"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.language: eq ca-ES
+  res.body.phone: eq +34 600 000 000
+}
+
+tests {
+  test("the version goes up", function () {
+    expect(res.body.version).to.be.above(Number(bru.getVar("account_version")));
+  });
+}
+
+docs {
+  Ana changes her phone and her language. Only the fields sent; never another account's (there is no way to name it). Package 02.
+}

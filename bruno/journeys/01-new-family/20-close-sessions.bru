@@ -1,0 +1,23 @@
+meta {
+  name: Close all my sessions
+  type: http
+  seq: 20
+}
+
+delete {
+  url: {{url}}/v1/accounts/me/sessions
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_new}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  On every device: backend and provider. Package 02.
+}

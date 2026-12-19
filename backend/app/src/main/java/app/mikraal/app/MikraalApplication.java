@@ -3,7 +3,7 @@ package app.mikraal.app;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-/** Backend de mikraal: un monolito modular con dos API, /v1/familia y /v1/kraal. */
+/** mikraal backend: a modular monolith with two APIs, /v1/family and /v1/kraal. */
 @SpringBootApplication(scanBasePackages = "app.mikraal")
 public class MikraalApplication {
 

@@ -1,0 +1,34 @@
+meta {
+  name: Iván sees his group (Drago)
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{url}}/v1/accounts/me/contexts
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.contexts.length: eq 1
+}
+
+script:post-response {
+  bru.setVar("group_drago", res.body.contexts[0].groupId);
+}
+
+tests {
+  test("does not see Brezo", function () {
+    expect(res.body.contexts[0].groupId).to.not.equal(bru.getVar("group_brezo"));
+  });
+}
+
+docs {
+  Iván, from another group, only sees Drago. Package 02.
+}

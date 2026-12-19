@@ -1,0 +1,10 @@
+openapi: 3.1.0
+info:
+  title: mikraal · treasury module
+  version: 0.1.0
+  description: Operations of the treasury module. Empty in package 00; each package adds its own before the code.
+security:
+  - oidc: []
+paths: {}
+components:
+  schemas: {}

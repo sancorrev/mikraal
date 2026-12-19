@@ -6,26 +6,26 @@ Sirven para dos cosas: que una persona pruebe la API a mano abriendo Bruno y que
 
 ```
 bruno/
-  familia/        Todo /v1/familia, una carpeta por paquete
+  family/         Todo /v1/family, una carpeta por paquete
   kraal/          Todo /v1/kraal, una carpeta por paquete
-  recorridos/     Historias completas que cruzan las dos API
+  journeys/       Recorridos: historias completas que cruzan las dos API
 ```
 
 Son tres colecciones independientes, cada una con su `bruno.json` y su `environments/local.bru`. Las operaciones comunes (cuenta, sesión, archivos) van en la colección desde la que se usan.
 
-Archivos `.bru` en texto plano, dentro del repositorio. Las carpetas y peticiones se numeran para que el orden sea el de ejecución: `04-inscripcion/03-enviar.bru`.
+Archivos `.bru` en texto plano, dentro del repositorio. Las carpetas y peticiones se numeran para que el orden sea el de ejecución: `04-enrollment/03-submit.bru`. Carpetas, ficheros, variables, scripts y comprobaciones van en inglés; el `name` y los `docs` de cada petición también, como el resto del código.
 
 ## Qué cubre cada colección
 
-**`familia` y `kraal`**, por cada operación:
+**`family` y `kraal`**, por cada operación:
 
 - El caso correcto, comprobando el estado, los campos importantes y que **no** aparecen los prohibidos (por ejemplo, la nota interna en la API de familias).
-- Un error de negocio, comprobando el `codigo` del `problem+json`.
+- Un error de negocio, comprobando el `code` del `problem+json`.
 - Un rechazo por permisos, con una persona que no debería poder.
 
 Cada petición lleva un bloque `docs` con qué hace, quién puede usarla y qué paquete la define.
 
-**`recorridos`**, con peticiones encadenadas:
+**`journeys`** (recorridos), con peticiones encadenadas:
 
 | # | Recorrido |
 |---|---|
@@ -50,27 +50,27 @@ Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un re
 
 - El inicio de sesión real usa el navegador y PKCE, que no se puede encadenar cómodamente. En el Keycloak **local** hay un cliente `bruno` que admite usuario y contraseña. No puede existir en ningún otro entorno: la configuración de producción no lo incluye y un test lo comprueba.
 - El segundo paso obligatorio de los cargos no se desactiva para Bruno: el cliente local genera el código con un secreto de prueba de la semilla.
-- La primera carpeta de cada colección entra con las personas de la semilla y guarda sus tokens: `token_ana`, `token_javier`, `token_coordinacion_tropa`, `token_secretaria`, `token_drago`…
+- La primera carpeta de cada colección entra con las personas de la semilla y guarda sus tokens: `token_ana`, `token_javier`, `token_troop_coordinator`, `token_secretary`, `token_drago`…
 - Para verificar un correo nuevo, el recorrido lee el mensaje en el buzón de pruebas local por su API.
 
 ## Reglas
 
-- Las contraseñas de prueba van en `vars:secret` y se pasan con `--env-var` desde un `.env` que no se sube. Hay un `.env.ejemplo`.
+- Las contraseñas de prueba van en `vars:secret` y se pasan con `--env-var` desde un `.env` que no se sube. Hay un `.env.example`.
 - Nada de datos reales. Correos siempre `@example.com`.
 - Los identificadores los genera un script previo a la petición y se guardan en variables. Ninguno se escribe a mano.
 - Repetibles: ejecutar una colección dos veces seguidas da el mismo resultado. Cada ejecución crea sus propias familias con un sufijo único; `make bruno` no depende de borrar la base de datos.
 - Las comprobaciones van en `assert` y `tests`. Una petición sin comprobación no cuenta.
 - Lo que se actualiza mediante un evento se espera con reintentos y un límite, no con pausas fijas.
-- Los archivos de muestra (PDF y foto) están en `bruno/muestras/` y son inventados.
+- Los archivos de muestra (PDF y foto) están en `bruno/samples/` y son inventados.
 
 ## Comandos
 
 | Comando | Qué hace |
 |---|---|
 | `make bruno` | Las tres colecciones, con informe JUnit para CI |
-| `make bruno C=recorridos` | Solo una |
-| `make bruno-cobertura` | Falla si una operación de `familia.yaml` o `kraal.yaml` no tiene petición |
+| `make bruno C=journeys` | Solo una |
+| `make bruno-coverage` | Falla si una operación de `family.yaml` o `kraal.yaml` no tiene petición |
 
-Por dentro, desde la carpeta de cada colección: `bru run -r --env local --env-var clave=… --reporter-junit …`. La versión de `@usebruno/cli` se fija en un `package.json`. El informe omite cabeceras y cuerpos (`--reporter-skip-all-headers`, `--reporter-skip-request-body`, `--reporter-skip-response-body`), para que no guarde tokens ni datos de salud.
+Por dentro, desde la carpeta de cada colección: `bru run -r --env local --env-var seed_password=… --reporter-junit …`. La versión de `@usebruno/cli` se fija en un `package.json`. El informe omite cabeceras y cuerpos (`--reporter-skip-all-headers`, `--reporter-skip-request-body`, `--reporter-skip-response-body`), para que no guarde tokens ni datos de salud.
 
 Para usarlo a mano: abrir la colección en Bruno, elegir el entorno `local`, rellenar la contraseña de prueba y ejecutar primero la carpeta de entrada.

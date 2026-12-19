@@ -1,0 +1,32 @@
+meta {
+  name: Open the link in the email
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{verification_link}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const m = String(res.body).match(/href="(http[^"]*action-token[^"]*)"/);
+  bru.setVar("confirm_link", m ? m[1].replace(/&amp;/g, "&") : "");
+  const c = [].concat(res.getHeader("set-cookie") || []).map((x) => x.split(";")[0]).join("; ");
+  bru.setVar("verification_cookies", c);
+}
+
+tests {
+  test("asks to confirm the email", function () {
+    expect(bru.getVar("confirm_link")).to.contain("action-token");
+  });
+}
+
+docs {
+  Keycloak asks to confirm the address. Its cookies are kept, as the browser would do. Package 02.
+}

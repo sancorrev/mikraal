@@ -1,0 +1,30 @@
+meta {
+  name: My record (Sofía, 18-year-old holder)
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{url}}/v1/family/me/record
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq Sofía
+  res.body.authorizations.length: eq 1
+  res.body.authorizations[0].name: eq Pilar
+}
+
+script:post-response {
+  bru.setVar("id_pilar", res.body.authorizations[0].personId);
+}
+
+docs {
+  Sofía is an adult and holder of her record: she sees who acts on her behalf and with which rights. Package 03.
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "access.account-linked.v1",
+  "description": "An account has been linked to a person of the group (package 03), as guardian or as holder. Identifiers only.",
+  "type": "object",
+  "required": [
+    "accountId",
+    "personId",
+    "as"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "accountId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "personId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "as": {
+      "type": "string",
+      "enum": [
+        "guardian",
+        "holder"
+      ]
+    }
+  }
+}

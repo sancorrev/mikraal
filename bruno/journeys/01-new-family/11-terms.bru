@@ -1,0 +1,24 @@
+meta {
+  name: Current terms
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}/v1/terms/current
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.version: isString
+}
+
+script:post-response {
+  bru.setVar("current_terms", res.body.version);
+}
+
+docs {
+  The version the person is going to accept. Package 02.
+}

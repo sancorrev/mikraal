@@ -1,0 +1,37 @@
+meta {
+  name: Change the rights of Sofía's mother, rights-decided-by-holder
+  type: http
+  seq: 32
+}
+
+put {
+  url: {{url}}/v1/kraal/members/{{id_sofia}}/guardians/{{id_pilar}}/rights
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "rights": ["view", "documents", "sign", "pay", "notices", "pickup"],
+    "reason": "Prueba"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq rights-decided-by-holder
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Sofía is an adult and holder: she decides. Package 03.
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Cancel an already cancelled invitation, conflict
+  type: http
+  seq: 26
+}
+
+delete {
+  url: {{url}}/v1/kraal/invitations/{{invitation_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq conflict
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Only a pending one can be cancelled. Package 03.
+}

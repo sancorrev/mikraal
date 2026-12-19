@@ -1,0 +1,31 @@
+meta {
+  name: Tomás (Drago) sees nobody from Brezo
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{url}}/v1/kraal/members
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("no Brezo member", function () {
+    const ids = res.body.members.map((x) => x.id);
+    expect(ids).to.not.include(bru.getVar("id_lucia"));
+    expect(ids).to.not.include(bru.getVar("id_sofia"));
+  });
+}
+
+docs {
+  Leak between groups: each group sees its own roster. Package 03.
+}

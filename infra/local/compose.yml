@@ -1,10 +1,10 @@
-# Entorno local de mikraal. Todo con datos inventados y credenciales de desarrollo.
-#   make arriba   levanta todo y espera a que esté sano
-#   make semilla  carga los datos sintéticos
-#   make abajo    lo para (los datos se conservan; make limpiar los borra)
+# mikraal local environment. Everything with made-up data and development credentials.
+#   make up      starts everything and waits until healthy
+#   make seed    loads the synthetic data
+#   make down    stops it (data is kept; make clean deletes it)
 #
-# Puertos: backend 8080 · Keycloak 8180 · OpenFGA 8082 · PostgreSQL 5432 · Mailpit 8025 (SMTP 1025) ·
-# RustFS (S3) 9000, consola 9001
+# Ports: backend 8080 · Keycloak 8180 · OpenFGA 8082 · PostgreSQL 5432 · Mailpit 8025 (SMTP 1025) ·
+# RustFS (S3) 9000, console 9001
 name: mikraal
 
 services:
@@ -17,14 +17,14 @@ services:
     ports: ["5432:5432"]
     volumes:
       - ./postgres:/docker-entrypoint-initdb.d:ro
-      - datos-postgres:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d mikraal"]
       interval: 2s
       timeout: 3s
       retries: 30
 
-  openfga-migrar:
+  openfga-migrate:
     image: openfga/openfga:v1.23.1
     command: migrate
     environment:
@@ -43,7 +43,7 @@ services:
       OPENFGA_LOG_FORMAT: json
     ports: ["8082:8080"]
     depends_on:
-      openfga-migrar: { condition: service_completed_successfully }
+      openfga-migrate: { condition: service_completed_successfully }
     healthcheck:
       test: ["CMD", "/usr/local/bin/grpc_health_probe", "-addr=localhost:8081"]
       interval: 2s
@@ -55,13 +55,13 @@ services:
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_CLAVE:?Falta .env, copia .env.ejemplo}"
+      KC_BOOTSTRAP_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD:?Missing .env, copy .env.example}"
       KC_HOSTNAME: http://localhost:8180
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HEALTH_ENABLED: "true"
-      SEMILLA_CLAVE: "${SEMILLA_CLAVE:?Falta .env, copia .env.ejemplo}"
-      SEMILLA_TOTP: "${SEMILLA_TOTP:?Falta .env, copia .env.ejemplo}"
-      KEYCLOAK_BACKEND_SECRETO: "${KEYCLOAK_BACKEND_SECRETO:?Falta en .env, copia .env.ejemplo}"
+      SEED_PASSWORD: "${SEED_PASSWORD:?Missing .env, copy .env.example}"
+      SEED_TOTP: "${SEED_TOTP:?Missing .env, copy .env.example}"
+      KEYCLOAK_BACKEND_SECRET: "${KEYCLOAK_BACKEND_SECRET:?Missing in .env, copy .env.example}"
     ports: ["8180:8080"]
     volumes:
       - ./keycloak/mikraal-realm.json:/opt/keycloak/data/import/mikraal-realm.json:ro
@@ -84,24 +84,24 @@ services:
     image: rustfs/rustfs:1.0.7
     environment:
       RUSTFS_ACCESS_KEY: mikraal
-      RUSTFS_SECRET_KEY: mikraal-local-secreto
+      RUSTFS_SECRET_KEY: mikraal-local-secret
       RUSTFS_CONSOLE_ENABLE: "true"
     ports: ["9000:9000", "9001:9001"]
     volumes:
-      - datos-archivos:/data
+      - file-data:/data
 
   backend:
     build: ../../backend
     environment:
       SPRING_PROFILES_ACTIVE: local
-      MIKRAAL_BD_URL: jdbc:postgresql://postgres:5432/mikraal
-      MIKRAAL_PERMISOS_OPENFGA_URL: http://openfga:8080
-      MIKRAAL_ARCHIVOS_ENDPOINT: http://rustfs:9000
-      MIKRAAL_ARCHIVOS_ENDPOINT_PUBLICO: http://localhost:9000
-      MIKRAAL_CORREO_SMTP_HOST: mailpit
-      MIKRAAL_SEGURIDAD_JWKS: http://keycloak:8080/realms/mikraal/protocol/openid-connect/certs
+      MIKRAAL_DB_URL: jdbc:postgresql://postgres:5432/mikraal
+      MIKRAAL_PERMISSIONS_OPENFGA_URL: http://openfga:8080
+      MIKRAAL_FILES_ENDPOINT: http://rustfs:9000
+      MIKRAAL_FILES_PUBLIC_ENDPOINT: http://localhost:9000
+      MIKRAAL_EMAIL_SMTP_HOST: mailpit
+      MIKRAAL_SECURITY_JWKS: http://keycloak:8080/realms/mikraal/protocol/openid-connect/certs
       MIKRAAL_IDP_KEYCLOAK_URL: http://keycloak:8080
-      KEYCLOAK_BACKEND_SECRETO: "${KEYCLOAK_BACKEND_SECRETO:?Falta en .env, copia .env.ejemplo}"
+      KEYCLOAK_BACKEND_SECRET: "${KEYCLOAK_BACKEND_SECRET:?Missing in .env, copy .env.example}"
     ports: ["8080:8080"]
     depends_on:
       postgres: { condition: service_healthy }
@@ -110,11 +110,11 @@ services:
       mailpit: { condition: service_healthy }
       rustfs: { condition: service_started }
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/salud || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health || exit 1"]
       interval: 3s
       timeout: 3s
       retries: 60
 
 volumes:
-  datos-postgres:
-  datos-archivos:
+  postgres-data:
+  file-data:

@@ -1,0 +1,26 @@
+meta {
+  name: Record of the new member (Pablo)
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{member_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.guardians.length: eq 2
+  res.body.invitations.length: eq 0
+  res.body.adult: eq false
+}
+
+docs {
+  Guardians with their rights, invitations and rights history. Package 03.
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Set Brezo as the active group
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{url}}/v1/session/context
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  {
+    "groupId": "{{group_brezo}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.activeGroupId: eq {{group_brezo}}
+}
+
+docs {
+  Sets the active group of this session. It is the only way to change group. Package 02.
+}

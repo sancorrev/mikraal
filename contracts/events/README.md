@@ -1,0 +1,27 @@
+# Event schemas
+
+One JSON schema (draft 2020-12) per type and version, named after the type: `access.account-created.v1.json`.
+The schema describes the `data` field of the CloudEvents envelope; the platform sets the envelope (`specversion`,
+`id`, `source`, `type`, `time`, `tenantid`, `schemaversion`).
+
+- Publishing an event without a schema, or one that does not satisfy it, fails.
+- An incompatible change is a new type (`.v2`); the previous one stays while there are consumers.
+- Events never carry health data or more personal data than strictly needed: identifiers are better.
+
+**Account events** (package 02): those about the account, unique across the platform, and not about a group.
+Their schema carries `"x-scope": "account"` and the envelope carries `accountid` instead of `tenantid`. Any
+other type without a group goes to `platform.event_errors`.
+
+| Type | Package | Scope |
+|---|---|---|
+| `access.account-created.v1` | 02 | account |
+| `groups.guardian-linked.v1` | 03 | group |
+| `groups.holder-linked.v1` | 03 | group |
+| `groups.guardian-rights-changed.v1` | 03 | group |
+| `groups.member-came-of-age.v1` | 03 | group |
+| `access.account-linked.v1` | 03 | group |
+| `groups.member-registered.v1` | 03 | group |
+| `groups.enrollment-submitted.v1` | 04 | group |
+| `groups.enrollment-waitlisted.v1` | 04 | group |
+| `groups.enrollment-admitted.v1` | 04 | group |
+| `groups.enrollment-rejected.v1` | 04 | group |

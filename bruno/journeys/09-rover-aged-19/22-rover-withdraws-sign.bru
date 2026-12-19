@@ -1,0 +1,31 @@
+meta {
+  name: The rover withdraws «sign» from his mother
+  type: http
+  seq: 22
+}
+
+put {
+  url: {{url}}/v1/family/me/authorizations/{{mother_id}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_rover}}
+}
+
+body:json {
+  {
+    "rights": ["view", "documents", "pay", "notices", "pickup"]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.authorizations[0].confirmedAt: isString
+  res.body.authorizations[0].rights.length: eq 5
+}
+
+docs {
+  The holder decides. Package 03.
+}

@@ -1,0 +1,31 @@
+meta {
+  name: Read the verification link
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{mailbox}}/api/v1/message/{{verification_message}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const m = res.body.Text.match(/https?:\/\/\S+action-token\S+/);
+  bru.setVar("verification_link", m ? m[0] : "");
+}
+
+tests {
+  test("brings a verification link and not the password", function () {
+    expect(bru.getVar("verification_link")).to.contain("action-token");
+    expect(res.body.Text).to.not.contain(bru.getEnvVar("seed_password"));
+  });
+}
+
+docs {
+  Takes the link out of the message text. Package 02.
+}

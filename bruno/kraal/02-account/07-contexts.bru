@@ -1,0 +1,31 @@
+meta {
+  name: My groups (Marta)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/accounts/me/contexts
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.contexts.length: eq 1
+  res.body.contexts[0].groupName: isString
+  res.body.contexts[0].kraal: eq true
+  res.body.secondFactorActive: eq true
+}
+
+script:post-response {
+  bru.setVar("group_brezo", res.body.contexts[0].groupId);
+}
+
+docs {
+  Marta is in a single group (Brezo), as kraal. She logged in with a second factor (TOTP). Package 02.
+}

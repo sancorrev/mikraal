@@ -1,0 +1,16 @@
+meta {
+  name: mikraal · family
+}
+
+headers {
+  Accept-Language: es-ES
+  Mikraal-App: android/{{app_version}}
+}
+
+docs {
+  All of `/v1/family/**`: the family app API, one folder per package.
+
+  Environment `local`. First of all, the `00-login` folder gets the tokens of the seed people
+  (infra/local/seed/seed.yaml). The test password and TOTP secret are secret variables: with
+  `make bruno` they come from `.env`; by hand, fill them in the environment. Everything is made up.
+}

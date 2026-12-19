@@ -1,0 +1,31 @@
+meta {
+  name: Ana logs in without a second factor
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{keycloak}}/protocol/openid-connect/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: password
+  client_id: bruno
+  username: ana.campos@example.com
+  password: {{seed_password}}
+  scope: openid
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("token_no_second_factor", res.body.access_token);
+}
+
+docs {
+  Ana (family, no TOTP) logs in to check that the kraal web requires the second factor. Package 02.
+}

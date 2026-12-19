@@ -1,0 +1,28 @@
+meta {
+  name: Service health
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}/health
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq ok
+}
+
+tests {
+  test("answers JSON and tells nothing else", function () {
+    expect(res.getHeader("content-type")).to.contain("application/json");
+    expect(Object.keys(res.body)).to.eql(["status"]);
+  });
+}
+
+docs {
+  `GET /health` (operation `health`, contract common.yaml). Public: the load balancer and the app use it to know
+  whether the service is up. It tells no versions or dependencies. Package 00.
+}

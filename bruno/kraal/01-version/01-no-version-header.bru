@@ -1,0 +1,25 @@
+meta {
+  name: The web needs no version header
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}/v1/kraal/does-not-exist
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Without `Mikraal-App`, a kraal route reaches the API (here, 404 because it does not exist), instead of 400
+  `app-version-required`. Package 01.
+}

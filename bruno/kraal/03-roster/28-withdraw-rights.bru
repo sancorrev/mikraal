@@ -1,0 +1,35 @@
+meta {
+  name: The coordination withdraws «view» and «sign» from the father (Marta)
+  type: http
+  seq: 28
+}
+
+put {
+  url: {{url}}/v1/kraal/members/{{member_id}}/guardians/{{guardian_id_2}}/rights
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "rights": ["documents", "pay", "notices"],
+    "reason": "Made-up custody ruling"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.rightsHistory[0].after.length: eq 3
+  res.body.rightsHistory[0].before.length: eq 6
+  res.body.rightsHistory[0].origin: eq coordinator
+  res.body.rightsHistory[0].reason: eq Made-up custody ruling
+  res.body.rightsHistory[0].byAccountId: isString
+}
+
+docs {
+  Group coordination only. It keeps who, when, before, after and the reason. Immediate effect on the permissions. Package 03.
+}

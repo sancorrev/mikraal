@@ -1,0 +1,32 @@
+meta {
+  name: His record and who acts on his behalf
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{url}}/v1/family/me/record
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_rover}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{rover_id}}
+  res.body.authorizations[0].personId: eq {{mother_id}}
+  res.body.authorizations[0].rights.length: eq 6
+}
+
+tests {
+  test("he has not confirmed it yet", function () {
+    expect(res.body.authorizations[0]).to.not.have.property("confirmedAt");
+  });
+}
+
+docs {
+  On accepting, his mother keeps what she had. Package 03.
+}

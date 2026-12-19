@@ -1,0 +1,23 @@
+meta {
+  name: The provider sends the verification email
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{admin_url}}/users/{{new_idp}}/send-verify-email
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_service}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  What Keycloak does when the signup form is finished. Package 02.
+}

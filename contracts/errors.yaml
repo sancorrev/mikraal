@@ -1,0 +1,217 @@
+# mikraal stable error codes. This is the source: the backend cannot use a code that is not here
+# (ErrorCodesTest checks it) and `make contracts` copies into family.yaml and kraal.yaml the ones they need,
+# under `x-error-codes`. Each client writes the text in the person's language; here they are only described.
+#
+# Rules:
+# - A code never changes meaning or disappears while there are apps that know it. If it stops being used,
+#   it is marked `retired: "<package>"` instead of deleting it.
+# - audience: common (both APIs), family or kraal.
+# - The details that come with a code never carry personal data.
+codes:
+  invalid-request:
+    status: 400
+    audience: common
+    package: "00"
+    description: The request is malformed or misses a required field.
+  unauthenticated:
+    status: 401
+    audience: common
+    package: "00"
+    description: There is no session, or the token is invalid or has expired. The client asks the person to log in again.
+  forbidden:
+    status: 403
+    audience: common
+    package: "00"
+    description: The person has logged in but cannot do this.
+  not-found:
+    status: 404
+    audience: common
+    package: "00"
+    description: It does not exist, or it is not visible to this person in the active group.
+  method-not-allowed:
+    status: 405
+    audience: common
+    package: "00"
+    description: The route exists but does not accept that method.
+  not-acceptable:
+    status: 406
+    audience: common
+    package: "00"
+    description: The client asks for a response format that is not offered.
+  conflict:
+    status: 409
+    audience: common
+    package: "00"
+    description: The current state does not allow the change. Usually comes with a more specific code.
+  no-active-group:
+    status: 409
+    audience: common
+    package: "00"
+    description: The operation needs a group and the session has none chosen.
+  round-key-destroyed:
+    status: 409
+    audience: common
+    package: "00"
+    description: The encrypted data of that round can no longer be read because its key was destroyed.
+  payload-too-large:
+    status: 413
+    audience: common
+    package: "00"
+    description: The body or the file exceeds the allowed size.
+  unsupported-media-type:
+    status: 415
+    audience: common
+    package: "00"
+    description: The content type sent is not supported.
+  too-many-requests:
+    status: 429
+    audience: common
+    package: "00"
+    description: Too many requests in a row. The client waits before retrying.
+  internal-error:
+    status: 500
+    audience: common
+    package: "00"
+    description: Server failure. Comes with an `id` to find it in the log, without further details.
+  unavailable:
+    status: 503
+    audience: common
+    package: "00"
+    description: The service or a piece it depends on does not answer. The client can retry.
+  permissions-unavailable:
+    status: 503
+    audience: common
+    package: "00"
+    description: Permissions cannot be decided right now; for safety, it is rejected. It can be retried.
+  app-version-required:
+    status: 400
+    audience: family
+    package: "01"
+    description: The `Mikraal-App` header is missing or does not have the form `android/1.2.3` or `ios/1.2.3`.
+  app-version-unsupported:
+    status: 426
+    audience: family
+    package: "01"
+    description: >-
+      The app version is no longer supported. The app shows the mandatory update screen. Details:
+      `platform` and `minVersion`.
+  signup-pending:
+    status: 404
+    audience: common
+    package: "02"
+    description: The person has logged in at the identity provider but has not completed signup in mikraal yet.
+  email-not-verified:
+    status: 403
+    audience: common
+    package: "02"
+    description: The email is not verified. Without verifying it there is no signup, no invitations and no enrollments.
+  adulthood-not-confirmed:
+    status: 400
+    audience: common
+    package: "02"
+    description: Creating an account requires confirming that one is an adult. Minors have no account.
+  terms-outdated:
+    status: 409
+    audience: common
+    package: "02"
+    description: The accepted version of the terms is not the current one. Detail `currentVersion`.
+  not-linked-to-group:
+    status: 403
+    audience: common
+    package: "02"
+    description: The account has no current link in that group, so it cannot work in it.
+  session-closed:
+    status: 401
+    audience: common
+    package: "02"
+    description: The session was closed (for example, "close all sessions"). The person has to log in again.
+  second-factor-required:
+    status: 403
+    audience: kraal
+    package: "02"
+    description: The kraal web requires logging in with a second factor (two-step verification).
+  missing-right:
+    status: 403
+    audience: family
+    package: "03"
+    description: The guardian does not have that right over the member (detail `right`). The app explains that the coordination or the member themselves manage it.
+  invitation-for-another-email:
+    status: 403
+    audience: common
+    package: "03"
+    description: The invitation is for another email. Log in with that email or ask the secretary to correct and resend it.
+  invitation-used:
+    status: 409
+    audience: common
+    package: "03"
+    description: The invitation was already used or rejected.
+  invitation-expired:
+    status: 410
+    audience: common
+    package: "03"
+    description: The 14 days have passed. The secretary can resend it.
+  invitation-cancelled:
+    status: 410
+    audience: common
+    package: "03"
+    description: The secretary cancelled it (for example, when resending it to another address).
+  not-yet-adult:
+    status: 409
+    audience: common
+    package: "03"
+    description: The person has not turned 18 yet (actual date, group time zone), so they cannot be holder of their record.
+  rights-decided-by-holder:
+    status: 409
+    audience: kraal
+    package: "03"
+    description: The member is an adult and has already decided who acts on their behalf. The coordination cannot change it.
+  not-a-holder:
+    status: 404
+    audience: family
+    package: "03"
+    description: The account is not holder of any record in the active group.
+  enrollment-closed:
+    status: 409
+    audience: family
+    package: "04"
+    description: The group does not have enrollment open (or has no open round). The app says so and does not let the person start.
+  enrollment-incomplete:
+    status: 400
+    audience: family
+    package: "04"
+    description: Data is missing to submit the enrollment (detail `fields`, with the field names, never their values).
+  transition-not-allowed:
+    status: 409
+    audience: common
+    package: "04"
+    description: The application is in a status that does not allow that step (detail `status`).
+  enrollment-already-decided:
+    status: 409
+    audience: kraal
+    package: "04"
+    description: Someone else in the kraal already decided the application (detail `status`). The web reloads the detail.
+  section-full:
+    status: 409
+    audience: kraal
+    package: "04"
+    description: The section is at its cap (details `taken` and `capacity`). It can be admitted with explicit confirmation.
+  no-section:
+    status: 409
+    audience: kraal
+    package: "04"
+    description: No section covers the application's age. Admitting it requires choosing the section.
+  application-limit-reached:
+    status: 429
+    audience: family
+    package: "04"
+    description: The account reached the maximum of open applications or of link requests per day (detail `limit`).
+  applications-not-accepted:
+    status: 403
+    audience: family
+    package: "04"
+    description: The group does not accept applications from this account. The app suggests talking to the group.
+  group-not-verified:
+    status: 409
+    audience: kraal
+    package: "04"
+    description: mikraal has not verified the group yet, so it cannot be searchable or open enrollment.

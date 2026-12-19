@@ -1,0 +1,31 @@
+meta {
+  name: The record shows the invitation sent
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{member_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.invitations[0].status: eq submitted
+}
+
+tests {
+  test("the mother is invited", function () {
+    const t = res.body.guardians.find((x) => x.personId === bru.getVar("guardian_id_1"));
+    expect(t.appState).to.equal("invitation-sent");
+  });
+}
+
+docs {
+  Package 03.
+}

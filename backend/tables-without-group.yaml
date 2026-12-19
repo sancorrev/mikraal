@@ -1,0 +1,63 @@
+# Tables without tenant_id. A closed, reviewed list: adding a table here requires justifying it in the PR.
+# Every other table carries a non-null tenant_id, RLS enabled and forced, and a policy with USING and
+# WITH CHECK on app.tenant_id. MigrationReviewer checks it on every build.
+#
+# rls:
+#   none     no RLS: the table holds no group's data.
+#   account  RLS forced with policies on app.account_id: it is read before the group is known.
+
+- table: "*.flyway_schema_history"
+  reason: Migration history of each schema. Only the owner role uses it; the application role has no privileges.
+  rls: none
+
+- table: platform.event_errors
+  reason: Events that arrived without a group or failed. Stores type, identifier and a technical reason, never the content.
+  rls: none
+
+- table: "*.account_outbox"
+  reason: Account events (access.account-created.v1), which belong to no group. Only identifiers in their data.
+  rls: none
+
+- table: "*.processed_account_events"
+  reason: Account events already processed by each consumer. Identifiers only.
+  rls: none
+
+- table: groups.scout_group
+  reason: The group itself (the tenant). Read to walk the groups and for the minimal public profile.
+  rls: none
+
+- table: access.account
+  reason: "The account is unique across the whole platform (S1). Identifiers only: read by idp_subject before knowing which account it is. Contact details are in access.account_data, protected by account."
+  rls: none
+
+- table: groups.invitation_inbox
+  reason: "Index so an account finds its invitations before being in the group (S33): by the SHA-256 hash of its verified email or by the link id. Only ids and the hash; the invitation stays in groups.invitation with RLS by group."
+  rls: none
+
+- table: groups.public_profile
+  reason: "Public projection of the group (package 04): name, town, sections with their ages, enrollment period and round. It is what anyone with a verified email sees; never addresses, schedules, scouters, number of members, places or activities."
+  rls: none
+
+- table: groups.group_link
+  reason: "Group link or QR (package 04): random code and group. Resolved before knowing the group."
+  rls: none
+
+- table: groups.application_inbox
+  reason: "Index of each account's enrollment applications in any group (S41): ids only. The application stays in groups.enrollment_application with RLS by group."
+  rls: none
+
+- table: groups.link_request_inbox
+  reason: "Daily limit of \"I'm already in this group\" requests per account (S43): only ids and the date. The request stays in groups.link_request with RLS by group."
+  rls: none
+
+- table: access.account_person
+  reason: Account-person link. Read before knowing the group, to offer the account's contexts.
+  rls: account
+
+- table: access.account_data
+  reason: Email, name, phone, language and accepted terms of the account (02). Only the account itself sees them.
+  rls: account
+
+- table: access.session
+  reason: Server-side session (by sid) with the active group (S2). Read before the group is set.
+  rls: account

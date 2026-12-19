@@ -1,0 +1,32 @@
+meta {
+  name: Accept without a session, unauthenticated
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{url}}/v1/invitations/accept
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "invitationId": "{{made_up_invitation_id}}"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq unauthenticated
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  No token: 401. Package 03.
+}

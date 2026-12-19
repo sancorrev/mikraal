@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.account-tested.v1 (platform tests only)",
+  "x-scope": "account",
+  "type": "object",
+  "required": ["accountId"],
+  "additionalProperties": false,
+  "properties": {
+    "accountId": { "type": "string", "format": "uuid" }
+  }
+}

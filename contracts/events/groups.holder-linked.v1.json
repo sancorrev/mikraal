@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.holder-linked.v1",
+  "description": "An adult has accepted their invitation and is holder of their own record (package 03). Identifiers only.",
+  "type": "object",
+  "required": [
+    "accountId",
+    "personId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "accountId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "personId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sectionId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    }
+  }
+}

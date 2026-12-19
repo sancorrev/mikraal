@@ -1,0 +1,177 @@
+# Permission model tests: docker run --rm -v "$PWD":/m openfga/cli model test --tests /m/model.fga.yaml
+# PermissionModelTest also runs them on every build.
+name: mikraal permission model (packages 00, 03 and 04)
+model_file: ./model.fga
+
+tuples:
+  # Brezo: group, sections and positions
+  - { user: "account:marta", relation: coordinator, object: "group:brezo" }
+  - { user: "account:pablo", relation: secretary, object: "group:brezo" }
+  - { user: "account:elena", relation: treasurer, object: "group:brezo" }
+  - { user: "group:brezo", relation: group, object: "section:troop-brezo" }
+  - { user: "group:brezo", relation: group, object: "section:cubs-brezo" }
+  - { user: "group:brezo", relation: group, object: "section:rovers-brezo" }
+  - { user: "account:irene", relation: coordinator, object: "section:troop-brezo" }
+  - { user: "account:raul", relation: scouter, object: "section:troop-brezo" }
+  # Lucía (troop): guardians Ana (every right) and Javier (without "view the record")
+  - { user: "group:brezo", relation: group, object: "member:lucia" }
+  - { user: "section:troop-brezo", relation: section, object: "member:lucia" }
+  - { user: "account:ana", relation: guardian, object: "member:lucia" }
+  - { user: "account:ana", relation: can_view, object: "member:lucia" }
+  - { user: "account:ana", relation: can_sign, object: "member:lucia" }
+  - { user: "account:javier", relation: guardian, object: "member:lucia" }
+  - { user: "account:javier", relation: can_pay, object: "member:lucia" }
+  # Mario (cub pack)
+  - { user: "group:brezo", relation: group, object: "member:mario" }
+  - { user: "section:cubs-brezo", relation: section, object: "member:mario" }
+  - { user: "account:ana", relation: guardian, object: "member:mario" }
+  - { user: "account:ana", relation: can_view, object: "member:mario" }
+  # Sofía, 18, holder of her record
+  - { user: "group:brezo", relation: group, object: "member:sofia" }
+  - { user: "section:rovers-brezo", relation: section, object: "member:sofia" }
+  - { user: "account:sofia", relation: holder, object: "member:sofia" }
+  # Drago
+  - { user: "account:tomas", relation: coordinator, object: "group:drago" }
+  - { user: "group:drago", relation: group, object: "section:cubs-drago" }
+  - { user: "account:carmen", relation: scouter, object: "section:cubs-drago" }
+  - { user: "group:drago", relation: group, object: "member:noa" }
+  - { user: "section:cubs-drago", relation: section, object: "member:noa" }
+
+tests:
+  - name: view_health only for holder, guardian with the view right and coordinator (never secretary)
+    check:
+      - user: "account:ana"
+        object: "member:lucia"
+        assertions: { view_health: true, can_view: true, can_sign: true, can_pay: false }
+      - user: "account:javier"
+        object: "member:lucia"
+        assertions: { view_health: false, can_view: false, can_pay: true }
+      - user: "account:irene"
+        object: "member:lucia"
+        assertions: { view_health: true }
+      - user: "account:irene"
+        object: "member:mario"
+        assertions: { view_health: false }
+      - user: "account:marta"
+        object: "member:mario"
+        assertions: { view_health: true }
+      - user: "account:pablo"
+        object: "member:lucia"
+        assertions: { view_health: false, can_view: false }
+      - user: "account:elena"
+        object: "member:lucia"
+        assertions: { view_health: false }
+      - user: "account:raul"
+        object: "member:lucia"
+        assertions: { view_health: false }
+
+  - name: the holder can do everything about themselves
+    check:
+      - user: "account:sofia"
+        object: "member:sofia"
+        assertions:
+          { holder: true, can_view: true, can_submit_documents: true, can_sign: true, can_pay: true,
+            receives_notices: true, can_pick_up: true, view_health: true }
+      - user: "account:sofia"
+        object: "member:lucia"
+        assertions: { can_view: false, view_health: false }
+
+  - name: the section coordinator is also a scouter of their section
+    check:
+      - user: "account:irene"
+        object: "section:troop-brezo"
+        assertions: { scouter: true, coordinator: true }
+      - user: "account:raul"
+        object: "section:troop-brezo"
+        assertions: { scouter: true, coordinator: false }
+
+  - name: nothing crosses groups
+    check:
+      - user: "account:tomas"
+        object: "member:lucia"
+        assertions: { view_health: false, can_view: false }
+      - user: "account:carmen"
+        object: "member:lucia"
+        assertions: { view_health: false }
+      - user: "account:marta"
+        object: "member:noa"
+        assertions: { view_health: false }
+      - user: "account:tomas"
+        object: "member:noa"
+        assertions: { view_health: true }
+    list_objects:
+      - user: "account:marta"
+        type: member
+        assertions:
+          view_health: ["member:lucia", "member:mario", "member:sofia"]
+      - user: "account:tomas"
+        type: member
+        assertions:
+          view_health: ["member:noa"]
+  - name: roster and kraal record only for their section; secretary and group coordinator, everything (package 03)
+    check:
+      - user: "account:irene"
+        object: "member:lucia"
+        assertions: { view_in_kraal: true, manage_rights: false }
+      - user: "account:irene"
+        object: "member:mario"
+        assertions: { view_in_kraal: false }
+      - user: "account:raul"
+        object: "member:lucia"
+        assertions: { view_in_kraal: true }
+      - user: "account:pablo"
+        object: "member:mario"
+        assertions: { view_in_kraal: true, manage_rights: false }
+      - user: "account:marta"
+        object: "member:mario"
+        assertions: { view_in_kraal: true, manage_rights: true }
+      - user: "account:tomas"
+        object: "member:lucia"
+        assertions: { view_in_kraal: false, manage_rights: false }
+      - user: "account:ana"
+        object: "member:lucia"
+        assertions: { view_in_kraal: false }
+      - user: "account:irene"
+        object: "section:troop-brezo"
+        assertions: { view_roster: true }
+      - user: "account:irene"
+        object: "section:cubs-brezo"
+        assertions: { view_roster: false }
+      - user: "account:pablo"
+        object: "section:cubs-brezo"
+        assertions: { view_roster: true }
+      - user: "account:carmen"
+        object: "section:cubs-brezo"
+        assertions: { view_roster: false }
+      - user: "account:pablo"
+        object: "group:brezo"
+        assertions: { manage_families: true }
+      - user: "account:marta"
+        object: "group:brezo"
+        assertions: { manage_families: true }
+      - user: "account:irene"
+        object: "group:brezo"
+        assertions: { manage_families: false }
+      - user: "account:tomas"
+        object: "group:brezo"
+        assertions: { manage_families: false }
+  - name: enrollment applications by section; the secretary and scouters do not decide (package 04)
+    check:
+      - user: "account:irene"
+        object: "section:troop-brezo"
+        assertions: { manage_enrollments: true }
+      - user: "account:irene"
+        object: "section:cubs-brezo"
+        assertions: { manage_enrollments: false }
+      - user: "account:marta"
+        object: "section:cubs-brezo"
+        assertions: { manage_enrollments: true }
+      - user: "account:pablo"
+        object: "section:troop-brezo"
+        assertions: { manage_enrollments: false }
+      - user: "account:raul"
+        object: "section:troop-brezo"
+        assertions: { manage_enrollments: false }
+      - user: "account:tomas"
+        object: "section:troop-brezo"
+        assertions: { manage_enrollments: false }

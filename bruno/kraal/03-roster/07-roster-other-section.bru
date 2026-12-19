@@ -1,0 +1,24 @@
+meta {
+  name: Irene filters by cubs: empty list
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/kraal/members?section={{section_cubs}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.members.length: eq 0
+}
+
+docs {
+  A section she does not see gives an empty list, the same as one that does not exist. Package 03.
+}

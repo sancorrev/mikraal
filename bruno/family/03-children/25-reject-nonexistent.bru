@@ -1,0 +1,36 @@
+meta {
+  name: "They are not my children" on an invitation that does not exist, not-found
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{url}}/v1/invitations/reject
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  {
+    "invitationId": "{{made_up_invitation_id}}"
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  The happy path is in `journeys/03-already-in-this-group`. Package 03.
+}

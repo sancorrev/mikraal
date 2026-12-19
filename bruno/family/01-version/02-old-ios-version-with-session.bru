@@ -1,0 +1,35 @@
+meta {
+  name: Old iOS with a session, app-version-unsupported
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{url}}/v1/family/home
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+headers {
+  Mikraal-App: ios/0.10.3
+}
+
+assert {
+  res.status: eq 426
+  res.body.code: eq app-version-unsupported
+  res.body.platform: eq ios
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  With a valid session (Ana) but iOS 0.10.3: also 426. Having a session does not skip the minimum version. Package 01.
+}

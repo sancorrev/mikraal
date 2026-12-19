@@ -1,0 +1,36 @@
+meta {
+  name: Accept twice, invitation-used
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{url}}/v1/invitations/accept
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_mother}}
+}
+
+body:json {
+  {
+    "invitationId": "{{mother_inv}}"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq invitation-used
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 03.
+}

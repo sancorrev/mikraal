@@ -1,0 +1,33 @@
+meta {
+  name: Fake token, rejected with unauthenticated
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{url}}/v1/family/home
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJpbnZlbnRhZG8ifQ.firma-falsa
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq unauthenticated
+}
+
+tests {
+  test("it is a problem+json without internal details", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+    const allowed = ["type", "title", "status", "code", "detail", "instance", "details"];
+    Object.keys(res.body).forEach(function (k) { expect(allowed).to.include(k); });
+    expect(JSON.stringify(res.body)).to.not.match(/exception|trace|java\./i);
+  });
+}
+
+docs {
+  A token not signed by the identity provider: 401 with `code: unauthenticated`. Package 00.
+}

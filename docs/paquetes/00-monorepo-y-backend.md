@@ -6,7 +6,7 @@
 
 ## Alcance
 
-1. **Estructura** de carpetas de `CLAUDE.md`, con `Makefile`: `make arriba`, `make abajo`, `make test`, `make semilla`, `make contratos`, `make bruno`.
+1. **Estructura** de carpetas de `CLAUDE.md`, con `Makefile`: `make up`, `make down`, `make test`, `make seed`, `make contracts`, `make bruno`.
 2. **Backend** Java 21 + Spring Boot con los cuatro módulos, `plataforma` y `app`. Pruebas de arquitectura (Spring Modulith o ArchUnit) que fallan si un módulo usa algo interno de otro, o si `bff/*` toca una tabla o contiene un tipo del otro público.
 3. **PostgreSQL 17**: un esquema y dos roles por módulo, migraciones por módulo (Flyway).
 4. **Tenant**: contexto por transacción con `SET LOCAL app.tenant_id`, RLS activado y forzado con `USING` y `WITH CHECK`. Una transacción de negocio sin grupo se rechaza antes de llegar a la base de datos.
@@ -14,12 +14,12 @@
 6. **Outbox** por módulo, escrito en la misma transacción que el cambio. Entrega dentro del proceso, con reintentos y registro de eventos ya procesados. Sobre CloudEvents con `tenant_id` y `schema_version`. Un evento sin grupo va a una tabla de errores y genera alerta. El proceso de entrega recorre los grupos de uno en uno.
 7. **Cifrado de campo** por sobre: clave maestra tras una interfaz `AlmacenDeClaves` (KMS en producción, clave local en desarrollo) y una clave de datos por grupo y ronda. Destruir la clave deja ilegibles los datos.
 8. **Auditoría** de solo inserción: quién, en nombre de qué cargo o vínculo, qué dato, cuándo y con qué motivo.
-9. **Permisos**: OpenFGA tras la interfaz `Permisos`, con el modelo en `modulos/acceso` y pruebas del modelo.
+9. **Permisos**: OpenFGA tras la interfaz `Permisos`, con el modelo en `modules/access` y pruebas del modelo.
 10. **Ficheros**: interfaz sobre almacenamiento compatible con S3, prefijo por grupo y URLs firmadas que caducan en minutos.
 11. **Correo**: interfaz `CanalCorreo`; en local, un buzón de pruebas.
 12. **CI** en GitHub Actions con filtro por carpeta (tocar `web/` no compila iOS).
 
-13. **Bruno**: las tres colecciones con su entorno local, el inicio de sesión, `make bruno` y `make bruno-cobertura`, según [docs/bruno.md](../bruno.md).
+13. **Bruno**: las tres colecciones con su entorno local, el inicio de sesión, `make bruno` y `make bruno-coverage`, según [docs/bruno.md](../bruno.md).
 
 ## Modelo de permisos inicial
 
@@ -40,7 +40,7 @@ Dos grupos, para poder probar fugas: «Brezo 214» (Madrid) y «Drago 77» (Cana
 
 ## Criterios de aceptación
 
-- `make arriba && make semilla` deja todo en marcha en una máquina limpia con Docker.
+- `make up && make seed` deja todo en marcha en una máquina limpia con Docker.
 - Una conexión del rol de aplicación sin grupo devuelve cero filas en todas las tablas con datos de grupo.
 - Con el pool reducido a una conexión, dos peticiones seguidas de grupos distintos no se mezclan.
 - Al quitar a propósito una política RLS, el test de fuga falla.
@@ -48,7 +48,7 @@ Dos grupos, para poder probar fugas: «Brezo 214» (Madrid) y «Drago 77» (Cana
 - Un módulo que importa una clase interna de otro no compila en CI.
 - Si la transacción se deshace, no sale el evento. Si el consumidor recibe dos veces el mismo evento, actúa una vez.
 - Tras destruir la clave de una ronda, sus campos cifrados no se pueden leer y el resto sí.
-- `make contratos` genera `familia.yaml` y `kraal.yaml`; en el primero no hay ninguna ruta ni tipo del kraal.
+- `make contracts` genera `familia.yaml` y `kraal.yaml`; en el primero no hay ninguna ruta ni tipo del kraal.
 - `GET /salud` responde, y un fallo devuelve `application/problem+json` sin trazas internas.
 
 ## Fuera

@@ -1,0 +1,27 @@
+meta {
+  name: Read the invitation email
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{mailbox}}/api/v1/message/{{invitation_message}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("brings the link and not the name of the member or of the guardians", function () {
+    expect(res.body.Text).to.contain("mikraal://invitations/" + bru.getVar("mother_inv"));
+    expect(res.body.Text).to.not.contain("Vega");
+    expect(res.body.Text).to.not.contain(bru.getVar("suffix"));
+  });
+}
+
+docs {
+  The minimum data: group name and link. Package 03.
+}

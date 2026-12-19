@@ -1,0 +1,36 @@
+meta {
+  name: Authorize someone who is not their guardian, not-found
+  type: http
+  seq: 19
+}
+
+put {
+  url: {{url}}/v1/family/me/authorizations/{{id_lucia}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+body:json {
+  {
+    "rights": []
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Only the holder's guardians. Package 03.
+}

@@ -1,0 +1,197 @@
+openapi: 3.1.0
+info:
+  title: mikraal · access module
+  version: 0.2.0
+  description: |
+    Account, session and terms (package 02). Common to the app and the web: `x-public: common`.
+    The identity provider (OIDC) signs people up, verifies the email, recovers the password and limits
+    attempts; the backend creates the mikraal account once the email is verified.
+security:
+  - oidc: []
+paths:
+  /v1/terms/current:
+    get:
+      operationId: viewCurrentTerms
+      x-public: common
+      x-package: "02"
+      tags: [access]
+      summary: Current version of the terms and links to them and to the privacy information
+      description: No session. The app asks for it before signup to send the version the person accepts.
+      security: []
+      responses:
+        "200": { description: Current terms, content: { application/json: { schema: { $ref: "#/components/schemas/CurrentTerms" } } } }
+  /v1/accounts:
+    post:
+      operationId: completeRegistration
+      x-public: common
+      x-package: "02"
+      tags: [access]
+      summary: Completes signup after verifying the email
+      description: |
+        Creates the mikraal account of the person in the token. Idempotent: if it already exists, returns the same one (200).
+        Requires the email verified at the provider (`email-not-verified`), confirmation of being an adult
+        (`adulthood-not-confirmed`) and acceptance of the current version of the terms
+        (`terms-outdated`). Creating an account gives no access to any group. Event
+        `access.account-created.v1`.
+      parameters: [{ $ref: "#/components/parameters/AcceptLanguage" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AccountSignup" } } }
+      responses:
+        "201": { description: Account created, content: { application/json: { schema: { $ref: "#/components/schemas/Account" } } } }
+        "200": { description: Already existed, content: { application/json: { schema: { $ref: "#/components/schemas/Account" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/accounts/me:
+    get:
+      operationId: viewMyAccount
+      x-public: common
+      x-package: "02"
+      tags: [access]
+      summary: My account and my contact details
+      description: 404 `signup-pending` if the person has not completed signup yet (the app resumes that step).
+      responses:
+        "200": { description: My account, content: { application/json: { schema: { $ref: "#/components/schemas/Account" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    patch:
+      operationId: changeMyData
+      x-public: common
+      x-package: "02"
+      tags: [access]
+      summary: Changes my contact details and language
+      description: Only the fields sent. Each person changes their own; never another account's.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/DataChange" } } }
+      responses:
+        "200": { description: My account, content: { application/json: { schema: { $ref: "#/components/schemas/Account" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/accounts/me/contexts:
+    get:
+      operationId: viewMyContexts
+      x-public: common
+      x-package: "02"
+      tags: [access]
+      summary: Which groups I am in and as what (family or kraal), and the active group
+      description: Empty list if the account has no links yet ("You are not in any group yet").
+      responses:
+        "200": { description: My contexts, content: { application/json: { schema: { $ref: "#/components/schemas/Contexts" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/accounts/me/sessions:
+    delete:
+      operationId: closeAllMySessions
+      x-public: common
+      x-package: "02"
+      tags: [access]
+      summary: Closes all my sessions on every device
+      description: |
+        Backend sessions stop being valid at once (`session-closed`) and the identity provider
+        revokes the refresh tokens: the other device loses access at the latest when its token expires.
+      responses:
+        "204": { description: Closed }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/session/context:
+    put:
+      operationId: setActiveGroup
+      x-public: common
+      x-package: "02"
+      tags: [access]
+      summary: Sets the active group of this session
+      description: |
+        Only a group where the account has a current link (`not-linked-to-group`). It is the only
+        way to change group: a group sent in any other request is ignored.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ContextChange" } } }
+      responses:
+        "200": { description: My contexts, content: { application/json: { schema: { $ref: "#/components/schemas/Contexts" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+components:
+  schemas:
+    CurrentTerms:
+      x-public: common
+      type: object
+      required: [version, draft, termsUrl, privacyUrl]
+      properties:
+        version: { type: string, example: BORRADOR-2026-12 }
+        draft: { type: boolean, description: Sample texts pending the professional's review (D6) }
+        termsUrl: { type: string, format: uri }
+        privacyUrl: { type: string, format: uri, description: Disclosed separately; being informed is not consenting }
+    AccountSignup:
+      x-public: common
+      type: object
+      required: [id, adult, termsVersion]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid, description: UUIDv7 generated by the client }
+        adult: { type: boolean, description: Must be true. Minors have no account }
+        termsVersion: { type: string }
+        language: { $ref: "#/components/schemas/Language" }
+    DataChange:
+      x-public: common
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        surnames: { type: string, minLength: 1, maxLength: 120 }
+        phone: { type: string, pattern: "^\\+?[0-9 ]{9,20}$" }
+        language: { $ref: "#/components/schemas/Language" }
+    Account:
+      x-public: common
+      type: object
+      required: [id, email, language, terms, version]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        name: { type: string }
+        surnames: { type: string }
+        phone: { type: string }
+        language: { $ref: "#/components/schemas/Language" }
+        dataComplete: { type: boolean, description: Has already given name and surnames ("Your details" step) }
+        terms:
+          type: object
+          x-public: common
+          required: [version, acceptedAt]
+          properties:
+            version: { type: string }
+            acceptedAt: { type: string, format: date-time }
+        version: { type: integer, format: int64 }
+    Contexts:
+      x-public: common
+      type: object
+      required: [contexts, secondFactorActive]
+      properties:
+        activeGroupId: { type: string, format: uuid }
+        secondFactorActive:
+          type: boolean
+          description: The session logged in with a second factor. Without it the kraal web answers `second-factor-required`.
+        contexts:
+          type: array
+          items: { $ref: "#/components/schemas/GroupContext" }
+    GroupContext:
+      x-public: common
+      type: object
+      required: [groupId, groupName, family, kraal]
+      properties:
+        groupId: { type: string, format: uuid }
+        groupName: { type: string }
+        family: { type: boolean, description: Guardian of some member, or an adult member managing their own record }
+        kraal: { type: boolean, description: Has a current position in the group }
+    ContextChange:
+      x-public: common
+      type: object
+      required: [groupId]
+      additionalProperties: false
+      properties:
+        groupId: { type: string, format: uuid }

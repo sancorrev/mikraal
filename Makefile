@@ -1,65 +1,65 @@
-# mikraal: comandos comunes. Necesita Docker, Java 21 y Node 22.
-#   make arriba && make semilla && make test && make bruno
+# mikraal: common commands. Needs Docker, Java 21 and Node 22.
+#   make up && make seed && make test && make bruno
 SHELL := /bin/bash
 COMPOSE := docker compose -f infra/local/compose.yml --env-file .env
 GRADLE := cd backend && ./gradlew --console=plain
 C ?=
 
-.PHONY: arriba abajo limpiar semilla test test-backend test-contratos test-herramientas-bruno contratos contratos-comprobar bruno bruno-cobertura registro
+.PHONY: up down clean seed test test-backend test-contracts test-bruno-tools contracts bruno bruno-coverage logs
 
 .env:
-	cp .env.ejemplo .env
+	cp .env.example .env
 
-## Levanta todo el entorno local y espera a que esté sano.
-arriba: .env
+## Starts the whole local environment and waits until it is healthy.
+up: .env
 	$(GRADLE) :app:bootJar -q
 	$(COMPOSE) up -d --build --wait
 
-## Para el entorno local (los datos se conservan).
-abajo: .env
+## Stops the local environment (data is kept).
+down: .env
 	$(COMPOSE) down
 
-## Para el entorno local y borra sus datos.
-limpiar: .env
+## Stops the local environment and deletes its data.
+clean: .env
 	$(COMPOSE) down -v
 
-## Carga los datos sintéticos de infra/local/semilla (idempotente).
-semilla: .env
+## Loads the synthetic data from infra/local/seed (idempotent).
+seed: .env
 	$(COMPOSE) run --rm --no-deps backend --server.port=0 \
-	  --mikraal.semilla.activa=true --mikraal.semilla.salir=true --mikraal.eventos.repartidor-activo=false
+	  --mikraal.seed.enabled=true --mikraal.seed.exit=true --mikraal.events.dispatcher-enabled=false
 
-## Todas las pruebas: backend (con PostgreSQL, OpenFGA, RustFS y Mailpit en contenedores), contratos y herramientas de Bruno.
-test: test-contratos test-herramientas-bruno test-backend
+## Every test: backend (with PostgreSQL, OpenFGA, RustFS and Mailpit in containers), contracts and Bruno tools.
+test: test-contracts test-bruno-tools test-backend
 
 test-backend:
 	$(GRADLE) test
 
-test-contratos: contratos/node_modules
-	cd contratos && npm test && node herramientas/generar.mjs --comprobar
+test-contracts: contracts/node_modules
+	cd contracts && npm test && node tools/generate.mjs --check
 
-test-herramientas-bruno: bruno/node_modules
+test-bruno-tools: bruno/node_modules
 	cd bruno && npm test
 
-contratos/node_modules: contratos/package-lock.json
-	cd contratos && npm ci --no-audit --no-fund
-	touch contratos/node_modules
+contracts/node_modules: contracts/package-lock.json
+	cd contracts && npm ci --no-audit --no-fund
+	touch contracts/node_modules
 
-## Genera contratos/generado/familia.yaml y kraal.yaml.
-contratos: contratos/node_modules
-	cd contratos && node herramientas/generar.mjs
+## Generates contracts/generated/family.yaml and kraal.yaml.
+contracts: contracts/node_modules
+	cd contracts && node tools/generate.mjs
 
 bruno/node_modules: bruno/package-lock.json
 	cd bruno && npm ci --no-audit --no-fund
 	touch bruno/node_modules
 
-## Ejecuta las colecciones de Bruno contra el entorno local (make bruno C=recorridos para una sola).
+## Runs the Bruno collections against the local environment (make bruno C=journeys for just one).
 bruno: .env bruno/node_modules
-	node bruno/herramientas/ejecutar.mjs $(C)
+	node bruno/tools/run.mjs $(C)
 
-## Falla si una operación de familia.yaml o kraal.yaml no tiene petición de Bruno.
-bruno-cobertura: bruno/node_modules
-	node bruno/herramientas/cobertura.mjs
+## Fails if an operation in family.yaml or kraal.yaml has no Bruno request.
+bruno-coverage: bruno/node_modules
+	node bruno/tools/coverage.mjs
 
-## Registro del backend local.
-registro: .env
+## Local backend logs.
+logs: .env
 	$(COMPOSE) logs -f backend

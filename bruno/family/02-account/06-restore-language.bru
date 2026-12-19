@@ -1,0 +1,30 @@
+meta {
+  name: Back to Spanish
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{url}}/v1/accounts/me
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  {
+    "language": "es-ES"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.language: eq es-ES
+}
+
+docs {
+  Leaves the language as it was, so the collection is repeatable. Package 02.
+}

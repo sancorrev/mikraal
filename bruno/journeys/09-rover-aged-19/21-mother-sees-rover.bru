@@ -1,0 +1,31 @@
+meta {
+  name: The mother still acts on his behalf
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{url}}/v1/family/children/{{rover_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_mother}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.adult: eq true
+  res.body.managedByHolder: eq true
+}
+
+tests {
+  test("with «sign»", function () {
+    expect(res.body.myRights).to.include("sign");
+  });
+}
+
+docs {
+  Package 03.
+}

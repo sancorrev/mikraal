@@ -1,0 +1,36 @@
+meta {
+  name: Set Brezo without a link, not-linked-to-group
+  type: http
+  seq: 19
+}
+
+put {
+  url: {{url}}/v1/session/context
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_new}}
+}
+
+body:json {
+  {
+    "groupId": "{{group_brezo}}"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq not-linked-to-group
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Knowing a group's id gives no access to it. Package 02.
+}

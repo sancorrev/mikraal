@@ -1,0 +1,6 @@
+{
+  "version": "1",
+  "name": "mikraal · family",
+  "type": "collection",
+  "ignore": ["node_modules", ".git"]
+}

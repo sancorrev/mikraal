@@ -1,0 +1,24 @@
+meta {
+  name: The rover sees his invitation as holder
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{url}}/v1/invitations
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_rover}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.invitations[0].type: eq holder
+}
+
+docs {
+  Package 03.
+}

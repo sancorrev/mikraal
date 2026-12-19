@@ -1,0 +1,24 @@
+meta {
+  name: My pending invitations (Ana)
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{url}}/v1/invitations
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.invitations.length: eq 0
+}
+
+docs {
+  Invitations are found by the account's verified email. Ana has none. Package 03.
+}

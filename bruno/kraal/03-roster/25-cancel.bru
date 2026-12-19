@@ -1,0 +1,23 @@
+meta {
+  name: Cancel the invitation (Marta)
+  type: http
+  seq: 25
+}
+
+delete {
+  url: {{url}}/v1/kraal/invitations/{{invitation_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  For example, because the email was wrong. The link stops working. Package 03.
+}

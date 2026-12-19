@@ -1,0 +1,26 @@
+meta {
+  name: Back to the real time
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{url}}/v1/dev/clock
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.skewSeconds: eq 0
+}
+
+tests {
+  test("the time is the real one again", function () {
+    expect(Math.abs(Date.parse(res.body.now) - Date.now())).to.be.below(60000);
+  });
+}
+
+docs {
+  `DELETE /v1/dev/clock` (operation `resetClock`, contract dev.yaml). Local profile ONLY. Package 00.
+}

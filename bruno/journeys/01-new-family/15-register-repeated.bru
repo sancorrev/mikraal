@@ -1,0 +1,32 @@
+meta {
+  name: Repeat signup
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{url}}/v1/accounts
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_new}}
+}
+
+body:json {
+  {
+    "id": "{{new_account_id}}",
+    "adult": true,
+    "termsVersion": "{{current_terms}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{new_account_id}}
+}
+
+docs {
+  Idempotent: a retry due to poor coverage returns the same account. Package 02.
+}

@@ -17,7 +17,7 @@ Implementa el backend completo de mikraal, paquetes 00 a 14, y las colecciones d
 
 **Alcance**
 
-- De cada paquete, todo lo que corresponde al servidor: modelo, migraciones, reglas, estados, permisos, eventos, contratos OpenAPI, las dos API (`/v1/familia` y `/v1/kraal`), semillas y tests.
+- De cada paquete, todo lo que corresponde al servidor: modelo, migraciones, reglas, estados, permisos, eventos, contratos OpenAPI, las dos API (`/v1/family` y `/v1/kraal`), semillas y tests.
 - Del paquete 01, solo lo que afecta al backend: versión mínima de la app, códigos de error estables e idioma de la persona.
 - Los criterios de aceptación que hablan de pantallas, gestos o tiempos de uso quedan fuera. Los de permisos, estados, concurrencia, idempotencia, privacidad y fechas entran todos.
 - Todo debe funcionar en local con datos inventados, sin cuentas en la nube ni credenciales reales.
@@ -59,6 +59,6 @@ Entre esas paradas, continúa sin preguntar.
 
 **En cada parada, cuéntame** qué funciona, el resultado real de `make test` y `make bruno`, qué supuestos has tomado, qué falta y qué debería revisar yo con más cuidado.
 
-**Has terminado cuando**, en una copia limpia del repositorio, `make arriba && make semilla && make test && make bruno` acaba sin errores y `make bruno-cobertura` confirma que cada operación de los contratos tiene al menos una petición.
+**Has terminado cuando**, en una copia limpia del repositorio, `make up && make seed && make test && make bruno` acaba sin errores y `make bruno-coverage` confirma que cada operación de los contratos tiene al menos una petición.
 
 Empieza por leer la documentación y enséñame el plan del paquete 00. Cuando lo apruebe, sigue.

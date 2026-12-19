@@ -1,0 +1,132 @@
+package app.mikraal.platform.config;
+
+import app.mikraal.platform.files.FileStore;
+import app.mikraal.platform.files.S3Store;
+import app.mikraal.platform.audit.Audit;
+import app.mikraal.platform.db.ModuleDbFactory;
+import app.mikraal.platform.db.ModuleDb;
+import app.mikraal.platform.db.DbProperties;
+import app.mikraal.platform.encryption.KeyStore;
+import app.mikraal.platform.encryption.LocalKeyStore;
+import app.mikraal.platform.encryption.FieldEncryption;
+import app.mikraal.platform.email.EmailChannel;
+import app.mikraal.platform.email.SmtpEmailChannel;
+import app.mikraal.platform.outbox.EventConsumer;
+import app.mikraal.platform.outbox.EventErrors;
+import app.mikraal.platform.outbox.GroupSource;
+import app.mikraal.platform.outbox.Outbox;
+import app.mikraal.platform.outbox.SchemaRegistry;
+import app.mikraal.platform.outbox.Dispatcher;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Platform pieces. Third-party adapters are chosen by configuration; development ones are only
+ * enabled by their property, which only exists in the local profile.
+ */
+@Configuration(proxyBeanMethods = false)
+public class PlatformConfiguration {
+
+    static final String[] MODULES = {"platform", "access", "groups", "treasury", "activities"};
+
+    @Bean
+    ModuleDbFactory moduleDbFactory(Environment env) {
+        String url = env.getRequiredProperty("mikraal.db.url");
+        int pool = env.getProperty("mikraal.db.pool", Integer.class, 5);
+        Map<String, DbProperties.Credentials> cred = new HashMap<>();
+        for (String m : MODULES) {
+            String p = "mikraal.db." + m + ".";
+            cred.put(m, new DbProperties.Credentials(
+                    env.getRequiredProperty(p + "user"), env.getRequiredProperty(p + "password"),
+                    env.getRequiredProperty(p + "owner-user"), env.getRequiredProperty(p + "owner-password")));
+        }
+        return new ModuleDbFactory(new DbProperties(url, pool, cred));
+    }
+
+    @Bean(destroyMethod = "close")
+    ModuleDb platformDb(ModuleDbFactory factory) {
+        return factory.create("platform", false);
+    }
+
+    @Bean
+    KeyStore keyStore(Environment env) {
+        String local = env.getProperty("mikraal.encryption.local-master-key");
+        boolean development = env.acceptsProfiles(org.springframework.core.env.Profiles.of("local | test"));
+        if (local == null || local.isBlank() || !development) {
+            throw new IllegalStateException(
+                    "No KeyStore: the KMS adapter is pending and the local key only exists in the local profile");
+        }
+        return new LocalKeyStore(local);
+    }
+
+    @Bean
+    FieldEncryption fieldEncryption(@Qualifier("platformDb") ModuleDb db, KeyStore store, Clock clock) {
+        return new FieldEncryption(db, store, clock);
+    }
+
+    @Bean
+    Audit audit(@Qualifier("platformDb") ModuleDb db, Clock clock) {
+        return new Audit(db, clock);
+    }
+
+    @Bean
+    EventErrors eventErrors(@Qualifier("platformDb") ModuleDb db, Clock clock) {
+        return new EventErrors(db, clock);
+    }
+
+    @Bean
+    SchemaRegistry schemaRegistry() {
+        return new SchemaRegistry();
+    }
+
+    @Bean(destroyMethod = "close")
+    Dispatcher dispatcher(List<Outbox> outboxes, List<EventConsumer> consumers,
+                          List<app.mikraal.platform.outbox.AccountEventConsumer> accountConsumers,
+                          GroupSource groups, EventErrors errors, JsonMapper json, Clock clock, Environment env) {
+        Dispatcher r = new Dispatcher(outboxes, consumers, accountConsumers, groups, errors, json, clock,
+                env.getProperty("mikraal.events.max-attempts", Integer.class, 10));
+        if (env.getProperty("mikraal.events.dispatcher-enabled", Boolean.class, true)) {
+            r.start(Duration.ofMillis(env.getProperty("mikraal.events.interval-ms", Long.class, 500L)));
+        }
+        return r;
+    }
+
+    @Bean(destroyMethod = "close")
+    FileStore fileStore(Environment env) {
+        String p = "mikraal.files.";
+        return new S3Store(new S3Store.Config(
+                env.getRequiredProperty(p + "endpoint"),
+                env.getProperty(p + "public-endpoint", env.getRequiredProperty(p + "endpoint")),
+                env.getProperty(p + "region", "eu-south-2"),
+                env.getRequiredProperty(p + "bucket"),
+                env.getRequiredProperty(p + "access-key"),
+                env.getRequiredProperty(p + "secret-key"),
+                env.getProperty(p + "create-bucket", Boolean.class, false)));
+    }
+
+    @Bean
+    EmailChannel emailChannel(Environment env) {
+        return new SmtpEmailChannel(env.getRequiredProperty("mikraal.email.smtp.host"),
+                env.getProperty("mikraal.email.smtp.port", Integer.class, 25),
+                env.getRequiredProperty("mikraal.email.sender"));
+    }
+
+    /** Helper so each module builds its outbox with the same pieces. */
+    public static Outbox outbox(ModuleDb db, SchemaRegistry schemas, EventErrors errors, JsonMapper json,
+                                Clock clock) {
+        return new Outbox(db, schemas, errors, json, clock);
+    }
+
+    @Bean
+    app.mikraal.platform.language.TextCatalog textCatalog() {
+        return new app.mikraal.platform.language.TextCatalog();
+    }
+}

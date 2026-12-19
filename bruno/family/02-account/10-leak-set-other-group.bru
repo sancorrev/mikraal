@@ -1,0 +1,36 @@
+meta {
+  name: Ana tries to set Drago, not-linked-to-group
+  type: http
+  seq: 10
+}
+
+put {
+  url: {{url}}/v1/session/context
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  {
+    "groupId": "{{group_drago}}"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq not-linked-to-group
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Leak between groups: Ana has no link in Drago and cannot set it. Package 02.
+}

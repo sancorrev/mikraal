@@ -1,0 +1,36 @@
+meta {
+  name: Change details with an invalid phone, invalid-request
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{url}}/v1/accounts/me
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "phone": "call me"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  A phone that does not match the format: 400. Package 02.
+}

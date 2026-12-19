@@ -1,0 +1,35 @@
+meta {
+  name: No version header, app-version-required
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{url}}/v1/family/home
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+headers {
+  Mikraal-App: web/1.0.0
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq app-version-required
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  A header that is neither `android/x.y.z` nor `ios/x.y.z` (here `web/1.0.0`): 400 `app-version-required`.
+  The same if it is missing. Package 01.
+}

@@ -1,0 +1,26 @@
+meta {
+  name: The coordination sees that his app is active and he has confirmed
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{rover_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.holder.appState: eq active
+  res.body.holder.confirmed: eq true
+  res.body.guardians[0].holderDecides: eq true
+}
+
+docs {
+  Package 03.
+}

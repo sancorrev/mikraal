@@ -1,0 +1,30 @@
+meta {
+  name: No session, rejected with unauthenticated
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{url}}/v1/kraal/home
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq unauthenticated
+}
+
+tests {
+  test("it is a problem+json without internal details", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+    const allowed = ["type", "title", "status", "code", "detail", "instance", "details"];
+    Object.keys(res.body).forEach(function (k) { expect(allowed).to.include(k); });
+    expect(JSON.stringify(res.body)).to.not.match(/exception|trace|java\./i);
+  });
+}
+
+docs {
+  Any `/v1/kraal` route without a token: 401 with `code: unauthenticated`, even if the route does not exist yet,
+  so as not to reveal which routes exist. Package 00.
+}

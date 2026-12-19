@@ -1,0 +1,30 @@
+meta {
+  name: My account before signup, signup-pending
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{url}}/v1/accounts/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_new}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq signup-pending
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  The app resumes the signup step. Package 02.
+}

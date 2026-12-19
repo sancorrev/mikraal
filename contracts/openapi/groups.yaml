@@ -1,0 +1,1209 @@
+openapi: 3.1.0
+info:
+  title: mikraal · groups module
+  version: 0.4.0
+  description: |
+    People, guardians, sections and rounds (package 03 onwards). The group being worked on is always the
+    session's active group (`PUT /v1/session/context`): no parameter changes it.
+
+    A guardian's rights over a member: `view` (the record), `documents`, `sign`, `pay`, `notices` (receive
+    notices) and `pickup`. The group coordination sets them; when the member is an adult and holder of their
+    own record, they decide.
+security:
+  - oidc: []
+paths:
+  /v1/family/children:
+    get:
+      operationId: listMyChildren
+      x-public: family
+      x-package: "03"
+      tags: [groups]
+      summary: My children in the active group, with their section and what I can do for each one
+      description: Members of whom the account is a current guardian. A guardian without `view` sees the name and the section.
+      parameters: [{ $ref: "#/components/parameters/AppVersion" }]
+      responses:
+        "200": { description: My children, content: { application/json: { schema: { $ref: "#/components/schemas/MyChildren" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/children/{id}:
+    get:
+      operationId: viewChildRecord
+      x-public: family
+      x-package: "03"
+      tags: [groups]
+      summary: A child's record
+      description: |
+        Requires the `view` right (403 `missing-right`). A member who is not a child of the account answers the same as
+        one that does not exist (404 `not-found`). Of the other guardians only the name, the relationship and their
+        rights are shown, never their contact details.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Record, content: { application/json: { schema: { $ref: "#/components/schemas/ChildRecord" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/me/record:
+    get:
+      operationId: viewMyRecord
+      x-public: family
+      x-package: "03"
+      tags: [groups]
+      summary: My member record, if I am its holder (an adult with an account), and who can act on my behalf
+      parameters: [{ $ref: "#/components/parameters/AppVersion" }]
+      responses:
+        "200": { description: My record, content: { application/json: { schema: { $ref: "#/components/schemas/MyRecord" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/me/authorizations/{personId}:
+    put:
+      operationId: changeAuthorization
+      x-public: family
+      x-package: "03"
+      tags: [groups]
+      summary: Confirm, change or withdraw what a guardian can do on my behalf
+      description: |
+        Holder only. Leaves that guardian's rights exactly as sent (empty list: withdraws them all)
+        and stores the confirmation (D2). From then on the coordination can no longer change them. Withdrawing a right
+        takes effect before responding. Event `groups.guardian-rights-changed.v1`.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: personId, in: path, required: true, description: Person of the guardian, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AuthorizationChange" } } }
+      responses:
+        "200": { description: My record, content: { application/json: { schema: { $ref: "#/components/schemas/MyRecord" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/invitations:
+    get:
+      operationId: listMyInvitations
+      x-public: common
+      x-package: "03"
+      tags: [groups]
+      summary: Pending invitations for my verified email
+      description: They show up on their own when logging in, without looking for the message. Without a verified email, `email-not-verified`.
+      responses:
+        "200": { description: Pending, content: { application/json: { schema: { $ref: "#/components/schemas/MyInvitations" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/invitations/accept:
+    post:
+      operationId: acceptInvitation
+      x-public: common
+      x-package: "03"
+      tags: [groups]
+      summary: Accept an invitation ("Join Brezo 214")
+      description: |
+        Single use, 14 days, and only with an account whose verified email is the invitation's
+        (`invitation-for-another-email`, `invitation-used`, `invitation-expired`, `invitation-cancelled`). A
+        member's invitation is not accepted before they actually turn 18 in the group's time zone (`not-yet-adult`).
+        Links the account to the person; the children appear as soon as the permissions are applied. Events
+        `groups.guardian-linked.v1` or `groups.holder-linked.v1`.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/InvitationResponse" } } }
+      responses:
+        "200": { description: Accepted, content: { application/json: { schema: { $ref: "#/components/schemas/AcceptedInvitation" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "410": { $ref: "#/components/responses/Problem" }
+  /v1/invitations/reject:
+    post:
+      operationId: rejectInvitation
+      x-public: common
+      x-package: "03"
+      tags: [groups]
+      summary: "They are not my children"
+      description: Does not link. The invitation becomes `rejected` and the secretary sees it in the roster to correct it.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/InvitationResponse" } } }
+      responses:
+        "204": { description: Rejected }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "410": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/members:
+    get:
+      operationId: listMembers
+      x-public: kraal
+      x-package: "03"
+      tags: [groups]
+      summary: Roster of members of the active group
+      description: |
+        The secretary and the group coordination see every section; a section's coordination and scouters see
+        only theirs. With the app status of each guardian and, for adults, whether they have an account and whether
+        they have confirmed who acts on their behalf.
+      parameters:
+        - { name: section, in: query, schema: { type: string, format: uuid } }
+        - { name: q, in: query, description: Searches name and surnames, schema: { type: string, maxLength: 80 } }
+        - { name: adults, in: query, description: Adults only (actual birth date), schema: { type: boolean } }
+      responses:
+        "200": { description: Roster, content: { application/json: { schema: { $ref: "#/components/schemas/Roster" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: registerMember
+      x-public: kraal
+      x-package: "03"
+      tags: [groups]
+      summary: Manual registration of a member and their guardians in the open round
+      description: |
+        Secretary or group coordination. The client generates the ids; repeating the registration with the same id returns
+        the same record. A guardian who is already a person of the group (siblings) is reused by their id. The Excel
+        importer is out of scope. Event `groups.member-registered.v1`.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MemberRegistration" } } }
+      responses:
+        "200": { description: Member record, content: { application/json: { schema: { $ref: "#/components/schemas/MemberRecord" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/members/{id}:
+    get:
+      operationId: viewMember
+      x-public: kraal
+      x-package: "03"
+      tags: [groups]
+      summary: A member's record for the kraal, with guardians, invitations and rights history
+      description: Outside the sections the person sees, it answers as if it did not exist (404 `not-found`).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Record, content: { application/json: { schema: { $ref: "#/components/schemas/MemberRecord" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/members/{id}/guardians/{guardianId}/rights:
+    put:
+      operationId: changeGuardianRights
+      x-public: kraal
+      x-package: "03"
+      tags: [groups]
+      summary: Set a guardian's rights according to the custody document
+      description: |
+        Group coordination only, with a reason. The history keeps who, when, before, after and the reason.
+        If the member is an adult and holder of their record, they decide: `rights-decided-by-holder`. Withdrawing a right takes effect
+        before responding. Event `groups.guardian-rights-changed.v1`.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: guardianId, in: path, required: true, description: Person of the guardian, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/RightsChange" } } }
+      responses:
+        "200": { description: Updated record, content: { application/json: { schema: { $ref: "#/components/schemas/MemberRecord" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/invitations:
+    post:
+      operationId: invite
+      x-public: kraal
+      x-package: "03"
+      tags: [groups]
+      summary: Invite (or resend to) guardians or adult members, one by one or in a batch
+      description: |
+        Secretary or group coordination. Resending to a person cancels their pending invitation and creates another one, with
+        the corrected address if needed. The email goes out on save. The client generates each invitation id.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/InvitationBatch" } } }
+      responses:
+        "200": { description: Invitations sent, content: { application/json: { schema: { $ref: "#/components/schemas/InvitationsSent" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/invitations/{id}:
+    delete:
+      operationId: cancelInvitation
+      x-public: kraal
+      x-package: "03"
+      tags: [groups]
+      summary: Cancel a pending invitation
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Cancelled }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/family/groups:
+    get:
+      operationId: searchGroups
+      x-public: family
+      x-package: "04"
+      tags: [groups]
+      summary: Search for a group by name or town
+      description: |
+        Only verified and `searchable` groups. At least 3 letters; ignores accents and case. Reads a projection
+        with the public fields, never the group table. A `link_only` or unverified group does not appear, the same
+        as one that does not exist. Requires a verified email and has a query limit per account (429 `too-many-requests`).
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: text, in: query, required: true, schema: { type: string, minLength: 3, maxLength: 80 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 1 } }
+      responses:
+        "200": { description: Groups found, content: { application/json: { schema: { $ref: "#/components/schemas/GroupsFound" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+        "429": { $ref: "#/components/responses/Problem" }
+  /v1/family/groups/{id}/public:
+    get:
+      operationId: viewGroupPublicProfile
+      x-public: family
+      x-package: "04"
+      tags: [groups]
+      summary: Public profile of a searchable group
+      description: A `link_only`, unverified or nonexistent group answers the same (404 `not-found`). A `link_only` one is reached through its link.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Public profile, content: { application/json: { schema: { $ref: "#/components/schemas/GroupPublicProfile" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/links/{code}:
+    get:
+      operationId: openGroupLink
+      x-public: family
+      x-package: "04"
+      tags: [groups]
+      summary: Public profile of the group behind a link or QR
+      description: |
+        The code is not guessable and the group can renew it: the previous one stops working (404). Attempt limit
+        per account (429 `too-many-requests`). An unverified group answers 404.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: code, in: path, required: true, schema: { type: string, minLength: 16, maxLength: 64 } }
+      responses:
+        "200": { description: Public profile, content: { application/json: { schema: { $ref: "#/components/schemas/GroupPublicProfile" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+        "429": { $ref: "#/components/responses/Problem" }
+  /v1/family/link-requests:
+    post:
+      operationId: requestGroupLink
+      x-public: family
+      x-package: "04"
+      tags: [groups]
+      summary: "I am already in this group"
+      description: |
+        Creates a request for the secretary with the member's name and birth date. The answer is
+        always the same (202), whether that member exists or not: the server does not look them up. If it matches, the
+        secretary sends an invitation (package 03). At most 3 a day per account (429 `application-limit-reached`). Idempotent by id.
+      parameters: [{ $ref: "#/components/parameters/AppVersion" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/LinkRequest" } } }
+      responses:
+        "202": { description: Received, content: { application/json: { schema: { $ref: "#/components/schemas/LinkRequestReceived" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+        "429": { $ref: "#/components/responses/Problem" }
+  /v1/family/enrollments:
+    get:
+      operationId: listMyEnrollments
+      x-public: family
+      x-package: "04"
+      tags: [groups]
+      summary: My enrollment applications, in any group
+      description: Only this account's. It is all it sees of a group it is not in yet.
+      parameters: [{ $ref: "#/components/parameters/AppVersion" }]
+      responses:
+        "200": { description: My applications, content: { application/json: { schema: { $ref: "#/components/schemas/MyEnrollments" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+    post:
+      operationId: saveEnrollmentDraft
+      x-public: family
+      x-package: "04"
+      tags: [groups]
+      summary: Create or save an enrollment draft
+      description: |
+        Idempotent by id (the app generates it): the first time it creates the draft and afterwards replaces it while it is
+        still `draft` (409 `transition-not-allowed` if already submitted). The group comes from `groupId` (searchable) or from
+        `linkCode`; it must be verified and with enrollment open (409 `enrollment-closed`). No health data or
+        documents are requested. At most 5 open applications per account (429 `application-limit-reached`).
+      parameters: [{ $ref: "#/components/parameters/AppVersion" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/EnrollmentDraft" } } }
+      responses:
+        "200": { description: Draft saved, content: { application/json: { schema: { $ref: "#/components/schemas/Enrollment" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+        "429": { $ref: "#/components/responses/Problem" }
+  /v1/family/enrollments/{id}:
+    get:
+      operationId: viewMyEnrollment
+      x-public: family
+      x-package: "04"
+      tags: [groups]
+      summary: One of my applications
+      description: Another account's answers as if it did not exist.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Application, content: { application/json: { schema: { $ref: "#/components/schemas/Enrollment" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/enrollments/{id}/submit:
+    post:
+      operationId: submitEnrollment
+      x-public: family
+      x-package: "04"
+      tags: [groups]
+      summary: Submit the enrollment to the group
+      description: |
+        Works out the section from the age in the open round. If none covers it, it becomes `waitlisted`. Repeating it
+        returns the same application. Incomplete: 400 `enrollment-incomplete` with `fields`. "For me" requires actually
+        being 18 (409 `not-yet-adult`). Event `groups.enrollment-submitted.v1` or `groups.enrollment-waitlisted.v1`.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Submitted, content: { application/json: { schema: { $ref: "#/components/schemas/Enrollment" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/enrollments/{id}/withdraw:
+    post:
+      operationId: withdrawEnrollment
+      x-public: family
+      x-package: "04"
+      tags: [groups]
+      summary: Withdraw a submitted or waitlisted application
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Withdrawn, content: { application/json: { schema: { $ref: "#/components/schemas/Enrollment" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/kraal/enrollments:
+    get:
+      operationId: listEnrollments
+      x-public: kraal
+      x-package: "04"
+      tags: [groups]
+      summary: Enrollment applications of the active group, oldest first
+      description: |
+        Each section's coordination and the group's see and decide them; those without a section (none covers the
+        age), only the group's. With taken places and cap per section, and warnings of a possible duplicate (same name and
+        birth date) and of a sibling in the group. Drafts are not included.
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [submitted, waitlisted, admitted, rejected, withdrawn] } }
+        - { name: section, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Applications, content: { application/json: { schema: { $ref: "#/components/schemas/EnrollmentInbox" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/enrollments/{id}:
+    get:
+      operationId: viewEnrollment
+      x-public: kraal
+      x-package: "04"
+      tags: [groups]
+      summary: Detail of an application
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Application, content: { application/json: { schema: { $ref: "#/components/schemas/KraalEnrollment" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/enrollments/{id}/admit:
+    post:
+      operationId: admitEnrollment
+      x-public: kraal
+      x-package: "04"
+      tags: [groups]
+      summary: Admit
+      description: |
+        In a single transaction: creates the member and their membership in the section, creates or reuses the guardians, sets
+        their rights (by default all for the applicant and none for the others) and publishes
+        `groups.enrollment-admitted.v1`. The applicant is linked at once; the other guardians and, if the family
+        enrolled them at 18 or older, the person themselves receive their invitation. With the section full, 409
+        `section-full` unless `confirmOverCapacity`. Already decided by someone else: 409 `enrollment-already-decided`.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: false
+        content: { application/json: { schema: { $ref: "#/components/schemas/Admission" } } }
+      responses:
+        "200": { description: Admitted, content: { application/json: { schema: { $ref: "#/components/schemas/KraalEnrollment" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/enrollments/{id}/waitlist:
+    post:
+      operationId: waitlistEnrollment
+      x-public: kraal
+      x-package: "04"
+      tags: [groups]
+      summary: Put on the waiting list
+      description: From `submitted`. Event `groups.enrollment-waitlisted.v1`.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Waitlisted, content: { application/json: { schema: { $ref: "#/components/schemas/KraalEnrollment" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/enrollments/{id}/reject:
+    post:
+      operationId: rejectEnrollment
+      x-public: kraal
+      x-package: "04"
+      tags: [groups]
+      summary: Reject, with a message for the family and an internal note the family never sees
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: false
+        content: { application/json: { schema: { $ref: "#/components/schemas/Rejection" } } }
+      responses:
+        "200": { description: Rejected, content: { application/json: { schema: { $ref: "#/components/schemas/KraalEnrollment" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/enrollments/{id}/block-account:
+    post:
+      operationId: blockApplicantAccount
+      x-public: kraal
+      x-package: "04"
+      tags: [groups]
+      summary: Block the account that submitted this application
+      description: |
+        Group coordination only. The account can no longer submit applications to the group (403 `applications-not-accepted`)
+        and its link requests are discarded without telling it. Whatever was already submitted stays in the inbox.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Blocked }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/settings:
+    get:
+      operationId: viewGroupSettings
+      x-public: kraal
+      x-package: "04"
+      tags: [groups]
+      summary: The group's enrollment settings and a preview of its public profile
+      description: Group coordination only. The client draws the QR from `link.url`.
+      responses:
+        "200": { description: Settings, content: { application/json: { schema: { $ref: "#/components/schemas/GroupSettings" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: changeGroupSettings
+      x-public: kraal
+      x-package: "04"
+      tags: [groups]
+      summary: Visibility, enrollment period and cap of places per section
+      description: Group coordination only. An unverified group cannot be `searchable` or open enrollment (409 `group-not-verified`).
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SettingsChange" } } }
+      responses:
+        "200": { description: Settings, content: { application/json: { schema: { $ref: "#/components/schemas/GroupSettings" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/settings/link:
+    post:
+      operationId: renewGroupLink
+      x-public: kraal
+      x-package: "04"
+      tags: [groups]
+      summary: Renew the group's link and QR
+      description: The previous one stops working at once. Applications already submitted carry on.
+      responses:
+        "200": { description: Settings with the new link, content: { application/json: { schema: { $ref: "#/components/schemas/GroupSettings" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/link-requests:
+    get:
+      operationId: listLinkRequests
+      x-public: kraal
+      x-package: "04"
+      tags: [groups]
+      summary: Pending "I am already in this group" requests
+      description: Secretary and group coordination. If it matches a member, they are invited (package 03) and it is marked handled.
+      responses:
+        "200": { description: Requests, content: { application/json: { schema: { $ref: "#/components/schemas/LinkRequests" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/link-requests/{id}/handle:
+    post:
+      operationId: handleLinkRequest
+      x-public: kraal
+      x-package: "04"
+      tags: [groups]
+      summary: Mark a link request as handled
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Handled }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+components:
+  schemas:
+    Right:
+      x-public: common
+      type: string
+      enum: [view, documents, sign, pay, notices, pickup]
+    SectionSummary:
+      x-public: common
+      type: object
+      required: [id, name, type]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { type: string, enum: [squirrels, beavers, cubs, troop, ventures, rovers] }
+    MyChildren:
+      x-public: family
+      type: object
+      required: [children]
+      properties:
+        children: { type: array, items: { $ref: "#/components/schemas/Child" } }
+    Child:
+      x-public: family
+      type: object
+      required: [id, name, surnames, myRights]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        surnames: { type: string }
+        section: { $ref: "#/components/schemas/SectionSummary" }
+        myRights: { type: array, items: { $ref: "#/components/schemas/Right" } }
+    ChildRecord:
+      x-public: family
+      type: object
+      required: [id, name, surnames, birthDate, adult, managedByHolder, myRights, guardians, authorizedToPickUp, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        surnames: { type: string }
+        birthDate: { type: string, format: date }
+        section: { $ref: "#/components/schemas/SectionSummary" }
+        inGroupSince: { type: string, description: Name of the first round (e.g. «2022–23») }
+        adult: { type: boolean }
+        managedByHolder: { type: boolean, description: Adult with an account who decides who acts on their behalf }
+        myRights: { type: array, items: { $ref: "#/components/schemas/Right" } }
+        guardians: { type: array, items: { $ref: "#/components/schemas/SeenGuardian" } }
+        authorizedToPickUp: { type: array, items: { $ref: "#/components/schemas/NamedPerson" } }
+        version: { type: integer, format: int64 }
+    SeenGuardian:
+      x-public: family
+      type: object
+      required: [personId, name, surnames, rights, isMe]
+      description: Without the other guardians' phone or email.
+      properties:
+        personId: { type: string, format: uuid }
+        name: { type: string }
+        surnames: { type: string }
+        relationship: { type: string }
+        rights: { type: array, items: { $ref: "#/components/schemas/Right" } }
+        isMe: { type: boolean }
+    NamedPerson:
+      x-public: common
+      type: object
+      required: [personId, name, surnames]
+      properties:
+        personId: { type: string, format: uuid }
+        name: { type: string }
+        surnames: { type: string }
+    MyRecord:
+      x-public: family
+      type: object
+      required: [id, name, surnames, birthDate, authorizations, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        surnames: { type: string }
+        birthDate: { type: string, format: date }
+        section: { $ref: "#/components/schemas/SectionSummary" }
+        inGroupSince: { type: string }
+        authorizations: { type: array, items: { $ref: "#/components/schemas/Authorization" } }
+        version: { type: integer, format: int64 }
+    Authorization:
+      x-public: family
+      type: object
+      required: [personId, name, surnames, rights]
+      properties:
+        personId: { type: string, format: uuid }
+        name: { type: string }
+        surnames: { type: string }
+        relationship: { type: string }
+        rights: { type: array, items: { $ref: "#/components/schemas/Right" } }
+        confirmedAt: { type: string, format: date-time, description: When I confirmed or changed it (D2). Without a value I have not confirmed yet }
+    AuthorizationChange:
+      x-public: family
+      type: object
+      required: [rights]
+      additionalProperties: false
+      properties:
+        rights: { type: array, uniqueItems: true, items: { $ref: "#/components/schemas/Right" } }
+    MyInvitations:
+      x-public: common
+      type: object
+      required: [invitations]
+      properties:
+        invitations: { type: array, items: { $ref: "#/components/schemas/PendingInvitation" } }
+    PendingInvitation:
+      x-public: common
+      type: object
+      required: [id, groupId, groupName, type, people, expiresIn]
+      properties:
+        id: { type: string, format: uuid }
+        groupId: { type: string, format: uuid }
+        groupName: { type: string }
+        type: { type: string, enum: [guardian, holder], description: guardian of some members or holder of their own record }
+        people: { type: array, description: The children it links to, or the person themselves, items: { $ref: "#/components/schemas/NamedPerson" } }
+        expiresIn: { type: string, format: date-time }
+    InvitationResponse:
+      x-public: common
+      type: object
+      required: [invitationId]
+      additionalProperties: false
+      properties:
+        invitationId: { type: string, format: uuid }
+    AcceptedInvitation:
+      x-public: common
+      type: object
+      required: [groupId, type]
+      properties:
+        groupId: { type: string, format: uuid }
+        type: { type: string, enum: [guardian, holder] }
+    Roster:
+      x-public: kraal
+      type: object
+      required: [members]
+      properties:
+        members: { type: array, items: { $ref: "#/components/schemas/RosterMember" } }
+    RosterMember:
+      x-public: kraal
+      type: object
+      required: [id, name, surnames, adult, guardians]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        surnames: { type: string }
+        section: { $ref: "#/components/schemas/SectionSummary" }
+        adult: { type: boolean }
+        holder: { $ref: "#/components/schemas/HolderStatus" }
+        guardians: { type: array, items: { $ref: "#/components/schemas/RosterGuardian" } }
+    HolderStatus:
+      x-public: kraal
+      type: object
+      required: [appState, confirmed]
+      description: Adults only.
+      properties:
+        appState: { $ref: "#/components/schemas/AppState" }
+        confirmed: { type: boolean, description: Has confirmed who can act on their behalf }
+    AppState:
+      x-public: kraal
+      type: string
+      enum: [not-invited, invitation-sent, invitation-rejected, active]
+    RosterGuardian:
+      x-public: kraal
+      type: object
+      required: [personId, name, surnames, appState]
+      properties:
+        personId: { type: string, format: uuid }
+        name: { type: string }
+        surnames: { type: string }
+        appState: { $ref: "#/components/schemas/AppState" }
+    MemberRecord:
+      x-public: kraal
+      type: object
+      required: [id, name, surnames, birthDate, adult, guardians, invitations, rightsHistory, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        surnames: { type: string }
+        birthDate: { type: string, format: date }
+        section: { $ref: "#/components/schemas/SectionSummary" }
+        inGroupSince: { type: string }
+        adult: { type: boolean }
+        holder: { $ref: "#/components/schemas/HolderStatus" }
+        guardians: { type: array, items: { $ref: "#/components/schemas/RecordGuardian" } }
+        invitations: { type: array, items: { $ref: "#/components/schemas/KraalInvitation" } }
+        rightsHistory: { type: array, items: { $ref: "#/components/schemas/RightsChangeDone" } }
+        version: { type: integer, format: int64 }
+    RecordGuardian:
+      x-public: kraal
+      type: object
+      required: [personId, name, surnames, rights, holderDecides, appState]
+      properties:
+        personId: { type: string, format: uuid }
+        name: { type: string }
+        surnames: { type: string }
+        relationship: { type: string }
+        contactOrder: { type: integer }
+        rights: { type: array, items: { $ref: "#/components/schemas/Right" } }
+        holderDecides: { type: boolean, description: Set by the adult member themselves; the coordination no longer changes them }
+        appState: { $ref: "#/components/schemas/AppState" }
+    KraalInvitation:
+      x-public: kraal
+      type: object
+      required: [id, personId, email, status, createdAt, expiresIn]
+      properties:
+        id: { type: string, format: uuid }
+        personId: { type: string, format: uuid }
+        email: { type: string, format: email }
+        status: { type: string, enum: [submitted, accepted, expired, cancelled, rejected] }
+        createdAt: { type: string, format: date-time }
+        expiresIn: { type: string, format: date-time }
+    RightsChangeDone:
+      x-public: kraal
+      type: object
+      required: [guardianId, before, after, origin, in]
+      properties:
+        guardianId: { type: string, format: uuid }
+        before: { type: array, items: { $ref: "#/components/schemas/Right" } }
+        after: { type: array, items: { $ref: "#/components/schemas/Right" } }
+        origin: { type: string, enum: [coordinator, holder, signup] }
+        reason: { type: string }
+        byAccountId: { type: string, format: uuid, description: Who changed it }
+        in: { type: string, format: date-time }
+    RightsChange:
+      x-public: kraal
+      type: object
+      required: [rights, reason]
+      additionalProperties: false
+      properties:
+        rights: { type: array, uniqueItems: true, items: { $ref: "#/components/schemas/Right" } }
+        reason: { type: string, minLength: 3, maxLength: 500, description: For example the reference to the custody document }
+    InvitationBatch:
+      x-public: kraal
+      type: object
+      required: [invitations]
+      additionalProperties: false
+      properties:
+        invitations:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            x-public: kraal
+            required: [id, personId, email]
+            additionalProperties: false
+            properties:
+              id: { type: string, format: uuid }
+              personId: { type: string, format: uuid }
+              email: { type: string, format: email, maxLength: 254 }
+    InvitationsSent:
+      x-public: kraal
+      type: object
+      required: [invitations]
+      properties:
+        invitations: { type: array, items: { $ref: "#/components/schemas/KraalInvitation" } }
+    MemberRegistration:
+      x-public: kraal
+      type: object
+      required: [id, name, surnames, birthDate, sectionId, guardians]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        surnames: { type: string, minLength: 1, maxLength: 120 }
+        birthDate: { type: string, format: date }
+        sectionId: { type: string, format: uuid }
+        guardians:
+          type: array
+          maxItems: 4
+          items:
+            type: object
+            x-public: kraal
+            required: [id, name, surnames, rights]
+            additionalProperties: false
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string, minLength: 1, maxLength: 80 }
+              surnames: { type: string, minLength: 1, maxLength: 120 }
+              relationship: { type: string, maxLength: 40 }
+              rights: { type: array, uniqueItems: true, items: { $ref: "#/components/schemas/Right" } }
+    GroupPublicProfile:
+      x-public: family
+      type: object
+      description: Exactly these fields (a test pins them). Never addresses, schedules, scouters, number of members, places or activities.
+      required: [id, name, town, enrollmentOpen, sections]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        town: { type: string }
+        enrollmentOpen: { type: boolean }
+        roundName: { type: string, description: Round being enrolled in now (with enrollment open) }
+        sections:
+          type: array
+          items:
+            type: object
+            x-public: family
+            required: [type, name, minAge, maxAge]
+            additionalProperties: false
+            properties:
+              type: { type: string, enum: [squirrels, beavers, cubs, troop, ventures, rovers] }
+              name: { type: string }
+              minAge: { type: integer }
+              maxAge: { type: integer }
+    GroupsFound:
+      x-public: family
+      type: object
+      required: [groups, page, hasMore]
+      properties:
+        groups: { type: array, items: { $ref: "#/components/schemas/GroupPublicProfile" } }
+        page: { type: integer }
+        hasMore: { type: boolean }
+    LinkRequest:
+      x-public: family
+      type: object
+      required: [id, groupId, name, surnames, birthDate]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        groupId: { type: string, format: uuid }
+        linkCode: { type: string, maxLength: 64, description: Required if the group is link_only }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        surnames: { type: string, minLength: 1, maxLength: 120 }
+        birthDate: { type: string, format: date }
+    LinkRequestReceived:
+      x-public: family
+      type: object
+      required: [id]
+      properties:
+        id: { type: string, format: uuid }
+    ForWhom:
+      x-public: common
+      type: string
+      enum: [child, self]
+      description: "`child`: for a son or daughter (also from 18 to 21). `self`: for the person themselves, from 18 to 21."
+    EnrollmentStatus:
+      x-public: common
+      type: string
+      enum: [draft, submitted, waitlisted, admitted, rejected, withdrawn]
+    EmergencyContact:
+      x-public: common
+      type: object
+      required: [name, phone]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        phone: { type: string, pattern: "^\\+?[0-9 ]{9,20}$" }
+    EnrolledMemberData:
+      x-public: common
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        surnames: { type: string, minLength: 1, maxLength: 120 }
+        birthDate: { type: string, format: date }
+        siblingsInGroup: { type: string, maxLength: 200, description: Optional free text (e.g. «Lucía in troop») }
+    EnrollmentGuardian:
+      x-public: common
+      type: object
+      required: [name, surnames, isMe]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        surnames: { type: string, minLength: 1, maxLength: 120 }
+        relationship: { type: string, maxLength: 40 }
+        email: { type: string, format: email, maxLength: 254, description: Of the other guardians, to invite them. The one filling in comes from their account }
+        isMe: { type: boolean, description: Is the one filling in (at most one) }
+    EnrollmentDraft:
+      x-public: family
+      type: object
+      required: [id, groupId, forWhom]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        groupId: { type: string, format: uuid }
+        linkCode: { type: string, maxLength: 64, description: Required if the group is link_only }
+        forWhom: { $ref: "#/components/schemas/ForWhom" }
+        member: { $ref: "#/components/schemas/EnrolledMemberData" }
+        guardians: { type: array, maxItems: 4, items: { $ref: "#/components/schemas/EnrollmentGuardian" } }
+        emergencyContact: { $ref: "#/components/schemas/EmergencyContact" }
+        memberEmail: { type: string, format: email, maxLength: 254, description: "With `child` aged 18 or more: to invite them to create their account on admission" }
+    Enrollment:
+      x-public: family
+      type: object
+      required: [id, group, forWhom, status, member, guardians, version]
+      properties:
+        id: { type: string, format: uuid }
+        group:
+          type: object
+          x-public: family
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        forWhom: { $ref: "#/components/schemas/ForWhom" }
+        status: { $ref: "#/components/schemas/EnrollmentStatus" }
+        member: { $ref: "#/components/schemas/EnrolledMemberData" }
+        roundName: { type: string }
+        expectedSection: { $ref: "#/components/schemas/SectionSummary" }
+        guardians: { type: array, items: { $ref: "#/components/schemas/EnrollmentGuardian" } }
+        emergencyContact: { $ref: "#/components/schemas/EmergencyContact" }
+        memberEmail: { type: string }
+        groupMessage: { type: string, description: The group's text on rejection, if any }
+        submittedAt: { type: string, format: date-time }
+        waitlistedSince: { type: string, format: date-time }
+        decidedAt: { type: string, format: date-time }
+        version: { type: integer, format: int64 }
+    MyEnrollments:
+      x-public: family
+      type: object
+      required: [enrollments]
+      properties:
+        enrollments: { type: array, items: { $ref: "#/components/schemas/Enrollment" } }
+    EnrollmentNotice:
+      x-public: kraal
+      type: string
+      enum: [possible-duplicate, sibling-in-group, adult]
+    SectionOccupancy:
+      x-public: kraal
+      type: object
+      required: [section, taken]
+      properties:
+        section: { $ref: "#/components/schemas/SectionSummary" }
+        taken: { type: integer }
+        capacity: { type: integer }
+    InboxEnrollment:
+      x-public: kraal
+      type: object
+      required: [id, status, forWhom, name, surnames, birthDate, ageInRound, notices]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/EnrollmentStatus" }
+        forWhom: { $ref: "#/components/schemas/ForWhom" }
+        name: { type: string }
+        surnames: { type: string }
+        birthDate: { type: string, format: date }
+        ageInRound: { type: integer }
+        section: { $ref: "#/components/schemas/SectionSummary" }
+        submittedAt: { type: string, format: date-time }
+        waitlistedSince: { type: string, format: date-time }
+        notices: { type: array, items: { $ref: "#/components/schemas/EnrollmentNotice" } }
+    EnrollmentInbox:
+      x-public: kraal
+      type: object
+      required: [sections, enrollments]
+      properties:
+        sections: { type: array, items: { $ref: "#/components/schemas/SectionOccupancy" } }
+        enrollments: { type: array, items: { $ref: "#/components/schemas/InboxEnrollment" } }
+    KraalEnrollment:
+      x-public: kraal
+      type: object
+      required: [id, status, forWhom, name, surnames, birthDate, ageInRound, notices, guardians, version]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/EnrollmentStatus" }
+        forWhom: { $ref: "#/components/schemas/ForWhom" }
+        name: { type: string }
+        surnames: { type: string }
+        birthDate: { type: string, format: date }
+        ageInRound: { type: integer }
+        section: { $ref: "#/components/schemas/SectionSummary" }
+        siblingsInGroup: { type: string }
+        notices: { type: array, items: { $ref: "#/components/schemas/EnrollmentNotice" } }
+        possibleDuplicates: { type: array, description: Other applications or members with the same name and date, items: { type: string, format: uuid } }
+        guardians:
+          type: array
+          items:
+            type: object
+            x-public: kraal
+            required: [index, name, surnames, applicant]
+            properties:
+              index: { type: integer, description: Position, to set their rights on admission }
+              name: { type: string }
+              surnames: { type: string }
+              relationship: { type: string }
+              email: { type: string }
+              applicant: { type: boolean }
+        emergencyContact: { $ref: "#/components/schemas/EmergencyContact" }
+        memberEmail: { type: string }
+        familyMessage: { type: string }
+        internalNote: { type: string, description: Kraal only. Never goes out through the family API }
+        memberId: { type: string, format: uuid }
+        submittedAt: { type: string, format: date-time }
+        waitlistedSince: { type: string, format: date-time }
+        decidedAt: { type: string, format: date-time }
+        version: { type: integer, format: int64 }
+    Admission:
+      x-public: kraal
+      type: object
+      additionalProperties: false
+      properties:
+        confirmOverCapacity: { type: boolean, description: "Explicit confirmation to admit with the section full («Troop will go to 25 of 24»)" }
+        sectionId: { type: string, format: uuid, description: Only if the application has no section (none covered the age) or the coordination changes it }
+        rights:
+          type: array
+          description: Rights of each guardian of the application, by index. Without this, all for the applicant and none for the others
+          items:
+            type: object
+            x-public: kraal
+            required: [index, rights]
+            additionalProperties: false
+            properties:
+              index: { type: integer, minimum: 0 }
+              rights: { type: array, uniqueItems: true, items: { $ref: "#/components/schemas/Right" } }
+    Rejection:
+      x-public: kraal
+      type: object
+      additionalProperties: false
+      properties:
+        familyMessage: { type: string, maxLength: 1000 }
+        internalNote: { type: string, maxLength: 2000 }
+    GroupSettings:
+      x-public: kraal
+      type: object
+      required: [verified, visibility, enrollmentOpen, link, sections, preview]
+      properties:
+        verified: { type: boolean, description: Checked by mikraal (by hand with the pilots) }
+        visibility: { type: string, enum: [link_only, searchable] }
+        enrollmentOpen: { type: boolean }
+        link:
+          type: object
+          x-public: kraal
+          required: [code, url, createdAt]
+          properties:
+            code: { type: string }
+            url: { type: string }
+            createdAt: { type: string, format: date-time }
+        sections: { type: array, items: { $ref: "#/components/schemas/SectionOccupancy" } }
+        preview: { $ref: "#/components/schemas/KraalPublicProfile" }
+    KraalPublicProfile:
+      x-public: kraal
+      type: object
+      description: The same a family sees in the group's public profile
+      required: [id, name, town, enrollmentOpen, sections]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        town: { type: string }
+        enrollmentOpen: { type: boolean }
+        roundName: { type: string }
+        sections:
+          type: array
+          items:
+            type: object
+            x-public: kraal
+            required: [type, name, minAge, maxAge]
+            properties:
+              type: { type: string }
+              name: { type: string }
+              minAge: { type: integer }
+              maxAge: { type: integer }
+    SettingsChange:
+      x-public: kraal
+      type: object
+      required: [visibility, enrollmentOpen]
+      additionalProperties: false
+      properties:
+        visibility: { type: string, enum: [link_only, searchable] }
+        enrollmentOpen: { type: boolean }
+        capacities:
+          type: array
+          items:
+            type: object
+            x-public: kraal
+            required: [sectionId]
+            additionalProperties: false
+            properties:
+              sectionId: { type: string, format: uuid }
+              capacity: { type: integer, minimum: 0, maximum: 500, description: Without a value the section has no cap }
+    LinkRequests:
+      x-public: kraal
+      type: object
+      required: [requests]
+      properties:
+        requests:
+          type: array
+          items:
+            type: object
+            x-public: kraal
+            required: [id, name, surnames, birthDate, createdAt]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              surnames: { type: string }
+              birthDate: { type: string, format: date }
+              createdAt: { type: string, format: date-time }
+              matches: { type: string, format: uuid, description: Group member with the same name, surnames and date, if any }

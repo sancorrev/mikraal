@@ -1,0 +1,24 @@
+meta {
+  name: Find the verification email in the mailbox
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{mailbox}}/api/v1/search?query=to:"{{new_email}}"
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.messages_count: gte 1
+}
+
+script:post-response {
+  bru.setVar("verification_message", res.body.messages[0].ID);
+}
+
+docs {
+  Local Mailpit. The email is made up and `@example.com`. Package 02.
+}

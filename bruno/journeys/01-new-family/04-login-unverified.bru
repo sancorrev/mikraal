@@ -1,0 +1,34 @@
+meta {
+  name: Cannot log in without verifying the email
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{keycloak}}/protocol/openid-connect/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: password
+  client_id: bruno
+  username: {{new_email}}
+  password: {{seed_password}}
+  scope: openid
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq invalid_grant
+}
+
+tests {
+  test("the email still has to be verified", function () {
+    expect(res.body.error_description).to.contain("not fully set up");
+  });
+}
+
+docs {
+  Without a verified email the provider gives no token, so it never reaches mikraal (which would also answer `email-not-verified`). Package 02.
+}

@@ -1,0 +1,31 @@
+meta {
+  name: Adults and whether their app is active
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{url}}/v1/kraal/members?adults=true
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("adults only, with the holder status", function () {
+    res.body.members.forEach((x) => expect(x.adult).to.equal(true));
+    const s = res.body.members.find((x) => x.name === "Sofía");
+    expect(s.holder.appState).to.equal("active");
+  });
+}
+
+docs {
+  For the coordination: who is 18 or older, whether they already use their app and whether they have confirmed who acts on their behalf. Package 03.
+}

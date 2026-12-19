@@ -1,0 +1,38 @@
+meta {
+  name: Invite with an invalid email, invalid-request
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{url}}/v1/kraal/invitations
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "invitations": [
+      { "id": "{{other_invitation_id}}", "personId": "{{guardian_id_2}}", "email": "not-an-email" }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 03.
+}

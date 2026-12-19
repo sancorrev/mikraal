@@ -1,4 +1,4 @@
-# Versiones fijadas: la última estable compatible (diciembre de 2026).
+# Pinned versions: the latest compatible stable release (December 2026).
 [versions]
 spring-boot = "4.2.1"
 flyway = "13.15.0"

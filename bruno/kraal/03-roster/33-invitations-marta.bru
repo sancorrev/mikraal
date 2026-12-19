@@ -1,0 +1,24 @@
+meta {
+  name: My pending invitations (Marta)
+  type: http
+  seq: 33
+}
+
+get {
+  url: {{url}}/v1/invitations
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.invitations.length: eq 0
+}
+
+docs {
+  Common operation; Marta has none. Package 03.
+}

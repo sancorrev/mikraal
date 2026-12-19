@@ -1,0 +1,30 @@
+meta {
+  name: The rover accepts and is holder of his record
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{url}}/v1/invitations/accept
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_rover}}
+}
+
+body:json {
+  {
+    "invitationId": "{{rover_inv}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.type: eq holder
+}
+
+docs {
+  Package 03.
+}

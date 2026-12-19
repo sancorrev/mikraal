@@ -1,0 +1,29 @@
+meta {
+  name: My children (Carmen, in Brezo)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{url}}/v1/family/children
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.children.length: eq 1
+  res.body.children[0].name: eq Hugo
+}
+
+script:post-response {
+  bru.setVar("id_hugo", res.body.children[0].id);
+}
+
+docs {
+  Carmen is family in Brezo and scouter in Drago. With Brezo active she sees Hugo. Package 03.
+}

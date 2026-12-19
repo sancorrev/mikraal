@@ -1,7 +1,7 @@
 # Progreso del backend
 
 Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paquete se cierra con `make test`,
-`make bruno` y `make bruno-cobertura` en verde, y se para a revisión tras el 00, el 07 y el 14.
+`make bruno` y `make bruno-coverage` en verde, y se para a revisión tras el 00, el 07 y el 14.
 
 | # | Paquete | Estado | Commit |
 |---|---|---|---|
@@ -12,21 +12,45 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 04–14 | | Sin empezar | |
 
 **Para continuar:** abre una sesión nueva, lee este fichero, `CLAUDE.md`, `docs/decisiones-abiertas.md` y el
-paquete siguiente. Después: `make arriba && make semilla && make test && make bruno`.
+paquete siguiente. Después: `make up && make seed && make test && make bruno`.
 
 ---
 
-## Paso de todo el código a inglés (en curso)
+## Paso de todo el código a inglés (hecho)
 
 Pedido el 19 dic 2026, durante el 04: todo el código en inglés, también 00–03. Los nombres salen de
-[glosario.md](glosario.md). Las migraciones se editan en su sitio (no hay ninguna base de datos fuera de local y
-de las pruebas): después hay que recrear el entorno con `docker compose down -v`.
-
-El 04 está a medias en el commit `wip(04)` (contrato, migración y módulo; faltan BFF, pruebas y Bruno). Se
-retoma ya en inglés cuando termine el paso.
+[glosario.md](glosario.md). Las migraciones se editaron en su sitio (no hay ninguna base de datos fuera de local y
+de las pruebas): quien tenga un entorno anterior lo borra con `docker compose -f infra/local/compose.yml down -v`
+(los volúmenes cambiaron de nombre: `mikraal_datos-*` ya no se usan y se pueden borrar).
 
 | Fase | Qué | Estado |
 |---|---|---|
+| 1 | Directorios, módulos de Gradle y paquetes Java (`platform`, `modules/access`, `groups`, `treasury`, `activities`, `internal`, `bff/family`, `common`) | Hecho |
+| 2 | Esquemas, roles, tablas y columnas de PostgreSQL | Hecho |
+| 3 | Clases, métodos, campos y variables de Java | Hecho |
+| 4 | API: rutas, campos JSON, contratos OpenAPI, códigos de error y eventos | Hecho |
+| 5 | Modelo de OpenFGA y derechos | Hecho (CLI de OpenFGA: 6 pruebas, 58 comprobaciones) |
+| 6 | Infraestructura local, semilla, Keycloak, Makefile y CI | Hecho |
+| 7 | Bruno y sus herramientas | Hecho |
+| 8 | Comentarios, nombres de pruebas y mensajes de registro | Hecho |
+| 9 | Verificación desde cero y docs | Hecho, ver abajo |
+
+Verificación (19 dic 2026), con el entorno recreado desde cero (volúmenes borrados, `make up`, `make seed`):
+
+- `make bruno`, dos veces seguidas con el mismo resultado y los mismos números que antes del cambio: family 50
+  peticiones y 122 asserts, kraal 60 y 139, journeys 96 y 181.
+- `make test`: contratos 7/7, herramientas de Bruno 4/4; backend en verde salvo dos pruebas que dependen del 04
+  a medias: `ContractsTest` (las operaciones del 04 están en el contrato y aún no tienen controlador en el BFF) e
+  `IsolationAndSeedTest` (las tablas nuevas del 04 no tienen todavía filas en la semilla para probar la fuga).
+  Se cierran con el 04; no se ha relajado ninguna prueba.
+- `make bruno-coverage`: 35/55; las 20 que faltan son las operaciones del 04.
+
+Qué sigue en español a propósito: `docs/`, los textos de los correos y los valores de los catálogos de idioma, y
+los datos sintéticos de la semilla (nombres de personas y grupos). Los paquetes de `docs/paquetes/` conservan los
+nombres en español con los que se escribieron; al programar se traducen con el glosario. Las secciones de abajo
+(00 a 03) describen lo hecho con los nombres de entonces: el glosario da su equivalente.
+
+---|---|---|
 | 1 | Directorios, módulos de Gradle y paquetes Java (`platform`, `modules/access`, `groups`, `treasury`, `activities`, `internal`, `bff/family`, `common`) | Pendiente |
 | 2 | Esquemas, roles, tablas y columnas de PostgreSQL | Pendiente |
 | 3 | Clases, métodos, campos y variables de Java | Pendiente |
@@ -42,7 +66,7 @@ retoma ya en inglés cuando termine el paso.
 ## 03 · Familia, hijos y derechos
 
 Módulo `grupo` (fuente de tutores, derechos, titulares e invitaciones) y `acceso` (consumidor `VinculosYDerechos`,
-que vincula la cuenta y escribe las tuplas de OpenFGA). Contrato `contratos/openapi/grupo.yaml` 0.3.0; migración
+que vincula la cuenta y escribe las tuplas de OpenFGA). Contrato `contracts/openapi/grupo.yaml` 0.3.0; migración
 `V2__tutores_derechos_titulares_e_invitaciones.sql`; modelo de OpenFGA con `gestionar_familias`, `ver_censo`,
 `ver_en_kraal` y `gestionar_derechos` (5 pruebas y 52 comprobaciones del CLI de OpenFGA en verde).
 
@@ -62,13 +86,13 @@ que vincula la cuenta y escribe las tuplas de OpenFGA). Contrato `contratos/open
 | Una coordinación de sección no abre la ficha de otra sección | `cada_persona_del_kraal_ve_solo_sus_secciones_…` (tropa frente a manada: la semilla no tiene coordinación de castores; es el mismo permiso `ver_en_kraal`); Bruno `ficha-irene` |
 | Fuga entre grupos de cada endpoint | Pruebas anteriores con Iván, Tomás y Carmen; el vínculo creado por el consumidor de acceso no abre Drago; `AislamientoYSemillaTest` con las tablas nuevas llenas en los dos grupos; Bruno `fuga-*`, `censo-drago`, `ficha-drago`, `anular-drago`, `derechos-drago` |
 | Permisos de cada operación (puede, no puede, sin sesión) | Las mismas pruebas y `el_alta_manual_es_…`; Bruno, una petición de rechazo y una sin sesión por operación |
-| Eventos sin datos personales | `una_familia_nueva_…` lee el outbox (sin nombres, correos ni motivo); los esquemas de `contratos/eventos/` solo tienen ids |
+| Eventos sin datos personales | `una_familia_nueva_…` lee el outbox (sin nombres, correos ni motivo); los esquemas de `contracts/events/` solo tienen ids |
 | Reintentos simultáneos | `reintentos_simultaneos_del_alta_y_de_invitaciones_…` (sin 500; una sola invitación pendiente) |
 
 Resultados (19 dic 2026): `make test`: 122 pruebas del backend en 26 clases, 0 fallos (`cleanTest`, desde cero);
-contratos 7/7; herramientas 4/4. Entorno recreado desde cero (`down -v`, `make arriba`, `make semilla`).
+contratos 7/7; herramientas 4/4. Entorno recreado desde cero (`down -v`, `make up`, `make seed`).
 `make bruno`, dos veces seguidas con el mismo resultado: familia 50 peticiones y 122 asserts, kraal 60 y 139,
-recorridos 96 y 181. `make bruno-cobertura`: 35/35 operaciones, 206 peticiones.
+recorridos 96 y 181. `make bruno-coverage`: 35/35 operaciones, 206 peticiones.
 
 Supuestos S32 a S40. Pendiente y fuera:
 
@@ -116,7 +140,7 @@ Además:
 - Idioma preferido (pendiente del 01): se guarda en el alta (o sale de `Accept-Language`) y se cambia con «Tus datos».
 
 Resultados (19 dic 2026): `make test`: 110 pruebas del backend en 25 clases, 0 fallos (`cleanTest`, desde cero); contratos 7/7; herramientas 4/4. `make bruno`, dos veces seguidas con el mismo resultado: familia 25
-peticiones y 65 asserts, kraal 25 y 63, recorridos 38 y 87. `make bruno-cobertura`: 19/19 operaciones, 88 peticiones.
+peticiones y 65 asserts, kraal 25 y 63, recorridos 38 y 87. `make bruno-coverage`: 19/19 operaciones, 88 peticiones.
 
 Supuestos S24 a S31. Pendiente: las pantallas del proveedor con la marca de mikraal y la cookie de sesión de la
 web (son de la web y del proveedor, D4); desbloqueo con huella o cara (app).
@@ -133,7 +157,7 @@ idioma de la persona. Pantallas, tokens, galería y caché del móvil son de la 
 | Una versión anterior a la mínima recibe 426 `version-no-admitida` con `plataforma` y `versionMinima`, también sin sesión | `VersionDeLaAppTest` (5); Bruno `familia/01-version` |
 | Sin cabecera o mal formada: 400 `version-app-requerida`; una versión admitida sigue a la sesión; la web y `/salud` no la necesitan | `VersionDeLaAppTest`; Bruno `familia/01-version`, `kraal/01-version` |
 | Cada operación de familia declara la cabecera y el 426 en el contrato | `generar.test.mjs` (regla del generador) |
-| Todos los códigos del backend están en `contratos/errores.yaml` con su estado, y el catálogo no tiene sobrantes | `CodigosDeErrorTest` (3, con control positivo; comprobado con una mutación) y `generar.test.mjs` |
+| Todos los códigos del backend están en `contracts/errors.yaml` con su estado, y el catálogo no tiene sobrantes | `CodigosDeErrorTest` (3, con control positivo; comprobado con una mutación) y `generar.test.mjs` |
 | Cada API recibe sus códigos en `x-codigos-error` | `generar.test.mjs` |
 | Idioma de la petición desde Accept-Language, con preferencias `q` y caída a castellano | `IdiomaDeLaPeticionTest` (3), `IdiomaTest` |
 | Con valenciano y un texto sin traducir, sale el catalán y, si no existe, el castellano | `IdiomaTest.en_valenciano_un_texto_sin_traducir_cae_al_catalan_y_si_no_existe_al_castellano` (catálogo `CatalogoDeTextos` del servidor) |
@@ -155,34 +179,34 @@ y traduce los códigos es de la app.
 
 | Criterio | Prueba |
 |---|---|
-| `make arriba && make semilla` deja todo en marcha en una máquina limpia con Docker | Comprobado a mano: en un clon limpio de la rama, sin `.env` ni volúmenes, `make arriba && make semilla && make test && make bruno && make bruno-cobertura` termina con salida 0. Lo repite el trabajo `bruno` de CI desde cero. `AislamientoYSemillaTest.la_semilla_es_idempotente` |
+| `make up && make seed` deja todo en marcha en una máquina limpia con Docker | Comprobado a mano: en un clon limpio de la rama, sin `.env` ni volúmenes, `make up && make seed && make test && make bruno && make bruno-coverage` termina con salida 0. Lo repite el trabajo `bruno` de CI desde cero. `AislamientoYSemillaTest.la_semilla_es_idempotente` |
 | Una conexión del rol de aplicación sin grupo devuelve cero filas en todas las tablas con datos de grupo | `AislamientoEntreGruposTest.sin_grupo_fijado_no_se_ve_ninguna_fila` (plataforma) y `AislamientoYSemillaTest` (todas las tablas de todos los módulos, con la semilla cargada) |
 | Con el pool reducido a una conexión, dos peticiones seguidas de grupos distintos no se mezclan | `TransaccionesConGrupoTest.con_una_sola_conexion_dos_peticiones_seguidas_de_grupos_distintos_no_se_mezclan` |
 | Al quitar a propósito una política RLS, el test de fuga falla | `AislamientoEntreGruposTest.al_quitar_a_proposito_una_politica_rls_el_test_de_fuga_falla`, `…al_desactivar_rls_en_una_tabla…` y `…al_quitar_la_politica_sin_sustituirla…` |
-| Un revisor de migraciones rechaza una tabla sin `tenant_id` no nulo, RLS forzado y políticas, salvo que esté en la lista | `AislamientoEntreGruposTest.el_revisor_rechaza_una_tabla_sin_tenant_sin_rls_o_sin_politicas_y_vistas_o_funciones_inseguras` (también vistas sin `security_invoker` y `SECURITY DEFINER`); `todas_las_migraciones_pasan_el_revisor`. Lista: `backend/tablas-sin-grupo.yaml` |
+| Un revisor de migraciones rechaza una tabla sin `tenant_id` no nulo, RLS forzado y políticas, salvo que esté en la lista | `AislamientoEntreGruposTest.el_revisor_rechaza_una_tabla_sin_tenant_sin_rls_o_sin_politicas_y_vistas_o_funciones_inseguras` (también vistas sin `security_invoker` y `SECURITY DEFINER`); `todas_las_migraciones_pasan_el_revisor`. Lista: `backend/tables-without-group.yaml` |
 | Un módulo que importa una clase interna de otro no compila en CI | `ImportarLoInternoNoCompilaTest` (compila de verdad una clase que importa lo interno y espera el error) y `ArquitecturaTest` |
 | Si la transacción se deshace, no sale el evento. Si el consumidor recibe dos veces el mismo evento, actúa una vez | `OutboxTest.si_la_transaccion_se_deshace_no_sale_el_evento`, `…si_el_consumidor_recibe_dos_veces_el_mismo_evento_actua_una_vez` |
 | Tras destruir la clave de una ronda, sus campos cifrados no se pueden leer y el resto sí | `CifradoDeCamposTest.tras_destruir_la_clave_de_una_ronda_sus_campos_no_se_leen_y_los_de_otra_si` |
-| `make contratos` genera `familia.yaml` y `kraal.yaml`; en el primero no hay ninguna ruta ni tipo del kraal | `contratos/herramientas/generar.test.mjs`, `ContratosTest.familia_yaml_no_tiene_ninguna_ruta_ni_tipo_del_kraal`; `make test` comprueba que los generados están al día |
+| `make contracts` genera `familia.yaml` y `kraal.yaml`; en el primero no hay ninguna ruta ni tipo del kraal | `contracts/herramientas/generar.test.mjs`, `ContratosTest.familia_yaml_no_tiene_ninguna_ruta_ni_tipo_del_kraal`; `make test` comprueba que los generados están al día |
 | `GET /salud` responde, y un fallo devuelve `application/problem+json` sin trazas internas | `SaludYErroresTest` (6) y Bruno `familia|kraal/00-base` |
 
 ### Alcance y dónde está
 
 | # | Qué | Dónde |
 |---|---|---|
-| 1 | Estructura y `Makefile` | Raíz: `make arriba`, `abajo`, `limpiar`, `semilla`, `test`, `contratos`, `bruno`, `bruno-cobertura`, `registro` |
+| 1 | Estructura y `Makefile` | Raíz: `make up`, `abajo`, `limpiar`, `semilla`, `test`, `contratos`, `bruno`, `bruno-cobertura`, `registro` |
 | 2 | Cuatro módulos, `plataforma` y `app`; pruebas de arquitectura | `backend/`; `ArquitecturaTest` (7): plataforma no conoce módulos, solo interfaz pública entre módulos, los BFF no tocan la base de datos, la API de familias no usa tipos del kraal ni al revés, solo `acceso` habla con OpenFGA |
 | 3 | PostgreSQL 17, esquema y dos roles por módulo, Flyway por módulo | `infra/local/postgres/01-roles-y-esquemas.sql`, `FabricaModuloBd`, `backend/**/db/<modulo>/` |
 | 4 | Tenant por transacción y RLS forzado | `GestorTransacciones` (rechaza antes de pedir conexión), `TransaccionesConGrupoTest` (5) |
-| 5 | Tablas sin grupo y vínculo cuenta-persona por `app.cuenta_id` | `tablas-sin-grupo.yaml`, `SesionYContextoTest.los_vinculos_cuenta_persona_solo_los_ve_su_cuenta_o_su_grupo`, `…las_sesiones_solo_las_ve_su_cuenta` |
-| 6 | Outbox con CloudEvents, reintentos, eventos procesados, errores y entrega grupo a grupo | `plataforma/outbox`, `OutboxTest` (7), esquemas en `contratos/eventos/` |
+| 5 | Tablas sin grupo y vínculo cuenta-persona por `app.cuenta_id` | `tables-without-group.yaml`, `SesionYContextoTest.los_vinculos_cuenta_persona_solo_los_ve_su_cuenta_o_su_grupo`, `…las_sesiones_solo_las_ve_su_cuenta` |
+| 6 | Outbox con CloudEvents, reintentos, eventos procesados, errores y entrega grupo a grupo | `plataforma/outbox`, `OutboxTest` (7), esquemas en `contracts/events/` |
 | 7 | Cifrado por sobre, clave por grupo y ronda | `plataforma/cifrado`, `CifradoDeCamposTest` (6): AAD con grupo, ronda, tabla, columna y fila |
 | 8 | Auditoría de solo inserción | `plataforma.auditoria`, `AuditoriaTest` (3): ni el rol dueño puede modificarla |
-| 9 | OpenFGA tras `Permisos`, modelo y sus pruebas | `modulos/acceso/impl/src/main/resources/permisos/`, `ModeloDePermisosTest` (ejecuta la CLI de OpenFGA: 33 comprobaciones y que `modelo.json` es la traducción de `modelo.fga`), `AislamientoYSemillaTest.los_permisos_sembrados_siguen_el_modelo` |
+| 9 | OpenFGA tras `Permisos`, modelo y sus pruebas | `modules/access/impl/src/main/resources/permisos/`, `ModeloDePermisosTest` (ejecuta la CLI de OpenFGA: 33 comprobaciones y que `modelo.json` es la traducción de `modelo.fga`), `AislamientoYSemillaTest.los_permisos_sembrados_siguen_el_modelo` |
 | 10 | Ficheros S3 con prefijo por grupo y URL firmadas | `AlmacenS3`, `AlmacenDeArchivosTest` (4, contra RustFS real): prefijo `grupos/<grupo>/`, sin escapar con `..`, URL de máximo 15 minutos que caducan |
 | 11 | Correo y buzón local | `CanalCorreoSmtp`, `CanalCorreoTest` (contra Mailpit real) |
-| 12 | CI con filtro por carpeta | `.github/workflows/ci.yml`: `make test` y el entorno completo con `make bruno` y `make bruno-cobertura` |
-| 13 | Bruno | `bruno/`: tres colecciones, entrada con TOTP, `make bruno`, `make bruno-cobertura`; ver abajo |
+| 12 | CI con filtro por carpeta | `.github/workflows/ci.yml`: `make test` y el entorno completo con `make bruno` y `make bruno-coverage` |
+| 13 | Bruno | `bruno/`: tres colecciones, entrada con TOTP, `make bruno`, `make bruno-coverage`; ver abajo |
 
 Además: sesión con grupo activo en servidor por `sid` (S2) en `Sesiones` y `FiltroDeContexto`
 (`SesionYContextoTest`, 7); perfil de producción sin reloj móvil, sin semilla y sin clave local
@@ -195,10 +219,10 @@ Además: sesión con grupo activo en servidor por `sid` (S2) en `Sesiones` y `Fi
   PostgreSQL 17, OpenFGA, RustFS y Mailpit en contenedores).
 - `make bruno`, dos veces seguidas: familia 9 peticiones, 9 tests y 23 asserts; kraal 11, 11 y 29; recorridos
   15, 13 y 42. Todo en verde. Los informes JUnit no contienen tokens ni contraseñas.
-- `make bruno-cobertura`: 5/5 operaciones (`salud` en familia y kraal, y las tres del reloj de `dev.yaml`).
+- `make bruno-coverage`: 5/5 operaciones (`salud` en familia y kraal, y las tres del reloj de `dev.yaml`).
 - Comprobaciones de que las pruebas detectan fallos: con el `JsonMapper` que rompía `ProblemDetail`,
   `SaludYErroresTest` da 4 fallos de 6; con una expectativa de permisos cambiada o `modelo.json` alterado,
-  `ModeloDePermisosTest` falla; sin una petición, `make bruno-cobertura` falla; con contraseña errónea, Bruno
+  `ModeloDePermisosTest` falla; sin una petición, `make bruno-coverage` falla; con contraseña errónea, Bruno
   falla.
 
 ### Bruno
@@ -211,7 +235,7 @@ Además: sesión con grupo activo en servidor por `sid` (S2) en `Sesiones` y `Fi
   `token_coordinacion_drago` (Tomás). El código TOTP lo calcula el script de la carpeta.
 - `familia|kraal/00-base`: salud, sin sesión (401), token falso (401) y ruta inexistente (404), todas con
   `codigo` y sin detalles internos. `recorridos/00-entorno`: salud y el reloj local (fijar, ver, restablecer).
-- `bruno/herramientas/cobertura.mjs` también rechaza peticiones sin `assert` ni `tests`.
+- `bruno/tools/coverage.mjs` también rechaza peticiones sin `assert` ni `tests`.
 
 ### Supuestos nuevos
 
@@ -239,7 +263,7 @@ La semilla añade una cuenta de familia en Drago (Iván, tutor de Noa) para prob
 ### Qué revisar con más cuidado
 
 1. El modelo de permisos (`modelo.fga` y `modelo.fga.yaml`): sobre él se apoyan todos los paquetes.
-2. Las políticas RLS y `tablas-sin-grupo.yaml`, sobre todo `acceso.cuenta_persona` y `acceso.sesion`, que se
+2. Las políticas RLS y `tables-without-group.yaml`, sobre todo `acceso.cuenta_persona` y `acceso.sesion`, que se
    protegen por cuenta y no por grupo.
 3. `GestorTransacciones` y `FiltroDeContexto`: de dónde sale el grupo y cuándo se fija.
 4. Los supuestos S10 a S20, en especial S12 (auditoría en `plataforma`) y S17 (tablas de personas ya en el 00).

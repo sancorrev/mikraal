@@ -1,0 +1,29 @@
+meta {
+  name: Iván sets his active group
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{url}}/v1/session/context
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+body:json {
+  {
+    "groupId": "{{group_drago}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Iván chooses the group he works with in this session. Package 02.
+}

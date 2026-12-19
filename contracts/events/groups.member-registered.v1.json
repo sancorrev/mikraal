@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.member-registered.v1",
+  "description": "The secretary or the coordination has registered a member with their guardians by hand (package 03). access places them in their group and section of the permission model. Identifiers only.",
+  "type": "object",
+  "required": [
+    "memberId",
+    "sectionId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sectionId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

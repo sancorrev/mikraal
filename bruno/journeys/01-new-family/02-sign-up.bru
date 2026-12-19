@@ -1,0 +1,42 @@
+meta {
+  name: Sign up a new person
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{admin_url}}/users
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_service}}
+}
+
+body:json {
+  {
+    "username": "{{new_email}}",
+    "email": "{{new_email}}",
+    "enabled": true,
+    "firstName": "Lucía",
+    "lastName": "Prueba Inventada",
+    "credentials": [{ "type": "password", "value": "{{seed_password}}", "temporary": false }]
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:pre-request {
+  bru.setVar("admin_url", bru.getEnvVar("keycloak").replace("/realms/", "/admin/realms/"));
+}
+
+script:post-response {
+  bru.setVar("new_idp", res.getHeader("location").split("/").pop());
+}
+
+docs {
+  Creates the person at the provider with the email unverified. Package 02.
+}

@@ -1,4 +1,4 @@
-# Imagen del backend para el entorno local. El jar se construye antes en el host (make arriba).
+# Backend image for the local environment. The jar is built beforehand on the host (make up).
 FROM eclipse-temurin:21-jre
 RUN useradd --system --no-create-home mikraal
 COPY app/build/libs/mikraal-backend.jar /app/mikraal-backend.jar

@@ -17,24 +17,24 @@ El trabajo está repartido en paquetes: @docs/paquetes/README.md. Trabaja en un 
 ```
 backend/            Build de Gradle propio
   app/              Arranque y configuración
-    bff/familia/    API de la app de familias: /v1/familia/**
+    bff/family/     API de la app de familias: /v1/family/**
     bff/kraal/      API de la web del kraal: /v1/kraal/**
-  plataforma/       Tenant, outbox, cifrado, auditoría, errores. Sin lógica de dominio
-  modulos/acceso/       Cuentas, vínculo cuenta-persona, permisos (OpenFGA), auditoría
-  modulos/grupo/        Personas, tutores, secciones, rondas, inscripción, documentos, firmas, salud
-  modulos/tesoreria/    Pagos, justificantes, recibos
-  modulos/actividades/  Eventos, avisos, tablón, notificaciones
-contratos/
+  platform/         Tenant, outbox, cifrado, auditoría, errores. Sin lógica de dominio
+  modules/access/      Cuentas, vínculo cuenta-persona, permisos (OpenFGA), auditoría
+  modules/groups/      Personas, tutores, secciones, rondas, inscripción, documentos, firmas, salud
+  modules/treasury/    Pagos, justificantes, recibos
+  modules/activities/  Eventos, avisos, tablón, notificaciones
+contracts/
   openapi/          Un YAML por módulo: es la fuente, se escribe antes que el código.
-                    `make contratos` genera de ahí familia.yaml y kraal.yaml, uno por cliente
-  eventos/          Un esquema JSON por tipo y versión de evento
+                    `make contracts` genera de ahí family.yaml y kraal.yaml, uno por cliente
+  events/           Un esquema JSON por tipo y versión de evento
 movil/              Build de Gradle propio
   compartido/       Kotlin Multiplatform: API, modelos, base de datos local, reglas, textos de error
   android/          Jetpack Compose
   ios/              SwiftUI
 web/                Next.js + TypeScript + shadcn/ui: gestión de familias para el kraal
 infra/local/        Docker Compose
-bruno/              Colecciones para probar la API: familia, kraal y recorridos
+bruno/              Colecciones para probar la API: family, kraal y journeys
 docs/               Paquetes, diseño y decisiones
 ```
 
@@ -45,21 +45,21 @@ docs/               Paquetes, diseño y decisiones
 - Entre módulos: eventos con outbox transaccional, sobre CloudEvents, versionados e idempotentes, entregados dentro del proceso. Llamada directa solo para consultas y para firmar autorizaciones.
 - `SET LOCAL app.tenant_id` al abrir cada transacción. El valor sale de la sesión validada, nunca de un parámetro de la petición. Sin grupo fijado no hay filas.
 - Dos roles por módulo: el dueño de las tablas (solo migraciones) y el de la aplicación, sin `BYPASSRLS`. Vistas con `security_invoker`. Nada de `SECURITY DEFINER`.
-- Permisos en un único punto de decisión (OpenFGA tras la interfaz `Permisos`). Nunca `if` de roles repartidos por el código.
+- Permisos en un único punto de decisión (OpenFGA tras la interfaz `Permissions`). Nunca `if` de roles repartidos por el código.
 - Toda acción con efecto es un comando con actor: quién y en nombre de qué cargo o vínculo.
 - Los procesos largos son máquinas de estado explícitas en tabla, con transiciones probadas.
 - Identificadores UUIDv7, que el cliente puede generar. Los `POST` son idempotentes por ese id.
-- Lo que tiene vigencia (pertenencias, tutores, cargos) lleva `desde`/`hasta` y no se sobrescribe. Lo que viaja al móvil lleva `version` y `borrado_en`.
+- Lo que tiene vigencia (pertenencias, tutores, cargos) lleva `valid_from`/`valid_to` y no se sobrescribe. Lo que viaja al móvil lleva `version` y `deleted_at`.
 - Fechas en UTC y zona horaria del grupo (hay grupos en Canarias). Importes en céntimos.
-- Errores HTTP en `application/problem+json` con un `codigo` estable. El texto lo pone el cliente en el idioma de la persona.
+- Errores HTTP en `application/problem+json` con un `code` estable. El texto lo pone el cliente en el idioma de la persona.
 
 ## Dos públicos, dos API
 
-- La app solo llama a `/v1/familia/**` y la web solo a `/v1/kraal/**`. Comunes a ambas: cuenta, sesión y archivos.
+- La app solo llama a `/v1/family/**` y la web solo a `/v1/kraal/**`. Comunes a ambas: cuenta, sesión y archivos.
 - Cada una tiene sus propios tipos de respuesta. No se reutiliza un tipo del kraal en la API de familias ocultando campos: así una nota interna no se puede escapar por descuido.
 - `bff/*` solo compone, adapta y pagina. Sin reglas de negocio, sin tablas y sin acceso a la base de datos: llama a las interfaces públicas de los módulos.
 - Los permisos se comprueban en el módulo, no solo en el BFF.
-- Un cambio incompatible en `/v1/familia` exige versión nueva, porque hay apps instaladas que no se actualizan. La web se despliega a la vez que el backend.
+- Un cambio incompatible en `/v1/family` exige versión nueva, porque hay apps instaladas que no se actualizan. La web se despliega a la vez que el backend.
 
 ## Móvil y web
 
@@ -72,7 +72,7 @@ docs/               Paquetes, diseño y decisiones
 ## Nombres
 
 - **Todo el código en inglés**: Java, SQL, API, eventos, permisos, configuración, Makefile, Bruno, pruebas y comentarios. Los términos de dominio salen de `docs/glosario.md` y se escriben igual en todas las capas (`EnrollmentApplication`, `member`, `guardian`, `round`).
-- En español: `docs/` y los textos que leen las personas (correos y catálogos de idioma).
+- En español: `docs/` y los textos que leen las personas (correos y catálogos de idioma). Los paquetes de `docs/paquetes/` conservan los nombres en español con que se escribieron (rutas, eventos, campos): al programar se traducen con el glosario.
 - La marca se escribe «mikraal», siempre en minúsculas. «kraal» no se traduce.
 
 ## Cómo trabajar

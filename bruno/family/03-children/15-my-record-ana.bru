@@ -1,0 +1,30 @@
+meta {
+  name: My record for someone who is not a holder (Ana), not-a-holder
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{url}}/v1/family/me/record
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-a-holder
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Permissions: Ana is a guardian, not holder of a member record. Package 03.
+}

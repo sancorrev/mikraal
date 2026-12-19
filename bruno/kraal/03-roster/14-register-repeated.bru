@@ -1,0 +1,39 @@
+meta {
+  name: The same registration again: same response
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{url}}/v1/kraal/members
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "id": "{{member_id}}",
+    "name": "Alba",
+    "surnames": "Prueba {{suffix}}",
+    "birthDate": "2017-05-05",
+    "sectionId": "{{section_cubs}}",
+    "guardians": [
+      { "id": "{{guardian_id_1}}", "name": "Rosa", "surnames": "Prueba {{suffix}}", "relationship": "mother", "rights": ["view", "documents", "sign", "pay", "notices", "pickup"] },
+      { "id": "{{guardian_id_2}}", "name": "Jorge", "surnames": "Prueba {{suffix}}", "relationship": "father", "rights": ["view", "documents", "sign", "pay", "notices", "pickup"] }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{member_id}}
+  res.body.guardians.length: eq 2
+}
+
+docs {
+  Idempotent by the id the client generates. Package 03.
+}

@@ -1,0 +1,23 @@
+meta {
+  name: Delete the person from the provider
+  type: http
+  seq: 23
+}
+
+delete {
+  url: {{admin_url}}/users/{{new_idp}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_service}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  Leaves Keycloak as it was. The mikraal account stays (made up). Package 02.
+}

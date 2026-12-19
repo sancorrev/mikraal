@@ -2,7 +2,7 @@
 
 **Objetivo:** al abrir la app, la familia sabe en cinco segundos si tiene algo que hacer. La web del kraal responde lo mismo para quien revisa.
 
-**Depende de:** 04, 05, 06 · **Dónde:** `bff/familia` y `bff/kraal` · **Sesiones:** 2
+**Depende de:** 04, 05, 06 · **Dónde:** `bff/family` y `bff/kraal` · **Sesiones:** 2
 
 Referencia: [familias-inicio.png](../diseno/pantallas/familias-inicio.png).
 
@@ -19,7 +19,7 @@ Sin pendientes: «Estás al día. Te avisaremos cuando el grupo necesite algo».
 
 ## De dónde salen los pendientes
 
-No se crean ni se tachan a mano: se **calculan** del estado real. Cada módulo expone los suyos con la misma interfaz, `ProveedorDePendientes`, y `bff/familia` los une.
+No se crean ni se tachan a mano: se **calculan** del estado real. Cada módulo expone los suyos con la misma interfaz, `ProveedorDePendientes`, y `bff/family` los une.
 
 | Pendiente | Módulo | Solo si el tutor puede |
 |---|---|---|

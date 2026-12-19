@@ -1,0 +1,33 @@
+meta {
+  name: Current terms, without a session
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}/v1/terms/current
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.version: isString
+  res.body.draft: eq true
+}
+
+script:post-response {
+  bru.setVar("current_terms", res.body.version);
+}
+
+tests {
+  test("the texts are marked drafts and the links are different", function () {
+    expect(res.body.version).to.match(/^DRAFT/);
+    expect(res.body.termsUrl).to.not.equal(res.body.privacyUrl);
+  });
+}
+
+docs {
+  No session. Version the person accepts at signup and links to the terms and to the privacy information
+  (being informed is not consenting). Locally the texts are samples: `draft` true. Package 02.
+}

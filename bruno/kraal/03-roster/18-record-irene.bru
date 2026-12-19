@@ -1,0 +1,30 @@
+meta {
+  name: Record of a cubs member (Irene), not-found
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{member_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Permissions: the troop coordination does not see the cubs. Package 03.
+}

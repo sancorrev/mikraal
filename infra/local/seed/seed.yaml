@@ -1,0 +1,141 @@
+# mikraal development seed. EVERYTHING IS MADE UP: people, dates and emails (@example.com).
+# Loaded with `make seed` and idempotent. The ids are fixed so that Bruno and the tests
+# can refer to them; the accounts match the users in infra/local/keycloak/mikraal-realm.json.
+#
+# To test leaks there are two groups: Brezo 214 (Madrid) and Drago 77 (Canary Islands).
+
+groups:
+  - key: brezo
+    id: 019af232-b201-75ae-ba82-4d79846cb045
+    name: "Grupo Scout Brezo 214"
+    time_zone: Europe/Madrid
+    province: Madrid
+    # Package 04: verified by mikraal, shown in the search and with enrollment open.
+    town: "Alcalá de Henares"
+    verified: "true"
+    visibility: searchable
+    enrollment_open: "true"
+    sections:
+      - { key: squirrels, id: 019af232-b202-7a41-8c97-3ad86a33c211, name: Ardillas, min_age: 4, max_age: 5 }
+      - { key: beavers, id: 019af232-b203-770f-85fa-369e8a35a0c0, name: Castores, min_age: 6, max_age: 7 }
+      - { key: cubs, id: 019af232-b204-7688-b85f-7714e898a703, name: Manada, min_age: 8, max_age: 11 }
+      - { key: troop, id: 019af232-b205-7355-8064-6c220aedf656, name: Tropa, min_age: 12, max_age: 14 }
+      - { key: ventures, id: 019af232-b206-73eb-aa2c-c9eec3232360, name: Esculta, min_age: 15, max_age: 16 }
+      - { key: rovers, id: 019af232-b207-7ad8-962d-759febd4e6c9, name: Clan, min_age: 17, max_age: 21 }
+    rounds:
+      - { key: "2026-27", id: 019af232-b208-7a7d-85d7-b6852a69a0c3, name: "2026–27", from: "2026-09-01", to: "2027-08-31", status: open }
+    people:
+      - { key: ana, id: 019af232-b209-7ce6-9685-a3bd8ca39a6a, name: "Ana", surnames: "Campos Rey", birth_date: "1982-04-11" }
+      - { key: javier, id: 019af232-b20a-7ecb-8b5d-deaaaa843096, name: "Javier", surnames: "Herrero Gil", birth_date: "1980-10-02" }
+      - { key: lucia, id: 019af232-b20b-7fd7-80d3-50eb0cd61f92, name: "Lucía", surnames: "Herrero Campos", birth_date: "2014-05-12" }
+      - { key: mario, id: 019af232-b20c-7d9f-8feb-e3603a2593bd, name: "Mario", surnames: "Herrero Campos", birth_date: "2017-03-03" }
+      - { key: sofia, id: 019af232-b20d-7dc2-92e3-a2999be59486, name: "Sofía", surnames: "Navarro Pinto", birth_date: "2008-06-15" }
+      - { key: daniel, id: 019af232-b20e-7c08-8eed-8d9bb29d4b06, name: "Daniel", surnames: "Ortega Salas", birth_date: "2009-08-20" }
+      - { key: carmen, id: 019af232-b20f-7abb-a6b7-5480258b73f1, name: "Carmen", surnames: "Vidal Roca", birth_date: "1984-02-27" }
+      - { key: hugo, id: 019af232-b210-7cbd-97cc-7e8bc94e69fd, name: "Hugo", surnames: "Vidal Roca", birth_date: "2016-01-21" }
+      - { key: marta, id: 019af232-b211-7b2a-a9f5-c0e1a170ec2d, name: "Marta", surnames: "Gil Serrano", birth_date: "1975-07-30" }
+      - { key: pablo, id: 019af232-b212-75e3-a077-0bdfeb9f68c3, name: "Pablo", surnames: "Ruiz Mena", birth_date: "1979-12-05" }
+      - { key: elena, id: 019af232-b213-76e0-8a92-330e327c59d8, name: "Elena", surnames: "Soto Lara", birth_date: "1985-03-18" }
+      - { key: irene, id: 019af232-b214-77cf-b37b-8fedf4c3d49f, name: "Irene", surnames: "Molina Cruz", birth_date: "1990-09-09" }
+      - { key: raul, id: 019af232-b215-703b-bc99-1bd5741f1d1f, name: "Raúl", surnames: "Prieto Sanz", birth_date: "1996-11-14" }
+      # Package 03: guardians without an account, to test invitations and what an adult decides.
+      - { key: pilar, id: 019af232-b254-7a01-9d11-2c3e4f5a6b07, name: "Pilar", surnames: "Pinto Lago", birth_date: "1978-01-19" }
+      - { key: luis, id: 019af232-b255-7b02-8e22-3d4f5a6b7c08, name: "Luis", surnames: "Ortega Mora", birth_date: "1977-06-03" }
+    memberships:
+      - { id: 019af232-b216-7c4c-937c-b8a0a186dfa6, person: lucia, section: troop, round: "2026-27", role: member, from: "2026-09-01" }
+      - { id: 019af232-b217-7367-8682-4fa0810153b9, person: mario, section: cubs, round: "2026-27", role: member, from: "2026-09-01" }
+      - { id: 019af232-b218-7a25-a869-a909bcb2d4ac, person: sofia, section: rovers, round: "2026-27", role: member, from: "2026-09-01" }
+      - { id: 019af232-b219-7064-85ba-de4f735c691d, person: daniel, section: rovers, round: "2026-27", role: member, from: "2026-09-01" }
+      - { id: 019af232-b21a-796c-9e9d-3fcdd4afd5c5, person: hugo, section: cubs, round: "2026-27", role: member, from: "2026-09-01" }
+    guardianships:
+      - { id: 019af232-b21b-7a0f-af66-1983f4a279ef, guardian: ana, member: lucia, relationship: mother, order: 1, from: "2026-09-01",
+           rights: [view, documents, sign, pay, notices, pickup] }
+      - { id: 019af232-b21c-7aae-99e0-af8ee4b0e07e, guardian: ana, member: mario, relationship: mother, order: 1, from: "2026-09-01",
+           rights: [view, documents, sign, pay, notices, pickup] }
+      - { id: 019af232-b21d-7db9-91c7-caaf6e3c4ed2, guardian: javier, member: lucia, relationship: father, order: 2, from: "2026-09-01",
+           rights: [view, documents, sign, pay, notices, pickup] }
+      - { id: 019af232-b21e-7b1e-9501-28fb331a6c6c, guardian: javier, member: mario, relationship: father, order: 2, from: "2026-09-01",
+           rights: [view, documents, sign, pay, notices, pickup] }
+      - { id: 019af232-b21f-70e5-86cf-0918e243adb9, guardian: carmen, member: hugo, relationship: mother, order: 1, from: "2026-09-01",
+           rights: [view, documents, sign, pay, notices, pickup] }
+      - { id: 019af232-b256-7c03-9f33-4e5a6b7c8d09, guardian: pilar, member: sofia, relationship: mother, order: 1, from: "2026-09-01",
+           rights: [view, documents, sign, pay, notices, pickup] }
+      - { id: 019af232-b257-7d04-8a44-5f6b7c8d9e0a, guardian: luis, member: daniel, relationship: father, order: 1, from: "2026-09-01",
+           rights: [view, documents, sign, pay, notices, pickup] }
+    positions:
+      - { id: 019af232-b220-7c55-a093-fac227b011f6, person: marta, position: group-coordinator, from: "2026-09-01" }
+      - { id: 019af232-b221-770b-8fbe-0aa4facb57b3, person: pablo, position: secretary, from: "2026-09-01" }
+      - { id: 019af232-b222-709f-a5a0-f1ca90e0ea0a, person: elena, position: treasurer, from: "2026-09-01" }
+      - { id: 019af232-b223-7e23-beff-ad1b76393e68, person: irene, position: section-coordinator, section: troop, from: "2026-09-01" }
+      - { id: 019af232-b224-7fc6-afa1-1c26e999ee99, person: raul, position: scouter, section: troop, from: "2026-09-01" }
+    # Package 03: pending invitation to Pilar, Sofía's mother (no account). Created on load day, expires after 14 days.
+    invitations:
+      - { id: 019af232-b258-7e05-9b55-6a7c8d9e0f1b, person: pilar, email: pilar.pinto@example.com }
+  - key: drago
+    id: 019af232-b225-70da-92cb-9038314e15ad
+    name: "Grupo Scout Drago 77"
+    time_zone: Atlantic/Canary
+    province: Santa Cruz de Tenerife
+    # Package 04: verified, but only reachable through its link; enrollment open.
+    town: "La Laguna"
+    verified: "true"
+    visibility: link_only
+    enrollment_open: "true"
+    sections:
+      - { key: squirrels, id: 019af232-b226-7a14-a3aa-d95bb2985d9d, name: Ardillas, min_age: 4, max_age: 5 }
+      - { key: beavers, id: 019af232-b227-7e47-8329-738e5bc3c056, name: Castores, min_age: 6, max_age: 7 }
+      - { key: cubs, id: 019af232-b228-799a-8e29-b992835ca59b, name: Manada, min_age: 8, max_age: 11 }
+      - { key: troop, id: 019af232-b229-7d33-8c38-275d90ee4d7f, name: Tropa, min_age: 12, max_age: 14 }
+      - { key: ventures, id: 019af232-b22a-7a0c-8017-47cc5b339b21, name: Esculta, min_age: 15, max_age: 16 }
+      - { key: rovers, id: 019af232-b22b-7228-b636-03c6cf2e88db, name: Clan, min_age: 17, max_age: 21 }
+    rounds:
+      - { key: "2026-27", id: 019af232-b22c-7796-b8c5-964414c3cc33, name: "2026–27", from: "2026-09-01", to: "2027-08-31", status: open }
+    people:
+      - { key: tomas, id: 019af232-b22d-75ee-bd01-420cad42b2f0, name: "Tomás", surnames: "Rivero Díaz", birth_date: "1978-05-22" }
+      - { key: carmen, id: 019af232-b22e-75bb-acac-dc24be42275b, name: "Carmen", surnames: "Vidal Roca", birth_date: "1984-02-27" }
+      - { key: ivan, id: 019af232-b250-7a11-9c3e-5b2f0c7d8e01, name: "Iván", surnames: "Hernández Afonso", birth_date: "1983-08-14" }
+      - { key: noa, id: 019af232-b22f-7777-86e8-9a5555f62a25, name: "Noa", surnames: "Hernández Afonso", birth_date: "2015-09-09" }
+      # Package 03: Aday, 19, holder of his own record; his mother Yaiza has no account and a pending invitation.
+      - { key: aday, id: 019af232-b25b-7a08-9d77-8c9e0f1a2b3d, name: "Aday", surnames: "Rodríguez Báez", birth_date: "2007-03-10" }
+      - { key: yaiza, id: 019af232-b25c-7b09-8e88-9d0f1a2b3c4e, name: "Yaiza", surnames: "Báez Torres", birth_date: "1980-11-28" }
+    memberships:
+      - { id: 019af232-b230-7e2b-8c98-fa112f7c6501, person: noa, section: cubs, round: "2026-27", role: member, from: "2026-09-01" }
+      - { id: 019af232-b25d-7c0a-9f99-0e1a2b3c4d5f, person: aday, section: rovers, round: "2026-27", role: member, from: "2026-09-01" }
+    guardianships:
+      - { id: 019af232-b251-7c22-8d4f-6a3e1d8e9f02, guardian: ivan, member: noa, relationship: father, order: 1, from: "2026-09-01",
+           rights: [view, documents, sign, pay, notices, pickup] }
+      - { id: 019af232-b25e-7d0b-8a0a-1f2b3c4d5e60, guardian: yaiza, member: aday, relationship: mother, order: 1, from: "2026-09-01",
+           rights: [view, documents, sign, pay, notices, pickup] }
+    invitations:
+      - { id: 019af232-b25f-7e0c-9b1b-2a3c4d5e6f71, person: yaiza, email: yaiza.baez@example.com }
+    positions:
+      - { id: 019af232-b231-7b27-acff-f346dc83b2b9, person: tomas, position: group-coordinator, from: "2026-09-01" }
+      - { id: 019af232-b232-76f7-8987-829f0b1e86e5, person: carmen, position: scouter, section: cubs, from: "2026-09-01" }
+
+# Accounts: one per person across the platform. idp_subject is the user id in the local Keycloak.
+# Those with a position also have the second factor (TOTP) with the seed's test secret.
+accounts:
+  - { key: ana, id: 019af232-b233-761d-a015-07f434de533a, idp_subject: 019af232-b234-75d1-8ee2-c6d7c9e1f195, email: ana.campos@example.com, second_factor: false,
+      people: [brezo/ana] }
+  - { key: javier, id: 019af232-b235-79eb-bdab-e91d4440ea25, idp_subject: 019af232-b236-7b29-9e83-3bf39fc0ef87, email: javier.herrero@example.com, second_factor: false,
+      people: [brezo/javier] }
+  - { key: sofia, id: 019af232-b237-721a-a08b-eb1d0cfca611, idp_subject: 019af232-b238-7c9f-a3c6-8dc1e76fb3fc, email: sofia.navarro@example.com, second_factor: false,
+      people: [brezo/sofia] }
+  - { key: carmen, id: 019af232-b239-734c-a802-204ef6056c13, idp_subject: 019af232-b23a-715f-85aa-3bf09985282d, email: carmen.vidal@example.com, second_factor: true,
+      people: [brezo/carmen, drago/carmen] }
+  - { key: marta, id: 019af232-b23b-70ff-b795-f0ee322af30e, idp_subject: 019af232-b23c-7101-aaea-a476e0784d5c, email: marta.gil@example.com, second_factor: true,
+      people: [brezo/marta] }
+  - { key: pablo, id: 019af232-b23d-7923-9bf0-6118274d81c2, idp_subject: 019af232-b23e-7663-ae4b-3f8ec8d89510, email: pablo.ruiz@example.com, second_factor: true,
+      people: [brezo/pablo] }
+  - { key: elena, id: 019af232-b23f-7817-aeea-98289d3352d2, idp_subject: 019af232-b240-70d5-8d5a-d1f3f6b4475d, email: elena.soto@example.com, second_factor: true,
+      people: [brezo/elena] }
+  - { key: irene, id: 019af232-b241-7551-b05d-c881a3b345ec, idp_subject: 019af232-b242-7811-ae29-6382600bd55d, email: irene.molina@example.com, second_factor: true,
+      people: [brezo/irene] }
+  - { key: raul, id: 019af232-b243-785a-bb39-1dc273fb810b, idp_subject: 019af232-b244-7e7f-ae42-8937e64a6d47, email: raul.prieto@example.com, second_factor: true,
+      people: [brezo/raul] }
+  - { key: tomas, id: 019af232-b245-7727-86ab-c13f0cbf0b49, idp_subject: 019af232-b246-7f36-a458-e1ee11a902d8, email: tomas.rivero@example.com, second_factor: true,
+      people: [drago/tomas] }
+  - { key: ivan, id: 019af232-b252-7d33-8e5a-7b4f2e9a0c03, idp_subject: 019af232-b253-7e44-9f6b-8c5a3fab1d04, email: ivan.hernandez@example.com, second_factor: false,
+      people: [drago/ivan] }
+  - { key: aday, id: 019af232-b260-7f0d-8c2c-3b4d5e6f7a82, idp_subject: 019af232-b25a-7f07-8c66-7b8d9e0f1a2c, email: aday.rodriguez@example.com, second_factor: false,
+      people: [drago/aday] }

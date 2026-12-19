@@ -1,0 +1,25 @@
+meta {
+  name: Confirm the email
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{confirm_link}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{verification_cookies}}
+}
+
+tests {
+  test("it is not an error", function () {
+    expect(res.status).to.be.below(400);
+  });
+}
+
+docs {
+  With this the email is verified at the provider. Package 02.
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Iván asks for Lucía's record (Brezo), not-found
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{url}}/v1/family/children/{{id_lucia}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Leak between groups the other way round. Package 03.
+}

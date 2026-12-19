@@ -1,0 +1,39 @@
+meta {
+  name: Signup with old terms, terms-outdated
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{url}}/v1/accounts
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_new}}
+}
+
+body:json {
+  {
+    "id": "{{new_account_id}}",
+    "adult": true,
+    "termsVersion": "2020-01"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq terms-outdated
+  res.body.currentVersion: eq {{current_terms}}
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  The app shows the current terms again. Package 02.
+}

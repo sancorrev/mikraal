@@ -1,0 +1,51 @@
+meta {
+  name: The secretary registers the rover with his mother
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{url}}/v1/kraal/members
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "id": "{{rover_id}}",
+    "name": "Rover",
+    "surnames": "Prueba {{suffix}}",
+    "birthDate": "{{birth_date}}",
+    "sectionId": "{{section_rovers}}",
+    "guardians": [
+      { "id": "{{mother_id}}", "name": "Madre", "surnames": "Prueba {{suffix}}", "relationship": "mother", "rights": ["view", "documents", "sign", "pay", "notices", "pickup"] }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.adult: eq true
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("rover_id", uuid7());
+  bru.setVar("mother_id", uuid7());
+  const d = new Date(); d.setUTCFullYear(d.getUTCFullYear() - 19);
+  bru.setVar("birth_date", d.toISOString().slice(0, 10));
+}
+
+docs {
+  Package 03.
+}

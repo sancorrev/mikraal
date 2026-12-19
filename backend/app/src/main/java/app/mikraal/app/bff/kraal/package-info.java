@@ -1,5 +1,5 @@
 /**
- * API de la web del kraal: {@code /v1/kraal/**}. Mismas reglas que {@code bff.familia}, y nunca usa un tipo de
- * {@code bff.familia}.
+ * Kraal web API: {@code /v1/kraal/**}. Same rules as {@code bff.family}, and it never uses a type from
+ * {@code bff.family}.
  */
 package app.mikraal.app.bff.kraal;

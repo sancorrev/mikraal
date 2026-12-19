@@ -1,0 +1,29 @@
+meta {
+  name: My children (Iván, in Drago)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}/v1/family/children
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.children.length: eq 1
+  res.body.children[0].name: eq Noa
+}
+
+script:post-response {
+  bru.setVar("id_noa", res.body.children[0].id);
+}
+
+docs {
+  Iván only sees Noa. Package 03.
+}

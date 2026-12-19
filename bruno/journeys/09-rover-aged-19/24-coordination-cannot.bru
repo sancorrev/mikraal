@@ -1,0 +1,37 @@
+meta {
+  name: The coordination tries to give it back, rights-decided-by-holder
+  type: http
+  seq: 24
+}
+
+put {
+  url: {{url}}/v1/kraal/members/{{rover_id}}/guardians/{{mother_id}}/rights
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "rights": ["view", "documents", "sign", "pay", "notices", "pickup"],
+    "reason": "Mother's request"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq rights-decided-by-holder
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 03.
+}

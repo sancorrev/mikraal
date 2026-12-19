@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.member-came-of-age.v1",
+  "description": "A member with a current membership has turned 18 in their group's time zone (package 03). Published only once per person. No birth date.",
+  "type": "object",
+  "required": [
+    "personId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "personId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

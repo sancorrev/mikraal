@@ -1,0 +1,33 @@
+meta {
+  name: Fill in "Your details"
+  type: http
+  seq: 16
+}
+
+patch {
+  url: {{url}}/v1/accounts/me
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_new}}
+}
+
+body:json {
+  {
+    "name": "Lucía",
+    "surnames": "Prueba Inventada",
+    "phone": "+34 600 111 222"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.dataComplete: eq true
+  res.body.name: eq Lucía
+}
+
+docs {
+  Name, surnames and phone. Package 02.
+}

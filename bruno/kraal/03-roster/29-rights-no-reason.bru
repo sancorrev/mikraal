@@ -1,0 +1,36 @@
+meta {
+  name: Change rights without a reason, invalid-request
+  type: http
+  seq: 29
+}
+
+put {
+  url: {{url}}/v1/kraal/members/{{member_id}}/guardians/{{guardian_id_2}}/rights
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "rights": []
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  The reason is required. Package 03.
+}

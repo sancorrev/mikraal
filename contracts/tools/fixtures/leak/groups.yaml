@@ -1,0 +1,17 @@
+openapi: 3.1.0
+info: { title: test, version: "0" }
+paths:
+  /v1/family/children/{id}:
+    get:
+      x-public: family
+      responses:
+        "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/Wrapper" } } } }
+  /v1/children:
+    get:
+      x-public: family
+      responses: { "200": { description: ok } }
+components:
+  schemas:
+    Wrapper: { x-public: family, type: object, properties: { record: { $ref: "#/components/schemas/KraalRecord" } } }
+    KraalRecord: { x-public: kraal, type: object, properties: { internalNote: { type: string } } }
+    Unmarked: { type: string }

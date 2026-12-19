@@ -1,0 +1,36 @@
+meta {
+  name: Authorization with a right that does not exist, invalid-request
+  type: http
+  seq: 18
+}
+
+put {
+  url: {{url}}/v1/family/me/authorizations/{{id_pilar}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+body:json {
+  {
+    "rights": ["volar"]
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Only the six rights of the contract. Package 03.
+}

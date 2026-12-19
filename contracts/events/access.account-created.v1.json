@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "access.account-created.v1",
+  "description": "An adult has completed signup of their mikraal account (package 02). Account event: it belongs to no group. Identifiers only: no email or name.",
+  "x-scope": "account",
+  "type": "object",
+  "required": [
+    "accountId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "accountId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

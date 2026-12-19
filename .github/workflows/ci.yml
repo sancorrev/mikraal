@@ -1,5 +1,5 @@
-# CI de mikraal: pruebas (backend, contratos y herramientas) y colecciones de Bruno contra el entorno local.
-# Solo datos sintéticos: el .env sale de .env.ejemplo.
+# mikraal CI: tests (backend, contracts and tools) and the Bruno collections against the local environment.
+# Synthetic data only: .env comes from .env.example.
 name: ci
 
 on:
@@ -8,11 +8,11 @@ on:
   pull_request:
     paths:
       - "backend/**"
-      - "contratos/**"
+      - "contracts/**"
       - "infra/**"
       - "bruno/**"
       - "Makefile"
-      - ".env.ejemplo"
+      - ".env.example"
       - ".github/workflows/**"
 
 permissions:
@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  pruebas:
+  tests:
     name: make test
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -38,11 +38,11 @@ jobs:
         with:
           node-version: "22"
       - run: make test
-      - name: Informes de pruebas
+      - name: Test reports
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: informes-pruebas
+          name: test-reports
           path: backend/**/build/reports/tests/
           retention-days: 7
 
@@ -60,18 +60,18 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
-      - run: cp .env.ejemplo .env
-      - run: make arriba
-      - run: make semilla
+      - run: cp .env.example .env
+      - run: make up
+      - run: make seed
       - run: make bruno
-      - run: make bruno-cobertura
-      - name: Informe de Bruno (sin cabeceras ni cuerpos)
+      - run: make bruno-coverage
+      - name: Bruno report (no headers or bodies)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: informes-bruno
-          path: bruno/informes/
+          name: bruno-reports
+          path: bruno/reports/
           retention-days: 7
-      - name: Registro del backend
+      - name: Backend logs
         if: failure()
         run: docker compose -f infra/local/compose.yml --env-file .env logs --no-color backend | tail -300

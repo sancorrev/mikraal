@@ -1,45 +1,45 @@
-# Perfil local: todo en esta máquina con datos inventados (infra/local). Las contraseñas y la clave maestra
-# son de desarrollo y no valen en ningún otro entorno. Con Docker Compose, las variables MIKRAAL_* de
-# infra/local/compose.yml cambian los host.
+# Local profile: everything on this machine with invented data (infra/local). The passwords and the master key
+# are for development and are worthless in any other environment. With Docker Compose, the MIKRAAL_* variables in
+# infra/local/compose.yml change the hosts.
 mikraal:
-  bd:
+  db:
     url: jdbc:postgresql://localhost:5432/mikraal
     pool: 5
-    plataforma: { usuario: plataforma_app, clave: plataforma_app, dueno-usuario: plataforma_dueno, dueno-clave: plataforma_dueno }
-    acceso: { usuario: acceso_app, clave: acceso_app, dueno-usuario: acceso_dueno, dueno-clave: acceso_dueno }
-    grupo: { usuario: grupo_app, clave: grupo_app, dueno-usuario: grupo_dueno, dueno-clave: grupo_dueno }
-    tesoreria: { usuario: tesoreria_app, clave: tesoreria_app, dueno-usuario: tesoreria_dueno, dueno-clave: tesoreria_dueno }
-    actividades: { usuario: actividades_app, clave: actividades_app, dueno-usuario: actividades_dueno, dueno-clave: actividades_dueno }
-  cifrado:
-    # 32 bytes de desarrollo. En producción, KMS (pendiente) y esta propiedad no existe.
-    clave-maestra-local: bWlrcmFhbC1zb2xvLWRlc2Fycm9sbG8tbm8tdmFsZS0=
-  permisos:
+    platform: { user: platform_app, password: platform_app, owner-user: platform_owner, owner-password: platform_owner }
+    access: { user: access_app, password: access_app, owner-user: access_owner, owner-password: access_owner }
+    groups: { user: groups_app, password: groups_app, owner-user: groups_owner, owner-password: groups_owner }
+    treasury: { user: treasury_app, password: treasury_app, owner-user: treasury_owner, owner-password: treasury_owner }
+    activities: { user: activities_app, password: activities_app, owner-user: activities_owner, owner-password: activities_owner }
+  encryption:
+    # 32 development bytes. In production, KMS (pending) and this property does not exist.
+    local-master-key: bWlrcmFhbC1zb2xvLWRlc2Fycm9sbG8tbm8tdmFsZS0=
+  permissions:
     openfga:
       url: http://localhost:8082
-  archivos:
+  files:
     endpoint: http://localhost:9000
-    endpoint-publico: http://localhost:9000
-    region: us-east-1  # la de RustFS en local
-    cubo: mikraal-local
-    acceso: mikraal
-    secreto: mikraal-local-secreto
-    crear-cubo: true
-  correo:
-    remitente: "mikraal <no-responder@example.com>"
+    public-endpoint: http://localhost:9000
+    region: us-east-1  # RustFS's, locally
+    bucket: mikraal-local
+    access-key: mikraal
+    secret-key: mikraal-local-secret
+    create-bucket: true
+  email:
+    sender: "mikraal <no-responder@example.com>"
     smtp:
       host: localhost
-      puerto: 1025
-  seguridad:
-    emisor: http://localhost:8180/realms/mikraal
+      port: 1025
+  security:
+    issuer: http://localhost:8180/realms/mikraal
     jwks: http://localhost:8180/realms/mikraal/protocol/openid-connect/certs
-    audiencia: mikraal-api
-  condiciones:
-    # Solo en local: los textos legales son de muestra (D6).
-    permitir-borrador: true
+    audience: mikraal-api
+  terms:
+    # Local only: the legal texts are samples (D6).
+    allow-draft: true
   idp:
-    # Adaptador local del proveedor de identidad (D4): la API de administración de Keycloak.
+    # Local adapter of the identity provider (D4): the Keycloak admin API.
     keycloak:
       url: http://localhost:8180
       realm: mikraal
-      cliente: mikraal-backend
-      secreto: ${KEYCLOAK_BACKEND_SECRETO:}
+      client: mikraal-backend
+      secret: ${KEYCLOAK_BACKEND_SECRET:}

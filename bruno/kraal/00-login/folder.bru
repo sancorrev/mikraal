@@ -1,0 +1,23 @@
+meta {
+  name: 00 · Login
+  seq: 1
+}
+
+script:pre-request {
+  // TOTP code (RFC 6238, SHA-1, 6 digits, 30 s) of the positions' second factor, with the seed's test secret.
+  // The local Keycloak stores it as text, so the HMAC key is its UTF-8 bytes.
+  const CryptoJS = require("crypto-js");
+  const step = Math.floor(Date.now() / 1000 / 30);
+  const counter = step.toString(16).padStart(16, "0");
+  const hmac = CryptoJS.HmacSHA1(CryptoJS.enc.Hex.parse(counter), CryptoJS.enc.Utf8.parse(bru.getEnvVar("seed_totp") || "")).toString();
+  const skew = parseInt(hmac.slice(-1), 16);
+  const code = (parseInt(hmac.substr(skew * 2, 8), 16) & 0x7fffffff) % 1000000;
+  bru.setVar("totp", String(code).padStart(6, "0"));
+}
+
+docs {
+  Logs in with the seed people through the `bruno` client of the local Keycloak (username and password, plus the
+  TOTP code if they hold a position) and stores each token in a `token_<person or position>` variable.
+
+  The `bruno` client only exists locally. Package 00.
+}

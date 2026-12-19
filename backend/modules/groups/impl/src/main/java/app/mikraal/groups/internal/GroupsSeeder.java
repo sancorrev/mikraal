@@ -1,0 +1,184 @@
+package app.mikraal.groups.internal;
+
+import app.mikraal.platform.db.ModuleDb;
+import app.mikraal.platform.context.Context;
+import app.mikraal.platform.context.CurrentContext;
+import app.mikraal.platform.seed.Seeder;
+import app.mikraal.platform.seed.Seed;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
+
+/** Seeds groups, sections, rounds, people, memberships, guardianships and positions. Idempotent. */
+@Component
+@Profile("local")
+class GroupsSeeder implements Seeder {
+
+    private final ModuleDb db;
+    private final Clock clock;
+
+    private final PublicProfiles records;
+
+    GroupsSeeder(@Qualifier("groupsDb") ModuleDb db, Clock clock, PublicProfiles records) {
+        this.db = db;
+        this.clock = clock;
+        this.records = records;
+    }
+
+    @Override
+    public int order() {
+        return 10;
+    }
+
+    @Override
+    public void seed(Seed seed) {
+        for (Seed.Node g : seed.list("groups")) {
+            UUID tenant = g.id("id");
+            ZoneId zone = ZoneId.of(g.text("time_zone"));
+            db.tx().withoutGroup(() -> db.jdbc()
+                    .sql("insert into scout_group (id, name, time_zone, province, created_at, town, verified, visibility,"
+                         + " enrollment_open) values (?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do update set"
+                         + " town = excluded.town, verified = excluded.verified,"
+                         + " visibility = excluded.visibility, enrollment_open = excluded.enrollment_open")
+                    .params(tenant, g.text("name"), zone.getId(), g.textOr("province", null), now(),
+                            g.textOr("town", null), Boolean.parseBoolean(g.textOr("verified", "false")),
+                            g.textOr("visibility", "link_only"), Boolean.parseBoolean(g.textOr("enrollment_open", "false")))
+                    .update());
+            CurrentContext.with(Context.system(tenant), () -> db.tx().inGroup(() -> {
+                seedGroup(g, tenant, zone);
+                seedHolders(seed, g, tenant, zone);
+                seedInvitations(seed, g, tenant);
+                records.refresh();
+                records.currentLink();
+            }));
+        }
+    }
+
+    private void seedGroup(Seed.Node g, UUID tenant, ZoneId zone) {
+        Map<String, UUID> sections = new HashMap<>();
+        for (Seed.Node s : g.list("sections")) {
+            sections.put(s.text("key"), s.id("id"));
+            db.jdbc().sql("insert into section (id, tenant_id, type, name, min_age, max_age) values (?, ?, ?, ?, ?, ?) "
+                          + "on conflict (id) do nothing")
+                    .params(s.id("id"), tenant, s.text("key"), s.text("name"), s.integer("min_age"), s.integer("max_age"))
+                    .update();
+        }
+        Map<String, UUID> rounds = new HashMap<>();
+        for (Seed.Node r : g.list("rounds")) {
+            rounds.put(r.text("key"), r.id("id"));
+            db.jdbc().sql("insert into round (id, tenant_id, name, valid_from, valid_to, status) values (?, ?, ?, ?, ?, ?) "
+                          + "on conflict (id) do nothing")
+                    .params(r.id("id"), tenant, r.text("name"), r.date("from"), r.date("to"), r.text("status"))
+                    .update();
+        }
+        Map<String, UUID> people = new HashMap<>();
+        for (Seed.Node p : g.list("people")) {
+            people.put(p.text("key"), p.id("id"));
+            db.jdbc().sql("""
+                          insert into person (id, tenant_id, name, surnames, birth_date, created_at, updated_at)
+                          values (?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing""")
+                    .params(p.id("id"), tenant, p.text("name"), p.text("surnames"), p.date("birth_date"),
+                            now(), now())
+                    .update();
+        }
+        for (Seed.Node p : g.list("memberships")) {
+            db.jdbc().sql("""
+                          insert into membership (id, tenant_id, person_id, section_id, round_id, role, valid_from)
+                          values (?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing""")
+                    .params(p.id("id"), tenant, people.get(p.text("person")), sections.get(p.text("section")),
+                            rounds.get(p.text("round")), p.text("role"), home(p.date("from"), zone))
+                    .update();
+        }
+        for (Seed.Node t : g.list("guardianships")) {
+            Timestamp from = home(t.date("from"), zone);
+            db.jdbc().sql("""
+                          insert into guardianship (id, tenant_id, guardian_id, member_id, relationship, contact_order, valid_from)
+                          values (?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing""")
+                    .params(t.id("id"), tenant, people.get(t.text("guardian")), people.get(t.text("member")),
+                            t.textOr("relationship", null), t.has("order") ? t.integer("order") : null, from)
+                    .update();
+            // Initial rights (package 03): id derived from the guardianship so it is stable between runs.
+            UUID rights = UUID.nameUUIDFromBytes((t.id("id") + "/registration").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            db.jdbc().sql("""
+                          insert into guardian_rights (id, tenant_id, guardianship_id, rights, origin, valid_from)
+                          values (?, ?, ?, ?, 'signup', ?) on conflict (id) do nothing""")
+                    .params(rights, tenant, t.id("id"), t.texts("rights").toArray(String[]::new), from)
+                    .update();
+        }
+        for (Seed.Node c : g.list("positions")) {
+            UUID section = c.has("section") ? sections.get(c.text("section")) : null;
+            db.jdbc().sql("insert into position (id, tenant_id, person_id, type, section_id, valid_from) values (?, ?, ?, ?, ?, ?) "
+                          + "on conflict (id) do nothing")
+                    .params(c.id("id"), tenant, people.get(c.text("person")), c.text("position"), section,
+                            home(c.date("from"), zone))
+                    .update();
+        }
+    }
+
+    /** Package 03: an account linked to its own member record, aged 18 or more, is its holder. */
+    private void seedHolders(Seed seed, Seed.Node g, UUID tenant, ZoneId zone) {
+        Map<String, Seed.Node> people = new HashMap<>();
+        g.list("people").forEach(p -> people.put(p.text("key"), p));
+        java.util.Set<String> members = new java.util.HashSet<>();
+        g.list("memberships").stream().filter(p -> "member".equals(p.text("role"))).forEach(p -> members.add(p.text("person")));
+        LocalDate today = LocalDate.ofInstant(clock.instant(), zone);
+        for (Seed.Node c : seed.list("accounts")) {
+            for (String key : c.texts("people")) {
+                String[] gp = key.split("/");
+                if (!gp[0].equals(g.text("key")) || !members.contains(gp[1])) {
+                    continue;
+                }
+                Seed.Node p = people.get(gp[1]);
+                if (java.time.Period.between(p.date("birth_date"), today).getYears() < 18) {
+                    continue;
+                }
+                UUID id = UUID.nameUUIDFromBytes((c.id("id") + "/holder/" + p.id("id")).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                db.jdbc().sql("""
+                              insert into holdership (id, tenant_id, person_id, account_id, valid_from) values (?, ?, ?, ?, ?)
+                              on conflict do nothing""")
+                        .params(id, tenant, p.id("id"), c.id("id"), now()).update();
+            }
+        }
+    }
+
+    /** Package 03: pending invitations (with their inbox entry) and comings of age already reached. */
+    private void seedInvitations(Seed seed, Seed.Node g, UUID tenant) {
+        Map<String, UUID> people = new HashMap<>();
+        g.list("people").forEach(p -> people.put(p.text("key"), p.id("id")));
+        UUID actor = seed.list("accounts").get(0).id("id");
+        if (g.has("invitations")) {
+            for (Seed.Node i : g.list("invitations")) {
+                String email = i.text("email").toLowerCase(java.util.Locale.ROOT);
+                db.jdbc().sql("""
+                              insert into invitation (id, tenant_id, person_id, type, email, status, created_at, expires_at, actor_account_id)
+                              values (?, ?, ?, 'guardian', ?, 'submitted', ?, ?, ?) on conflict do nothing""")
+                        .params(i.id("id"), tenant, people.get(i.text("person")), email, now(),
+                                Timestamp.from(clock.instant().plus(InvitationsJdbc.VALIDITY)), actor)
+                        .update();
+                db.jdbc().sql("insert into invitation_inbox (invitation_id, tenant_id, email_sha256) values (?, ?, ?) on conflict do nothing")
+                        .params(i.id("id"), tenant, InvitationsJdbc.sha256(email)).update();
+            }
+        }
+        // Whoever was already 18 when the seed loaded generates no event: it was already known.
+        db.jdbc().sql("""
+                      insert into coming_of_age (tenant_id, person_id, reached_at)
+                      select distinct p.tenant_id, p.id, cast(? as timestamptz) from person p join membership pe on pe.person_id = p.id
+                      where pe.role = 'member' and p.birth_date <= ? on conflict do nothing""")
+                .params(now(), java.time.LocalDate.ofInstant(clock.instant(), java.time.ZoneOffset.UTC).minusYears(18)).update();
+    }
+
+    private static Timestamp home(LocalDate day, ZoneId zone) {
+        return Timestamp.from(day.atStartOfDay(zone).toInstant());
+    }
+
+    private Timestamp now() {
+        return Timestamp.from(clock.instant());
+    }
+}

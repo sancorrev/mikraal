@@ -1,0 +1,16 @@
+meta {
+  name: mikraal · journeys
+}
+
+headers {
+  Accept-Language: es-ES
+  Mikraal-App: android/{{app_version}}
+}
+
+docs {
+  Complete stories that cross both APIs (see docs/bruno.md).
+
+  Environment `local`. First of all, the `00-login` folder gets the tokens of the seed people
+  (infra/local/seed/seed.yaml). The test password and TOTP secret are secret variables: with
+  `make bruno` they come from `.env`; by hand, fill them in the environment. Everything is made up.
+}

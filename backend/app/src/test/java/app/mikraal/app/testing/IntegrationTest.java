@@ -1,0 +1,99 @@
+package app.mikraal.app.testing;
+
+import app.mikraal.app.MikraalApplication;
+import app.mikraal.platform.testing.TestDatabase;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.UUID;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.openfga.OpenFGAContainer;
+
+/**
+ * Full backend in the local profile with real PostgreSQL and OpenFGA in containers, and the seed loaded at
+ * startup. {@link Tokens} stands in for the identity provider.
+ */
+@SpringBootTest(classes = MikraalApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {
+            "mikraal.seed.enabled=true",
+            "mikraal.events.dispatcher-enabled=false",
+            "mikraal.files.create-bucket=false",
+            "mikraal.security.issuer=" + Tokens.ISSUER,
+            "mikraal.security.audience=" + Tokens.AUDIENCE,
+            "mikraal.security.jwks=http://localhost:1/unused"
+        })
+@ActiveProfiles("local")
+@Import(TestSetup.class)
+public abstract class IntegrationTest {
+
+    public static final OpenFGAContainer OPENFGA = new OpenFGAContainer("openfga/openfga:v1.23.1");
+
+    static {
+        OPENFGA.start();
+    }
+
+    @DynamicPropertySource
+    static void properties(DynamicPropertyRegistry r) {
+        r.add("mikraal.db.url", TestDatabase::url);
+        r.add("mikraal.permissions.openfga.url", OPENFGA::getHttpEndpoint);
+    }
+
+    @LocalServerPort
+    protected int port;
+
+    protected final HttpClient http = HttpClient.newHttpClient();
+
+    protected HttpResponse<String> get(String path, String token) throws Exception {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).GET();
+        if (token != null) {
+            b.header("Authorization", "Bearer " + token);
+        }
+        return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    /** GET with headers: name, value pairs. */
+    protected HttpResponse<String> get(String path, String token, String... headers) throws Exception {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).GET();
+        if (token != null) {
+            b.header("Authorization", "Bearer " + token);
+        }
+        for (int i = 0; i < headers.length; i += 2) {
+            b.header(headers[i], headers[i + 1]);
+        }
+        return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    protected HttpResponse<String> submit(String method, String path, String token, String json) throws Exception {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .method(method, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json))
+                .header("Content-Type", "application/json");
+        if (token != null) {
+            b.header("Authorization", "Bearer " + token);
+        }
+        return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    /**
+     * Checks that the response is a problem+json with the code at the top level, with no null or
+     * nested fields, and returns the parsed body.
+     */
+    protected static tools.jackson.databind.JsonNode problem(HttpResponse<String> r, int status, String code) {
+        org.assertj.core.api.Assertions.assertThat(r.statusCode()).isEqualTo(status);
+        org.assertj.core.api.Assertions.assertThat(r.headers().firstValue("Content-Type")).hasValue("application/problem+json");
+        tools.jackson.databind.JsonNode n = tools.jackson.databind.json.JsonMapper.builder().build().readTree(r.body());
+        org.assertj.core.api.Assertions.assertThat(n.path("code").asString()).isEqualTo(code);
+        org.assertj.core.api.Assertions.assertThat(n.path("status").asInt()).isEqualTo(status);
+        org.assertj.core.api.Assertions.assertThat(r.body()).doesNotContain("\"properties\"").doesNotContain(":null");
+        return n;
+    }
+
+    protected static String sid() {
+        return UUID.randomUUID().toString();
+    }
+}

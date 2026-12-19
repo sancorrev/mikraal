@@ -1,0 +1,36 @@
+meta {
+  name: My account (Marta)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{url}}/v1/accounts/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: isString
+  res.body.email: contains @example.com
+  res.body.terms.version: isString
+}
+
+script:post-response {
+  bru.setVar("account_version", res.body.version);
+}
+
+tests {
+  test("brings no data from other accounts or from the provider", function () {
+    expect(res.body).to.not.have.any.keys("idpSubject", "contrasena", "accounts");
+  });
+}
+
+docs {
+  Marta sees her account: email, name, language and the accepted terms version. Anyone with a session sees only their own. Package 02.
+}

@@ -1,28 +1,28 @@
-// Monolito modular. Cada módulo de dominio son dos proyectos:
-//   modulos/<m>/api   interfaz pública (comandos, consultas, eventos)
-//   modulos/<m>/impl  lo interno. Solo depende de su api, de plataforma y de los api de otros.
-// Así, importar una clase interna de otro módulo no compila.
+// Modular monolith. Each domain module is two projects:
+//   modules/<m>/api   public interface (commands, queries, events)
+//   modules/<m>/impl  internals. Depends only on its own api, on platform and on other modules' api.
+// So importing another module's internal class does not compile.
 
 subprojects {
     apply(plugin = "java-library")
 
-    // Grupo por módulo: si no, los proyectos «api» (e «impl») de módulos distintos se confunden entre sí.
-    group = if (parent?.parent?.name == "modulos") "app.mikraal.${parent!!.name}" else "app.mikraal"
+    // One group per module: otherwise the "api" (and "impl") projects of different modules clash.
+    group = if (parent?.parent?.name == "modules") "app.mikraal.${parent!!.name}" else "app.mikraal"
 
     extensions.configure<JavaPluginExtension> {
         toolchain { languageVersion.set(JavaLanguageVersion.of(21)) }
     }
 
-    // Nombres de proyecto únicos para los jar (grupo-api.jar, grupo-impl.jar…).
-    if (parent?.parent?.name == "modulos") {
+    // Unique project names for the jars (groups-api.jar, groups-impl.jar…).
+    if (parent?.parent?.name == "modules") {
         extensions.configure<BasePluginExtension> { archivesName.set("${parent!!.name}-${name}") }
     }
 
-    val catalogo = rootProject.extensions.getByType<VersionCatalogsExtension>().named("libs")
+    val catalog = rootProject.extensions.getByType<VersionCatalogsExtension>().named("libs")
     dependencies {
-        "implementation"(platform(catalogo.findLibrary("spring-boot-bom").get()))
-        "testImplementation"(platform(catalogo.findLibrary("spring-boot-bom").get()))
-        "testImplementation"(platform(catalogo.findLibrary("testcontainers-bom").get()))
+        "implementation"(platform(catalog.findLibrary("spring-boot-bom").get()))
+        "testImplementation"(platform(catalog.findLibrary("spring-boot-bom").get()))
+        "testImplementation"(platform(catalog.findLibrary("testcontainers-bom").get()))
         "testImplementation"("org.springframework.boot:spring-boot-starter-test")
         "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
     }
@@ -34,7 +34,7 @@ subprojects {
 
     tasks.withType<Test>().configureEach {
         useJUnitPlatform()
-        // Los contenedores de prueba se comparten entre clases de un mismo proyecto.
+        // Test containers are shared between classes of the same project.
         systemProperty("testcontainers.reuse.enable", "false")
         testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     }

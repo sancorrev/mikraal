@@ -1,0 +1,36 @@
+meta {
+  name: Change authorizations without being a holder (Ana), not-a-holder
+  type: http
+  seq: 20
+}
+
+put {
+  url: {{url}}/v1/family/me/authorizations/{{id_pilar}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  {
+    "rights": []
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-a-holder
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Permissions: only the holder decides. Package 03.
+}
