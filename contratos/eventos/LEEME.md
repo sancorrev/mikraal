@@ -21,3 +21,7 @@ sin grupo va a `plataforma.eventos_error`.
 | `grupo.mayoria-de-edad-alcanzada.v1` | 03 | grupo |
 | `acceso.cuenta-vinculada.v1` | 03 | grupo |
 | `grupo.educando-dado-de-alta.v1` | 03 | grupo |
+| `grupo.inscripcion-enviada.v1` | 04 | grupo |
+| `grupo.inscripcion-en-espera.v1` | 04 | grupo |
+| `grupo.inscripcion-admitida.v1` | 04 | grupo |
+| `grupo.inscripcion-rechazada.v1` | 04 | grupo |

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "grupo.inscripcion-en-espera.v1",
+  "description": "La solicitud queda en lista de espera: al enviarla sin sección que cubra la edad, o por decisión de la coordinación (paquete 04). Solo identificadores.",
+  "type": "object",
+  "required": [
+    "inscripcionId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "inscripcionId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

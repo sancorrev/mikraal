@@ -28,6 +28,7 @@ public final class Relaciones {
     public static final String VER_CENSO = "ver_censo";
     public static final String VER_EN_KRAAL = "ver_en_kraal";
     public static final String GESTIONAR_DERECHOS = "gestionar_derechos";
+    public static final String GESTIONAR_INSCRIPCIONES = "gestionar_inscripciones";
 
     /** Los seis derechos de un tutor, con el nombre de la API, y su relación en el modelo. */
     public static final java.util.Map<String, String> DE_DERECHO = java.util.Map.of(

@@ -159,50 +159,61 @@ class InvitacionesJdbc implements Invitaciones {
         bd.tx().enGrupo(() -> {
             String grupo = nombreDeGrupo();
             for (Nueva n : nuevas) {
-                String para = normalizar(n.correo());
-                lecturas.bloquear(n.id());
-                lecturas.bloquear(n.personaId());
-                Optional<Fila> existente = buscar(n.id());
-                if (existente.isPresent()) {
-                    // Reintento del mismo id: idempotente.
-                    hechas.add(vista(existente.get()));
-                    continue;
-                }
-                lecturas.personaOError(n.personaId());
-                String tipo = lecturas.esEducando(n.personaId()) ? "titular"
-                        : !lecturas.educandosDe(n.personaId()).isEmpty() ? "tutor" : null;
-                if (tipo == null || cuentas.cuentasDePersonas(List.of(n.personaId())).containsKey(n.personaId())) {
-                    // Ni tutor ni educando, o ya tiene cuenta vinculada: no hay nada que invitar.
-                    throw new ErrorDeNegocio("conflicto", 409);
-                }
-                Timestamp ahora = lecturas.ahora();
-                // Reenviar: la pendiente se anula y se crea otra, con la dirección corregida si hacía falta.
-                bd.jdbc().sql("update invitacion set estado = 'anulada', resuelta_en = ? where persona_id = ? and estado = 'enviada'")
-                        .params(ahora, n.personaId()).update();
-                bd.jdbc().sql("""
-                        insert into invitacion (id, tenant_id, persona_id, tipo, correo, estado, creada_en, caduca_en, actor_cuenta_id)
-                        values (?, nullif(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, 'enviada', ?, ?, ?)""")
-                        .params(n.id(), n.personaId(), tipo, para, ahora, Timestamp.from(ahora.toInstant().plus(VIGENCIA)), cuenta)
-                        .update();
-                bd.jdbc().sql("""
-                        insert into buzon_invitaciones (invitacion_id, tenant_id, correo_sha256)
-                        values (?, nullif(current_setting('app.tenant_id', true), '')::uuid, ?)""")
-                        .params(n.id(), sha256(para)).update();
-                hechas.add(vista(buscar(n.id()).orElseThrow()));
-                correos.add(new CanalCorreo.Correo(para, "Invitación a mikraal",
-                        "Te invita el " + grupo + ".\n\nEntra en la app de mikraal con esta dirección de correo y acepta la"
-                        + " invitación. Caduca en 14 días.\n\nmikraal://invitaciones/" + n.id() + "\n"));
+                hechas.add(invitarDentro(n, cuenta, grupo, correos));
             }
         });
-        // El correo sale después de confirmar. Si falla, la invitación sigue pendiente y se puede reenviar.
+        enviarCorreos(correos);
+        return hechas;
+    }
+
+    /**
+     * Crea una invitación dentro de la transacción del llamador, sin comprobar permisos: lo hace quien llama
+     * (invitar, o la admisión de una inscripción). El correo se añade a {@code correos} para enviarlo al confirmar.
+     */
+    Vista invitarDentro(Nueva n, UUID actor, String grupo, List<CanalCorreo.Correo> correos) {
+        String para = normalizar(n.correo());
+        lecturas.bloquear(n.id());
+        lecturas.bloquear(n.personaId());
+        Optional<Fila> existente = buscar(n.id());
+        if (existente.isPresent()) {
+            // Reintento del mismo id: idempotente.
+            return vista(existente.get());
+        }
+        lecturas.personaOError(n.personaId());
+        String tipo = lecturas.esEducando(n.personaId()) ? "titular"
+                : !lecturas.educandosDe(n.personaId()).isEmpty() ? "tutor" : null;
+        if (tipo == null || cuentas.cuentasDePersonas(List.of(n.personaId())).containsKey(n.personaId())) {
+            // Ni tutor ni educando, o ya tiene cuenta vinculada: no hay nada que invitar.
+            throw new ErrorDeNegocio("conflicto", 409);
+        }
+        Timestamp ahora = lecturas.ahora();
+        // Reenviar: la pendiente se anula y se crea otra, con la dirección corregida si hacía falta.
+        bd.jdbc().sql("update invitacion set estado = 'anulada', resuelta_en = ? where persona_id = ? and estado = 'enviada'")
+                .params(ahora, n.personaId()).update();
+        bd.jdbc().sql("""
+                insert into invitacion (id, tenant_id, persona_id, tipo, correo, estado, creada_en, caduca_en, actor_cuenta_id)
+                values (?, nullif(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, 'enviada', ?, ?, ?)""")
+                .params(n.id(), n.personaId(), tipo, para, ahora, Timestamp.from(ahora.toInstant().plus(VIGENCIA)), actor)
+                .update();
+        bd.jdbc().sql("""
+                insert into buzon_invitaciones (invitacion_id, tenant_id, correo_sha256)
+                values (?, nullif(current_setting('app.tenant_id', true), '')::uuid, ?)""")
+                .params(n.id(), sha256(para)).update();
+        correos.add(new CanalCorreo.Correo(para, "Invitación a mikraal",
+                "Te invita el " + grupo + ".\n\nEntra en la app de mikraal con esta dirección de correo y acepta la"
+                + " invitación. Caduca en 14 días.\n\nmikraal://invitaciones/" + n.id() + "\n"));
+        return vista(buscar(n.id()).orElseThrow());
+    }
+
+    /** El correo sale después de confirmar. Si falla, la invitación sigue pendiente y se puede reenviar. */
+    void enviarCorreos(List<CanalCorreo.Correo> correos) {
         for (CanalCorreo.Correo c : correos) {
             try {
                 correo.enviar(c);
             } catch (RuntimeException e) {
-                LOG.error("ALERTA no se ha podido enviar una invitación: {}", e.getClass().getSimpleName());
+                LOG.error("ALERTA no se ha podido enviar un correo: {}", e.getClass().getSimpleName());
             }
         }
-        return hechas;
     }
 
     @Override
@@ -279,7 +290,7 @@ class InvitacionesJdbc implements Invitaciones {
                 .map(p -> new PersonaNombrada(p.id(), p.nombre(), p.apellidos())).toList();
     }
 
-    private String nombreDeGrupo() {
+    String nombreDeGrupo() {
         return bd.jdbc().sql("select nombre from grupo where id = nullif(current_setting('app.tenant_id', true), '')::uuid")
                 .query(String.class).single();
     }
@@ -301,7 +312,7 @@ class InvitacionesJdbc implements Invitaciones {
         }
     }
 
-    private static String normalizar(String correo) {
+    static String normalizar(String correo) {
         if (correo == null || correo.isBlank()) {
             throw new CorreoSinVerificar();
         }

@@ -24,9 +24,12 @@ class SembradorGrupo implements Sembrador {
     private final ModuloBd bd;
     private final Clock reloj;
 
-    SembradorGrupo(@Qualifier("grupoBd") ModuloBd bd, Clock reloj) {
+    private final FichasPublicas fichas;
+
+    SembradorGrupo(@Qualifier("grupoBd") ModuloBd bd, Clock reloj, FichasPublicas fichas) {
         this.bd = bd;
         this.reloj = reloj;
+        this.fichas = fichas;
     }
 
     @Override
@@ -40,14 +43,20 @@ class SembradorGrupo implements Sembrador {
             UUID tenant = g.id("id");
             ZoneId zona = ZoneId.of(g.texto("zona_horaria"));
             bd.tx().sinGrupo(() -> bd.jdbc()
-                    .sql("insert into grupo (id, nombre, zona_horaria, provincia, creado_en) values (?, ?, ?, ?, ?) "
-                         + "on conflict (id) do nothing")
-                    .params(tenant, g.texto("nombre"), zona.getId(), g.textoO("provincia", null), ahora())
+                    .sql("insert into grupo (id, nombre, zona_horaria, provincia, creado_en, municipio, verificado, visibilidad,"
+                         + " plazo_abierto) values (?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do update set"
+                         + " municipio = excluded.municipio, verificado = excluded.verificado,"
+                         + " visibilidad = excluded.visibilidad, plazo_abierto = excluded.plazo_abierto")
+                    .params(tenant, g.texto("nombre"), zona.getId(), g.textoO("provincia", null), ahora(),
+                            g.textoO("municipio", null), Boolean.parseBoolean(g.textoO("verificado", "false")),
+                            g.textoO("visibilidad", "solo_enlace"), Boolean.parseBoolean(g.textoO("plazo_abierto", "false")))
                     .update());
             ContextoActual.con(Contexto.sistema(tenant), () -> bd.tx().enGrupo(() -> {
                 sembrarGrupo(g, tenant, zona);
                 sembrarTitulares(semilla, g, tenant, zona);
                 sembrarInvitaciones(semilla, g, tenant);
+                fichas.refrescar();
+                fichas.enlaceVigente();
             }));
         }
     }

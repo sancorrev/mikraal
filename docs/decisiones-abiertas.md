@@ -8,7 +8,7 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 
 | # | Cuestión | Supuesto con el que se construye | Afecta |
 |---|---|---|---|
-| D1 | **¿Cómo llega una familia nueva a su grupo?** | Propuesta, pendiente del visto bueno de Santiago: buscador de grupos con una ficha pública mínima. Encontrar un grupo no da acceso a nada; solo permite pedir plaza | 03, 04 · **bloquea 04** |
+| D1 | **¿Cómo llega una familia nueva a su grupo?** | **Aprobada el 19 dic 2026** (visto bueno al empezar el 04): buscador de grupos con una ficha pública mínima, `solo_enlace` por defecto y solo grupos verificados. Encontrar un grupo no da acceso a nada; solo permite pedir plaza | 03, 04 · cerrada |
 | D2 | **Validez de lo que firma la familia por una persona de 18 a 21 años.** Está decidido que la familia puede seguir actuando por ella. Falta que asesoría legal confirme si basta o si hace falta una autorización suya | Los derechos de la familia continúan. Al cumplir 18 se pide a la persona que los confirme, sin bloquear nada mientras tanto. Cada firma guarda si esa autorización existía | 03, 06, 07 · **bloquea producción** |
 | D4 | **Proveedor de identidad** (taller 5, sin resultado registrado): Keycloak, Zitadel o Cognito | Código contra OIDC estándar. Keycloak solo en local | 02 · **bloquea producción** |
 | D5 | **¿Basta la firma de un tutor** con custodia compartida? | Sí: firma cualquiera con el derecho de firmar, como en las pantallas. Consultar con asesoría legal | 06, 12 |

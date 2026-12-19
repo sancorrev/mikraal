@@ -155,3 +155,23 @@ tests:
       - user: "cuenta:tomas"
         object: "grupo:brezo"
         assertions: { gestionar_familias: false }
+  - name: solicitudes de inscripción por sección; la secretaría y los scouters no deciden (paquete 04)
+    check:
+      - user: "cuenta:irene"
+        object: "seccion:tropa-brezo"
+        assertions: { gestionar_inscripciones: true }
+      - user: "cuenta:irene"
+        object: "seccion:manada-brezo"
+        assertions: { gestionar_inscripciones: false }
+      - user: "cuenta:marta"
+        object: "seccion:manada-brezo"
+        assertions: { gestionar_inscripciones: true }
+      - user: "cuenta:pablo"
+        object: "seccion:tropa-brezo"
+        assertions: { gestionar_inscripciones: false }
+      - user: "cuenta:raul"
+        object: "seccion:tropa-brezo"
+        assertions: { gestionar_inscripciones: false }
+      - user: "cuenta:tomas"
+        object: "seccion:tropa-brezo"
+        assertions: { gestionar_inscripciones: false }

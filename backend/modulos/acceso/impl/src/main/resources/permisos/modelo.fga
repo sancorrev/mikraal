@@ -23,6 +23,8 @@ type seccion
     define scouter: [cuenta] or coordinacion
     # Ver el censo de la sección (paquete 03): su kraal, la secretaría y la coordinación de grupo.
     define ver_censo: scouter or secretaria from grupo or coordinacion from grupo
+    # Ver y decidir las solicitudes de inscripción de la sección (paquete 04): su coordinación y la del grupo.
+    define gestionar_inscripciones: coordinacion or coordinacion from grupo
 
 type educando
   relations

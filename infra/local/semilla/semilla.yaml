@@ -10,6 +10,11 @@ grupos:
     nombre: "Grupo Scout Brezo 214"
     zona_horaria: Europe/Madrid
     provincia: Madrid
+    # Paquete 04: verificado por mikraal, sale en el buscador y tiene el plazo abierto.
+    municipio: "Alcalá de Henares"
+    verificado: "true"
+    visibilidad: buscable
+    plazo_abierto: "true"
     secciones:
       - { clave: ardillas, id: 019af232-b202-7a41-8c97-3ad86a33c211, nombre: Ardillas, edad_min: 4, edad_max: 5 }
       - { clave: castores, id: 019af232-b203-770f-85fa-369e8a35a0c0, nombre: Castores, edad_min: 6, edad_max: 7 }
@@ -71,6 +76,11 @@ grupos:
     nombre: "Grupo Scout Drago 77"
     zona_horaria: Atlantic/Canary
     provincia: Santa Cruz de Tenerife
+    # Paquete 04: verificado, pero solo con su enlace; plazo abierto.
+    municipio: "La Laguna"
+    verificado: "true"
+    visibilidad: solo_enlace
+    plazo_abierto: "true"
     secciones:
       - { clave: ardillas, id: 019af232-b226-7a14-a3aa-d95bb2985d9d, nombre: Ardillas, edad_min: 4, edad_max: 5 }
       - { clave: castores, id: 019af232-b227-7e47-8329-738e5bc3c056, nombre: Castores, edad_min: 6, edad_max: 7 }

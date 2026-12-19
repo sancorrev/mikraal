@@ -262,6 +262,75 @@ paths:
           $ref: "#/components/responses/Problema"
         "410":
           $ref: "#/components/responses/Problema"
+  /v1/kraal/ajustes:
+    get:
+      operationId: verAjustesDelGrupo
+      x-publico: kraal
+      x-paquete: "04"
+      tags:
+        - grupo
+      summary: Ajustes de inscripción del grupo y vista previa de su ficha pública
+      description: Solo la coordinación de grupo. El QR lo dibuja el cliente con `enlace.url`.
+      responses:
+        "200":
+          description: Ajustes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AjustesDelGrupo"
+        "401":
+          $ref: "#/components/responses/Problema"
+        "403":
+          $ref: "#/components/responses/Problema"
+    put:
+      operationId: cambiarAjustesDelGrupo
+      x-publico: kraal
+      x-paquete: "04"
+      tags:
+        - grupo
+      summary: Visibilidad, plazo y tope de plazas por sección
+      description: Solo la coordinación de grupo. Un grupo sin verificar no puede ser `buscable` ni abrir el plazo (409 `grupo-sin-verificar`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioDeAjustes"
+      responses:
+        "200":
+          description: Ajustes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AjustesDelGrupo"
+        "400":
+          $ref: "#/components/responses/Problema"
+        "401":
+          $ref: "#/components/responses/Problema"
+        "403":
+          $ref: "#/components/responses/Problema"
+        "409":
+          $ref: "#/components/responses/Problema"
+  /v1/kraal/ajustes/enlace:
+    post:
+      operationId: renovarEnlaceDelGrupo
+      x-publico: kraal
+      x-paquete: "04"
+      tags:
+        - grupo
+      summary: Renovar el enlace y el QR del grupo
+      description: El anterior deja de servir al momento. Las solicitudes ya enviadas siguen su curso.
+      responses:
+        "200":
+          description: Ajustes con el enlace nuevo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AjustesDelGrupo"
+        "401":
+          $ref: "#/components/responses/Problema"
+        "403":
+          $ref: "#/components/responses/Problema"
   /v1/kraal/educandos:
     get:
       operationId: listarEducandos
@@ -420,6 +489,223 @@ paths:
           $ref: "#/components/responses/Problema"
         "503":
           $ref: "#/components/responses/Problema"
+  /v1/kraal/inscripciones:
+    get:
+      operationId: listarInscripciones
+      x-publico: kraal
+      x-paquete: "04"
+      tags:
+        - grupo
+      summary: Solicitudes de inscripción del grupo activo, lo más antiguo primero
+      description: |
+        Las ve y decide la coordinación de cada sección y la del grupo; las que no tienen sección (ninguna cubre la
+        edad), solo la del grupo. Con plazas ocupadas y tope por sección y avisos de posible duplicado (mismo nombre y
+        fecha de nacimiento) y de hermano en el grupo. No incluye borradores.
+      parameters:
+        - name: estado
+          in: query
+          schema:
+            type: string
+            enum:
+              - enviada
+              - en_espera
+              - admitida
+              - rechazada
+              - retirada
+        - name: seccion
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Solicitudes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BandejaDeInscripciones"
+        "400":
+          $ref: "#/components/responses/Problema"
+        "401":
+          $ref: "#/components/responses/Problema"
+        "403":
+          $ref: "#/components/responses/Problema"
+  /v1/kraal/inscripciones/{id}:
+    get:
+      operationId: verInscripcion
+      x-publico: kraal
+      x-paquete: "04"
+      tags:
+        - grupo
+      summary: Detalle de una solicitud
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Solicitud
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InscripcionDelKraal"
+        "400":
+          $ref: "#/components/responses/Problema"
+        "401":
+          $ref: "#/components/responses/Problema"
+        "403":
+          $ref: "#/components/responses/Problema"
+        "404":
+          $ref: "#/components/responses/Problema"
+  /v1/kraal/inscripciones/{id}/admitir:
+    post:
+      operationId: admitirInscripcion
+      x-publico: kraal
+      x-paquete: "04"
+      tags:
+        - grupo
+      summary: Admitir
+      description: |
+        En una sola transacción: crea el educando y su pertenencia en la sección, crea o reutiliza los tutores, fija
+        sus derechos (por defecto todos para quien solicita y ninguno para los demás) y publica
+        `grupo.inscripcion-admitida.v1`. Quien solicita queda vinculado al momento; los demás tutores y, si lo
+        inscribió su familia con 18 o más, la propia persona reciben su invitación. Con la sección llena, 409
+        `seccion-llena` salvo `confirmarSobreTope`. Ya resuelta por otra persona: 409 `inscripcion-ya-resuelta`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Admision"
+      responses:
+        "200":
+          description: Admitida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InscripcionDelKraal"
+        "400":
+          $ref: "#/components/responses/Problema"
+        "401":
+          $ref: "#/components/responses/Problema"
+        "403":
+          $ref: "#/components/responses/Problema"
+        "404":
+          $ref: "#/components/responses/Problema"
+        "409":
+          $ref: "#/components/responses/Problema"
+        "503":
+          $ref: "#/components/responses/Problema"
+  /v1/kraal/inscripciones/{id}/bloquear-cuenta:
+    post:
+      operationId: bloquearCuentaSolicitante
+      x-publico: kraal
+      x-paquete: "04"
+      tags:
+        - grupo
+      summary: Bloquear a la cuenta que envió esta solicitud
+      description: |
+        Solo la coordinación de grupo. La cuenta ya no puede enviar solicitudes al grupo (403 `no-admite-solicitudes`)
+        y sus peticiones de vínculo se descartan sin decírselo. Lo ya enviado sigue en la bandeja.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Bloqueada
+        "400":
+          $ref: "#/components/responses/Problema"
+        "401":
+          $ref: "#/components/responses/Problema"
+        "403":
+          $ref: "#/components/responses/Problema"
+        "404":
+          $ref: "#/components/responses/Problema"
+  /v1/kraal/inscripciones/{id}/esperar:
+    post:
+      operationId: ponerInscripcionEnEspera
+      x-publico: kraal
+      x-paquete: "04"
+      tags:
+        - grupo
+      summary: Poner en lista de espera
+      description: Desde `enviada`. Evento `grupo.inscripcion-en-espera.v1`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: En lista de espera
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InscripcionDelKraal"
+        "400":
+          $ref: "#/components/responses/Problema"
+        "401":
+          $ref: "#/components/responses/Problema"
+        "403":
+          $ref: "#/components/responses/Problema"
+        "404":
+          $ref: "#/components/responses/Problema"
+        "409":
+          $ref: "#/components/responses/Problema"
+  /v1/kraal/inscripciones/{id}/rechazar:
+    post:
+      operationId: rechazarInscripcion
+      x-publico: kraal
+      x-paquete: "04"
+      tags:
+        - grupo
+      summary: Rechazar, con un mensaje para la familia y una nota interna que la familia nunca ve
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Rechazo"
+      responses:
+        "200":
+          description: Rechazada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InscripcionDelKraal"
+        "400":
+          $ref: "#/components/responses/Problema"
+        "401":
+          $ref: "#/components/responses/Problema"
+        "403":
+          $ref: "#/components/responses/Problema"
+        "404":
+          $ref: "#/components/responses/Problema"
+        "409":
+          $ref: "#/components/responses/Problema"
   /v1/kraal/invitaciones:
     post:
       operationId: invitar
@@ -480,6 +766,52 @@ paths:
           $ref: "#/components/responses/Problema"
         "409":
           $ref: "#/components/responses/Problema"
+  /v1/kraal/peticiones-vinculo:
+    get:
+      operationId: listarPeticionesDeVinculo
+      x-publico: kraal
+      x-paquete: "04"
+      tags:
+        - grupo
+      summary: Peticiones «Ya estoy en este grupo» pendientes
+      description: Secretaría y coordinación de grupo. Si coincide con un educando, se le invita (paquete 03) y se marca atendida.
+      responses:
+        "200":
+          description: Peticiones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PeticionesDeVinculo"
+        "401":
+          $ref: "#/components/responses/Problema"
+        "403":
+          $ref: "#/components/responses/Problema"
+  /v1/kraal/peticiones-vinculo/{id}/atender:
+    post:
+      operationId: atenderPeticionDeVinculo
+      x-publico: kraal
+      x-paquete: "04"
+      tags:
+        - grupo
+      summary: Marcar una petición de vínculo como atendida
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Atendida
+        "400":
+          $ref: "#/components/responses/Problema"
+        "401":
+          $ref: "#/components/responses/Problema"
+        "403":
+          $ref: "#/components/responses/Problema"
+        "404":
+          $ref: "#/components/responses/Problema"
   /v1/sesion/contexto:
     put:
       operationId: fijarGrupoActivo
@@ -520,6 +852,79 @@ components:
       bearerFormat: JWT
       description: Token del proveedor de identidad (OIDC). El grupo activo sale de la sesión, nunca de la petición.
   schemas:
+    Admision:
+      x-publico: kraal
+      type: object
+      additionalProperties: false
+      properties:
+        confirmarSobreTope:
+          type: boolean
+          description: Confirmación expresa de admitir con la sección llena («Tropa pasará a 25 de 24»)
+        seccionId:
+          type: string
+          format: uuid
+          description: Solo si la solicitud no tiene sección (ninguna cubría la edad) o la coordinación la cambia
+        derechos:
+          type: array
+          description: Derechos de cada tutor de la solicitud, por su índice. Sin esto, todos para quien solicita y ninguno para los demás
+          items:
+            type: object
+            x-publico: kraal
+            required:
+              - indice
+              - derechos
+            additionalProperties: false
+            properties:
+              indice:
+                type: integer
+                minimum: 0
+              derechos:
+                type: array
+                uniqueItems: true
+                items:
+                  $ref: "#/components/schemas/Derecho"
+    AjustesDelGrupo:
+      x-publico: kraal
+      type: object
+      required:
+        - verificado
+        - visibilidad
+        - plazoAbierto
+        - enlace
+        - secciones
+        - vistaPrevia
+      properties:
+        verificado:
+          type: boolean
+          description: Lo comprueba mikraal (a mano con los pilotos)
+        visibilidad:
+          type: string
+          enum:
+            - solo_enlace
+            - buscable
+        plazoAbierto:
+          type: boolean
+        enlace:
+          type: object
+          x-publico: kraal
+          required:
+            - codigo
+            - url
+            - creadoEn
+          properties:
+            codigo:
+              type: string
+            url:
+              type: string
+            creadoEn:
+              type: string
+              format: date-time
+        secciones:
+          type: array
+          items:
+            $ref: "#/components/schemas/OcupacionDeSeccion"
+        vistaPrevia:
+          $ref: "#/components/schemas/FichaPublicaDelKraal"
     AltaDeCuenta:
       x-publico: comun
       type: object
@@ -601,6 +1006,61 @@ components:
                 uniqueItems: true
                 items:
                   $ref: "#/components/schemas/Derecho"
+    AvisoDeInscripcion:
+      x-publico: kraal
+      type: string
+      enum:
+        - posible-duplicado
+        - hermano-en-el-grupo
+        - mayor-de-edad
+    BandejaDeInscripciones:
+      x-publico: kraal
+      type: object
+      required:
+        - secciones
+        - inscripciones
+      properties:
+        secciones:
+          type: array
+          items:
+            $ref: "#/components/schemas/OcupacionDeSeccion"
+        inscripciones:
+          type: array
+          items:
+            $ref: "#/components/schemas/InscripcionEnBandeja"
+    CambioDeAjustes:
+      x-publico: kraal
+      type: object
+      required:
+        - visibilidad
+        - plazoAbierto
+      additionalProperties: false
+      properties:
+        visibilidad:
+          type: string
+          enum:
+            - solo_enlace
+            - buscable
+        plazoAbierto:
+          type: boolean
+        topes:
+          type: array
+          items:
+            type: object
+            x-publico: kraal
+            required:
+              - seccionId
+            additionalProperties: false
+            properties:
+              seccionId:
+                type: string
+                format: uuid
+              tope:
+                type: integer
+                minimum: 0
+                maximum: 500
+                description: Sin valor
+                la sección no tiene tope: null
     CambioDeContexto:
       x-publico: comun
       type: object
@@ -717,6 +1177,21 @@ components:
           type: string
           format: uri
           description: Se informa aparte; informarse no es consentir.
+    ContactoDeEmergencia:
+      x-publico: comun
+      type: object
+      required:
+        - nombre
+        - telefono
+      additionalProperties: false
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        telefono:
+          type: string
+          pattern: ^\+?[0-9 ]{9,20}$
     ContextoDeGrupo:
       x-publico: comun
       type: object
@@ -855,6 +1330,16 @@ components:
         confirmado:
           type: boolean
           description: Ha confirmado quién puede actuar por él
+    EstadoInscripcion:
+      x-publico: comun
+      type: string
+      enum:
+        - borrador
+        - enviada
+        - en_espera
+        - admitida
+        - rechazada
+        - retirada
     FichaDeEducando:
       x-publico: kraal
       type: object
@@ -902,6 +1387,47 @@ components:
         version:
           type: integer
           format: int64
+    FichaPublicaDelKraal:
+      x-publico: kraal
+      type: object
+      description: Lo mismo que ve una familia en la ficha pública del grupo
+      required:
+        - id
+        - nombre
+        - municipio
+        - plazoAbierto
+        - secciones
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        municipio:
+          type: string
+        plazoAbierto:
+          type: boolean
+        rondaNombre:
+          type: string
+        secciones:
+          type: array
+          items:
+            type: object
+            x-publico: kraal
+            required:
+              - tipo
+              - nombre
+              - edadMin
+              - edadMax
+            properties:
+              tipo:
+                type: string
+              nombre:
+                type: string
+              edadMin:
+                type: integer
+              edadMax:
+                type: integer
     Idioma:
       x-publico: comun
       type: string
@@ -911,6 +1437,141 @@ components:
         - ca-ES
         - ca-ES-valencia
         - eu-ES
+    InscripcionDelKraal:
+      x-publico: kraal
+      type: object
+      required:
+        - id
+        - estado
+        - para
+        - nombre
+        - apellidos
+        - fechaNacimiento
+        - edadDeRonda
+        - avisos
+        - tutores
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        estado:
+          $ref: "#/components/schemas/EstadoInscripcion"
+        para:
+          $ref: "#/components/schemas/Para"
+        nombre:
+          type: string
+        apellidos:
+          type: string
+        fechaNacimiento:
+          type: string
+          format: date
+        edadDeRonda:
+          type: integer
+        seccion:
+          $ref: "#/components/schemas/SeccionResumen"
+        hermanosEnElGrupo:
+          type: string
+        avisos:
+          type: array
+          items:
+            $ref: "#/components/schemas/AvisoDeInscripcion"
+        posiblesDuplicados:
+          type: array
+          description: Otras solicitudes o educandos con el mismo nombre y fecha
+          items:
+            type: string
+            format: uuid
+        tutores:
+          type: array
+          items:
+            type: object
+            x-publico: kraal
+            required:
+              - indice
+              - nombre
+              - apellidos
+              - solicitante
+            properties:
+              indice:
+                type: integer
+                description: Posición
+                para fijar sus derechos al admitir: null
+              nombre:
+                type: string
+              apellidos:
+                type: string
+              parentesco:
+                type: string
+              correo:
+                type: string
+              solicitante:
+                type: boolean
+        contactoEmergencia:
+          $ref: "#/components/schemas/ContactoDeEmergencia"
+        correoDelEducando:
+          type: string
+        mensajeFamilia:
+          type: string
+        notaInterna:
+          type: string
+          description: Solo el kraal. Nunca sale por la API de familias
+        educandoId:
+          type: string
+          format: uuid
+        enviadaEn:
+          type: string
+          format: date-time
+        enEsperaDesde:
+          type: string
+          format: date-time
+        resueltaEn:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+    InscripcionEnBandeja:
+      x-publico: kraal
+      type: object
+      required:
+        - id
+        - estado
+        - para
+        - nombre
+        - apellidos
+        - fechaNacimiento
+        - edadDeRonda
+        - avisos
+      properties:
+        id:
+          type: string
+          format: uuid
+        estado:
+          $ref: "#/components/schemas/EstadoInscripcion"
+        para:
+          $ref: "#/components/schemas/Para"
+        nombre:
+          type: string
+        apellidos:
+          type: string
+        fechaNacimiento:
+          type: string
+          format: date
+        edadDeRonda:
+          type: integer
+        seccion:
+          $ref: "#/components/schemas/SeccionResumen"
+        enviadaEn:
+          type: string
+          format: date-time
+        enEsperaDesde:
+          type: string
+          format: date-time
+        avisos:
+          type: array
+          items:
+            $ref: "#/components/schemas/AvisoDeInscripcion"
     InvitacionAceptada:
       x-publico: comun
       type: object
@@ -1045,6 +1706,26 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/InvitacionPendiente"
+    OcupacionDeSeccion:
+      x-publico: kraal
+      type: object
+      required:
+        - seccion
+        - ocupadas
+      properties:
+        seccion:
+          $ref: "#/components/schemas/SeccionResumen"
+        ocupadas:
+          type: integer
+        tope:
+          type: integer
+    Para:
+      x-publico: comun
+      type: string
+      enum:
+        - hijo
+        - mi
+      description: "`hijo`: para un hijo o hija (también de 18 a 21 años). `mi`: para la propia persona, de 18 a 21 años."
     PersonaNombrada:
       x-publico: comun
       type: object
@@ -1060,6 +1741,43 @@ components:
           type: string
         apellidos:
           type: string
+    PeticionesDeVinculo:
+      x-publico: kraal
+      type: object
+      required:
+        - peticiones
+      properties:
+        peticiones:
+          type: array
+          items:
+            type: object
+            x-publico: kraal
+            required:
+              - id
+              - nombre
+              - apellidos
+              - fechaNacimiento
+              - creadaEn
+            properties:
+              id:
+                type: string
+                format: uuid
+              nombre:
+                type: string
+              apellidos:
+                type: string
+              fechaNacimiento:
+                type: string
+                format: date
+              creadaEn:
+                type: string
+                format: date-time
+              coincideCon:
+                type: string
+                format: uuid
+                description: Educando del grupo con el mismo nombre
+                apellidos y fecha: null
+                si lo hay: null
     Problema:
       x-publico: comun
       type: object
@@ -1082,6 +1800,17 @@ components:
           type: string
           description: Identificador para encontrar un error interno en el registro.
       additionalProperties: true
+    Rechazo:
+      x-publico: kraal
+      type: object
+      additionalProperties: false
+      properties:
+        mensajeFamilia:
+          type: string
+          maxLength: 1000
+        notaInterna:
+          type: string
+          maxLength: 2000
     RespuestaAInvitacion:
       x-publico: comun
       type: object

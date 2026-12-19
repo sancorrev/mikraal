@@ -73,6 +73,44 @@ class ConfiguracionGrupo {
         return new CensoJdbc(bd, outbox, lecturas, cuentas, permisos, derechos, invitaciones);
     }
 
+    // --- Paquete 04 ---
+
+    @Bean
+    AccesoDelSolicitante grupoAccesoDelSolicitante(@Qualifier("grupoBd") ModuloBd bd) {
+        return new AccesoDelSolicitante(bd);
+    }
+
+    @Bean
+    Solicitudes grupoSolicitudes(@Qualifier("grupoBd") ModuloBd bd, JsonMapper json) {
+        return new Solicitudes(bd, json);
+    }
+
+    @Bean
+    FichasPublicas gruposPublicos(@Qualifier("grupoBd") ModuloBd bd, Lecturas lecturas, AccesoDelSolicitante acceso,
+                                  JsonMapper json, Clock reloj) {
+        return new FichasPublicas(bd, lecturas, acceso, new Limites(reloj), json);
+    }
+
+    @Bean
+    app.mikraal.grupo.api.Inscripciones inscripciones(@Qualifier("grupoBd") ModuloBd bd, @Qualifier("grupoOutbox") Outbox outbox,
+                                                      Lecturas lecturas, Solicitudes solicitudes, AccesoDelSolicitante acceso,
+                                                      InvitacionesJdbc invitaciones) {
+        return new InscripcionesJdbc(bd, outbox, lecturas, solicitudes, acceso, invitaciones);
+    }
+
+    @Bean
+    app.mikraal.grupo.api.GestionDeInscripciones gestionDeInscripciones(@Qualifier("grupoBd") ModuloBd bd,
+            @Qualifier("grupoOutbox") Outbox outbox, Lecturas lecturas, Solicitudes solicitudes, Cuentas cuentas,
+            Permisos permisos, InvitacionesJdbc invitaciones, AplicarAhora aplicar) {
+        return new GestionDeInscripcionesJdbc(bd, outbox, lecturas, solicitudes, cuentas, permisos, invitaciones, aplicar);
+    }
+
+    @Bean
+    app.mikraal.grupo.api.AjustesDeInscripcion ajustesDeInscripcion(@Qualifier("grupoBd") ModuloBd bd, Lecturas lecturas,
+                                                                    Permisos permisos, FichasPublicas fichas) {
+        return new AjustesJdbc(bd, lecturas, permisos, fichas);
+    }
+
     @Bean(destroyMethod = "close")
     MayoriasDeEdad mayoriasDeEdad(@Qualifier("grupoBd") ModuloBd bd, @Qualifier("grupoOutbox") Outbox outbox,
                                   Lecturas lecturas, FuenteDeGrupos grupos, Environment env) {

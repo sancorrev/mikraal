@@ -170,3 +170,48 @@ codigos:
     publico: familia
     paquete: "03"
     descripcion: La cuenta no es titular de ninguna ficha en el grupo activo.
+  plazo-cerrado:
+    estado: 409
+    publico: familia
+    paquete: "04"
+    descripcion: El grupo no tiene abierto el plazo de inscripción (o no tiene ronda abierta). La app lo dice y no deja empezar.
+  inscripcion-incompleta:
+    estado: 400
+    publico: familia
+    paquete: "04"
+    descripcion: Faltan datos para enviar la inscripción (detalle `campos`, con los nombres de los campos, nunca sus valores).
+  transicion-no-permitida:
+    estado: 409
+    publico: comun
+    paquete: "04"
+    descripcion: La solicitud está en un estado que no permite ese paso (detalle `estado`).
+  inscripcion-ya-resuelta:
+    estado: 409
+    publico: kraal
+    paquete: "04"
+    descripcion: Otra persona del kraal ya resolvió la solicitud (detalle `estado`). La web recarga el detalle.
+  seccion-llena:
+    estado: 409
+    publico: kraal
+    paquete: "04"
+    descripcion: La sección está en su tope (detalles `ocupadas` y `tope`). Se puede admitir con confirmación expresa.
+  sin-seccion:
+    estado: 409
+    publico: kraal
+    paquete: "04"
+    descripcion: Ninguna sección cubre la edad de la solicitud. Para admitirla hay que indicar la sección.
+  limite-de-solicitudes:
+    estado: 429
+    publico: familia
+    paquete: "04"
+    descripcion: La cuenta llegó al máximo de solicitudes abiertas o de peticiones de vínculo del día (detalle `limite`).
+  no-admite-solicitudes:
+    estado: 403
+    publico: familia
+    paquete: "04"
+    descripcion: El grupo no admite solicitudes de esta cuenta. La app sugiere hablar con el grupo.
+  grupo-sin-verificar:
+    estado: 409
+    publico: kraal
+    paquete: "04"
+    descripcion: mikraal aún no ha verificado el grupo, así que no puede ser buscable ni abrir el plazo.
