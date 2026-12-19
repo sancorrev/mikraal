@@ -9,10 +9,12 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 01 | App base (solo backend) | Terminado | `feat(01): versión mínima, códigos de error e idioma` |
 | 02 | Registro y acceso | Terminado | `feat(02): registro y acceso` |
 | 03 | Familia, hijos y derechos | Terminado | `feat(03): familia, hijos y derechos` |
-| 04–14 | | Sin empezar | |
+| 04 | Inscripción nueva | A medias: contrato, migración y módulo hechos; faltan BFF, pruebas, semilla y Bruno | `wip(04)` |
+| 05–14 | | Sin empezar | |
 
-**Para continuar:** abre una sesión nueva, lee este fichero, `CLAUDE.md`, `docs/decisiones-abiertas.md` y el
-paquete siguiente. Después: `make up && make seed && make test && make bruno`.
+**Para continuar:** abre una sesión nueva, lee este fichero, `CLAUDE.md`, `docs/glosario.md`,
+`docs/decisiones-abiertas.md` y el paquete siguiente (ahora, terminar el 04: controladores del BFF, `EnrollmentTest`
+con criterios, fuga, permisos y concurrencia, filas de las tablas nuevas en la semilla y colecciones de Bruno). Después: `make up && make seed && make test && make bruno`.
 
 ---
 
