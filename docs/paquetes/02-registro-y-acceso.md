@@ -24,6 +24,7 @@ También: entrar, recuperar la contraseña, cerrar sesión en este dispositivo o
 
 ## Técnica
 
+- **Pendiente (D8):** las pantallas aprobadas piden correo y contraseña dentro de la app, y lo que sigue las pone en el navegador. Hasta decidirlo, van con un adaptador de mentira.
 - OpenID Connect con código de autorización y PKCE en el navegador del sistema, nunca en una vista web incrustada. Las páginas del proveedor llevan los colores y el logotipo de mikraal.
 - Proveedor tras una interfaz (D4). Ningún módulo salvo `acceso` conoce cuál es.
 - Refresco con rotación. Las sesiones de la web, en cookie `HttpOnly`, `Secure` y `SameSite`.

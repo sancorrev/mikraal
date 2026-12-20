@@ -1,6 +1,10 @@
-# Guía de diseño de la app de familias
+# Guía anterior de la app de familias
+
+> **El aspecto de esta guía ya no vale.** Colores, bordes, radios, tipografía, textos negros sobre violeta, teselas y movimiento los fija ahora [app/guia-app.md](app/guia-app.md). De aquí solo siguen vigentes los criterios de contenido: estados, textos, formatos y accesibilidad. Las pantallas de dentro (inicio, documentos, pagos) aún no tienen diseño nuevo: no las construyas con este aspecto sin preguntar.
 
 Fuente: sistema de diseño «mikraal» y pantallas «Fase 0 · Estilo panel» (8 nov 2026). Valores exactos en [tokens.css](tokens.css) y [tokens.json](tokens.json).
+
+**Logo:** el penacho del kraal (tres plumas), en [logos/](logos/LEEME.md). Las imágenes de referencia llevan el anterior: no lo copies de ahí.
 
 **Diseñado:** [inicio](pantallas/familias-inicio.png) y [pago](pantallas/familias-pago.png). Son la referencia de aspecto. **El resto de pantallas de familias no está diseñado**: cada paquete describe su contenido y se construye con estos componentes, sin inventar estilos nuevos. Para la contraparte del kraal en web: [censo](pantallas/kraal-censo.png) y [ficha de educando](pantallas/kraal-ficha-educando.png).
 

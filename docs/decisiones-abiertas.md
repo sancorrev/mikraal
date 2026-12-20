@@ -14,6 +14,7 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | D5 | **¿Basta la firma de un tutor** con custodia compartida? | Sí: firma cualquiera con el derecho de firmar, como en las pantallas. Consultar con asesoría legal | 06, 12 |
 | D6 | **Textos legales** (privacidad, condiciones, consentimientos): los redacta un profesional | Textos de muestra marcados «BORRADOR». Un control impide publicar en producción mientras quede alguno | 02, 04, 06, 07 |
 | D7 | **¿La plaza en una actividad se reserva antes de pagar?** La pantalla dice «Paso 2 de 3 · Inscrita» al final; los requisitos dicen que aceptar ya firma y genera el pago | Aceptar reserva la plaza. «Completa» es autorización firmada y pago verificado | 12, 13 |
+| D8 | **¿Las pantallas de crear cuenta y entrar son de la app o del proveedor de identidad?** El diseño aprobado las dibuja en la app; el paquete 02 manda abrirlas en el navegador del sistema, que es lo habitual con OIDC | Se construyen en la app tras la interfaz `Acceso`, con un adaptador de mentira. Salidas: un proveedor que admita pantallas propias, o llevar este mismo diseño a las páginas del proveedor. Se decide junto con D4 | 02 · **bloquea conectar las cuentas reales** |
 
 ## Cerradas el 18 de diciembre de 2026
 
@@ -65,3 +66,16 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | S38 | Alta manual de educandos | `POST /v1/kraal/educandos` (secretaría o coordinación de grupo), fuera de la lista del paquete: hasta la inscripción del 04 es la única forma de tener familias nuevas, y Bruno la necesita para ser repetible. Idempotente por id. Quedará para casos excepcionales. Sin fecha de nacimiento, el tutor; la del educando es obligatoria | Paquete 03 |
 | S39 | Quién gestiona qué en el kraal | Ver el censo: scouters de la sección, secretaría y coordinación de grupo. Invitar, anular y dar de alta: secretaría y coordinación de grupo. Cambiar derechos: solo la coordinación de grupo, con motivo obligatorio. Lo que no ve responde 404, como si no existiera | Paquete 03 |
 | S40 | Documento de custodia | El paquete pide poder adjuntarlo al cambiar derechos. Queda para el 05, que trae los archivos: hoy el cambio exige un motivo de texto | Paquete 03, pendiente en el 05 |
+
+## Diferencias entre documentos ya resueltas
+
+| Tema | Se sigue | Se descarta |
+|---|---|---|
+| Derechos de un tutor | Los seis de los requisitos: ver la ficha, actualizar documentación, firmar, pagar, recibir avisos, recoger | El derecho aparte «Ve datos de salud» de la pantalla de ficha. Va incluido en «ver la ficha» |
+| «Cualquier tutor puede editar el perfil» | Cada tutor edita directamente sus propios datos de contacto y su idioma | Editar directamente los datos del educando, que pasan por solicitud de cambio |
+| Secciones | Seis predefinidas y con nombre configurable: ardillas 4–5, castores 6–7, manada 8–11, tropa 12–14, esculta 15–16, clan 17–21 | Nombres y edades de las pantallas (lobatos, scouts, rovers; una esculta de 14 años), que son ejemplos |
+| Patrullas y seisenas | No se construyen | Aparecen en las pantallas, pero no en los requisitos |
+| Estado «Devuelto» de un pago | «Rechazado», con motivo | Viene de los recibos domiciliados; en el MVP solo hay transferencia |
+| Medidas de la interfaz | Los tokens del sistema de diseño (tarjeta 16 px, botón 10 px, `h1` 28 px) | Los valores sueltos de las pantallas (12, 8 y 30 px), que varían de una a otra |
+| `tokens.css` del sistema de diseño | El de este kit, generado desde `tokens.json` | El original: omite borde de controles, foco, espacios y radios, y pone el interletrado a cero |
+| Tarjeta, Bizum, SEPA, becas y fotos | Fuera | Aparecen en el documento v1.0 y en los roadmaps |

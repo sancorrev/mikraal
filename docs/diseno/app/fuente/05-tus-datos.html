@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tus datos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+button,input,select{font-family:inherit}
+.pill{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:0 24px;border:0;border-radius:8px 8px 0 8px;box-sizing:border-box;font:600 17px/24px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:transform .12s}
+.pill:active{transform:scale(.97)}
+.d{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:700;letter-spacing:-.035em;margin:0;text-wrap:balance}
+.n{font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid #12101C;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.pill{transition:none}}
+.campo{display:block;border-radius:8px 8px 0 8px;background:#F2F1F6;padding:12px 20px 10px;transition:background .12s}
+.campo:focus-within{background:#CFC4FF}
+.campo span{display:block;font-weight:500;font-size:14px;line-height:20px;color:#5D5A6B}
+.campo:focus-within span{color:#12101C}
+.campo input{display:block;width:100%;box-sizing:border-box;height:36px;padding:0;border:0;outline:0;background:transparent;font-weight:600;font-size:20px;color:#12101C}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #FFFFFF; color: #12101C; font-family: Inter, system-ui, sans-serif;">
+<div style="position: relative; padding: 24px 24px 0; display: flex; flex-direction: column; gap: 22px;"><div style="display: flex; align-items: center; gap: 20px;"><a href="NCodigo.dc.html" aria-label="Volver" style="width: 52px; height: 52px; flex: none; border-radius: 8px; background: #F2F1F6; color: #12101C; display: flex; align-items: center; justify-content: center;"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;"><path d="m15 18-6-6 6-6"/></svg></a><div role="img" aria-label="Paso 3 de 3" style="flex-grow: 1; display: flex; gap: 5px;"><span style="flex: 1; height: 5px; border-radius: 9px; background: #6F51F6;"></span><span style="flex: 1; height: 5px; border-radius: 9px; background: #6F51F6;"></span><span style="flex: 1; height: 5px; border-radius: 9px; background: #6F51F6;"></span></div></div><div style="display: flex; flex-direction: column; gap: 10px;"><h1 class="d" style="font-size: 44px; line-height: 43px; ">¿Cómo te llamas?</h1><p style="margin: 0; font-size: 17px; line-height: 24px; color: #5D5A6B; ">Tu grupo usará estos datos para hablar contigo.</p></div><div style="display: flex; flex-direction: column; gap: 10px;"><label class="campo"><span>Nombre</span><input type="text" value="Carla" autocomplete="given-name"></label><label class="campo"><span>Apellidos</span><input type="text" value="Molina Ruiz" autocomplete="family-name"></label><label class="campo"><span>Móvil</span><input type="tel" value="600 000 000" autocomplete="tel"></label></div><div><span id="idi" style="display: block; margin-bottom: 10px; font-weight: 600; font-size: 17px; line-height: 24px;">Idioma de la app</span><div role="radiogroup" aria-labelledby="idi" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;"><button role="radio" aria-checked="{{ l0.on }}" onClick="{{ l0.pick }}" style="{{ l0.style }}">Castellano</button><button role="radio" aria-checked="{{ l1.on }}" onClick="{{ l1.pick }}" style="{{ l1.style }}">Català</button><button role="radio" aria-checked="{{ l2.on }}" onClick="{{ l2.pick }}" style="{{ l2.style }}">Valencià</button><button role="radio" aria-checked="{{ l3.on }}" onClick="{{ l3.pick }}" style="{{ l3.style }}">Euskara</button></div></div></div><div style="position: absolute; left: 24px; right: 24px; bottom: 28px; display: flex; flex-direction: column; gap: 10px;"><a class="pill" href="NBuscar.dc.html" style="background: #6F51F6; color: #FFFFFF; justify-content: space-between;">Seguir<svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { l: 0 }; }
+renderVals() { const o = {}; [0,1,2,3].forEach((i) => { const on = this.state.l === i; o['l' + i] = { on: on ? 'true' : 'false', pick: () => this.setState({ l: i }),
+style: 'height: 52px; border: 0; padding: 0; border-radius: 8px 8px 0 8px; cursor: pointer; font-weight: 600; font-size: 16px; background: ' + (on ? '#6F51F6' : '#F2F1F6') + '; color: ' + (on ? '#FFFFFF' : '#12101C') + ';' }; }); return o; }
+}
+</script>
+</body>
+</html>

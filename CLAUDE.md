@@ -66,7 +66,7 @@ docs/               Paquetes, diseño y decisiones
 - Interfaz nativa por plataforma y lógica en `movil/compartido`. Si una regla de negocio aparece dos veces, va a `compartido`.
 - En la app de familias se lee la última copia sin conexión, pero enviar, firmar y pagar requieren conexión. Los borradores se guardan en el dispositivo, salvo los campos de salud.
 - Tokens y semántica de guardado seguro: sesión en Keychain / Keystore, nunca en preferencias.
-- Diseño: lee `docs/diseno/guia-familias.md` (app) o `docs/diseno/guia-web-kraal.md` (web) antes de tocar una pantalla. Los colores, espacios y textos salen de los tokens y catálogos, nunca a mano.
+- Diseño: lee `docs/diseno/app/guia-app.md` (app, manda sobre todo lo demás; para lo que aún no está diseñado, `docs/diseno/guia-familias.md`) o `docs/diseno/guia-web-kraal.md` (web) antes de tocar una pantalla. Los colores, espacios y textos salen de los tokens y catálogos, nunca a mano.
 - Todos los textos en catálogos: `es-ES`, `ca-ES`, `ca-ES-valencia`, `eu-ES`. Valenciano cae a catalán y cualquiera a castellano. Si falta traducción, deja solo el castellano: no la inventes.
 
 ## Nombres

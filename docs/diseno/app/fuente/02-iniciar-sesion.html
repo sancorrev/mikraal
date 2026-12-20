@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Iniciar sesión</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+button,input,select{font-family:inherit}
+.pill{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:0 24px;border:0;border-radius:8px 8px 0 8px;box-sizing:border-box;font:600 17px/24px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:transform .12s}
+.pill:active{transform:scale(.97)}
+.d{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:700;letter-spacing:-.035em;margin:0;text-wrap:balance}
+.n{font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid #12101C;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.pill{transition:none}}
+.campo{display:block;border-radius:8px 8px 0 8px;background:#F2F1F6;padding:12px 20px 10px;transition:background .12s}
+.campo:focus-within{background:#CFC4FF}
+.campo span{display:block;font-weight:500;font-size:14px;line-height:20px;color:#5D5A6B}
+.campo:focus-within span{color:#12101C}
+.campo input{display:block;width:100%;box-sizing:border-box;height:36px;padding:0;border:0;outline:0;background:transparent;font-weight:600;font-size:20px;color:#12101C}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #6F51F6; color: #12101C; font-family: Inter, system-ui, sans-serif;">
+<svg aria-hidden="true" viewBox="9 13 82 82" style="position: absolute; width: 250px; height: 250px; right: -62px; top: 12px;"><g fill="#8A70FF" transform="translate(0 -8) translate(50 95) rotate(-40) scale(0.64) translate(-50 -95)"><path d="M50 6 C58 7 64.5 16 65 28 C65.6 44 61 62 51.3 77 L51.3 16 Z"></path><path d="M50 6 C42 7 36 17 36 32 C36 48 41 63 48.7 77 L48.7 16 Z"></path><path d="M50 74 V95" fill="none" stroke="#8A70FF" stroke-width="4.6" stroke-linecap="round"></path></g><g fill="#8A70FF" transform="translate(0 -8) translate(50 95) rotate(40) scale(0.64) translate(-50 -95)"><path d="M50 6 C58 7 64.5 16 65 28 C65.6 44 61 62 51.3 77 L51.3 16 Z"></path><path d="M50 6 C42 7 36 17 36 32 C36 48 41 63 48.7 77 L48.7 16 Z"></path><path d="M50 74 V95" fill="none" stroke="#8A70FF" stroke-width="4.6" stroke-linecap="round"></path></g><g fill="#A794FF" transform="translate(0 -8) translate(50 95) rotate(0) scale(0.8) translate(-50 -95)"><path d="M50 6 C58 7 64.5 16 65 28 C65.6 44 61 62 51.3 77 L51.3 16 Z"></path><path d="M50 6 C42 7 36 17 36 32 C36 48 41 63 48.7 77 L48.7 16 Z"></path><path d="M50 74 V95" fill="none" stroke="#A794FF" stroke-width="4" stroke-linecap="round"></path></g><circle cx="50" cy="87" r="5" fill="#A794FF"></circle></svg><div style="position: absolute; left: 24px; top: 24px;"><a href="NBienvenida.dc.html" aria-label="Volver" style="width: 52px; height: 52px; flex: none; border-radius: 8px; background: #FFFFFF; color: #12101C; display: flex; align-items: center; justify-content: center;"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;"><path d="m15 18-6-6 6-6"/></svg></a></div><div style="position: absolute; left: 24px; top: 154px; color: #FFFFFF;"><h1 class="d" style="font-size: 52px; line-height: 51px; ">Hola<br>de nuevo</h1></div><div style="position: absolute; left: 0; right: 0; top: 290px; bottom: 0; box-sizing: border-box; padding: 28px 24px 0; border-radius: 16px 16px 0 0; background: #FFFFFF; display: flex; flex-direction: column; gap: 10px;"><label class="campo"><span>Correo</span><input type="email" value="carla.molina@example.com" autocomplete="username"></label><div class="campo" style="position: relative;"><label for="clave"><span>Contraseña</span></label><input id="clave" type="{{ tipo }}" value="botas con barro" autocomplete="current-password" style="padding-right: 56px;"><button onClick="{{ ver }}" aria-pressed="{{ vista }}" aria-label="Mostrar la contraseña" style="position: absolute; right: 10px; top: 15px; width: 48px; height: 48px; padding: 0; border: 0; background: transparent; color: #12101C; display: flex; align-items: center; justify-content: center; cursor: pointer;"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg></button></div><a href="NEntrar.dc.html" style="align-self: flex-start; padding: 12px 0; font-weight: 600; font-size: 15px; line-height: 24px; color: #12101C;">He olvidado la contraseña</a></div><div style="position: absolute; left: 24px; right: 24px; bottom: 28px; display: flex; flex-direction: column; gap: 10px;"><a class="pill" href="NEntrar.dc.html" style="background: #6F51F6; color: #FFFFFF; justify-content: space-between;">Entrar<svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a><a class="pill" href="NCrear.dc.html" style="background: #F2F1F6; color: #12101C; ">Crear una cuenta</a></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { v: false }; }
+renderVals() { const s = this.state; return { tipo: s.v ? 'text' : 'password', vista: s.v ? 'true' : 'false', ver: () => this.setState({ v: !s.v }) }; }
+}
+</script>
+</body>
+</html>
