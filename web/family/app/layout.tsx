@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "@mikraal/common/tokens.css";
+import "@mikraal/common/mosaic.css";
 import "./globals.css";
+import { ServiceWorker } from "@/components/ServiceWorker";
 
 const bricolage = localFont({
   src: "./fonts/BricolageGrotesque.woff2",
@@ -43,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es" className={`${bricolage.variable} ${inter.variable}`}>
       <body>
         <div className="app-column">{children}</div>
+        <ServiceWorker />
       </body>
     </html>
   );

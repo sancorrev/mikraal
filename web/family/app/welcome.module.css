@@ -1,0 +1,24 @@
+/* Screen 01. The mosaic sticks to the top and both sides, also under the status bar. */
+.welcome {
+  display: flex; flex-direction: column;
+  height: 100vh; height: 100dvh; min-height: 480px;
+  overflow: hidden; background: var(--color-blanco);
+}
+.mosaicArea { flex: 1 1 auto; min-height: 0; position: relative; }
+/* Whole rows only: on short screens rows go from the bottom, never the buttons. */
+.mosaicRows {
+  height: min(125cqw, 100%);
+  height: min(125cqw, round(down, 100%, 25cqw));
+  min-height: 25cqw;
+  overflow: hidden;
+}
+/* 24 from the left, 30 high, always clear of the status bar. */
+.logo {
+  position: absolute; left: var(--espacio-margen); top: max(36px, calc(env(safe-area-inset-top) + 12px));
+  height: 30px; width: auto; pointer-events: none;
+}
+.footer {
+  flex: none; display: flex; flex-direction: column; gap: 24px;
+  padding: 24px var(--espacio-margen) calc(20px + env(safe-area-inset-bottom));
+}
+.title { font-size: 2.875rem; line-height: 2.875rem; font-variation-settings: "opsz" 46; }
