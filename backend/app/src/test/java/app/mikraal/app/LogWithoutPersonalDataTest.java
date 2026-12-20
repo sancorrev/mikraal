@@ -26,6 +26,24 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
         get("/v1/test/failure", token);
         get("/v1/family/does-not-exist", token);
         get("/v1/test/context", "fake-token");
+        // Package 04: an application with made-up names goes through the family API and the kraal inbox.
+        String subject = java.util.UUID.randomUUID().toString();
+        String email = "log-" + subject.substring(0, 8) + "@example.com";
+        String family = Tokens.with(subject, sid(), java.util.Map.of("email", email, "email_verified", true));
+        submit("POST", "/v1/accounts", family, "{\"id\":\"" + app.mikraal.platform.id.Ids.newId()
+                + "\",\"adult\":true,\"termsVersion\":\"DRAFT-2026-12\"}");
+        java.util.UUID application = app.mikraal.platform.id.Ids.newId();
+        String draft = "{\"id\":\"" + application + "\",\"groupId\":\"" + SeedData.group("brezo") + "\",\"forWhom\":\"child\","
+                + "\"member\":{\"name\":\"Zuriñe\",\"surnames\":\"Logprueba Inventada\",\"birthDate\":\"2014-03-03\"},"
+                + "\"guardians\":[{\"name\":\"Amaia\",\"surnames\":\"Logprueba Inventada\",\"isMe\":true}]}";
+        familyApp("POST", "/v1/family/enrollments", family, draft);
+        assertThat(familyApp("POST", "/v1/family/enrollments/" + application + "/submit", family, null).statusCode()).isEqualTo(200);
+        assertThat(familyApp("POST", "/v1/family/enrollments", family, draft.replace("2014-03-03", "not-a-date")).statusCode()).isEqualTo(400);
+        String marta = Tokens.withSecondFactor(SeedData.subject("marta"), sid());
+        submit("PUT", "/v1/session/context", marta, "{\"groupId\":\"" + SeedData.group("brezo") + "\"}");
+        get("/v1/kraal/enrollments", marta);
+        assertThat(submit("POST", "/v1/kraal/enrollments/" + application + "/reject", marta,
+                "{\"familyMessage\":\"Mensaje Logprueba\",\"internalNote\":\"Nota Logprueba\"}").statusCode()).isEqualTo(200);
 
         String log = output.getAll();
         assertThat(log).contains("Seed loaded").contains("Internal error id=");
@@ -33,5 +51,13 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
             assertThat(log).as("The log contains «%s»", data).doesNotContain(data);
         }
         assertThat(log).doesNotContain("Bearer ").doesNotContain(token);
+        assertThat(log).doesNotContain("Zuriñe").doesNotContain("Logprueba").doesNotContain("Amaia").doesNotContain(email);
+    }
+
+    private java.net.http.HttpResponse<String> familyApp(String method, String path, String token, String json) throws Exception {
+        java.net.http.HttpRequest.Builder b = java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://localhost:" + port + path))
+                .method(method, json == null ? java.net.http.HttpRequest.BodyPublishers.noBody() : java.net.http.HttpRequest.BodyPublishers.ofString(json))
+                .header("Content-Type", "application/json").header("Mikraal-App", "android/1.0.0").header("Authorization", "Bearer " + token);
+        return http.send(b.build(), java.net.http.HttpResponse.BodyHandlers.ofString());
     }
 }

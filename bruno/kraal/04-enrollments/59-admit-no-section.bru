@@ -1,0 +1,30 @@
+meta {
+  name: Admit the one born in 2023 without choosing a section, no-section
+  type: http
+  seq: 59
+}
+
+post {
+  url: {{url}}/v1/kraal/enrollments/{{app_baby}}/admit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq no-section
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 04.
+}

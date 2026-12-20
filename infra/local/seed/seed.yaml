@@ -71,6 +71,17 @@ groups:
     # Package 03: pending invitation to Pilar, Sofía's mother (no account). Created on load day, expires after 14 days.
     invitations:
       - { id: 019af232-b258-7e05-9b55-6a7c8d9e0f1b, person: pilar, email: pilar.pinto@example.com }
+    # Package 04: one application waiting in the inbox (troop), a link request and a blocked account. The
+    # applicant accounts are made up and cannot log in.
+    enrollments:
+      - { id: 019af232-b262-7a10-8d01-4b5c6d7e8f92, account: 019af232-b263-7b11-8e02-5c6d7e8f9a03, applicant_email: nerea.blanco@example.com,
+          for_whom: child, status: submitted, name: "Leo", surnames: "Blanco Ferrer", birth_date: "2014-02-10", section: troop,
+          guardian: { name: "Nerea", surnames: "Blanco Ferrer", relationship: mother } }
+    link_requests:
+      - { id: 019af232-b264-7c12-8f03-6d7e8f9a0b14, account: 019af232-b265-7d13-8a04-7e8f9a0b1c25, name: "Leire", surnames: "Martín Ochoa",
+          birth_date: "2013-04-22" }
+    account_blocks:
+      - { account: 019af232-b266-7e14-8b05-8f9a0b1c2d36 }
   - key: drago
     id: 019af232-b225-70da-92cb-9038314e15ad
     name: "Grupo Scout Drago 77"
@@ -111,6 +122,16 @@ groups:
     positions:
       - { id: 019af232-b231-7b27-acff-f346dc83b2b9, person: tomas, position: group-coordinator, from: "2026-09-01" }
       - { id: 019af232-b232-76f7-8987-829f0b1e86e5, person: carmen, position: scouter, section: cubs, from: "2026-09-01" }
+    # Package 04: the same in Drago, to test leaks between groups.
+    enrollments:
+      - { id: 019af232-b267-7f15-8c06-9a0b1c2d3e47, account: 019af232-b268-7a16-8d07-0b1c2d3e4f58, applicant_email: acaymo.perez@example.com,
+          for_whom: child, status: submitted, name: "Ancor", surnames: "Pérez Mesa", birth_date: "2016-07-01", section: cubs,
+          guardian: { name: "Acaymo", surnames: "Pérez Mesa", relationship: father } }
+    link_requests:
+      - { id: 019af232-b269-7b17-8e08-1c2d3e4f5a69, account: 019af232-b26a-7c18-8f09-2d3e4f5a6b7a, name: "Guacimara", surnames: "Delgado Cruz",
+          birth_date: "2012-12-03" }
+    account_blocks:
+      - { account: 019af232-b26b-7d19-8a0a-3e4f5a6b7c8b }
 
 # Accounts: one per person across the platform. idp_subject is the user id in the local Keycloak.
 # Those with a position also have the second factor (TOTP) with the seed's test secret.

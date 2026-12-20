@@ -1,0 +1,41 @@
+meta {
+  name: Brezo's settings
+  type: http
+  seq: 32
+}
+
+get {
+  url: {{url}}/v1/kraal/settings
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.verified: eq true
+  res.body.visibility: eq searchable
+  res.body.preview.id: eq {{group_brezo}}
+  res.body.sections.length: eq 6
+}
+
+script:post-response {
+  bru.setVar("brezo_link", res.body.link.code);
+  bru.setVar("troop_taken", res.body.sections.find((x) => x.section.type === "troop").taken);
+}
+
+tests {
+  test("the QR comes from link.url", function () {
+    expect(res.body.link.url).to.equal("mikraal://links/" + res.body.link.code);
+  });
+  test("the preview has exactly the public fields", function () {
+    expect(Object.keys(res.body.preview)).to.eql(["id", "name", "town", "enrollmentOpen", "roundName", "sections"]);
+  });
+}
+
+docs {
+  Group coordination only. Package 04.
+}

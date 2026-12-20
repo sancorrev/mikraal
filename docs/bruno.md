@@ -52,6 +52,7 @@ Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un re
 - El segundo paso obligatorio de los cargos no se desactiva para Bruno: el cliente local genera el código con un secreto de prueba de la semilla.
 - La primera carpeta de cada colección entra con las personas de la semilla y guarda sus tokens: `token_ana`, `token_javier`, `token_troop_coordinator`, `token_secretary`, `token_drago`…
 - Para verificar un correo nuevo, el recorrido lee el mensaje en el buzón de pruebas local por su API.
+- Las personas nuevas de cada ejecución (quien pide plaza, las familias de los recorridos) se crean con la cuenta de servicio local del backend (`backend_secret`, de `KEYCLOAK_BACKEND_SECRET` en `.env`) por la API de administración de Keycloak, ya con el correo verificado, y se borran al final. El registro completo por el formulario está en `journeys/01-new-family`.
 
 ## Reglas
 

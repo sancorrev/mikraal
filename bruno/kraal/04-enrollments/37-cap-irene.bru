@@ -1,0 +1,37 @@
+meta {
+  name: Irene changes the settings, forbidden
+  type: http
+  seq: 37
+}
+
+put {
+  url: {{url}}/v1/kraal/settings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+body:json {
+  {
+    "visibility": "link_only",
+    "enrollmentOpen": false
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 04.
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Ana asks for the applicant's application, not-found
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{url}}/v1/family/enrollments/{{enrollment_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Another account's application answers as if it did not exist. Package 04.
+}

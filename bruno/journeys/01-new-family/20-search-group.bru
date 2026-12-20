@@ -1,0 +1,24 @@
+meta {
+  name: She searches for her group
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{url}}/v1/family/groups?text=alcala
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_new}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.groups[0].id: eq {{group_brezo}}
+}
+
+docs {
+  Finding is not entering: only the public profile. Package 04.
+}

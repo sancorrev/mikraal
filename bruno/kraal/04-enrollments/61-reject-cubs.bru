@@ -1,0 +1,24 @@
+meta {
+  name: Reject the cubs one
+  type: http
+  seq: 61
+}
+
+post {
+  url: {{url}}/v1/kraal/enrollments/{{app_cubs}}/reject
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq rejected
+}
+
+docs {
+  Package 04.
+}

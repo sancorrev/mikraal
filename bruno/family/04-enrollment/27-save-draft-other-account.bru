@@ -1,0 +1,62 @@
+meta {
+  name: Ana reuses that id, conflict
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{url}}/v1/family/enrollments
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  {
+    "id": "{{enrollment_id}}",
+    "groupId": "{{group_brezo}}",
+    "forWhom": "child",
+    "member": {
+      "name": "Otra",
+      "surnames": "Prueba {{suffix}}",
+      "birthDate": "2014-02-01"
+    },
+    "guardians": [
+      {
+        "name": "Madre",
+        "surnames": "Prueba {{suffix}}",
+        "relationship": "mother",
+        "isMe": true
+      },
+      {
+        "name": "Padre",
+        "surnames": "Prueba {{suffix}}",
+        "relationship": "father",
+        "email": "father-{{suffix}}@example.com",
+        "isMe": false
+      }
+    ],
+    "emergencyContact": {
+      "name": "Abuela Prueba {{suffix}}",
+      "phone": "+34 600 000 000"
+    }
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq conflict
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Another account's application cannot be overwritten. Package 04.
+}

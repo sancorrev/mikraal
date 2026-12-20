@@ -1,0 +1,30 @@
+meta {
+  name: Submit it, not-yet-adult
+  type: http
+  seq: 40
+}
+
+post {
+  url: {{url}}/v1/family/enrollments/{{self_id}}/submit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq not-yet-adult
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  «For me» requires actually being 18. Package 04.
+}

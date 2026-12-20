@@ -1,0 +1,30 @@
+meta {
+  name: Reject it again, enrollment-already-decided
+  type: http
+  seq: 57
+}
+
+post {
+  url: {{url}}/v1/kraal/enrollments/{{app_reject}}/reject
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq enrollment-already-decided
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 04.
+}

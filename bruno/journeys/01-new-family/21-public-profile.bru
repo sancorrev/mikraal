@@ -1,0 +1,25 @@
+meta {
+  name: She opens its public profile
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{url}}/v1/family/groups/{{group_brezo}}/public
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_new}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.enrollmentOpen: eq true
+  res.body.roundName: eq 2026–27
+}
+
+docs {
+  Package 04.
+}

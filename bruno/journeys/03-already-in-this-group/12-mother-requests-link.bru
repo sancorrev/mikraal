@@ -1,0 +1,45 @@
+meta {
+  name: The mother says «I'm already in this group»
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{url}}/v1/family/link-requests
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_mother}}
+}
+
+body:json {
+  {
+    "id": "{{link_request_id}}",
+    "groupId": "{{group_brezo}}",
+    "name": "Vega",
+    "surnames": "Prueba {{suffix}}",
+    "birthDate": "2013-04-02"
+  }
+}
+
+assert {
+  res.status: eq 202
+  res.body.id: eq {{link_request_id}}
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("link_request_id", uuid7());
+}
+
+docs {
+  With her daughter's name and birth date. Package 04.
+}

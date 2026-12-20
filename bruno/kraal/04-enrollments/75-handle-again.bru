@@ -1,0 +1,23 @@
+meta {
+  name: Again: the same
+  type: http
+  seq: 75
+}
+
+post {
+  url: {{url}}/v1/kraal/link-requests/{{link_request_id}}/handle
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  Package 04.
+}

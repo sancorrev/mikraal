@@ -8,7 +8,8 @@ import java.util.Set;
  * Package 04. States of an enrollment application and their transitions. Any other is rejected on the server.
  * <pre>
  * draft → submitted → admitted
- *    └→ waitlisted (on submit, with no section covering the age)
+ *    ├→ waitlisted (on submit, with no section covering the age)
+ *    └→ withdrawn (a draft the family no longer wants, S48)
  * submitted → waitlisted | rejected | withdrawn
  * waitlisted → admitted | rejected | withdrawn
  * </pre>
@@ -17,7 +18,7 @@ import java.util.Set;
 final class EnrollmentStateMachine {
 
     static final Map<String, Set<String>> TRANSITIONS = Map.of(
-            "draft", Set.of("submitted", "waitlisted"),
+            "draft", Set.of("submitted", "waitlisted", "withdrawn"),
             "submitted", Set.of("waitlisted", "admitted", "rejected", "withdrawn"),
             "waitlisted", Set.of("admitted", "rejected", "withdrawn"),
             "admitted", Set.of(),
@@ -35,7 +36,7 @@ final class EnrollmentStateMachine {
 
     static void check(String from, String to) {
         if (!allowed(from, to)) {
-            throw new BusinessError("transition-not-allowed", 409, Map.of("status", from));
+            throw new BusinessError("transition-not-allowed", 409, Map.of("enrollmentStatus", from));
         }
     }
 }

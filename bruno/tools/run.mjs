@@ -44,7 +44,8 @@ for (const c of asked.length ? asked : ALL) {
     "--env", "local",
     "--env-var", `seed_password=${env.SEED_PASSWORD}`,
     "--env-var", `seed_totp=${env.SEED_TOTP}`,
-    ...(c === "journeys" ? ["--env-var", `backend_secret=${env.KEYCLOAK_BACKEND_SECRET ?? ""}`] : []),
+    // The backend's local service account replaces the provider's signup form (a new person per run).
+    "--env-var", `backend_secret=${env.KEYCLOAK_BACKEND_SECRET ?? ""}`,
     "--noproxy",
     "--reporter-junit", join(reports, `${c}.xml`),
     "--reporter-skip-all-headers",

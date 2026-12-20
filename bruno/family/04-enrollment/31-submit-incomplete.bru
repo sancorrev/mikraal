@@ -1,0 +1,34 @@
+meta {
+  name: Submit it, enrollment-incomplete
+  type: http
+  seq: 31
+}
+
+post {
+  url: {{url}}/v1/family/enrollments/{{incomplete_id}}/submit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq enrollment-incomplete
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+  test("says which fields", function () {
+    expect(res.body.fields).to.include("member.name");
+    expect(res.body.fields).to.include("guardians");
+  });
+}
+
+docs {
+  Package 04.
+}

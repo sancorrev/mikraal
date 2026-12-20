@@ -1,0 +1,23 @@
+meta {
+  name: Delete the mother from the provider
+  type: http
+  seq: 33
+}
+
+delete {
+  url: {{admin_url}}/users/{{mother_idp}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_service}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  Clean-up of the local provider. The mikraal account stays, as in `01-new-family`. Package 03.
+}

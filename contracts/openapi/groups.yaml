@@ -428,7 +428,10 @@ paths:
       x-public: family
       x-package: "04"
       tags: [groups]
-      summary: Withdraw a submitted or waitlisted application
+      summary: Withdraw a draft, submitted or waitlisted application
+      description: |
+        A withdrawn draft stops counting towards the limit of open applications (S48). Repeating it returns the same
+        application. A decided one answers 409 `transition-not-allowed`.
       parameters:
         - { $ref: "#/components/parameters/AppVersion" }
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }

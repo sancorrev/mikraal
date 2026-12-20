@@ -1,0 +1,35 @@
+meta {
+  name: Submit: troop
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{url}}/v1/family/enrollments/{{enrollment_id}}/submit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq submitted
+  res.body.expectedSection.type: eq troop
+  res.body.submittedAt: isString
+}
+
+tests {
+  test("never the kraal's fields", function () {
+    const body = JSON.stringify(res.body);
+    expect(body).to.not.contain("internalNote");
+    expect(body).to.not.contain("notices");
+    expect(body).to.not.contain("possibleDuplicates");
+  });
+}
+
+docs {
+  The section comes from the age in the open round (2026 − 2014 = 12). Event `groups.enrollment-submitted.v1`. Package 04.
+}

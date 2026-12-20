@@ -1,0 +1,81 @@
+meta {
+  name: Save a draft for a daughter born in 2014
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{url}}/v1/family/enrollments
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+body:json {
+  {
+    "id": "{{enrollment_id}}",
+    "groupId": "{{group_brezo}}",
+    "forWhom": "child",
+    "member": {
+      "name": "Vera",
+      "surnames": "Prueba {{suffix}}",
+      "birthDate": "2014-02-01"
+    },
+    "guardians": [
+      {
+        "name": "Madre",
+        "surnames": "Prueba {{suffix}}",
+        "relationship": "mother",
+        "isMe": true
+      },
+      {
+        "name": "Padre",
+        "surnames": "Prueba {{suffix}}",
+        "relationship": "father",
+        "email": "father-{{suffix}}@example.com",
+        "isMe": false
+      }
+    ],
+    "emergencyContact": {
+      "name": "Abuela Prueba {{suffix}}",
+      "phone": "+34 600 000 000"
+    }
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq draft
+  res.body.group.id: eq {{group_brezo}}
+  res.body.group.name: eq Grupo Scout Brezo 214
+  res.body.expectedSection.type: eq troop
+  res.body.roundName: eq 2026–27
+  res.body.version: eq 1
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("enrollment_id", uuid7());
+}
+
+tests {
+  test("never the kraal's fields", function () {
+    const body = JSON.stringify(res.body);
+    expect(body).to.not.contain("internalNote");
+    expect(body).to.not.contain("notices");
+    expect(body).to.not.contain("possibleDuplicates");
+  });
+}
+
+docs {
+  The applicant, with a verified email (from the token). Idempotent by id; no health data or documents. At most 5 open applications per account. Package 04.
+}

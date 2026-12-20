@@ -1,0 +1,29 @@
+meta {
+  name: It is no longer pending
+  type: http
+  seq: 76
+}
+
+get {
+  url: {{url}}/v1/kraal/link-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("does not include link_request_id", function () {
+    expect(res.body.requests.map((e) => e.id)).not.to.include(bru.getVar("link_request_id"));
+  });
+}
+
+docs {
+  Package 04.
+}

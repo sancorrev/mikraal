@@ -1,0 +1,37 @@
+meta {
+  name: Irene's inbox: only troop
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{url}}/v1/kraal/enrollments
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.sections.length: eq 1
+  res.body.sections[0].section.type: eq troop
+}
+
+tests {
+  test("includes app_troop", function () {
+    expect(res.body.enrollments.map((e) => e.id)).to.include(bru.getVar("app_troop"));
+  });
+  test("does not include app_cubs", function () {
+    expect(res.body.enrollments.map((e) => e.id)).not.to.include(bru.getVar("app_cubs"));
+  });
+  test("does not include app_baby", function () {
+    expect(res.body.enrollments.map((e) => e.id)).not.to.include(bru.getVar("app_baby"));
+  });
+}
+
+docs {
+  A section coordinator sees only their section's applications. Package 04.
+}

@@ -1,0 +1,26 @@
+meta {
+  name: Submit without a session, unauthenticated
+  type: http
+  seq: 46
+}
+
+post {
+  url: {{url}}/v1/family/enrollments/{{enrollment_id}}/submit
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq unauthenticated
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 04.
+}

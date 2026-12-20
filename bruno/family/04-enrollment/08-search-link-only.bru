@@ -1,0 +1,24 @@
+meta {
+  name: Search «laguna»: Drago is link_only and does not appear
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}/v1/family/groups?text=laguna
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.groups.length: eq 0
+}
+
+docs {
+  A link_only group answers like one that does not exist. Package 04.
+}

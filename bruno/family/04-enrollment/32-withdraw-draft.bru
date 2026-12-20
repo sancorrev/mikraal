@@ -1,0 +1,24 @@
+meta {
+  name: Withdraw the draft
+  type: http
+  seq: 32
+}
+
+post {
+  url: {{url}}/v1/family/enrollments/{{incomplete_id}}/withdraw
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq withdrawn
+}
+
+docs {
+  A draft the family no longer wants stops counting towards the limit (S48). Package 04.
+}

@@ -1,0 +1,32 @@
+meta {
+  name: Filter by section: cubs
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{url}}/v1/kraal/enrollments?section={{section_cubs}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("includes app_cubs", function () {
+    expect(res.body.enrollments.map((e) => e.id)).to.include(bru.getVar("app_cubs"));
+  });
+  test("does not include app_troop", function () {
+    expect(res.body.enrollments.map((e) => e.id)).not.to.include(bru.getVar("app_troop"));
+  });
+}
+
+docs {
+  Package 04.
+}

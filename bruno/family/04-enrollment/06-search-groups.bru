@@ -1,0 +1,35 @@
+meta {
+  name: Search «alcala»: Brezo, with exactly the public fields
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{url}}/v1/family/groups?text=alcala
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.groups.length: eq 1
+  res.body.groups[0].id: eq {{group_brezo}}
+  res.body.page: eq 1
+  res.body.hasMore: eq false
+}
+
+tests {
+  test("exactly the public fields", function () {
+    const g = res.body.groups[0];
+    expect(Object.keys(g)).to.eql(["id", "name", "town", "enrollmentOpen", "roundName", "sections"]);
+    expect(Object.keys(g.sections[0])).to.eql(["type", "name", "minAge", "maxAge"]);
+  });
+}
+
+docs {
+  Any account with a verified email, even in no group. Only verified and searchable groups; accents and case are ignored. Package 04.
+}

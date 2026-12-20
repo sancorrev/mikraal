@@ -1,0 +1,24 @@
+meta {
+  name: Withdraw it again: the same
+  type: http
+  seq: 48
+}
+
+post {
+  url: {{url}}/v1/family/enrollments/{{enrollment_id}}/withdraw
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq withdrawn
+}
+
+docs {
+  Package 04.
+}

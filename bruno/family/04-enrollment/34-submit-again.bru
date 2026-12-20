@@ -1,0 +1,25 @@
+meta {
+  name: Submit again: the same application
+  type: http
+  seq: 34
+}
+
+post {
+  url: {{url}}/v1/family/enrollments/{{enrollment_id}}/submit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq submitted
+  res.body.id: eq {{enrollment_id}}
+}
+
+docs {
+  Pressing twice does not create another one. Package 04.
+}

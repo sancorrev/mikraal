@@ -1,0 +1,57 @@
+meta {
+  name: Change the draft
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{url}}/v1/family/enrollments
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+body:json {
+  {
+    "id": "{{enrollment_id}}",
+    "groupId": "{{group_brezo}}",
+    "forWhom": "child",
+    "member": {
+      "name": "Vera María",
+      "surnames": "Prueba {{suffix}}",
+      "birthDate": "2014-02-01"
+    },
+    "guardians": [
+      {
+        "name": "Madre",
+        "surnames": "Prueba {{suffix}}",
+        "relationship": "mother",
+        "isMe": true
+      },
+      {
+        "name": "Padre",
+        "surnames": "Prueba {{suffix}}",
+        "relationship": "father",
+        "email": "father-{{suffix}}@example.com",
+        "isMe": false
+      }
+    ],
+    "emergencyContact": {
+      "name": "Abuela Prueba {{suffix}}",
+      "phone": "+34 600 000 000"
+    }
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.member.name: eq Vera María
+  res.body.version: eq 2
+}
+
+docs {
+  While it is a draft it can be replaced. Package 04.
+}

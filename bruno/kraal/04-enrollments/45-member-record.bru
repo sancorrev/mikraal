@@ -1,0 +1,31 @@
+meta {
+  name: The new member in troop, with the father's rights
+  type: http
+  seq: 45
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{admitted_member}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.section.id: eq {{section_troop}}
+  res.body.guardians.length: eq 2
+}
+
+tests {
+  test("father with view and notices", function () {
+    expect(res.body.guardians[1].rights).to.eql(["view", "notices"]);
+  });
+}
+
+docs {
+  Package 03 sees what package 04 created. Package 04.
+}

@@ -1,0 +1,30 @@
+meta {
+  name: The previous token is no longer valid, session-closed
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{url}}/v1/accounts/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_new}}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq session-closed
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Even if the token has not expired, the session is closed in the backend. Package 02.
+}

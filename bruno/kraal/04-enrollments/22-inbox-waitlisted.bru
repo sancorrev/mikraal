@@ -1,0 +1,32 @@
+meta {
+  name: Filter by status: waitlisted
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{url}}/v1/kraal/enrollments?status=waitlisted
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("includes app_baby", function () {
+    expect(res.body.enrollments.map((e) => e.id)).to.include(bru.getVar("app_baby"));
+  });
+  test("does not include app_troop", function () {
+    expect(res.body.enrollments.map((e) => e.id)).not.to.include(bru.getVar("app_troop"));
+  });
+}
+
+docs {
+  Package 04.
+}

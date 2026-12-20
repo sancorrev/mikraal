@@ -61,7 +61,8 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
     /** What the person can see and decide in the active group. */
     private record Scope(UUID account, Set<UUID> sections, boolean groupCoordinator) {
         boolean sees(Applications.Row f) {
-            return !"draft".equals(f.status())
+            // Never submitted (a draft, or a draft withdrawn by the family): the kraal does not see it.
+            return f.submitted() != null
                     && (f.sectionId() == null ? groupCoordinator : sections.contains(f.sectionId()));
         }
     }
@@ -75,7 +76,7 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
         return db.tx().inGroup(() -> {
             Set<UUID> guardianAccounts = guardianAccounts();
             List<InboxItem> r = new ArrayList<>();
-            for (Applications.Row f : applications.all("where status <> 'draft' order by submitted_at, id")) {
+            for (Applications.Row f : applications.all("where submitted_at is not null order by submitted_at, id")) {
                 if (a.sees(f) && (status == null || status.equals(f.status())) && (sectionId == null || sectionId.equals(f.sectionId()))) {
                     r.add(summary(f, guardianAccounts));
                 }
@@ -102,7 +103,7 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
         Detail r = db.tx().inGroup(() -> {
             Applications.Row f = visible(a, applications.block(id));
             if (EnrollmentStateMachine.FINAL_STATES.contains(f.status())) {
-                throw new BusinessError("enrollment-already-decided", 409, Map.of("status", f.status()));
+                throw new BusinessError("enrollment-already-decided", 409, Map.of("enrollmentStatus", f.status()));
             }
             EnrollmentStateMachine.check(f.status(), "admitted");
             if (rights.keySet().stream().anyMatch(i -> i < 0 || i >= f.guardians().size())) {
@@ -255,7 +256,7 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
         UUID account = CurrentContext.accountId().orElseThrow(Forbidden::new);
         permissions.require(account, Relations.COORDINATOR, FgaObject.group(tenant));
         db.tx().inGroup(() -> {
-            Applications.Row f = applications.search(applicationId).filter(x -> !"draft".equals(x.status()))
+            Applications.Row f = applications.search(applicationId).filter(x -> x.submitted() != null)
                     .orElseThrow(Reads::notFound);
             db.jdbc().sql("""
                     insert into account_block (tenant_id, account_id, valid_from, actor_account_id)
@@ -318,7 +319,7 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
 
     private static void decidable(Applications.Row f, String a) {
         if (EnrollmentStateMachine.FINAL_STATES.contains(f.status())) {
-            throw new BusinessError("enrollment-already-decided", 409, Map.of("status", f.status()));
+            throw new BusinessError("enrollment-already-decided", 409, Map.of("enrollmentStatus", f.status()));
         }
         EnrollmentStateMachine.check(f.status(), a);
     }

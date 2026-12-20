@@ -1,0 +1,24 @@
+meta {
+  name: She submits it
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{url}}/v1/family/enrollments/{{new_enrollment_id}}/submit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_new}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq submitted
+}
+
+docs {
+  Package 04.
+}

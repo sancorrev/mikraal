@@ -1,0 +1,30 @@
+meta {
+  name: Admitted with explicit confirmation
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{url}}/v1/kraal/enrollments/{{first_id}}/admit
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "confirmOverCapacity": true
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq admitted
+}
+
+docs {
+  Package 04.
+}

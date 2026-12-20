@@ -1,0 +1,25 @@
+meta {
+  name: The family sees she is waiting
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{url}}/v1/family/enrollments/{{second_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq waitlisted
+  res.body.waitlistedSince: isString
+}
+
+docs {
+  Package 04.
+}

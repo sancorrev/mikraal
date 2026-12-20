@@ -1,0 +1,56 @@
+meta {
+  name: Admit with confirmation and the father with view and notices
+  type: http
+  seq: 43
+}
+
+post {
+  url: {{url}}/v1/kraal/enrollments/{{app_troop}}/admit
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "confirmOverCapacity": true,
+    "rights": [
+      {
+        "index": 0,
+        "rights": [
+          "view",
+          "documents",
+          "sign",
+          "pay",
+          "notices",
+          "pickup"
+        ]
+      },
+      {
+        "index": 1,
+        "rights": [
+          "view",
+          "notices"
+        ]
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq admitted
+  res.body.memberId: isString
+  res.body.section.type: eq troop
+}
+
+script:post-response {
+  bru.setVar("admitted_member", res.body.memberId);
+}
+
+docs {
+  In one transaction: member, membership, guardians and rights; the applicant is linked at once and the father is invited. Package 04.
+}

@@ -1,0 +1,34 @@
+meta {
+  name: Save without a session, unauthenticated
+  type: http
+  seq: 45
+}
+
+post {
+  url: {{url}}/v1/family/enrollments
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "id": "{{enrollment_id}}",
+    "groupId": "{{group_brezo}}",
+    "forWhom": "child"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq unauthenticated
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 04.
+}

@@ -1,0 +1,48 @@
+meta {
+  name: Setup (family app): «I'm already in this group» for Mario
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{url}}/v1/family/link-requests
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+body:json {
+  {
+    "id": "{{link_request_id}}",
+    "groupId": "{{group_brezo}}",
+    "name": "Mario",
+    "surnames": "Herrero Campos",
+    "birthDate": "2017-03-03"
+  }
+}
+
+assert {
+  res.status: eq 202
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("link_request_id", uuid7());
+}
+
+docs {
+  Package 04.
+}

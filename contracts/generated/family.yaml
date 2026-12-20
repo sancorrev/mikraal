@@ -362,7 +362,10 @@ paths:
       x-package: "04"
       tags:
         - groups
-      summary: Withdraw a submitted or waitlisted application
+      summary: Withdraw a draft, submitted or waitlisted application
+      description: |
+        A withdrawn draft stops counting towards the limit of open applications (S48). Repeating it returns the same
+        application. A decided one answers 409 `transition-not-allowed`.
       parameters:
         - $ref: "#/components/parameters/AppVersion"
         - name: id
@@ -1702,7 +1705,7 @@ x-error-codes:
     description: Data is missing to submit the enrollment (detail `fields`, with the field names, never their values).
   transition-not-allowed:
     status: 409
-    description: The application is in a status that does not allow that step (detail `status`).
+    description: The application is in a status that does not allow that step (detail `enrollmentStatus`; `status` is the HTTP code, as in every problem).
   application-limit-reached:
     status: 429
     description: The account reached the maximum of open applications or of link requests per day (detail `limit`).

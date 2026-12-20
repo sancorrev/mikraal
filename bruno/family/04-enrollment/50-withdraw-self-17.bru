@@ -1,0 +1,24 @@
+meta {
+  name: Withdraw the «for me» draft
+  type: http
+  seq: 50
+}
+
+post {
+  url: {{url}}/v1/family/enrollments/{{self_id}}/withdraw
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq withdrawn
+}
+
+docs {
+  Package 04.
+}

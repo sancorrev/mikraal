@@ -89,7 +89,7 @@ class EnrollmentsJdbc implements Enrollments {
                     throw new BusinessError("conflict", 409);
                 }
                 if (!"draft".equals(f.status())) {
-                    throw new BusinessError("transition-not-allowed", 409, Map.of("status", f.status()));
+                    throw new BusinessError("transition-not-allowed", 409, Map.of("enrollmentStatus", f.status()));
                 }
                 db.jdbc().sql("""
                         update enrollment_application set for_whom = ?, name = ?, surnames = ?, birth_date = ?, siblings = ?,
@@ -102,7 +102,7 @@ class EnrollmentsJdbc implements Enrollments {
                 int open = db.jdbc().sql("select count(*) from application_inbox where account_id = ? and open")
                         .param(account).query(Integer.class).single();
                 if (open >= OPEN_PER_ACCOUNT) {
-                    throw new BusinessError("application-limit-reached", 429, Map.of("limite", OPEN_PER_ACCOUNT));
+                    throw new BusinessError("application-limit-reached", 429, Map.of("limit", OPEN_PER_ACCOUNT));
                 }
                 db.jdbc().sql("""
                         insert into enrollment_application (id, tenant_id, account_id, applicant_email, for_whom, status, round_id,
@@ -142,9 +142,10 @@ class EnrollmentsJdbc implements Enrollments {
             String status = section.isPresent() ? "submitted" : "waitlisted";
             db.jdbc().sql("""
                     update enrollment_application set status = ?, round_id = ?, section_id = ?, submitted_at = ?,
-                      waitlisted_since = case when ? = 'waitlisted' then ? else null end
+                      waitlisted_since = ?
                     where id = ?""")
-                    .params(status, round, section.map(Families.Section::id).orElse(null), now, status, now, id).update();
+                    .params(status, round, section.map(Families.Section::id).orElse(null), now,
+                            "waitlisted".equals(status) ? now : null, id).update();
             applications.bumpVersion(id, now);
             if (section.isPresent()) {
                 outbox.publish(Event.of("groups.enrollment-submitted.v1", Map.of("enrollmentId", id, "sectionId", section.get().id())));

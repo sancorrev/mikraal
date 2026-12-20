@@ -1,0 +1,31 @@
+meta {
+  name: Troop is capped at its taken places
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{url}}/v1/kraal/settings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "visibility": "searchable",
+    "enrollmentOpen": true,
+    "capacities": [{ "sectionId": "{{section_troop}}", "capacity": {{troop_taken}} }]
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Package 04.
+}

@@ -1,0 +1,49 @@
+meta {
+  name: «I'm already in this group» for Lucía
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{url}}/v1/family/link-requests
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+body:json {
+  {
+    "id": "{{link_request_id}}",
+    "groupId": "{{group_brezo}}",
+    "name": "Lucía",
+    "surnames": "Herrero Campos",
+    "birthDate": "2014-05-12"
+  }
+}
+
+assert {
+  res.status: eq 202
+  res.body.id: eq {{link_request_id}}
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("link_request_id", uuid7());
+}
+
+tests {
+  test("only the id", function () { expect(Object.keys(res.body)).to.eql(["id"]); });
+}
+
+docs {
+  Any account. The answer is the same whether the member exists or not; the secretary decides. At most 3 a day per account. Package 04.
+}

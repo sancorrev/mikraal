@@ -1,0 +1,30 @@
+meta {
+  name: Open a made-up link, not-found
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{url}}/v1/family/links/made-up-link-0000000000
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  The code is not guessable. Package 04.
+}

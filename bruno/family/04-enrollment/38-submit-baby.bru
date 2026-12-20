@@ -1,0 +1,29 @@
+meta {
+  name: Submit it: waiting list, without an error
+  type: http
+  seq: 38
+}
+
+post {
+  url: {{url}}/v1/family/enrollments/{{baby_id}}/submit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq waitlisted
+  res.body.waitlistedSince: isString
+}
+
+tests {
+  test("no section covers the age", function () { expect(res.body.expectedSection).to.be.undefined; });
+}
+
+docs {
+  Aged 3 in the round: no section covers it. Event `groups.enrollment-waitlisted.v1`. Package 04.
+}

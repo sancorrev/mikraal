@@ -1,0 +1,29 @@
+meta {
+  name: The coordination admits her
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{url}}/v1/kraal/enrollments/{{new_enrollment_id}}/admit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq admitted
+  res.body.memberId: isString
+}
+
+script:post-response {
+  bru.setVar("new_member_id", res.body.memberId);
+}
+
+docs {
+  Package 04.
+}

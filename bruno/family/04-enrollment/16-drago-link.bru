@@ -1,0 +1,28 @@
+meta {
+  name: Setup: Drago's current link
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{url}}/v1/kraal/settings
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.link.code: isString
+}
+
+script:post-response {
+  bru.setVar("drago_link", res.body.link.code);
+}
+
+docs {
+  Setup from the kraal web: the code the group shares in its QR. Package 04.
+}

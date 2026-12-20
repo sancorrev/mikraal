@@ -1,0 +1,37 @@
+meta {
+  name: Link request without id, invalid-request
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{url}}/v1/family/link-requests
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+body:json {
+  {
+    "groupId": "{{group_brezo}}",
+    "name": "Lucía"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 04.
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Tomás asks for a Brezo one, not-found
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{url}}/v1/kraal/enrollments/{{app_troop}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Leak between groups. Package 04.
+}

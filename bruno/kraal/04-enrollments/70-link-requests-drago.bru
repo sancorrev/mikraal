@@ -1,0 +1,29 @@
+meta {
+  name: Tomás's link requests: none from Brezo
+  type: http
+  seq: 70
+}
+
+get {
+  url: {{url}}/v1/kraal/link-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("does not include link_request_id", function () {
+    expect(res.body.requests.map((e) => e.id)).not.to.include(bru.getVar("link_request_id"));
+  });
+}
+
+docs {
+  Leak between groups. Package 04.
+}

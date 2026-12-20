@@ -15,8 +15,9 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
-/** Seeds groups, sections, rounds, people, memberships, guardianships and positions. Idempotent. */
+/** Seeds groups, sections, rounds, people, memberships, guardianships, positions and enrollments. Idempotent. */
 @Component
 @Profile("local")
 class GroupsSeeder implements Seeder {
@@ -25,11 +26,13 @@ class GroupsSeeder implements Seeder {
     private final Clock clock;
 
     private final PublicProfiles records;
+    private final JsonMapper json;
 
-    GroupsSeeder(@Qualifier("groupsDb") ModuleDb db, Clock clock, PublicProfiles records) {
+    GroupsSeeder(@Qualifier("groupsDb") ModuleDb db, Clock clock, PublicProfiles records, JsonMapper json) {
         this.db = db;
         this.clock = clock;
         this.records = records;
+        this.json = json;
     }
 
     @Override
@@ -55,6 +58,7 @@ class GroupsSeeder implements Seeder {
                 seedGroup(g, tenant, zone);
                 seedHolders(seed, g, tenant, zone);
                 seedInvitations(seed, g, tenant);
+                seedEnrollments(seed, g, tenant);
                 records.refresh();
                 records.currentLink();
             }));
@@ -172,6 +176,54 @@ class GroupsSeeder implements Seeder {
                       select distinct p.tenant_id, p.id, cast(? as timestamptz) from person p join membership pe on pe.person_id = p.id
                       where pe.role = 'member' and p.birth_date <= ? on conflict do nothing""")
                 .params(now(), java.time.LocalDate.ofInstant(clock.instant(), java.time.ZoneOffset.UTC).minusYears(18)).update();
+    }
+
+    /**
+     * Package 04: applications already submitted (with their inbox entry), link requests and blocked accounts. The
+     * applicant accounts are made up; the ids are fixed so it stays idempotent.
+     */
+    private void seedEnrollments(Seed seed, Seed.Node g, UUID tenant) {
+        Map<String, UUID> sections = new HashMap<>();
+        g.list("sections").forEach(s -> sections.put(s.text("key"), s.id("id")));
+        UUID round = g.list("rounds").stream().filter(r -> "open".equals(r.text("status"))).findFirst()
+                .map(r -> r.id("id")).orElse(null);
+        for (Seed.Node e : g.list("enrollments")) {
+            Seed.Node t = e.node("guardian");
+            String guardians = json.writeValueAsString(java.util.List.of(new app.mikraal.groups.api.Enrollments.EnrolledGuardian(
+                    t.text("name"), t.text("surnames"), t.textOr("relationship", null), null, true)));
+            db.jdbc().sql("""
+                          insert into enrollment_application (id, tenant_id, account_id, applicant_email, for_whom, status, round_id,
+                            name, surnames, birth_date, section_id, guardians, created_at, submitted_at, updated_at)
+                          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, cast(? as jsonb), ?, ?, ?) on conflict (id) do nothing""")
+                    .params(e.id("id"), tenant, e.id("account"), e.text("applicant_email"), e.text("for_whom"), e.text("status"),
+                            round, e.text("name"), e.text("surnames"), e.date("birth_date"), sections.get(e.text("section")),
+                            guardians, now(), now(), now())
+                    .update();
+            db.jdbc().sql("""
+                          insert into application_inbox (application_id, tenant_id, account_id, open, created_at)
+                          values (?, ?, ?, true, ?) on conflict do nothing""")
+                    .params(e.id("id"), tenant, e.id("account"), now()).update();
+        }
+        for (Seed.Node r : g.list("link_requests")) {
+            db.jdbc().sql("""
+                          insert into link_request (id, tenant_id, account_id, name, surnames, birth_date, created_at)
+                          values (?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing""")
+                    .params(r.id("id"), tenant, r.id("account"), r.text("name"), r.text("surnames"), r.date("birth_date"), now())
+                    .update();
+            db.jdbc().sql("insert into link_request_inbox (request_id, account_id, created_at) values (?, ?, ?) on conflict do nothing")
+                    .params(r.id("id"), r.id("account"), now()).update();
+        }
+        // Blocked by the group coordinator's account.
+        String coordinator = g.text("key") + "/" + g.list("positions").stream()
+                .filter(c -> "group-coordinator".equals(c.text("position"))).findFirst().orElseThrow().text("person");
+        UUID actor = seed.list("accounts").stream().filter(c -> c.texts("people").contains(coordinator)).findFirst()
+                .orElseThrow().id("id");
+        for (Seed.Node b : g.list("account_blocks")) {
+            db.jdbc().sql("""
+                          insert into account_block (tenant_id, account_id, valid_from, actor_account_id) values (?, ?, ?, ?)
+                          on conflict do nothing""")
+                    .params(tenant, b.id("account"), now(), actor).update();
+        }
     }
 
     private static Timestamp home(LocalDate day, ZoneId zone) {

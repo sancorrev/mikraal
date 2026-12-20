@@ -1,0 +1,63 @@
+meta {
+  name: Change it once submitted, transition-not-allowed
+  type: http
+  seq: 35
+}
+
+post {
+  url: {{url}}/v1/family/enrollments
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+body:json {
+  {
+    "id": "{{enrollment_id}}",
+    "groupId": "{{group_brezo}}",
+    "forWhom": "child",
+    "member": {
+      "name": "Vera",
+      "surnames": "Prueba {{suffix}}",
+      "birthDate": "2014-02-01"
+    },
+    "guardians": [
+      {
+        "name": "Madre",
+        "surnames": "Prueba {{suffix}}",
+        "relationship": "mother",
+        "isMe": true
+      },
+      {
+        "name": "Padre",
+        "surnames": "Prueba {{suffix}}",
+        "relationship": "father",
+        "email": "father-{{suffix}}@example.com",
+        "isMe": false
+      }
+    ],
+    "emergencyContact": {
+      "name": "Abuela Prueba {{suffix}}",
+      "phone": "+34 600 000 000"
+    }
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq transition-not-allowed
+  res.body.enrollmentStatus: eq submitted
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 04.
+}
