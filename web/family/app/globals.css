@@ -1,0 +1,33 @@
+/* Base of the families app. Colours, spaces and text come from the generated tokens; light only. */
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: light; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--color-blanco);
+  color: var(--color-tinta);
+  font-family: var(--texto-subtitulo-fuente);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--color-tinta); outline-offset: 3px; }
+h1, h2, p { margin: 0; }
+
+/* The app is a phone column. From 600 wide it is centred at 430 on grey: there is no desktop design. */
+.app-column {
+  position: relative;
+  min-height: 100dvh;
+  background: var(--color-blanco);
+  container-type: inline-size;
+  container-name: app;
+}
+@media (min-width: 600px) {
+  body { background: var(--color-gris); }
+  .app-column { max-width: 430px; margin: 0 auto; }
+}
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}

@@ -1,0 +1,143 @@
+/* Base components with the look of docs/diseno/app/guia-app.md. No borders, no shadows, no gradients. */
+
+/* The pill: 60 high, 8 on three corners and 0 at the bottom right. That corner is on purpose. */
+.button {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  min-height: var(--alto-boton); padding: 0 24px; border: 0; overflow: hidden;
+  border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control);
+  font: var(--texto-boton-peso) var(--texto-boton-tamano) / var(--texto-boton-linea) var(--texto-boton-fuente);
+  text-decoration: none; text-align: left; cursor: pointer;
+  transition: transform 120ms;
+}
+.button:active { transform: scale(.97); }
+.button > .label { flex: 1 1 auto; padding: 18px 0; }
+.primary { background: var(--color-morado); color: var(--color-blanco); }
+.secondary { background: var(--color-lila); color: var(--color-tinta); justify-content: center; gap: 10px; }
+.secondary > .label, .disabled > .label { flex: none; text-align: center; }
+.text { background: transparent; color: var(--color-tinta); padding-left: 22px; }
+.disabled { background: var(--color-gris-medio); color: var(--color-tinta-suave); justify-content: center; cursor: default; }
+.disabled:active { transform: none; }
+.withBlock { padding-right: 0; padding-left: 22px; }
+.block {
+  width: var(--alto-boton); min-height: var(--alto-boton); flex: none; align-self: stretch;
+  display: flex; align-items: center; justify-content: center; padding: 0 6px 4px 0;
+  background: var(--color-morado-oscuro);
+}
+
+.icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Field: grey, lila when focused; label 14/500 above a 20/600 value (over 16, so iPhone does not zoom). */
+.field {
+  display: flex; align-items: center; min-height: var(--alto-campo);
+  border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control);
+  background: var(--color-gris); padding: 12px 20px 10px; transition: background 120ms;
+}
+.field:focus-within { background: var(--color-lila); }
+.fieldBody { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.fieldLabel {
+  font: var(--texto-campo-etiqueta-peso) var(--texto-campo-etiqueta-tamano) / var(--texto-campo-etiqueta-linea) var(--texto-campo-etiqueta-fuente);
+  color: var(--color-tinta-suave);
+}
+.field:focus-within .fieldLabel { color: var(--color-tinta); }
+.fieldInput {
+  display: block; width: 100%; min-height: 36px; padding: 0; border: 0; outline: 0; background: transparent;
+  font: var(--texto-campo-valor-peso) var(--texto-campo-valor-tamano) / var(--texto-campo-valor-linea) var(--texto-campo-valor-fuente);
+  color: var(--color-tinta);
+}
+.fieldError { outline: 2px solid var(--color-tinta); outline-offset: 0; }
+.errorText {
+  display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; color: var(--color-tinta);
+  font: var(--texto-ayuda-peso) var(--texto-ayuda-tamano) / var(--texto-ayuda-linea) var(--texto-ayuda-fuente);
+}
+.help {
+  color: var(--color-tinta-suave);
+  font: var(--texto-ayuda-peso) var(--texto-ayuda-tamano) / var(--texto-ayuda-linea) var(--texto-ayuda-fuente);
+}
+
+/* Option of a group (language in 05). */
+.option {
+  min-height: var(--alto-opcion); border: 0; padding: 14px 12px; cursor: pointer;
+  border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control);
+  background: var(--color-gris); color: var(--color-tinta); transition: background 120ms, color 120ms;
+  font: var(--texto-boton-peso) var(--texto-boton-tamano) / var(--texto-boton-linea) var(--texto-boton-fuente);
+}
+.option[aria-checked="true"] { background: var(--color-morado); color: var(--color-blanco); }
+
+/* Checkbox and switch: whole row is the target, at least 48 high. */
+.check {
+  display: flex; align-items: center; gap: 14px; min-height: 48px; width: 100%;
+  border: 0; padding: 0; background: transparent; cursor: pointer; text-align: left;
+  font: 500 1rem/1.375rem var(--font-inter), system-ui, sans-serif;
+}
+.checkBox {
+  width: 28px; height: 28px; flex: none; display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control);
+  background: var(--color-gris-control); color: transparent; transition: background 120ms;
+}
+.check[aria-checked="true"] .checkBox { background: var(--color-morado); color: var(--color-blanco); }
+.switch {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%;
+  min-height: 52px; padding: 8px 0; border: 0; background: transparent; cursor: pointer; text-align: left;
+}
+.switchTitle { display: block; font: 600 var(--texto-boton-tamano) / var(--texto-boton-linea) var(--font-inter), sans-serif; }
+.track {
+  flex: none; width: 56px; height: 34px; border-radius: 17px; padding: 4px; display: flex;
+  background: var(--color-gris-control); transition: background 120ms;
+}
+.thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--color-blanco); transition: transform 120ms; }
+.switch[aria-checked="true"] .track { background: var(--color-morado); }
+.switch[aria-checked="true"] .thumb { transform: translateX(22px); }
+
+/* Step bar. */
+.steps { flex: 1 1 auto; display: flex; gap: 5px; }
+.step { flex: 1; height: 5px; border-radius: var(--radio-barra); background: var(--color-gris-medio); }
+.stepDone { background: var(--color-morado); }
+
+/* Back, close and edit: four equal corners. */
+.square {
+  width: var(--alto-volver); height: var(--alto-volver); flex: none; border: 0; padding: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radio-control); background: var(--color-gris); color: var(--color-tinta);
+  transition: transform 120ms;
+}
+.square:active { transform: scale(.97); }
+.squareSmall { width: 48px; height: 48px; background: var(--color-blanco); }
+
+/* Panel: white with 16 at the top corners. */
+.panel {
+  display: flex; flex-direction: column; gap: 20px; padding: 28px 20px 0;
+  border-radius: var(--radio-panel) var(--radio-panel) 0 0; background: var(--color-blanco);
+}
+
+/* Person row. */
+.person {
+  display: flex; align-items: center; gap: 14px; padding: 16px;
+  border-radius: var(--radio-tarjeta); background: var(--color-gris);
+}
+.initials {
+  width: 52px; height: 52px; flex: none; display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radio-control); background: var(--color-lila); color: var(--color-tinta);
+  font: 700 1.1875rem/1 var(--font-bricolage), sans-serif; letter-spacing: -.035em;
+  font-variation-settings: "opsz" 19;
+}
+.initialsMain { background: var(--color-morado); color: var(--color-blanco); }
+.personText { flex: 1 1 auto; min-width: 0; }
+.personName { display: block; font: 600 var(--texto-boton-tamano) / var(--texto-boton-linea) var(--font-inter), sans-serif; }
+
+.headline {
+  font-family: var(--texto-titular-fuente); font-weight: var(--texto-titular-peso);
+  font-size: var(--texto-titular-tamano); line-height: var(--texto-titular-linea);
+  letter-spacing: var(--texto-titular-interletrado); text-wrap: balance;
+  font-variation-settings: "opsz" var(--texto-titular-opsz);
+}
+.subtitle {
+  color: var(--color-tinta-suave);
+  font: var(--texto-subtitulo-peso) var(--texto-subtitulo-tamano) / var(--texto-subtitulo-linea) var(--texto-subtitulo-fuente);
+}
+
+.feather { display: block; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .button, .square, .field, .option, .checkBox, .track, .thumb { transition: none; }
+  .button:active, .square:active { transform: none; }
+}
