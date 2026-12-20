@@ -7,7 +7,7 @@ El trabajo está repartido en paquetes: @docs/paquetes/README.md. Trabaja en un 
 ## Reglas que no se negocian
 
 - **Un monorepo y un único backend.** Monolito modular en Java 21 + Spring Boot. Nada de microservicios, Kafka, Temporal, Kubernetes, GraphQL ni repositorios separados. El BFF existe, pero es una capa del backend (ver «Dos públicos, dos API»).
-- **Datos de menores y de salud.** El mínimo dato, visible solo para quien lo necesita. Los datos de salud van cifrados por campo y todo acceso queda auditado. Nunca aparecen en logs, trazas, eventos, notificaciones, correos ni caché en disco del móvil.
+- **Datos de menores y de salud.** El mínimo dato, visible solo para quien lo necesita. Los datos de salud van cifrados por campo y todo acceso queda auditado. Nunca aparecen en logs, trazas, eventos, notificaciones, correos ni en la caché o el almacenamiento del navegador.
 - **Aislamiento entre grupos.** El tenant es el grupo. Toda tabla con datos de grupo lleva `tenant_id` y RLS forzado. Un test de fuga que falla bloquea el merge.
 - **Accesibilidad WCAG 2.2 AA** en web y apps.
 - **Solo datos sintéticos** en el repositorio, en tests y en local.
@@ -28,11 +28,10 @@ contracts/
   openapi/          Un YAML por módulo: es la fuente, se escribe antes que el código.
                     `make contracts` genera de ahí family.yaml y kraal.yaml, uno por cliente
   events/           Un esquema JSON por tipo y versión de evento
-movil/              Build de Gradle propio
-  compartido/       Kotlin Multiplatform: API, modelos, base de datos local, reglas, textos de error
-  android/          Jetpack Compose
-  ios/              SwiftUI
-web/                Next.js + TypeScript + shadcn/ui: gestión de familias para el kraal
+web/                Espacio de trabajo de pnpm, Next.js + TypeScript
+  family/           App de familias: PWA. Solo llama a /v1/family
+  kraal/            Web del kraal, con shadcn/ui. Solo llama a /v1/kraal
+  common/           Lo que de verdad comparten: formatos, catálogos de texto, cliente HTTP, tokens
 infra/local/        Docker Compose
 bruno/              Colecciones para probar la API: family, kraal y journeys
 docs/               Paquetes, diseño y decisiones
@@ -59,13 +58,14 @@ docs/               Paquetes, diseño y decisiones
 - Cada una tiene sus propios tipos de respuesta. No se reutiliza un tipo del kraal en la API de familias ocultando campos: así una nota interna no se puede escapar por descuido.
 - `bff/*` solo compone, adapta y pagina. Sin reglas de negocio, sin tablas y sin acceso a la base de datos: llama a las interfaces públicas de los módulos.
 - Los permisos se comprueban en el módulo, no solo en el BFF.
-- Un cambio incompatible en `/v1/family` exige versión nueva, porque hay apps instaladas que no se actualizan. La web se despliega a la vez que el backend.
+- Un cambio incompatible en `/v1/family` exige versión nueva, porque puede haber una versión anterior abierta o guardada en el móvil. La web del kraal se despliega a la vez que el backend.
 
-## Móvil y web
+## App de familias (PWA) y web del kraal
 
-- Interfaz nativa por plataforma y lógica en `movil/compartido`. Si una regla de negocio aparece dos veces, va a `compartido`.
-- En la app de familias se lee la última copia sin conexión, pero enviar, firmar y pagar requieren conexión. Los borradores se guardan en el dispositivo, salvo los campos de salud.
-- Tokens y semántica de guardado seguro: sesión en Keychain / Keystore, nunca en preferencias.
+- La app de familias es una **PWA**, decidido el 20 de diciembre de 2026. No crees apps nativas. Son dos aplicaciones separadas, con despliegue y dominio propios: la del kraal nunca se carga en el móvil de una familia, ni al revés.
+- Las reglas de negocio las decide el servidor. El cliente solo valida para ayudar a quien escribe.
+- La app de familias abre sin conexión y lo dice, pero consultar, enviar, firmar y pagar requieren conexión. Los borradores se guardan en el dispositivo, salvo los campos de salud, y se borran al enviar y al cerrar sesión. El *service worker* guarda el armazón de la app, **nunca respuestas con datos personales**.
+- Sesión en cookie `HttpOnly`, `Secure` y `SameSite`. Ningún token en `localStorage`, `IndexedDB` ni al alcance de JavaScript.
 - Diseño: lee `docs/diseno/app/guia-app.md` (app, manda sobre todo lo demás; para lo que aún no está diseñado, `docs/diseno/guia-familias.md`) o `docs/diseno/guia-web-kraal.md` (web) antes de tocar una pantalla. Los colores, espacios y textos salen de los tokens y catálogos, nunca a mano.
 - Todos los textos en catálogos: `es-ES`, `ca-ES`, `ca-ES-valencia`, `eu-ES`. Valenciano cae a catalán y cualquiera a castellano. Si falta traducción, deja solo el castellano: no la inventes.
 
@@ -79,7 +79,7 @@ docs/               Paquetes, diseño y decisiones
 
 1. Lee el paquete entero y `docs/decisiones-abiertas.md`. Si algo lo contradice, pregunta antes de programar.
 2. Empieza por el contrato OpenAPI y los criterios de aceptación convertidos en tests.
-3. Orden: backend → `compartido` → Android → iOS → web. iOS necesita un Mac con Xcode; si no lo hay, deja la parte de iOS pendiente y dilo, sin darla por terminada.
+3. Orden: backend → app de familias → web del kraal.
 4. Cada endpoint nuevo lleva sus peticiones de Bruno, según `docs/bruno.md`.
 5. Las versiones de las dependencias: la última estable compatible, fijada en el catálogo de versiones.
 6. Un paquete está terminado cuando se cumplen sus criterios y la «Definición de terminado» de `docs/paquetes/README.md`.

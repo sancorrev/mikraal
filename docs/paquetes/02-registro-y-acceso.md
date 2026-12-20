@@ -2,7 +2,7 @@
 
 **Objetivo:** una persona adulta crea su única cuenta de mikraal, entra y sigue dentro. El kraal entra en la web con verificación en dos pasos.
 
-**Depende de:** 00, 01 · **Módulo:** `acceso` · **Sesiones:** 3 (backend e identidad · Android e iOS · web)
+**Depende de:** 00, 01 · **Módulo:** `acceso` · **Sesiones:** 3 (backend e identidad · app de familias · web del kraal)
 
 ## Reglas
 
@@ -20,14 +20,14 @@
 4. **Tus datos:** nombre, apellidos, teléfono e idioma.
 5. **Sin vínculos todavía:** «Aún no estás en ningún grupo», con «Buscar mi grupo» (04) y «Tengo una invitación». Si hay una invitación pendiente para ese correo, aparece aquí sin buscar el mensaje.
 
-También: entrar, recuperar la contraseña, cerrar sesión en este dispositivo o en todos, y desbloqueo con huella o cara (opcional).
+También: entrar, recuperar la contraseña, cerrar sesión en este dispositivo o en todos.
 
 ## Técnica
 
-- **Pendiente (D8):** las pantallas aprobadas piden correo y contraseña dentro de la app, y lo que sigue las pone en el navegador. Hasta decidirlo, van con un adaptador de mentira.
-- OpenID Connect con código de autorización y PKCE en el navegador del sistema, nunca en una vista web incrustada. Las páginas del proveedor llevan los colores y el logotipo de mikraal.
+- **Pendiente (D8):** las pantallas aprobadas piden correo y contraseña con nuestro diseño, y lo que sigue las pone en la página del proveedor. Hasta decidirlo, van con un adaptador de mentira.
+- OpenID Connect con código de autorización y PKCE, por redirección. El intercambio y los tokens los lleva el servidor; al navegador solo llega la cookie de sesión. Las páginas del proveedor llevan los colores y el logotipo de mikraal.
 - Proveedor tras una interfaz (D4). Ningún módulo salvo `acceso` conoce cuál es.
-- Refresco con rotación. Las sesiones de la web, en cookie `HttpOnly`, `Secure` y `SameSite`.
+- Refresco con rotación. Las sesiones de la app y de la web, en cookie `HttpOnly`, `Secure` y `SameSite`.
 - Se guarda qué versión de las condiciones aceptó y cuándo.
 
 | Operación | Ruta |
@@ -57,4 +57,4 @@ Entrar, activar la verificación en dos pasos la primera vez y elegir contexto s
 
 ## Fuera
 
-Entrar con Google o Apple, cuentas de menores y eliminar la cuenta (14, **obligatorio antes de publicar en App Store y Google Play**).
+Entrar con Google o Apple, cuentas de menores y eliminar la cuenta (14).

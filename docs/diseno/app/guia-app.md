@@ -5,6 +5,7 @@ Estilo aprobado por Santiago en diciembre de 2026. **Manda sobre cualquier otra 
 - [pantallas/](pantallas/): las 14 pantallas a 2×, sobre un ancho de 390. Es lo que hay que conseguir.
 - [fuente/](fuente/): el HTML de cada una, para leer medidas, textos y colores exactos. Es una referencia, no código para portar: lo que va entre `{{ }}` son estados.
 - [tokens-app.json](tokens-app.json), [pluma.svg](pluma.svg) y los logotipos acabados en `-morado` de [logos/](../logos/LEEME.md).
+- [iconos/](iconos/): los de la PWA. El de máscara y el de Apple van a sangre, sin esquinas redondeadas: las pone el sistema.
 - [animacion/animacion-bienvenida.md](animacion/animacion-bienvenida.md): el movimiento de la bienvenida.
 
 Los nombres, correos y grupos de las imágenes son ejemplos.
@@ -24,8 +25,8 @@ Los nombres, correos y grupos de las imágenes son ejemplos.
 
 - Margen lateral de 24 en todas. En algunas imágenes el pie o las tarjetas están a 20: usa 24.
 - La acción principal va fija abajo, por encima de la barra del sistema y del teclado. El contenido se desplaza sin quedar tapado.
-- Las imágenes no llevan barra de estado: respeta los márgenes seguros. Los fondos morados y los mosaicos llegan hasta arriba del todo.
-- Ancho de 360 a 430 sin cortes. En pantallas bajas se desplaza el contenido; en la bienvenida se quitan filas del mosaico por abajo, nunca los botones.
+- Las imágenes no llevan barra de estado: `viewport-fit=cover` y `env(safe-area-inset-*)`. Alturas en `dvh`, no en `vh`. Los fondos morados y los mosaicos llegan hasta arriba del todo.
+- Ancho de 360 a 430 sin cortes. Desde 600, la app va centrada en una columna de 430 sobre fondo `gris`; no hay diseño de escritorio. En pantallas bajas se desplaza el contenido; en la bienvenida se quitan filas del mosaico por abajo, nunca los botones.
 
 ## Pantallas y recorrido
 
@@ -63,7 +64,8 @@ El borrador de la solicitud se guarda en cada paso y se retoma donde se dejó. E
 
 - Contraste ya comprobado: blanco sobre `morado` 5,0; `tinta-suave` sobre `gris` 6,0; `tinta` sobre `lila` 11,6. **No** pongas texto blanco pequeño sobre `morado-claro` (3,6) ni sobre `morado-suave` (2,5).
 - Corrige dos cosas de las imágenes: los valores lejanos de la rueda van en `tinta-suave`, no en `gris-control`; y en 08 la pluma no pasa por detrás de la línea pequeña.
-- Letra del sistema hasta el 200 % sin cortes: los campos y las tarjetas crecen a lo alto.
+- Letra en `rem` y zoom hasta el 200 % sin cortes, y **sin bloquear el zoom**: los campos y las tarjetas crecen a lo alto.
+- Los campos llevan letra de 16 o más, para que el iPhone no amplíe la pantalla al escribir.
 - Todo lo pulsable mide al menos 48. Volver, cerrar, editar y mostrar contraseña llevan nombre accesible. La barra se anuncia como «Paso 2 de 5».
 - El error de un campo: icono, texto en `tinta` debajo y anillo de 2 en `tinta` alrededor, anunciado por el lector. Es el único caso con línea, junto con el foco de teclado. No depende del color.
 

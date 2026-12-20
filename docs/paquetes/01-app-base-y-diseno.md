@@ -1,28 +1,29 @@
 # 01 · App base, web base y sistema de diseño
 
-**Objetivo:** las dos apps y la web arrancan con el aspecto de mikraal, y los paquetes siguientes solo componen pantallas.
+**Objetivo:** la app de familias y la web del kraal arrancan con el aspecto de mikraal, y los paquetes siguientes solo componen pantallas.
 
-**Depende de:** 00 · **Sesiones:** 4 (compartido · Android · iOS · web)
+**Depende de:** 00 · **Sesiones:** 2 (family · kraal)
 
 ## Alcance
 
-**`movil/compartido` (Kotlin Multiplatform)**
+**App de familias (`web/family`, PWA)**
 
-- Cliente de la API a partir de `familia.yaml`, con reintentos, tiempos de espera y conversión de `codigo` de error a texto.
-- Cabecera con la versión de la app. Ante «versión no admitida», pantalla de actualización obligatoria.
-- Base de datos local (SQLite) para caché de lectura y borradores, que se vacía al cerrar sesión y al cambiar de cuenta.
+- Next.js y TypeScript. Cliente de la API a partir de `family.yaml`, con reintentos, tiempos de espera y conversión de `codigo` de error a texto.
+- Instalable: manifiesto, iconos de `docs/diseno/app/iconos/` y pantalla de arranque. La instalación se ofrece cuando aporta algo (después de enviar una solicitud), nunca al entrar, con las instrucciones propias del iPhone.
+- *Service worker*: guarda el armazón y los recursos estáticos. **Ninguna respuesta con datos personales.** Al haber versión nueva, se avisa y se recarga sin perder lo escrito.
+- Borradores en `IndexedDB`, sin campos de salud; se vacían al enviar, al cerrar sesión y al cambiar de cuenta.
+- Tokens generados desde `docs/diseno/app/tokens-app.json`, solo en claro. Se regeneran, no se editan a mano.
+- Fuentes servidas por la propia app, sin llamar a Google.
+- Componentes con el aspecto de `docs/diseno/app/guia-app.md`: botones, tarjeta, pendiente, importe, fila para copiar, chip de estado, selector de hijo, campo con error, archivo, hoja inferior, progreso por pasos, aviso, vacío y error.
+- Navegación: pantallas raíz con barra inferior y flujos sin ella. El botón de volver del navegador funciona como el de la pantalla. Se enseñan solo los destinos construidos.
+- Direcciones estables, que usarán las invitaciones, los QR y las notificaciones. Sin datos personales en la dirección.
+- Modelo común de pantalla: cargando, contenido, vacío, error, sin conexión.
+- Una galería de componentes en desarrollo.
+
+**Común (`web/common`)**
+
 - Formatos de importe, fecha y ronda de la guía, probados.
 - Catálogo de textos y regla de caída: valenciano → catalán → castellano.
-- Modelo común de pantalla: cargando, contenido, vacío, error, sin conexión.
-
-**Android (Compose) e iOS (SwiftUI)**
-
-- Tokens generados desde `docs/diseno/app/tokens-app.json`, solo en claro. Se regeneran, no se editan a mano.
-- Fuentes empaquetadas y tipografía que sigue el tamaño del sistema.
-- Componentes con el aspecto de `docs/diseno/app/guia-app.md`: botones, tarjeta, pendiente, importe, fila para copiar, chip de estado, selector de hijo, campo con error, archivo, hoja inferior, progreso por pasos, aviso, vacío y error.
-- Navegación: pantallas raíz con barra inferior y flujos sin ella. Se enseñan solo los destinos construidos.
-- Enlaces profundos, que usarán las invitaciones y las notificaciones.
-- Una galería de componentes en las versiones de desarrollo.
 
 **Web del kraal**
 
@@ -34,7 +35,7 @@
 
 - Los colores de estado salen de `estado-*`, nunca de `violeta` directamente. El naranja no se usa.
 - El oscuro sigue al sistema en la web. La app va solo en claro: su oscuro no está diseñado.
-- Nada de datos de salud en la caché ni en las capturas del selector de apps: las pantallas sensibles se ocultan al pasar a segundo plano.
+- Nada de datos de salud en la caché ni en el almacenamiento del navegador. Las pantallas sensibles van con `Cache-Control: no-store` y se ocultan al pasar a segundo plano, hasta donde el navegador lo permite.
 
 ## Criterios de aceptación
 
@@ -42,8 +43,8 @@
 - TalkBack y VoiceOver leen el chip como «Estado: en revisión» y el botón de copiar con su nombre.
 - `1284,5` se muestra «1.284,50 €»; 2026-11-02, «lun 2 nov»; la ronda, «2026–27».
 - Con el teléfono en valenciano y un texto sin traducir, aparece el catalán y, si no existe, el castellano.
-- Cambiar un color en `tokens-app.json` y regenerar lo cambia en Android e iOS; en `tokens.json`, en la web.
-- Con el avión activado, una pantalla ya visitada muestra la última copia y lo indica.
+- Cambiar un color en `tokens-app.json` y regenerar lo cambia en la app; en `tokens.json`, en la web del kraal.
+- Con el avión activado, la app abre y explica que no hay conexión. Lo ya cargado sigue a la vista mientras no se cierre, y lo escrito no se pierde.
 - Un test recorre la web con teclado y otro comprueba el contraste de los pares de tokens.
 
 ## Fuera

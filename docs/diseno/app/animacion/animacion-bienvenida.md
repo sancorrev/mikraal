@@ -1,6 +1,6 @@
 # Animación de la bienvenida
 
-El mosaico de teselas es lo primero que ve una familia y tiene que **moverse exactamente así**. No es una imagen ni un vídeo: se dibuja y se anima en nativo.
+El mosaico de teselas es lo primero que ve una familia y tiene que **moverse exactamente así**. No es una imagen ni un vídeo: se dibuja con SVG y se anima con CSS.
 
 | Archivo | Para qué |
 |---|---|
@@ -36,13 +36,15 @@ Los retardos están repartidos para que se mueva **casi una pieza cada vez**. Es
 - **Tocar el mosaico** congela los bucles donde estén; otro toque los reanuda desde ahí, sin saltos.
 - Es un botón con nombre accesible «Parar la animación» / «Reanudar la animación». Las formas sueltas no se anuncian.
 - **«Reducir movimiento» activado:** sin entrada ni bucles; se ve el estado de reposo (el del segundo 1,4).
-- Se detiene al pasar a segundo plano o salir de la pantalla, y sigue donde estaba al volver.
+- Se detiene con la pestaña oculta o al salir de la pantalla, y sigue donde estaba al volver.
 
 ## Cómo hacerlo
 
-- **Android:** un solo `Canvas` y un único reloj (`withFrameNanos`), leído en la fase de dibujo para no recomponer en cada fotograma. Nada de 14 animaciones independientes, Lottie ni WebView.
-- **iOS:** un solo `Canvas` dentro de `TimelineView(.animation(paused:))`.
-- Separa el cálculo del dibujo: una función pura `estado(tesela, segundo)` que devuelve rotación y escala. Va en `movil/compartido`, la usan las dos plataformas y se prueba sin pantalla.
+- **SVG y CSS, sin librerías de animación.** `bienvenida.html` ya es la implementación de referencia: parte de su marcado y sus `@keyframes`, y genera las baldosas desde `teselas.json`.
+- Solo se animan `rotate` y `scale`. Nada de temporizadores ni de cambiar el estado de React en cada fotograma: React pinta el mosaico una vez y solo interviene al parar o reanudar.
+- El giro de entrada y el del bucle van en **dos grupos anidados**, para que se sumen. Las formas giran sobre (50, 50): fija `transform-origin` y compruébalo en WebKit, que es el motor del iPhone.
+- El mosaico se ve desde el HTML del servidor, en la posición del segundo 0, sin parpadeos al cargar.
+- Además, una función pura `estado(tesela, segundo)` que devuelve rotación y escala, solo para las pruebas: se contrasta con lo que pinta el navegador.
 
 ## Comprobación
 
@@ -57,5 +59,5 @@ Los retardos están repartidos para que se mueva **casi una pieza cada vez**. Es
 | 24 más su retardo | todas las giratorias | 360°, igual que al empezar | 1 |
 
 - Capturas de los doce instantes de `fotogramas.png`, con el reloj controlado por la prueba.
-- Con la pantalla quieta en el mosaico no hay recomposiciones por fotograma.
+- React no vuelve a pintar mientras el mosaico se mueve.
 - En un móvil de gama media no se pierden fotogramas de forma visible. Esto se mira en un dispositivo real.

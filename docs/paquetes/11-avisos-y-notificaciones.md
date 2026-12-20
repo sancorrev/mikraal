@@ -19,7 +19,7 @@
 
 - **Avisos:** tablón arriba, con lo fijado, y avisos por fecha, con su sección y quién lo envía. Filtro por hijo. Leído y sin leer, con palabra.
 - **Detalle:** texto, adjuntos, «Añadir al calendario» y «Confirmar que lo he leído».
-- **Permiso de notificaciones:** se pide cuando tiene sentido (tras enviar la primera inscripción o entrega), con una explicación, no al abrir la app.
+- **Permiso de notificaciones:** se pide cuando tiene sentido (tras enviar la primera inscripción o entrega), con una explicación, no al abrir la app. En iPhone solo funcionan con la app añadida a la pantalla de inicio: si no lo está, se explica cómo hacerlo y se ofrece el correo.
 - **Preferencias:** por tipo y canal. Los recordatorios de algo pendiente se pueden silenciar; la resolución de una solicitud propia, no, aunque sí elegir si llega por correo o push.
 - Tocar una notificación abre la gestión correcta. Si es de otro grupo, se avisa y se cambia.
 
@@ -32,7 +32,7 @@
 
 ## Técnica
 
-- Puerto `Notificaciones` con canales push (APNs y FCM), correo y tablón. Otros módulos piden una notificación con un evento; no conocen los canales.
+- Puerto `Notificaciones` con canales push (Web Push), correo y tablón. **El correo es el canal que garantiza la entrega**; el push es un añadido. Otros módulos piden una notificación con un evento; no conocen los canales.
 - Cola con reintentos. Los dispositivos que ya no existen se dan de baja solos.
 - Agrupación: varias novedades en poco tiempo llegan como una.
 - Sin envíos entre las 22:00 y las 8:00 en la hora del grupo, salvo los avisos que escribe un scouter. Es un supuesto: confirmarlo.

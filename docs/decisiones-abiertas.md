@@ -14,12 +14,13 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | D5 | **¿Basta la firma de un tutor** con custodia compartida? | Sí: firma cualquiera con el derecho de firmar, como en las pantallas. Consultar con asesoría legal | 06, 12 |
 | D6 | **Textos legales** (privacidad, condiciones, consentimientos): los redacta un profesional | Textos de muestra marcados «BORRADOR». Un control impide publicar en producción mientras quede alguno | 02, 04, 06, 07 |
 | D7 | **¿La plaza en una actividad se reserva antes de pagar?** La pantalla dice «Paso 2 de 3 · Inscrita» al final; los requisitos dicen que aceptar ya firma y genera el pago | Aceptar reserva la plaza. «Completa» es autorización firmada y pago verificado | 12, 13 |
-| D8 | **¿Las pantallas de crear cuenta y entrar son de la app o del proveedor de identidad?** El diseño aprobado las dibuja en la app; el paquete 02 manda abrirlas en el navegador del sistema, que es lo habitual con OIDC | Se construyen en la app tras la interfaz `Acceso`, con un adaptador de mentira. Salidas: un proveedor que admita pantallas propias, o llevar este mismo diseño a las páginas del proveedor. Se decide junto con D4 | 02 · **bloquea conectar las cuentas reales** |
+| D8 | **¿Las pantallas de crear cuenta y entrar son de la app o del proveedor de identidad?** El diseño aprobado las dibuja nuestra app; el paquete 02 redirige a la página del proveedor, que es lo habitual con OIDC | Se construyen en la app tras la interfaz `Acceso`, con un adaptador de mentira. Salidas: un proveedor que admita pantallas propias, o llevar este mismo diseño a las páginas del proveedor. Se decide junto con D4 | 02 · **bloquea conectar las cuentas reales** |
 
 ## Cerradas el 18 de diciembre de 2026
 
 - **Color de los avisos:** violeta, como en las pantallas. El naranja no se usa dentro de la app ni de la web del kraal.
 - **De 18 a 21 años:** cuenta propia para gestionarse: inscribirse, documentar, firmar y pagar. Su familia puede **seguir actuando por ellos**; tener cuenta es una opción, no una obligación. Amplía los requisitos del 2 de noviembre, que dejaban fuera las cuentas de educando. Los menores siguen sin cuenta.
+- **App de familias en PWA** (20 de diciembre): una sola aplicación web instalable para iPhone y Android, al menos durante los pilotos. Sustituye a las apps nativas de ARQ-02 **para familias**; la de scouters sigue prevista en nativo, por el uso sin conexión. Se revisa con datos de los pilotos.
 - **Monorepo**, sin microservicios.
 
 ## Supuestos técnicos
@@ -30,10 +31,10 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | S2 | De dónde sale el grupo activo | De la sesión en servidor (por `sid` del token), que se cambia con el selector de grupo. Nunca de un parámetro | Adapta el ADR-004 (pedía un token nuevo) para no depender de un proveedor |
 | S3 | Repositorios y BFF | Un repositorio. Dos BFF lógicos (`familia` y `kraal`) dentro del backend, sin desplegable propio. Se separarían si un equipo distinto llevara cada cliente, si necesitaran escalar o desplegarse por su cuenta, o al abrir una API pública | Recomendación del 18 dic; el taller 7 la confirma |
 | S4 | Transporte de eventos | Outbox y entrega dentro del proceso | Taller 6 pendiente; la interfaz permite cambiarlo |
-| S5 | Sincronización móvil | Familias solo necesita caché de lectura; no hace falta PowerSync. El modo sin conexión completo es de la app del kraal | Alcance de ARQ-02 |
-| S6 | Una app o dos | Estos paquetes hacen la de familias. Nada impide sumar después el perfil del kraal | ARQ-02, pendiente |
+| S5 | Sin conexión en familias | Solo abre el armazón y conserva borradores. La lectura y el trabajo sin conexión son de la app de scouters | PWA del 20 dic |
+| S6 | Una app o dos | Dos: PWA de familias y, más adelante, app nativa de scouters | ARQ-02 y PWA del 20 dic |
 | S7 | Clave de cifrado de salud | Una por grupo y ronda | ARQ-03 (aceptado); el ADR-004 propone una por grupo |
-| S8 | Herramienta de monorepo | Gradle para backend y móvil, pnpm para web, un `Makefile` común. Sin Nx ni Turborepo | Simplicidad operativa (ADR-000) |
+| S8 | Herramienta de monorepo | Gradle para el backend, pnpm para `web/`, un `Makefile` común. Sin Nx ni Turborepo | Simplicidad operativa (ADR-000) |
 | S9 | Límites de archivo | PDF, JPG, PNG y HEIC de hasta 10 MB | Sin definir en las fuentes |
 | S10 | Frontera entre módulos | Cada módulo son dos subproyectos de Gradle, `api` (comandos, consultas, eventos) e `impl`. Lo interno de otro módulo no está en el classpath de compilación, así que importarlo no compila; ArchUnit lo comprueba además | Paquete 00. Reversible: unir subproyectos no toca datos |
 | S11 | Conexiones y migraciones | Un pool, un rol de aplicación, un rol dueño y un Flyway por módulo, más uno para `plataforma` (claves de datos, auditoría y eventos con error) | Paquete 00 |
