@@ -118,7 +118,7 @@
   width: 52px; height: 52px; flex: none; display: flex; align-items: center; justify-content: center;
   border-radius: var(--radio-control); background: var(--color-lila); color: var(--color-tinta);
   font: 700 1.1875rem/1 var(--font-bricolage), sans-serif; letter-spacing: -.035em;
-  font-variation-settings: "opsz" 19;
+  font-variation-settings: "opsz" var(--texto-titular-opsz);
 }
 .initialsMain { background: var(--color-morado); color: var(--color-blanco); }
 .personText { flex: 1 1 auto; min-width: 0; }

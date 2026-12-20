@@ -35,8 +35,9 @@ for (const [k, t] of Object.entries(tokens.texto)) {
   css.push(`  --texto-${n}-tamano: ${rem(t.tamano)};`);
   css.push(`  --texto-${n}-linea: ${rem(t.linea)};`);
   css.push(`  --texto-${n}-interletrado: ${t["interletrado-em"] ?? 0}em;`);
-  // Optical size fixed at the design size: WebKit and Chromium pick different ones with "auto".
-  if (t.fuente === "Bricolage Grotesque") css.push(`  --texto-${n}-opsz: ${t.tamano};`);
+  // Optical size fixed: with "auto" WebKit and Chromium pick different ones. The approved screens were drawn
+  // with the font's default optical size, 14 (measured against 01-bienvenida.png).
+  if (t.fuente === "Bricolage Grotesque") css.push(`  --texto-${n}-opsz: 14;`);
 }
 css.push("}");
 writeFileSync(join(out, "tokens.css"), header("docs/diseno/app/tokens-app.json") + css.join("\n") + "\n");

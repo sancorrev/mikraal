@@ -37,8 +37,9 @@ logotipo, pluma e iconos. Lo generado no se sube: se cambia el JSON o el SVG y s
 - **Nombres en inglés**: `web/family` y `web/common`, no `web/familia` ni `web/comun` como dice el kit. Es lo que pide
   `CLAUDE.md` («todo el código en inglés») y lo que ya hace el backend. Las direcciones que ve la persona van en
   castellano (`/crear-cuenta`, `/entrar`, `/galeria`).
-- **Tamaño óptico de Bricolage fijado** al de diseño (44 en titulares, 46 en la bienvenida). Con `auto`, WebKit elige
-  otro y el titular sale un 7 % más estrecho que en Chromium y que en la imagen.
+- **Tamaño óptico de Bricolage fijado a 14**, el de la fuente por defecto: es con el que se dibujaron las pantallas
+  aprobadas (el titular de 01 mide 321 px; con 14 sale 321,5). Con `auto`, cada motor elige uno y en WebKit el titular
+  salía un 11 % más estrecho que en la imagen.
 - **Barra de estado del iPhone instalada**: `default` (blanca, con la hora en negro). Con `black-translucent` el mosaico
   subiría por debajo, pero la hora iría en blanco sobre el blanco del logotipo. Se puede cambiar si se prefiere.
 - **Fotogramas 0 y 0,2 s**: en `fotogramas.png` la hoja de arriba a la derecha (3, 0) ya está casi en reposo. Tanto

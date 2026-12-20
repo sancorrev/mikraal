@@ -21,4 +21,4 @@
   flex: none; display: flex; flex-direction: column; gap: 24px;
   padding: 24px var(--espacio-margen) calc(20px + env(safe-area-inset-bottom));
 }
-.title { font-size: 2.875rem; line-height: 2.875rem; font-variation-settings: "opsz" 46; }
+.title { font-size: 2.875rem; line-height: 2.875rem; font-variation-settings: "opsz" var(--texto-titular-opsz); }
