@@ -17,6 +17,7 @@ Desde `web/` (Node 22 y pnpm 10):
 ```
 pnpm install
 pnpm dev            # http://localhost:3000, con /galeria
+pnpm build && pnpm start   # versión de producción en el puerto 3000, también visible desde la red local
 pnpm test           # pruebas de la función del mosaico (Vitest)
 pnpm e2e            # Playwright en Chromium y WebKit, contra la versión de producción
 ```

@@ -2,11 +2,14 @@
   "name": "mikraal-web",
   "private": true,
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "generate": "pnpm --filter @mikraal/common generate",
     "dev": "pnpm generate && pnpm --filter @mikraal/family dev",
     "build": "pnpm generate && pnpm --filter @mikraal/family build",
+    "start": "pnpm --filter @mikraal/family start",
     "test": "pnpm generate && pnpm -r test",
     "e2e": "pnpm generate && pnpm --filter @mikraal/family e2e",
     "typecheck": "pnpm generate && pnpm -r typecheck"
