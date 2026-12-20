@@ -1,0 +1,38 @@
+meta {
+  name: My applications
+  type: http
+  seq: 41
+}
+
+get {
+  url: {{url}}/v1/family/enrollments
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.enrollments.length: eq 4
+}
+
+tests {
+  test("never the kraal's fields", function () {
+    const body = JSON.stringify(res.body);
+    expect(body).to.not.contain("internalNote");
+    expect(body).to.not.contain("notices");
+    expect(body).to.not.contain("possibleDuplicates");
+  });
+  test("mine and nobody else's", function () {
+    const ids = res.body.enrollments.map((e) => e.id);
+    expect(ids).to.include(bru.getVar("enrollment_id"));
+    expect(ids).to.include(bru.getVar("baby_id"));
+  });
+}
+
+docs {
+  Only this account's applications, in any group. Package 04.
+}

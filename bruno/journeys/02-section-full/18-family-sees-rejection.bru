@@ -1,0 +1,29 @@
+meta {
+  name: The family sees the message, never the note
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{url}}/v1/family/enrollments/{{second_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq rejected
+  res.body.groupMessage: eq Este año no hay plaza en Tropa.
+}
+
+tests {
+  test("never the internal note", function () { expect(JSON.stringify(res.body)).to.not.contain("Revisar en junio"); });
+}
+
+docs {
+  Package 04.
+}

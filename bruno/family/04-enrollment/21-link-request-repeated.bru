@@ -1,0 +1,34 @@
+meta {
+  name: The same request again: same answer
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{url}}/v1/family/link-requests
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+body:json {
+  {
+    "id": "{{link_request_id}}",
+    "groupId": "{{group_brezo}}",
+    "name": "Lucía",
+    "surnames": "Herrero Campos",
+    "birthDate": "2014-05-12"
+  }
+}
+
+assert {
+  res.status: eq 202
+  res.body.id: eq {{link_request_id}}
+}
+
+docs {
+  Idempotent by id. Package 04.
+}

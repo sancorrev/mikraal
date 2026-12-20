@@ -113,8 +113,8 @@ class Applications {
      * Notice to the applicant that their application changed: the group's name and nothing about the minor. Added to the
      * list to be sent on commit.
      */
-    static void notify(List<EmailChannel.Email> emails, String forWhom, String group) {
-        emails.add(new EmailChannel.Email(forWhom, "Tu solicitud en mikraal",
+    static void notify(List<EmailChannel.Email> emails, String to, String group) {
+        emails.add(new EmailChannel.Email(to, "Tu solicitud en mikraal",
                 "Hay novedades en tu solicitud de inscripción en el " + group + ".\n\nEntra en la app de mikraal para verla.\n"));
     }
 

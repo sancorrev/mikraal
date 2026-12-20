@@ -1,0 +1,29 @@
+meta {
+  name: The family enters Brezo
+  type: http
+  seq: 20
+}
+
+put {
+  url: {{url}}/v1/session/context
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+body:json {
+  {
+    "groupId": "{{group_brezo}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Package 04.
+}

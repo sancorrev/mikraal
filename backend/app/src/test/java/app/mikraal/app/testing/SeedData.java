@@ -52,6 +52,16 @@ public final class SeedData {
                 r.add(p.text("surnames"));
                 r.add(p.text("birth_date"));
             }
+            // Package 04: applications and link requests (made-up applicants with no person in the group yet).
+            for (String list : List.of("enrollments", "link_requests")) {
+                for (Seed.Node p : g.list(list)) {
+                    r.add(p.text("name") + " " + p.text("surnames"));
+                    r.add(p.text("surnames"));
+                    if (p.has("applicant_email")) {
+                        r.add(p.text("applicant_email"));
+                    }
+                }
+            }
         }
         SEED.list("accounts").forEach(c -> r.add(c.text("email")));
         return r;

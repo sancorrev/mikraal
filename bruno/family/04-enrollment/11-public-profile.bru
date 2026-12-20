@@ -1,0 +1,35 @@
+meta {
+  name: Brezo's public profile
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}/v1/family/groups/{{group_brezo}}/public
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{group_brezo}}
+  res.body.town: eq Alcalá de Henares
+  res.body.enrollmentOpen: eq true
+  res.body.roundName: eq 2026–27
+}
+
+tests {
+  test("exactly the public fields", function () {
+    const g = res.body;
+    expect(Object.keys(g)).to.eql(["id", "name", "town", "enrollmentOpen", "roundName", "sections"]);
+    expect(Object.keys(g.sections[0])).to.eql(["type", "name", "minAge", "maxAge"]);
+  });
+}
+
+docs {
+  A searchable group. Package 04.
+}

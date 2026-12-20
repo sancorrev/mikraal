@@ -1,0 +1,29 @@
+meta {
+  name: Brezo sections in the roster
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{url}}/v1/kraal/members
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const e = res.body.members;
+  bru.setVar("section_troop", e.find((x) => x.name === "Lucía").section.id);
+  bru.setVar("section_rovers", e.find((x) => x.name === "Sofía").section.id);
+}
+
+docs {
+  Package 03.
+}

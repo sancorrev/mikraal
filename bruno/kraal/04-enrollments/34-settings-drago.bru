@@ -1,0 +1,29 @@
+meta {
+  name: Tomás sees Drago's settings and nothing of Brezo
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{url}}/v1/kraal/settings
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.preview.id: eq {{group_drago}}
+  res.body.visibility: eq link_only
+}
+
+tests {
+  test("nothing of Brezo", function () { expect(JSON.stringify(res.body)).to.not.contain(bru.getVar("group_brezo")); });
+}
+
+docs {
+  Leak between groups. Package 04.
+}

@@ -1,0 +1,31 @@
+meta {
+  name: The father opens the record again, missing-right
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{url}}/v1/family/children/{{female_member_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_father}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq missing-right
+  res.body.right: eq view
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Immediate effect: the coordination's operation does not finish until the permission is withdrawn. Package 03.
+}

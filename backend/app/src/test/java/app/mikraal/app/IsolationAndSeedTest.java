@@ -137,8 +137,14 @@ class IsolationAndSeedTest extends IntegrationTest {
         assertThat(permissions.can(accountId("tomas"), VIEW_HEALTH, FgaObject.member(lucia))).isFalse();
         assertThat(permissions.can(accountId("carmen"), VIEW_HEALTH, FgaObject.member(person("brezo", "hugo")))).isTrue();
         assertThat(permissions.can(accountId("carmen"), VIEW_HEALTH, FgaObject.member(person("drago", "noa")))).isFalse();
-        assertThat(permissions.objectsWith(accountId("marta"), VIEW_HEALTH, "member"))
+        // Among the seed's people (other tests admit new members into Brezo in this same database): exactly
+        // Brezo's members, and nobody from Drago.
+        java.util.List<UUID> seedPeople = SeedData.SEED.list("groups").stream().flatMap(g -> g.list("people").stream())
+                .map(p -> p.id("id")).toList();
+        java.util.List<UUID> marta = permissions.objectsWith(accountId("marta"), VIEW_HEALTH, "member");
+        assertThat(marta.stream().filter(seedPeople::contains).toList())
                 .containsExactlyInAnyOrder(lucia, person("brezo", "mario"), sofia, person("brezo", "daniel"), person("brezo", "hugo"));
+        assertThat(marta).doesNotContain(person("drago", "noa"), person("drago", "aday"));
     }
 
     @Test

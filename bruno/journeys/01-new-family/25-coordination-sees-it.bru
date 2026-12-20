@@ -1,0 +1,29 @@
+meta {
+  name: The coordination sees it in the inbox
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{url}}/v1/kraal/enrollments?status=submitted
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("it is there", function () {
+    expect(res.body.enrollments.map((e) => e.id)).to.include(bru.getVar("new_enrollment_id"));
+  });
+}
+
+docs {
+  Package 04.
+}

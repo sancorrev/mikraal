@@ -1,0 +1,34 @@
+meta {
+  name: One of my applications
+  type: http
+  seq: 42
+}
+
+get {
+  url: {{url}}/v1/family/enrollments/{{enrollment_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq submitted
+  res.body.member.name: eq Vera María
+}
+
+tests {
+  test("never the kraal's fields", function () {
+    const body = JSON.stringify(res.body);
+    expect(body).to.not.contain("internalNote");
+    expect(body).to.not.contain("notices");
+    expect(body).to.not.contain("possibleDuplicates");
+  });
+}
+
+docs {
+  Package 04.
+}

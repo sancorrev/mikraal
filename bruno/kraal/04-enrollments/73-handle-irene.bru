@@ -1,0 +1,30 @@
+meta {
+  name: Irene handles it, forbidden
+  type: http
+  seq: 73
+}
+
+post {
+  url: {{url}}/v1/kraal/link-requests/{{link_request_id}}/handle
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 04.
+}

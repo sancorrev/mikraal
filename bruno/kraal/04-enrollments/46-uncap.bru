@@ -1,0 +1,37 @@
+meta {
+  name: Remove troop's cap
+  type: http
+  seq: 46
+}
+
+put {
+  url: {{url}}/v1/kraal/settings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "visibility": "searchable",
+    "enrollmentOpen": true,
+    "capacities": [{ "sectionId": "{{section_troop}}" }]
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("no cap", function () {
+    expect(res.body.sections.find((x) => x.section.type === "troop").capacity).to.be.undefined;
+  });
+}
+
+docs {
+  Leaves Brezo as it was, so the collection can be repeated. Package 04.
+}

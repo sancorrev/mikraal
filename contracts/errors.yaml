@@ -184,12 +184,12 @@ codes:
     status: 409
     audience: common
     package: "04"
-    description: The application is in a status that does not allow that step (detail `status`).
+    description: The application is in a status that does not allow that step (detail `enrollmentStatus`; `status` is the HTTP code, as in every problem).
   enrollment-already-decided:
     status: 409
     audience: kraal
     package: "04"
-    description: Someone else in the kraal already decided the application (detail `status`). The web reloads the detail.
+    description: Someone else in the kraal already decided the application (detail `enrollmentStatus`). The web reloads the detail.
   section-full:
     status: 409
     audience: kraal

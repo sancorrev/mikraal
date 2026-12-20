@@ -92,6 +92,15 @@ public final class Seed {
         }
 
         @SuppressWarnings("unchecked")
+        public Node node(String key) {
+            Object v = data.get(key);
+            if (v == null) {
+                throw new IllegalStateException("Seed: missing " + key);
+            }
+            return new Node((Map<String, Object>) v);
+        }
+
+        @SuppressWarnings("unchecked")
         public List<String> texts(String key) {
             Object v = data.get(key);
             return v == null ? List.of() : ((List<Object>) v).stream().map(Object::toString).toList();

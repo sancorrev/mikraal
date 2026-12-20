@@ -1,0 +1,25 @@
+meta {
+  name: Her application says admitted
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{url}}/v1/family/enrollments/{{new_enrollment_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_new}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq admitted
+  res.body.decidedAt: isString
+}
+
+docs {
+  Package 04.
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Submit a withdrawn one, transition-not-allowed
+  type: http
+  seq: 51
+}
+
+post {
+  url: {{url}}/v1/family/enrollments/{{enrollment_id}}/submit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq transition-not-allowed
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 04.
+}

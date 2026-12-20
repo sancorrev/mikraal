@@ -1,0 +1,29 @@
+meta {
+  name: Renew Brezo's link
+  type: http
+  seq: 49
+}
+
+post {
+  url: {{url}}/v1/kraal/settings/link
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("a new code; the previous one stops working", function () {
+    expect(res.body.link.code).to.not.equal(bru.getVar("brezo_link"));
+  });
+}
+
+docs {
+  The previous link stops working at once; applications already submitted carry on. Package 04.
+}

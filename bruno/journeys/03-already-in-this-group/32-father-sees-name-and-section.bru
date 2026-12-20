@@ -1,0 +1,31 @@
+meta {
+  name: The father still sees the name and the section
+  type: http
+  seq: 32
+}
+
+get {
+  url: {{url}}/v1/family/children
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_father}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.children[0].section.type: eq troop
+}
+
+tests {
+  test("without «view» or «sign»", function () {
+    expect(res.body.children[0].myRights).to.not.include("view");
+    expect(res.body.children[0].myRights).to.not.include("sign");
+  });
+}
+
+docs {
+  Package 03.
+}

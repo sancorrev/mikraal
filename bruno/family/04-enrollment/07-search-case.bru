@@ -1,0 +1,24 @@
+meta {
+  name: Search «BREZO»
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/family/groups?text=BREZO
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.groups[0].id: eq {{group_brezo}}
+}
+
+docs {
+  Case is ignored. Package 04.
+}

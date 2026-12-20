@@ -1,0 +1,28 @@
+meta {
+  name: Setup (family app): submit it: waiting list
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{url}}/v1/family/enrollments/{{app_baby}}/submit
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq waitlisted
+}
+
+docs {
+  Package 04.
+}

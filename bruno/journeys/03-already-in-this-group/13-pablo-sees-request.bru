@@ -1,0 +1,30 @@
+meta {
+  name: The secretary sees the request, matching Vega
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{url}}/v1/kraal/link-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("it matches the member", function () {
+    const r = res.body.requests.find((x) => x.id === bru.getVar("link_request_id"));
+    expect(r.matches).to.equal(bru.getVar("female_member_id"));
+  });
+}
+
+docs {
+  So the secretary invites the family (package 03). Package 04.
+}

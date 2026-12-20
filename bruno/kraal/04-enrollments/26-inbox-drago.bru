@@ -1,0 +1,32 @@
+meta {
+  name: Tomás's inbox: nothing from Brezo
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{url}}/v1/kraal/enrollments
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("does not include app_troop", function () {
+    expect(res.body.enrollments.map((e) => e.id)).not.to.include(bru.getVar("app_troop"));
+  });
+  test("does not include app_cubs", function () {
+    expect(res.body.enrollments.map((e) => e.id)).not.to.include(bru.getVar("app_cubs"));
+  });
+}
+
+docs {
+  Leak between groups. Package 04.
+}

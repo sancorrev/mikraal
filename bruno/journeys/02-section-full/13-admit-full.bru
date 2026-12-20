@@ -1,0 +1,30 @@
+meta {
+  name: Admitting the son: troop is full
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{url}}/v1/kraal/enrollments/{{first_id}}/admit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq section-full
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  «Troop will go over its cap»: the web asks to confirm. Package 04.
+}

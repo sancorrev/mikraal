@@ -1,0 +1,25 @@
+meta {
+  name: Put the daughter born in 2012 on the waiting list
+  type: http
+  seq: 51
+}
+
+post {
+  url: {{url}}/v1/kraal/enrollments/{{app_reject}}/waitlist
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq waitlisted
+  res.body.waitlistedSince: isString
+}
+
+docs {
+  Her section's coordination or the group's. Event `groups.enrollment-waitlisted.v1`. Package 04.
+}

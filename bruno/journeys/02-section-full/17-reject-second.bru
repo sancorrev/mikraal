@@ -1,0 +1,31 @@
+meta {
+  name: In the end, rejected with a message and a note
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{url}}/v1/kraal/enrollments/{{second_id}}/reject
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "familyMessage": "Este año no hay plaza en Tropa.",
+    "internalNote": "Revisar en junio {{suffix}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq rejected
+}
+
+docs {
+  Package 04.
+}

@@ -1,0 +1,33 @@
+meta {
+  name: Detail of the troop application
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{url}}/v1/kraal/enrollments/{{app_troop}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq submitted
+  res.body.ageInRound: eq 13
+  res.body.section.type: eq troop
+  res.body.guardians[0].applicant: eq true
+  res.body.guardians[0].email: eq {{applicant_email}}
+  res.body.guardians[1].index: eq 1
+}
+
+tests {
+  test("no internal note yet", function () { expect(res.body.internalNote).to.be.undefined; });
+}
+
+docs {
+  With the guardians by index, to set their rights on admission. Package 04.
+}

@@ -1,0 +1,23 @@
+meta {
+  name: Marta blocks the applicant's account
+  type: http
+  seq: 65
+}
+
+post {
+  url: {{url}}/v1/kraal/enrollments/{{app_reject}}/block-account
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  The account can no longer apply to Brezo; what it already submitted stays. Package 04.
+}

@@ -1,0 +1,36 @@
+meta {
+  name: Irene moves it to cubs, forbidden
+  type: http
+  seq: 39
+}
+
+post {
+  url: {{url}}/v1/kraal/enrollments/{{app_troop}}/admit
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+body:json {
+  {
+    "sectionId": "{{section_cubs}}"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 04.
+}

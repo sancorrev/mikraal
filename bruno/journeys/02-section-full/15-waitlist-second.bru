@@ -1,0 +1,24 @@
+meta {
+  name: The daughter goes on the waiting list
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{url}}/v1/kraal/enrollments/{{second_id}}/waitlist
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq waitlisted
+}
+
+docs {
+  Package 04.
+}

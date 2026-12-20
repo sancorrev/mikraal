@@ -1,0 +1,31 @@
+meta {
+  name: Irene admits it too, enrollment-already-decided
+  type: http
+  seq: 44
+}
+
+post {
+  url: {{url}}/v1/kraal/enrollments/{{app_troop}}/admit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq enrollment-already-decided
+  res.body.enrollmentStatus: eq admitted
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Two people deciding at once: one wins. Package 04.
+}

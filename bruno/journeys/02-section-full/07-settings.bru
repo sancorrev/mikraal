@@ -1,0 +1,29 @@
+meta {
+  name: Troop's taken places
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/kraal/settings
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const t = res.body.sections.find((x) => x.section.type === "troop");
+  bru.setVar("section_troop", t.section.id);
+  bru.setVar("troop_taken", t.taken);
+}
+
+docs {
+  Package 04.
+}

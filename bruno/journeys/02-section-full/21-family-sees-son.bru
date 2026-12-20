@@ -1,0 +1,25 @@
+meta {
+  name: It sees its son, and only him
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{url}}/v1/family/children
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.children.length: eq 1
+  res.body.children[0].name: eq Ion
+}
+
+docs {
+  Package 04.
+}

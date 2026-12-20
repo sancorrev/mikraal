@@ -1,0 +1,24 @@
+meta {
+  name: Withdraw the one on the waiting list
+  type: http
+  seq: 49
+}
+
+post {
+  url: {{url}}/v1/family/enrollments/{{baby_id}}/withdraw
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq withdrawn
+}
+
+docs {
+  Package 04.
+}

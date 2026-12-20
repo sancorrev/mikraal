@@ -9,12 +9,12 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 01 | App base (solo backend) | Terminado | `feat(01): versión mínima, códigos de error e idioma` |
 | 02 | Registro y acceso | Terminado | `feat(02): registro y acceso` |
 | 03 | Familia, hijos y derechos | Terminado | `feat(03): familia, hijos y derechos` |
-| 04 | Inscripción nueva | A medias: contrato, migración y módulo hechos; faltan BFF, pruebas, semilla y Bruno | `wip(04)` |
+| 04 | Inscripción nueva | Terminado | `feat(04): inscripción nueva` |
 | 05–14 | | Sin empezar | |
 
 **Para continuar:** abre una sesión nueva, lee este fichero, `CLAUDE.md`, `docs/glosario.md`,
-`docs/decisiones-abiertas.md` y el paquete siguiente (ahora, terminar el 04: controladores del BFF, `EnrollmentTest`
-con criterios, fuga, permisos y concurrencia, filas de las tablas nuevas en la semilla y colecciones de Bruno). Después: `make up && make seed && make test && make bruno`.
+`docs/decisiones-abiertas.md` y el paquete siguiente (ahora, el 05: entrega y revisión de documentos). Después:
+`make up && make seed && make test && make bruno`. Tras el 07, parar a revisión.
 
 ---
 
@@ -62,6 +62,64 @@ nombres en español con los que se escribieron; al programar se traducen con el 
 | 7 | Bruno y sus herramientas | Pendiente |
 | 8 | Comentarios, nombres de pruebas y mensajes de registro | Pendiente |
 | 9 | `make test`, `make bruno` (dos veces) y `make bruno-coverage` desde cero; CLAUDE.md y docs con los nombres nuevos | Pendiente |
+
+---
+
+## 04 · Inscripción nueva
+
+Módulo `groups` (ficha pública, enlace, solicitudes con su máquina de estados, bandeja del kraal, configuración y
+peticiones de vínculo) y el BFF: `bff/family/GroupSearchController` y `EnrollmentsController`,
+`bff/kraal/EnrollmentInboxController` y `GroupSettingsController`, cada uno con sus propios tipos (la nota interna solo
+existe en los del kraal). Contrato `contracts/openapi/groups.yaml` 0.4.0 (20 operaciones nuevas); eventos
+`groups.enrollment-submitted|waitlisted|admitted|rejected.v1` (solo ids); migraciones `V3__public_profile_links_and_enrollments.sql`
+y `V4__withdraw_enrollment_draft.sql`; relación `manage_enrollments` en el modelo de OpenFGA. La semilla tiene en
+cada grupo una solicitud enviada, una petición de vínculo y una cuenta bloqueada (cuentas inventadas que no entran).
+
+| Criterio | Prueba (`EnrollmentTest` salvo otra indicación) |
+|---|---|
+| Nacida en 2014 va a Tropa; nacido en 2023 queda en espera sin error | `born_in_2014_goes_to_troop_and_born_in_2023_waits_without_an_error`; Bruno `family/04-enrollment/submit`, `submit-baby` |
+| Pulsar dos veces «Enviar» crea una sola solicitud | `submitting_twice_or_at_once_creates_a_single_application_and_a_single_event` (4 a la vez, un evento); Bruno `submit-again` |
+| Dos admisiones a la vez: una gana, la otra recibe `enrollment-already-decided` | `two_concurrent_admissions_one_wins_…` (Marta e Irene a la vez; una persona y un evento); Bruno `kraal/04-enrollments/admit-again` |
+| Sección llena: hace falta confirmación expresa | `a_full_section_needs_explicit_confirmation`; Bruno `admit-full`, `admit-confirmed`, `journeys/02-section-full` |
+| Admitida, la familia ve a su hija sin volver a entrar | `once_admitted_the_family_sees_its_daughter_without_logging_in_again` (mismo token); Bruno `journeys/01-new-family/family-sees-daughter` |
+| La coordinación de Manada no ve ni admite solicitudes de Tropa | `the_troop_coordinator_neither_sees_nor_decides_other_sections_…`: la semilla no tiene coordinación de Manada, así que se prueba al revés (Tropa frente a Manada), con el mismo permiso `manage_enrollments`; Bruno `inbox-irene`, `detail-other-section`, `admit-other-section` |
+| La nota interna nunca sale por la API de familias | `waitlist_and_reject_with_an_internal_note_the_family_never_sees` (detalle, lista y eventos); Bruno `family-sees-rejection` y `journeys/02` |
+| Un grupo `link_only` o sin verificar no se distingue de uno que no existe | `the_search_finds_only_verified_searchable_groups_…`, `an_unverified_group_is_indistinguishable_…`; Bruno `public-profile-link-only`, `search-link-only` |
+| Una prueba fija los campos exactos de la ficha pública | `the_search_finds_only_…` (`id, name, town, enrollmentOpen, roundName, sections`); Bruno `search-groups`, `public-profile`, `open-link` |
+| Quien solo ha buscado o pedido plaza no entra en ningún otro recurso del grupo | `once_admitted_…` antes de la admisión (`not-linked-to-group`, `no-active-group`, sin contextos); Bruno `journeys/01/set-other-group` |
+| «Ya estoy en este grupo» responde igual y en tiempo parecido exista o no | `a_link_request_answers_the_same_…` (mismo cuerpo; medianas de 6 y 6 peticiones); Bruno `link-request`, `link-request-made-up-member` |
+| Con 19 años se inscribe solo y, admitido, ve su ficha; con 17, «para mí» no | `a_19_year_old_enrolls_alone_and_at_17_cannot`; Bruno `save-self-17`, `submit-self-17` |
+| Una madre inscribe a su hijo de 19 y sigue gestionándolo | `a_mother_enrolls_her_19_year_old_keeps_managing_…` (y él recibe la invitación de titular) |
+| Si la persona y su madre piden plaza, la web avisa del duplicado | Misma prueba (`possible-duplicate` en las dos y `possibleDuplicates` en el detalle) |
+| Un enlace renovado deja de servir; lo enviado sigue | `a_link_only_group_is_reached_through_its_link_and_a_renewed_link_stops_the_old_one`; Bruno `renew-link` |
+| Límites: 5 solicitudes abiertas, 3 peticiones de vínculo al día y bloqueo de cuenta | `at_most_five_open_applications_…`, `link_requests_are_idempotent_limited_to_three_…`, `a_blocked_account_cannot_apply_again_…`, `the_search_and_the_links_have_a_limit_per_account`; Bruno `block`, `family-blocked` |
+| Fuga entre grupos de cada endpoint | `no_kraal_operation_reaches_the_other_groups_…` (Tomás sobre Brezo, Marta sobre Drago, Carmen en los dos), `another_account_reaches_none_of_my_applications`; `IsolationAndSeedTest` con las tres tablas nuevas llenas en los dos grupos; Bruno `*-drago` |
+| Permisos de cada operación (puede, no puede, sin sesión) | `the_troop_coordinator_…` (scouter, secretaría, tesorería y familia), `only_the_group_coordination_sees_and_changes_the_settings`, `without_a_session_every_operation_is_refused` (las 20 operaciones); Bruno, un rechazo y una petición sin sesión por operación |
+| Máquina de estados | `EnrollmentStateMachineTest` (todas las parejas de estados) |
+| Ningún dato personal en el log | `LogWithoutPersonalDataTest` recorre una solicitud con nombres inventados (borrador, envío, error, bandeja y rechazo con nota) y busca también los nombres de las solicitudes de la semilla |
+
+Resultados (20 dic 2026): `make test`: 149 pruebas del backend, 0 fallos (24 en `EnrollmentTest`, 3 en
+`EnrollmentStateMachineTest`), contratos 7/7, herramientas 4/4. `make bruno`, dos veces seguidas con el mismo
+resultado: familia 103 peticiones y 241 asserts, kraal 138 y 285, recorridos 131 y 243. `make bruno-coverage`:
+55/55 operaciones, 372 peticiones.
+
+Supuestos S41 a S53. Cambios fuera del 04 que conviene saber:
+
+- `IsolationAndSeedTest.the_seeded_permissions_follow_the_model` comparaba la lista exacta de educandos cuya salud ve
+  Marta con toda la base de datos, y solo pasaba si se ejecutaba antes de que otra prueba admitiera a alguien en
+  Brezo. Ahora compara exactamente entre las personas de la semilla y comprueba además que no aparece nadie de Drago.
+- El detalle `status` de `transition-not-allowed` y `enrollment-already-decided` pisaba el `status` HTTP del
+  `problem+json`: ahora es `enrollmentStatus` y `BusinessError` rechaza nombres reservados (S49).
+- Bruno pasa `backend_secret` también a las colecciones `family` y `kraal`, que crean a su solicitante en cada ejecución.
+
+Pendiente y fuera:
+
+- Desbloquear una cuenta desde la web (S47).
+- Textos del correo a quien solicita en catálogo (S52, con el 11).
+- Pantallas de la app y de la web.
+
+Qué revisar con más cuidado: `ApplicantAccess` y los dos índices sin RLS (S41, S43); que la respuesta de una
+petición de vínculo no dependa de que el educando exista (S43); la transición nueva `draft → withdrawn` (S48).
 
 ---
 

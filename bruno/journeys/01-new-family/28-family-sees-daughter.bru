@@ -1,0 +1,26 @@
+meta {
+  name: She sees her daughter
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{url}}/v1/family/children
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_new}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.children.length: eq 1
+  res.body.children[0].id: eq {{new_member_id}}
+  res.body.children[0].section.type: eq troop
+}
+
+docs {
+  Package 04.
+}

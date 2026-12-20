@@ -1,0 +1,46 @@
+meta {
+  name: Marta's inbox: every section, oldest first
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{url}}/v1/kraal/enrollments
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.sections.length: eq 6
+}
+
+script:post-response {
+  const s = res.body.sections;
+  bru.setVar("section_troop", s.find((x) => x.section.type === "troop").section.id);
+  bru.setVar("section_cubs", s.find((x) => x.section.type === "cubs").section.id);
+  bru.setVar("section_squirrels", s.find((x) => x.section.type === "squirrels").section.id);
+}
+
+tests {
+  test("includes app_troop", function () {
+    expect(res.body.enrollments.map((e) => e.id)).to.include(bru.getVar("app_troop"));
+  });
+  test("includes app_cubs", function () {
+    expect(res.body.enrollments.map((e) => e.id)).to.include(bru.getVar("app_cubs"));
+  });
+  test("includes app_baby", function () {
+    expect(res.body.enrollments.map((e) => e.id)).to.include(bru.getVar("app_baby"));
+  });
+  test("no drafts", function () {
+    expect(res.body.enrollments.map((e) => e.status)).to.not.include("draft");
+  });
+}
+
+docs {
+  Group coordination: every section and those without a section. With taken places and cap per section. Package 04.
+}

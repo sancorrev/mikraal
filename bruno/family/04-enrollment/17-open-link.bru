@@ -1,0 +1,33 @@
+meta {
+  name: Open Drago's link
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{url}}/v1/family/links/{{drago_link}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{group_drago}}
+  res.body.town: eq La Laguna
+}
+
+tests {
+  test("exactly the public fields", function () {
+    const g = res.body;
+    expect(Object.keys(g)).to.eql(["id", "name", "town", "enrollmentOpen", "roundName", "sections"]);
+    expect(Object.keys(g.sections[0])).to.eql(["type", "name", "minAge", "maxAge"]);
+  });
+}
+
+docs {
+  A link_only group is reached through its link or QR. Attempt limit per account. Package 04.
+}

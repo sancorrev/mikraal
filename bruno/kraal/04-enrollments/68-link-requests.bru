@@ -1,0 +1,31 @@
+meta {
+  name: Pablo's pending link requests
+  type: http
+  seq: 68
+}
+
+get {
+  url: {{url}}/v1/kraal/link-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the applicant's, matching Mario", function () {
+    const r = res.body.requests.find((x) => x.id === bru.getVar("link_request_id"));
+    expect(r).to.not.be.undefined;
+    expect(r.matches).to.be.a("string");
+  });
+}
+
+docs {
+  Secretary and group coordination. If it matches a member, the secretary invites them (package 03). Package 04.
+}

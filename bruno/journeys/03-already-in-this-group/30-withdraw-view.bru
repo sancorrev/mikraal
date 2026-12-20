@@ -1,0 +1,31 @@
+meta {
+  name: The coordination withdraws «view» from the father
+  type: http
+  seq: 30
+}
+
+put {
+  url: {{url}}/v1/kraal/members/{{female_member_id}}/guardians/{{father_id}}/rights
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "rights": ["documents", "pay", "notices"],
+    "reason": "Made-up custody ruling"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.rightsHistory[0].origin: eq coordinator
+}
+
+docs {
+  Package 03.
+}

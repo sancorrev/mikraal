@@ -102,7 +102,7 @@ class PublicProfiles implements PublicGroups {
             int today = db.jdbc().sql("select count(*) from link_request_inbox where account_id = ? and created_at > ?")
                     .params(account, Timestamp.from(now.toInstant().minus(Duration.ofDays(1)))).query(Integer.class).single();
             if (today >= REQUESTS_PER_DAY) {
-                throw new BusinessError("application-limit-reached", 429, Map.of("limite", REQUESTS_PER_DAY));
+                throw new BusinessError("application-limit-reached", 429, Map.of("limit", REQUESTS_PER_DAY));
             }
             boolean blocked = db.jdbc().sql("select count(*) from account_block where account_id = ?").param(account)
                     .query(Integer.class).single() > 0;
@@ -177,7 +177,7 @@ class PublicProfiles implements PublicGroups {
 
     // --- Helpers ----------------------------------------------------------------------------------------------
 
-    private static final String SELECT = "select group_id, name, town, enrollment_open, round_name, sections::text from public_profile";
+    private static final String SELECT = "select group_id, name, town, enrollment_open, round_name, sections::text from public_profile ";
 
     private PublicProfile row(ResultSet rs, int n) throws SQLException {
         List<PublicSection> sections = new ArrayList<>(json.readValue(rs.getString(6), new TypeReference<List<PublicSection>>() { }));

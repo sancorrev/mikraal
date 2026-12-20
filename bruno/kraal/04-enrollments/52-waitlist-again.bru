@@ -1,0 +1,30 @@
+meta {
+  name: Again, transition-not-allowed
+  type: http
+  seq: 52
+}
+
+post {
+  url: {{url}}/v1/kraal/enrollments/{{app_reject}}/waitlist
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq transition-not-allowed
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 04.
+}

@@ -1,0 +1,23 @@
+meta {
+  name: Delete the applicant from the provider
+  type: http
+  seq: 53
+}
+
+delete {
+  url: {{admin_url}}/users/{{applicant_idp}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_service}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  Clean-up of the local provider. The mikraal account and its applications stay, like in `journeys/01-new-family`.
+}

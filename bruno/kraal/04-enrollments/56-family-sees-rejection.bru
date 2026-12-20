@@ -1,0 +1,33 @@
+meta {
+  name: Setup (family app): the family sees the message and never the note
+  type: http
+  seq: 56
+}
+
+get {
+  url: {{url}}/v1/family/enrollments/{{app_reject}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_applicant}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq rejected
+  res.body.groupMessage: eq No quedan plazas este año.
+}
+
+tests {
+  test("never the internal note", function () { expect(JSON.stringify(res.body)).to.not.contain("Nota interna"); expect(res.body.internalNote).to.be.undefined; });
+}
+
+docs {
+  The family API has its own type, with no internal note. Package 04.
+}

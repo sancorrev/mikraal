@@ -1,0 +1,33 @@
+meta {
+  name: Reject with a message and an internal note
+  type: http
+  seq: 55
+}
+
+post {
+  url: {{url}}/v1/kraal/enrollments/{{app_reject}}/reject
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+body:json {
+  {
+    "familyMessage": "No quedan plazas este año.",
+    "internalNote": "Nota interna {{suffix}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq rejected
+  res.body.internalNote: eq Nota interna {{suffix}}
+  res.body.familyMessage: eq No quedan plazas este año.
+}
+
+docs {
+  The internal note stays in the kraal. Event `groups.enrollment-rejected.v1`. Package 04.
+}
