@@ -11,23 +11,25 @@ get {
 }
 
 headers {
-  Mikraal-App: android/0.9.9
+  Mikraal-App: 0.0.9
 }
 
 assert {
   res.status: eq 426
   res.body.code: eq app-version-unsupported
-  res.body.platform: eq android
-  res.body.minVersion: eq 1.0.0
+  res.body.minVersion: eq 0.1.0
 }
 
 tests {
   test("it is a problem+json", function () {
     expect(res.getHeader("content-type")).to.contain("application/problem+json");
   });
+  test("it says nothing about where the app runs", function () {
+    expect(res.body).to.not.have.property("platform");
+  });
 }
 
 docs {
-  An Android 0.9.9 app without a session: 426 with the minimum version, so it shows the update screen
-  even if the person has not logged in. Package 01.
+  An app at 0.0.9 without a session: 426 with the minimum version (0.1.0 locally), so it shows the update
+  screen even if the person has not logged in. Package 01.
 }

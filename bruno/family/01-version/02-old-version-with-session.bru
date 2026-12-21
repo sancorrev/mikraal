@@ -1,5 +1,5 @@
 meta {
-  name: Old iOS with a session, app-version-unsupported
+  name: Old version with a session, app-version-unsupported
   type: http
   seq: 2
 }
@@ -15,13 +15,13 @@ auth:bearer {
 }
 
 headers {
-  Mikraal-App: ios/0.10.3
+  Mikraal-App: 0.1.0-beta.3
 }
 
 assert {
   res.status: eq 426
   res.body.code: eq app-version-unsupported
-  res.body.platform: eq ios
+  res.body.minVersion: eq 0.1.0
 }
 
 tests {
@@ -31,5 +31,6 @@ tests {
 }
 
 docs {
-  With a valid session (Ana) but iOS 0.10.3: also 426. Having a session does not skip the minimum version. Package 01.
+  With a valid session (Ana) but 0.1.0-beta.3, a pre-release of the minimum: also 426. Having a session does not
+  skip the minimum version. Package 01.
 }

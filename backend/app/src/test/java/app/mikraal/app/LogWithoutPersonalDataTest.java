@@ -57,7 +57,7 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
     private java.net.http.HttpResponse<String> familyApp(String method, String path, String token, String json) throws Exception {
         java.net.http.HttpRequest.Builder b = java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://localhost:" + port + path))
                 .method(method, json == null ? java.net.http.HttpRequest.BodyPublishers.noBody() : java.net.http.HttpRequest.BodyPublishers.ofString(json))
-                .header("Content-Type", "application/json").header("Mikraal-App", "android/1.0.0").header("Authorization", "Bearer " + token);
+                .header("Content-Type", "application/json").header("Mikraal-App", "1.0.0").header("Authorization", "Bearer " + token);
         return http.send(b.build(), java.net.http.HttpResponse.BodyHandlers.ofString());
     }
 }

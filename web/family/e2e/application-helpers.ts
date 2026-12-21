@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { BREZO, reachDetails } from "./account-helpers";
+import { BREZO, FAMILY, reachDetails } from "./account-helpers";
 
 /** The example of docs/diseno/app/pantallas: invented people. */
 export const NORA = { name: "Nora", surnames: "Vidal Molina", birthDate: "2014-05-14" };
@@ -16,7 +16,7 @@ const SECTIONS = [
 ];
 
 async function call(page: Page, method: string, path: string, data?: unknown) {
-  const response = await page.request.fetch(`/fake${path}`, { method, data });
+  const response = await page.request.fetch(`/fake${path}`, { method, data, headers: FAMILY });
   if (!response.ok()) throw new Error(`${method} ${path}: ${response.status()}`);
   return response.status() === 204 ? undefined : response.json();
 }

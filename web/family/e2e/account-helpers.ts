@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
+
+/** The version the app says on every /v1/family call, as its package.json has it: no operating system. */
+export const APP_VERSION = (JSON.parse(readFileSync(join(__dirname, "../package.json"), "utf8")) as { version: string }).version;
+export const FAMILY = { "Mikraal-App": APP_VERSION };
 
 export const TERMS_VERSION = "BORRADOR-2026-12";
 export const CODE = "482913";

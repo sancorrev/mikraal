@@ -51,7 +51,7 @@ class HealthAndErrorsTest extends IntegrationTest {
     @Test
     void a_missing_route_responds_404_in_problem_json() throws Exception {
         HttpResponse<String> r = get("/v1/family/does-not-exist", Tokens.of(SeedData.subject("ana"), sid()),
-                "Mikraal-App", "android/1.0.0");
+                "Mikraal-App", "1.0.0");
         problem(r, 404, "not-found");
     }
 

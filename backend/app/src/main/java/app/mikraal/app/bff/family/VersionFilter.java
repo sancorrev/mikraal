@@ -15,23 +15,25 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Every /v1/family/** request carries the header (and on common routes it is checked if present) {@code Mikraal-App: android/1.4.0} (or {@code ios/…}). If it is missing or
- * malformed: 400 {@code app-version-required}. If the version is below its platform minimum: 426
- * {@code app-version-unsupported} with the minimum version, and the app shows the mandatory update. It runs before
- * security, so that an app without a session finds out too. Contract: VersionApp parameter in common.yaml.
+ * Every /v1/family/** request carries the family app's version, and nothing else: {@code Mikraal-App: 1.4.0}
+ * (on common routes it is checked if present). It says neither the operating system nor the technology the app is
+ * built with, so there is one minimum for every way of installing it. If it is missing or malformed: 400
+ * {@code app-version-required}. If the version is below the minimum: 426 {@code app-version-unsupported} with the
+ * minimum version, and the app shows the mandatory update. It runs before security, so that an app without a
+ * session finds out too. Contract: AppVersion parameter in common.yaml.
  */
 public class VersionFilter extends OncePerRequestFilter {
 
     public static final String HEADER = "Mikraal-App";
     static final String REQUIRED_CODE = "app-version-required";
     static final String UNSUPPORTED_CODE = "app-version-unsupported";
-    private static final Pattern FORM = Pattern.compile("^(android|ios)/(\\d{1,6}\\.\\d{1,6}\\.\\d{1,6})(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$");
+    private static final Pattern FORM = Pattern.compile("^(\\d{1,6}\\.\\d{1,6}\\.\\d{1,6})(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$");
 
-    private final Map<String, Version> minimums;
+    private final Version minimum;
     private final JsonMapper json;
 
-    public VersionFilter(Map<String, Version> minimums, JsonMapper json) {
-        this.minimums = Map.copyOf(minimums);
+    public VersionFilter(Version minimum, JsonMapper json) {
+        this.minimum = minimum;
         this.json = json;
     }
 
@@ -55,12 +57,9 @@ public class VersionFilter extends OncePerRequestFilter {
             write(response, HttpStatus.BAD_REQUEST, REQUIRED_CODE, Map.of());
             return;
         }
-        String platform = m.group(1);
-        Version version = Version.of(m.group(2), m.group(3) != null);
-        Version min = minimums.get(platform);
-        if (min == null || version.compareTo(min) < 0) {
-            write(response, HttpStatus.UPGRADE_REQUIRED, UNSUPPORTED_CODE,
-                    Map.of("platform", platform, "minVersion", min == null ? "unknown" : min.toString()));
+        Version version = Version.of(m.group(1), m.group(2) != null);
+        if (version.compareTo(minimum) < 0) {
+            write(response, HttpStatus.UPGRADE_REQUIRED, UNSUPPORTED_CODE, Map.of("minVersion", minimum.toString()));
             return;
         }
         chain.doFilter(request, response);

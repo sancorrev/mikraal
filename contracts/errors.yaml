@@ -87,14 +87,14 @@ codes:
     status: 400
     audience: family
     package: "01"
-    description: The `Mikraal-App` header is missing or does not have the form `android/1.2.3` or `ios/1.2.3`.
+    description: The `Mikraal-App` header is missing or is not a version such as `1.2.3`.
   app-version-unsupported:
     status: 426
     audience: family
     package: "01"
     description: >-
       The app version is no longer supported. The app shows the mandatory update screen. Details:
-      `platform` and `minVersion`.
+      `minVersion`.
   signup-pending:
     status: 404
     audience: common

@@ -4,7 +4,7 @@ meta {
 }
 
 docs {
-  Every `/v1/family/**` requires the `Mikraal-App: android/1.2.3` (or `ios/…`) header, which the collection sets
-  with `app_version`. A version older than the minimum gets 426 `app-version-unsupported` even before looking at
+  Every `/v1/family/**` requires the `Mikraal-App: 1.2.3` header, the app's version and nothing else (no
+  operating system, no technology), which the collection sets with `app_version`. A version older than the minimum gets 426 `app-version-unsupported` even before looking at
   the session, and the app shows the mandatory update. Package 01.
 }

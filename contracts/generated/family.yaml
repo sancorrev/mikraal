@@ -1558,14 +1558,8 @@ components:
         - $ref: "#/components/schemas/Problem"
         - type: object
           required:
-            - platform
             - minVersion
           properties:
-            platform:
-              type: string
-              enum:
-                - android
-                - ios
             minVersion:
               type: string
               example: 1.0.0
@@ -1599,13 +1593,14 @@ components:
       in: header
       required: true
       description: |
-        App platform and version: `android/1.4.0` or `ios/1.4.0`. Required on every `/v1/family/**`.
-        If missing or malformed, 400 `app-version-required`; if older than the minimum, 426
-        `app-version-unsupported`, even before checking the session.
+        The family app's version, and nothing else: `1.4.0` (a pre-release such as `1.4.0-beta.1` sorts before
+        `1.4.0`). It says neither the operating system nor the technology the app is built with. Required on
+        every `/v1/family/**`. If missing or malformed, 400 `app-version-required`; if older than the minimum,
+        426 `app-version-unsupported`, even before checking the session.
       schema:
         type: string
-        pattern: ^(android|ios)/[0-9]+\.[0-9]+\.[0-9]+([-+].*)?$
-        example: android/1.0.0
+        pattern: ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$
+        example: 1.0.0
 x-error-codes:
   invalid-request:
     status: 400
@@ -1654,10 +1649,10 @@ x-error-codes:
     description: Permissions cannot be decided right now; for safety, it is rejected. It can be retried.
   app-version-required:
     status: 400
-    description: The `Mikraal-App` header is missing or does not have the form `android/1.2.3` or `ios/1.2.3`.
+    description: The `Mikraal-App` header is missing or is not a version such as `1.2.3`.
   app-version-unsupported:
     status: 426
-    description: "The app version is no longer supported. The app shows the mandatory update screen. Details: `platform` and `minVersion`."
+    description: "The app version is no longer supported. The app shows the mandatory update screen. Details: `minVersion`."
   signup-pending:
     status: 404
     description: The person has logged in at the identity provider but has not completed signup in mikraal yet.

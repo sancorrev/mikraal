@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { BREZO, BREZO_ALTO, RETAMA_LINK_ONLY, reachDetails, setScenario, signedIn } from "./account-helpers";
+import { BREZO, BREZO_ALTO, FAMILY, RETAMA_LINK_ONLY, reachDetails, setScenario, signedIn } from "./account-helpers";
 import { problemsWith } from "./contract";
 
 const search = (page: Page) => page.getByLabel("Nombre o municipio");
@@ -35,7 +35,7 @@ test.describe("06 · find your group", () => {
     await search(page).fill("Retama");
     await expect(page.getByText("Puede que tu grupo no use mikraal o prefiera no salir aquí.", { exact: false })).toBeVisible();
     await expect(results(page)).toHaveCount(0);
-    expect((await page.request.get(`/fake/v1/family/groups/${RETAMA_LINK_ONLY}/public`)).status()).toBe(404);
+    expect((await page.request.get(`/fake/v1/family/groups/${RETAMA_LINK_ONLY}/public`, { headers: FAMILY })).status()).toBe(404);
   });
 
   test("a result opens its profile, and back returns to the search", async ({ page }) => {
@@ -124,7 +124,7 @@ test.describe("07 · group profile", () => {
 
 test.describe("who can search", () => {
   test("without a verified email the server refuses and the app sends the person to their step", async ({ page }) => {
-    expect((await page.request.get("/fake/v1/family/groups?text=Brezo")).status()).toBe(401);
+    expect((await page.request.get("/fake/v1/family/groups?text=Brezo", { headers: FAMILY })).status()).toBe(401);
     await page.goto("/");
     await reachDetails(page);
     await page.goto("/buscar-grupo");
@@ -136,9 +136,9 @@ test.describe("the fake data follows the contract", () => {
   test("searchGroups and viewGroupPublicProfile answer with the contract's fields, and no more", async ({ page }) => {
     await page.goto("/");
     await signedIn(page);
-    const found = await (await page.request.get("/fake/v1/family/groups?text=Brezo")).json();
+    const found = await (await page.request.get("/fake/v1/family/groups?text=Brezo", { headers: FAMILY })).json();
     expect(problemsWith("GroupsFound", found)).toEqual([]);
-    const profile = await (await page.request.get(`/fake/v1/family/groups/${BREZO}/public`)).json();
+    const profile = await (await page.request.get(`/fake/v1/family/groups/${BREZO}/public`, { headers: FAMILY })).json();
     expect(problemsWith("GroupPublicProfile", profile)).toEqual([]);
   });
 });

@@ -1,6 +1,5 @@
 package app.mikraal.app.bff.family;
 
-import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -15,11 +14,9 @@ class FamilyBffConfiguration {
 
     @Bean
     FilterRegistrationBean<VersionFilter> versionFilter(
-            @Value("${mikraal.app.min-version.android}") String android,
-            @Value("${mikraal.app.min-version.ios}") String ios,
+            @Value("${mikraal.app.min-version}") String minimum,
             JsonMapper json) {
-        VersionFilter filter = new VersionFilter(
-                Map.of("android", VersionFilter.Version.of(android), "ios", VersionFilter.Version.of(ios)), json);
+        VersionFilter filter = new VersionFilter(VersionFilter.Version.of(minimum), json);
         FilterRegistrationBean<VersionFilter> r = new FilterRegistrationBean<>(filter);
         r.setOrder(ORDER);
         r.addUrlPatterns("/*");

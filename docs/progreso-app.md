@@ -68,9 +68,9 @@ logotipo, pluma e iconos. Lo generado no se sube: se cambia el JSON o el SVG y s
 - **Cliente real y de mentira**: `searchGroups` y `viewGroupPublicProfile` ya están en el contrato, así que `lib/groups`
   tiene el cliente de la API y, en local, el mismo con el prefijo `/fake`. Una prueba compara las respuestas de mentira
   con los esquemas de `contracts/generated/family.yaml`.
-- **Contradicción para decidir:** el contrato exige la cabecera `Mikraal-App` con `android/x.y.z` o `ios/x.y.z` en toda
-  `/v1/family/**` (S21). La PWA no es ninguna de las dos: envía `web/0.1.0`, que el backend actual rechazaría con 400.
-  Hace falta admitir `web/` en el contrato y en el backend (fuera de este trabajo: no toco `backend/`).
+- **Cabecera `Mikraal-App`**: lleva solo la versión de la app (`0.1.0`, la de `web/family/package.json`), sin sistema
+  operativo ni tecnología (S21, cambiado el 21 de diciembre en el contrato, el backend y Bruno). El servidor de mentira
+  la exige en `/v1/family` como el real, así que las pruebas de la app la vigilan.
 - **Nombre corto en 06**: el dato es el nombre completo («Grupo Scout Brezo 214», como sale en 07); la tarjeta quita el
   principio genérico (Grupo Scout, Agrupament Escolta…) y el cuadrado lleva el número del final, o dos iniciales si no hay.
   Cuadrado morado con plazo abierto y gris con plazo cerrado, como en la imagen.

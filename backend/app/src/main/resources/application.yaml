@@ -22,11 +22,10 @@ server:
 
 mikraal:
   app:
-    # Minimum supported family app version per platform. Below it, 426 app-version-unsupported.
-    # Raised when publishing a version with an incompatible change or a security fix.
-    min-version:
-      android: 1.0.0
-      ios: 1.0.0
+    # Minimum supported family app version, one for every way of installing it (the header carries no
+    # operating system). Below it, 426 app-version-unsupported. Raised when publishing a version with an
+    # incompatible change or a security fix. 0.1.0 is the first version of the families PWA.
+    min-version: 0.1.0
   terms:
     # Sample texts marked DRAFT (D6). With a DRAFT version the backend does not start unless explicitly
     # allowed, and that only happens locally and in tests.

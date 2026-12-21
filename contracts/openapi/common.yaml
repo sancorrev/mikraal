@@ -38,13 +38,14 @@ components:
       in: header
       required: true
       description: |
-        App platform and version: `android/1.4.0` or `ios/1.4.0`. Required on every `/v1/family/**`.
-        If missing or malformed, 400 `app-version-required`; if older than the minimum, 426
-        `app-version-unsupported`, even before checking the session.
+        The family app's version, and nothing else: `1.4.0` (a pre-release such as `1.4.0-beta.1` sorts before
+        `1.4.0`). It says neither the operating system nor the technology the app is built with. Required on
+        every `/v1/family/**`. If missing or malformed, 400 `app-version-required`; if older than the minimum,
+        426 `app-version-unsupported`, even before checking the session.
       schema:
         type: string
-        pattern: "^(android|ios)/[0-9]+\\.[0-9]+\\.[0-9]+([-+].*)?$"
-        example: android/1.0.0
+        pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
+        example: 1.0.0
     AcceptLanguage:
       name: Accept-Language
       in: header
@@ -93,9 +94,8 @@ components:
       allOf:
         - { $ref: "#/components/schemas/Problem" }
         - type: object
-          required: [platform, minVersion]
+          required: [minVersion]
           properties:
-            platform: { type: string, enum: [android, ios] }
             minVersion: { type: string, example: 1.0.0 }
     Language:
       x-public: common

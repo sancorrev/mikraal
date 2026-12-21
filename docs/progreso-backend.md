@@ -214,7 +214,7 @@ idioma de la persona. Pantallas, tokens, galería y caché del móvil son de la 
 
 | Qué | Prueba |
 |---|---|
-| Una versión anterior a la mínima recibe 426 `version-no-admitida` con `plataforma` y `versionMinima`, también sin sesión | `VersionDeLaAppTest` (5); Bruno `familia/01-version` |
+| Una versión anterior a la mínima recibe 426 `version-no-admitida` con `versionMinima`, también sin sesión (desde el 21 de diciembre la cabecera lleva solo la versión: sin `plataforma`) | `VersionDeLaAppTest` (5); Bruno `familia/01-version` |
 | Sin cabecera o mal formada: 400 `version-app-requerida`; una versión admitida sigue a la sesión; la web y `/salud` no la necesitan | `VersionDeLaAppTest`; Bruno `familia/01-version`, `kraal/01-version` |
 | Cada operación de familia declara la cabecera y el 426 en el contrato | `generar.test.mjs` (regla del generador) |
 | Todos los códigos del backend están en `contracts/errors.yaml` con su estado, y el catálogo no tiene sobrantes | `CodigosDeErrorTest` (3, con control positivo; comprobado con una mutación) y `generar.test.mjs` |
