@@ -8,7 +8,7 @@ Lo lleva quien ejecuta [docs/prompts/app-entrada.md](prompts/app-entrada.md). Si
 | 2 | Bienvenida con su animación, e instalable | Hecho, con visto bueno |
 | 3 | Cuenta: 02 a 05 | Hecho |
 | 4 | Grupo: 06 y 07 | Hecho |
-| 5 | Solicitud: 08 a 14 | Hecho, a la espera del visto bueno |
+| 5 | Solicitud: 08 a 14 | Hecho, con visto bueno |
 
 ## Cómo se arranca
 
