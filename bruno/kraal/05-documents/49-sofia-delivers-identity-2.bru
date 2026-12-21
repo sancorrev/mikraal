@@ -1,0 +1,55 @@
+meta {
+  name: Setup: Sofía delivers it
+  type: http
+  seq: 49
+}
+
+post {
+  url: {{url}}/v1/family/change-requests
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+body:json {
+  {
+    "id": "{{cr_identity2}}",
+    "memberId": "{{id_sofia}}",
+    "documentTypeId": "{{identity_type}}",
+    "fileIds": [
+      "{{file_identity2}}"
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq submitted
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("cr_identity2", uuid7());
+  const d = new Date();
+  d.setFullYear(d.getFullYear() + 1);
+  bru.setVar("expires_next_year", d.toISOString().slice(0, 10));
+  d.setDate(d.getDate() - 10);
+  bru.setVar("expires_adjusted", d.toISOString().slice(0, 10));
+}
+
+docs {
+  Setup from the family app. Package 05.
+}

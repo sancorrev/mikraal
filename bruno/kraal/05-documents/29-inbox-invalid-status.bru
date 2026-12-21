@@ -1,0 +1,30 @@
+meta {
+  name: Inbox with a made-up status, invalid-request
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{url}}/v1/kraal/change-requests?status=lost
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 05.
+}

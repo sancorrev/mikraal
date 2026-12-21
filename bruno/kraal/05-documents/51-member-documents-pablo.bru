@@ -1,0 +1,32 @@
+meta {
+  name: Sofía's documents, as the secretary
+  type: http
+  seq: 51
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{id_sofia}}/documents
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.memberId: eq {{id_sofia}}
+  res.body.total: gte 1
+}
+
+tests {
+  test("the identity document is up to date", function () {
+    const d = res.body.documents.find((x) => x.documentType.id === bru.getVar("identity_type"));
+    expect(d.status).to.eql("up-to-date");
+  });
+}
+
+docs {
+  The documentation block of a member's record: whoever sees them in the kraal. Package 05.
+}

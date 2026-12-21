@@ -1,0 +1,27 @@
+meta {
+  name: Marta opens the photo
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{file_url}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("a JPEG without cache and without the position", function () {
+    expect(res.getHeader("content-type")).to.contain("image/jpeg");
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+    expect(String(res.body)).to.not.contain("GPS 28.4636N");
+  });
+}
+
+docs {
+  Common route `/v1/files/content`. Package 05.
+}

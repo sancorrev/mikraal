@@ -1,0 +1,31 @@
+meta {
+  name: Inbox, as the troop coordinator: nothing of Sofía's
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{url}}/v1/kraal/change-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("nothing from the rovers", function () {
+    const ids = res.body.changeRequests.map((c) => c.id);
+    expect(ids).to.not.include(bru.getVar("cr_health"));
+    expect(ids).to.not.include(bru.getVar("cr_identity"));
+  });
+}
+
+docs {
+  Sofía is in the rovers. Package 05.
+}

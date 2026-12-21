@@ -1,0 +1,75 @@
+package app.mikraal.groups.api;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Package 05. The kraal web's side of documents: the catalog of types, the inbox of change requests and requesting
+ * documents from the roster. Each request goes to the reviewer its type named when it was sent; the secretary never
+ * sees medical documents. What someone cannot review answers 404, also with the direct link.
+ */
+public interface DocumentReview {
+
+    record Summary(UUID id, String status, Instant submittedAt, UUID memberId, String memberName,
+                   String memberSurnames, Families.Section section, UUID documentTypeId, String documentTypeName,
+                   String category, boolean replacesCurrent, String documentStatus) {
+    }
+
+    record PersonName(String name, String surnames) {
+    }
+
+    record Review(Summary summary, Documents.Request request, PersonName submittedBy,
+                  Documents.CurrentVersion current, long version) {
+    }
+
+    record NewType(UUID id, String name, String explanation, String documentClass, String category,
+                   boolean allSections, List<UUID> sectionIds, String reviewer, boolean requiresSignature,
+                   String validity, boolean mandatory) {
+    }
+
+    /** Only the non-null fields change. */
+    record TypeChange(String name, String explanation, Boolean allSections, List<UUID> sectionIds, String reviewer,
+                      Boolean requiresSignature, String validity, Boolean mandatory, Boolean archived) {
+    }
+
+    record Adjustment(List<UUID> fileIds, LocalDate expiresOn, String familyMessage) {
+    }
+
+    record NewDocumentRequest(UUID id, UUID documentTypeId, List<UUID> memberIds) {
+    }
+
+    record DocumentRequest(UUID id, UUID documentTypeId, List<UUID> memberIds, Instant requestedAt) {
+    }
+
+    /** {@code current} and {@code openRequestId} only for whoever reviews that document. */
+    record MemberDocument(Documents.TypeInfo type, String status, boolean requested, boolean counts,
+                          boolean pendingReview, UUID openRequestId, Documents.Content current) {
+    }
+
+    record MemberDocuments(UUID memberId, int upToDate, int total, List<MemberDocument> documents) {
+    }
+
+    List<Documents.TypeInfo> types(boolean archived);
+
+    Documents.TypeInfo createType(NewType type);
+
+    Documents.TypeInfo updateType(UUID id, TypeChange change);
+
+    List<Summary> inbox(String status);
+
+    Review review(UUID id);
+
+    Review approve(UUID id);
+
+    Review adjust(UUID id, Adjustment adjustment);
+
+    Review reject(UUID id, String familyMessage);
+
+    DocumentRequest request(NewDocumentRequest request);
+
+    MemberDocuments memberDocuments(UUID memberId);
+
+    Documents.Link link(UUID fileId);
+}

@@ -1,0 +1,36 @@
+meta {
+  name: Ask for a document without a session, unauthenticated
+  type: http
+  seq: 69
+}
+
+post {
+  url: {{url}}/v1/kraal/document-requests
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "id": "{{document_request_id}}",
+    "documentTypeId": "{{new_type}}",
+    "memberIds": [
+      "{{id_sofia}}"
+    ]
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq unauthenticated
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 05.
+}

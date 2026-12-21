@@ -1,0 +1,31 @@
+meta {
+  name: Inbox, as the secretary: never the health card
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{url}}/v1/kraal/change-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the identity document and not the medical document", function () {
+    const ids = res.body.changeRequests.map((c) => c.id);
+    expect(ids).to.include(bru.getVar("cr_identity"));
+    expect(ids).to.not.include(bru.getVar("cr_health"));
+  });
+}
+
+docs {
+  Medical documents are reviewed by the section coordination. Package 05.
+}

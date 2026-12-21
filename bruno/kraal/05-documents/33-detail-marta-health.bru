@@ -1,0 +1,28 @@
+meta {
+  name: Marta opens the health card
+  type: http
+  seq: 33
+}
+
+get {
+  url: {{url}}/v1/kraal/change-requests/{{cr_health}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.summary.member.id: eq {{id_sofia}}
+  res.body.summary.documentType.category: eq medical
+  res.body.request.status: eq submitted
+  res.body.request.submitted.files[0].id: eq {{file_photo}}
+  res.body.request.submitted.expiresOn: eq {{expires_next_year}}
+}
+
+docs {
+  The new version next to the current one, with who delivered it. Package 05.
+}

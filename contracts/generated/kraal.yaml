@@ -154,6 +154,46 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /v1/files/content:
+    get:
+      operationId: openFile
+      x-public: common
+      x-package: "05"
+      tags:
+        - groups
+      summary: Open a file through a link from `/v1/family/files/{id}/link` or `/v1/kraal/files/{id}/link`
+      description: |
+        Without a token: the link itself is the credential, signed by the server, bound to the account and the group,
+        valid for a few minutes. The permission is checked again when it is opened. Answers with `Cache-Control:
+        no-store`. Expired, altered or no longer allowed: 403 `link-expired`.
+      security: []
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 400
+      responses:
+        "200":
+          description: The file
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
   /v1/invitations:
     get:
       operationId: listMyInvitations
@@ -244,6 +284,325 @@ paths:
         "409":
           $ref: "#/components/responses/Problem"
         "410":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/change-requests:
+    get:
+      operationId: listChangeRequests
+      x-public: kraal
+      x-package: "05"
+      tags:
+        - groups
+      summary: "Document inbox: the change requests I can review"
+      description: |
+        Each request goes to the reviewer its type named when it was sent: the section coordination (and the group's)
+        for medical documents and the secretary (and the group coordination) for administrative ones. The secretary
+        never sees medical requests. By default, those waiting (`submitted`), oldest first.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - submitted
+              - approved
+              - adjusted
+              - rejected
+              - withdrawn
+      responses:
+        "200":
+          description: Inbox
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeRequestInbox"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/change-requests/{id}:
+    get:
+      operationId: viewChangeRequest
+      x-public: kraal
+      x-package: "05"
+      tags:
+        - groups
+      summary: A change request with the current version next to the new one
+      description: Whoever cannot review it gets 404 `not-found`, also with the direct link.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Change request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeRequestReview"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/change-requests/{id}/adjust:
+    post:
+      operationId: adjustChangeRequest
+      x-public: kraal
+      x-package: "05"
+      tags:
+        - groups
+      summary: "Adjust and approve: correct the expiry date or leave out pages"
+      description: |
+        Keeps what the family sent and what remained, and the family sees the difference. The pages kept are some of
+        those sent. Event `groups.change-request-resolved.v1`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeRequestAdjustment"
+      responses:
+        "200":
+          description: Change request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeRequestReview"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/change-requests/{id}/approve:
+    post:
+      operationId: approveChangeRequest
+      x-public: kraal
+      x-package: "05"
+      tags:
+        - groups
+      summary: Approve the change; the new version becomes the current one
+      description: |
+        If two people resolve the same request at once, only the first counts: the second gets 409
+        `change-request-already-resolved`. Event `groups.change-request-resolved.v1`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Change request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeRequestReview"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/change-requests/{id}/reject:
+    post:
+      operationId: rejectChangeRequest
+      x-public: kraal
+      x-package: "05"
+      tags:
+        - groups
+      summary: Reject with a reason the family reads as written
+      description: The approved version, if any, is still the current one. Event `groups.change-request-resolved.v1`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeRequestRejection"
+      responses:
+        "200":
+          description: Change request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeRequestReview"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/document-requests:
+    post:
+      operationId: requestDocument
+      x-public: kraal
+      x-package: "05"
+      tags:
+        - groups
+      summary: Ask the families of several members for a document (from the roster)
+      description: |
+        Whoever reviews that type for every member named; otherwise nothing is requested (404 `not-found`).
+        Idempotent by id. The document appears to the family as requested in the open round, even if optional.
+        A missing document never blocks anything. Event `groups.document-requested.v1`, one per member.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewDocumentRequest"
+      responses:
+        "200":
+          description: Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentRequest"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/document-types:
+    get:
+      operationId: listDocumentTypes
+      x-public: kraal
+      x-package: "05"
+      tags:
+        - groups
+      summary: The group's document types
+      description: Anyone with a position in the kraal of the group. Archived ones only with `archived=true`.
+      parameters:
+        - name: archived
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Types
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentTypes"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createDocumentType
+      x-public: kraal
+      x-package: "05"
+      tags:
+        - groups
+      summary: Create a document type
+      description: |
+        Secretary or group coordination. Idempotent by id. In this package only the `provide` class exists; forms and
+        read-and-sign arrive in 06 and 07. A medical type cannot be reviewed by the secretary (400 `reviewer-not-allowed`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewDocumentType"
+      responses:
+        "200":
+          description: Type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentType"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/document-types/{id}:
+    patch:
+      operationId: updateDocumentType
+      x-public: kraal
+      x-package: "05"
+      tags:
+        - groups
+      summary: Edit or archive a document type
+      description: |
+        Secretary or group coordination. Only the fields sent change. The class and the category never change: what
+        was delivered keeps its own. Changing a type does not alter documents already delivered or requests under review.
+        Archiving hides it from families; it is never deleted.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentTypeChange"
+      responses:
+        "200":
+          description: Type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentType"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
           $ref: "#/components/responses/Problem"
   /v1/kraal/enrollments:
     get:
@@ -462,6 +821,40 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/files/{id}/link:
+    get:
+      operationId: kraalFileLink
+      x-public: kraal
+      x-package: "05"
+      tags:
+        - groups
+      summary: A link to open one file of a document under review or approved, valid for a few minutes
+      description: |
+        Whoever reviews that document; for a medical one, also the right to view health data (never the secretary).
+        Otherwise 404 `not-found`, also with the direct link. Opening a medical document is audited. One link per call,
+        never logged.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileLink"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /v1/kraal/invitations:
     post:
       operationId: invite
@@ -597,6 +990,13 @@ paths:
           description: Adults only (actual birth date)
           schema:
             type: boolean
+        - name: documents
+          in: query
+          description: "`pending`: only members with a mandatory or requested document missing, expired or under review (package 05)"
+          schema:
+            type: string
+            enum:
+              - pending
       responses:
         "200":
           description: Roster
@@ -667,6 +1067,39 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MemberRecord"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/members/{id}/documents:
+    get:
+      operationId: listMemberDocuments
+      x-public: kraal
+      x-package: "05"
+      tags:
+        - groups
+      summary: The "Documentation of the round" block of a member's record
+      description: |
+        Whoever can open the member's record in the kraal (package 03) sees the state of each document. The files and
+        the expiry date only appear to whoever reviews that type; the secretary never sees those of a medical document.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Documents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberDocuments"
         "400":
           $ref: "#/components/responses/Problem"
         "401":
@@ -968,6 +1401,162 @@ components:
         - invitation-sent
         - invitation-rejected
         - active
+    AppliesTo:
+      x-public: kraal
+      type: object
+      required:
+        - allSections
+      additionalProperties: false
+      properties:
+        allSections:
+          type: boolean
+        sectionIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Only with allSections false
+    ChangeRequestAdjustment:
+      x-public: kraal
+      type: object
+      required:
+        - fileIds
+      additionalProperties: false
+      properties:
+        fileIds:
+          type: array
+          minItems: 1
+          maxItems: 10
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+          description: Pages kept
+          among those sent: null
+        expiresOn:
+          type: string
+          format: date
+          description: Corrected expiry date
+          for types with `expiry-date` validity: null
+        familyMessage:
+          type: string
+          maxLength: 1000
+    ChangeRequestInbox:
+      x-public: kraal
+      type: object
+      required:
+        - changeRequests
+      properties:
+        changeRequests:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChangeRequestSummary"
+    ChangeRequestRejection:
+      x-public: kraal
+      type: object
+      required:
+        - familyMessage
+      additionalProperties: false
+      properties:
+        familyMessage:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: The family reads it as written
+    ChangeRequestReview:
+      x-public: kraal
+      type: object
+      required:
+        - summary
+        - request
+        - version
+      properties:
+        summary:
+          $ref: "#/components/schemas/ChangeRequestSummary"
+        request:
+          $ref: "#/components/schemas/KraalChangeRequest"
+        current:
+          type: object
+          x-public: kraal
+          required:
+            - content
+            - approvedAt
+          description: The approved version, still current while the new one is reviewed
+          properties:
+            content:
+              $ref: "#/components/schemas/DocumentContent"
+            approvedAt:
+              type: string
+              format: date-time
+        version:
+          type: integer
+          format: int64
+    ChangeRequestSummary:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - status
+        - submittedAt
+        - member
+        - documentType
+        - replacesCurrent
+        - documentStatus
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - submitted
+            - approved
+            - adjusted
+            - rejected
+            - withdrawn
+        submittedAt:
+          type: string
+          format: date-time
+        member:
+          type: object
+          x-public: kraal
+          required:
+            - id
+            - name
+            - surnames
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            surnames:
+              type: string
+            section:
+              $ref: "#/components/schemas/SectionSummary"
+        documentType:
+          type: object
+          x-public: kraal
+          required:
+            - id
+            - name
+            - category
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            category:
+              type: string
+              enum:
+                - medical
+                - administrative
+        replacesCurrent:
+          type: boolean
+          description: There is an approved version that stays current while it is reviewed
+        documentStatus:
+          $ref: "#/components/schemas/DocumentStatus"
     ContextChange:
       x-public: common
       type: object
@@ -1036,6 +1625,181 @@ components:
           pattern: ^\+?[0-9 ]{9,20}$
         language:
           $ref: "#/components/schemas/Language"
+    DocumentContent:
+      x-public: common
+      type: object
+      required:
+        - files
+      properties:
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentFile"
+        expiresOn:
+          type: string
+          format: date
+    DocumentFile:
+      x-public: common
+      type: object
+      required:
+        - id
+        - name
+        - mimeType
+        - size
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: Original name
+          cleaned: null
+        mimeType:
+          type: string
+          enum:
+            - application/pdf
+            - image/jpeg
+            - image/png
+        size:
+          type: integer
+          format: int64
+    DocumentRequest:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - documentTypeId
+        - memberIds
+        - requestedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        documentTypeId:
+          type: string
+          format: uuid
+        memberIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        requestedAt:
+          type: string
+          format: date-time
+    DocumentStatus:
+      x-public: common
+      type: string
+      description: Computed, never set by hand. `expiring-soon` within 30 days of the expiry date (S56); `expired` from the expiry day on, in the group's time zone.
+      enum:
+        - missing
+        - in-review
+        - up-to-date
+        - expiring-soon
+        - expired
+    DocumentType:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - name
+        - explanation
+        - documentClass
+        - category
+        - appliesTo
+        - reviewer
+        - requiresSignature
+        - validity
+        - mandatory
+        - archived
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          description: "Initial types: `health-card`, `identity-document`"
+        name:
+          type: string
+        explanation:
+          type: string
+        documentClass:
+          type: string
+          enum:
+            - provide
+            - form
+            - read-and-sign
+        category:
+          type: string
+          enum:
+            - medical
+            - administrative
+        appliesTo:
+          $ref: "#/components/schemas/AppliesTo"
+        reviewer:
+          type: string
+          enum:
+            - section_coordinator
+            - secretary
+            - group_coordinator
+        requiresSignature:
+          type: boolean
+        validity:
+          type: string
+          enum:
+            - round
+            - expiry-date
+            - permanent
+        mandatory:
+          type: boolean
+        archived:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+    DocumentTypeChange:
+      x-public: kraal
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        explanation:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        appliesTo:
+          $ref: "#/components/schemas/AppliesTo"
+        reviewer:
+          type: string
+          enum:
+            - section_coordinator
+            - secretary
+            - group_coordinator
+        requiresSignature:
+          type: boolean
+        validity:
+          type: string
+          enum:
+            - round
+            - expiry-date
+            - permanent
+        mandatory:
+          type: boolean
+        archived:
+          type: boolean
+    DocumentTypes:
+      x-public: kraal
+      type: object
+      required:
+        - types
+      properties:
+        types:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentType"
     EmergencyContact:
       x-public: common
       type: object
@@ -1083,6 +1847,20 @@ components:
         - admitted
         - rejected
         - withdrawn
+    FileLink:
+      x-public: common
+      type: object
+      required:
+        - url
+        - expiresAt
+      properties:
+        url:
+          type: string
+          format: uri
+          description: Opens with GET and no token. Never log it
+        expiresAt:
+          type: string
+          format: date-time
     ForWhom:
       x-public: common
       type: string
@@ -1267,6 +2045,44 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/KraalInvitation"
+    KraalChangeRequest:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - status
+        - submittedAt
+        - submitted
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - submitted
+            - approved
+            - adjusted
+            - rejected
+            - withdrawn
+        submittedAt:
+          type: string
+          format: date-time
+        submittedBy:
+          $ref: "#/components/schemas/PersonName"
+        submitted:
+          $ref: "#/components/schemas/DocumentContent"
+        result:
+          $ref: "#/components/schemas/DocumentContent"
+        familyMessage:
+          type: string
+        resolvedAt:
+          type: string
+          format: date-time
+        resolvedBy:
+          type: string
+          format: uuid
+          description: Account that resolved it
     KraalEnrollment:
       x-public: kraal
       type: object
@@ -1482,6 +2298,72 @@ components:
                 description: Group member with the same name
                 surnames and date: null
                 if any: null
+    MemberDocument:
+      x-public: kraal
+      type: object
+      required:
+        - documentType
+        - status
+        - requested
+        - counts
+        - pendingReview
+      properties:
+        documentType:
+          type: object
+          x-public: kraal
+          required:
+            - id
+            - name
+            - category
+            - mandatory
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            category:
+              type: string
+              enum:
+                - medical
+                - administrative
+            mandatory:
+              type: boolean
+        status:
+          $ref: "#/components/schemas/DocumentStatus"
+        requested:
+          type: boolean
+        counts:
+          type: boolean
+        pendingReview:
+          type: boolean
+        openRequestId:
+          type: string
+          format: uuid
+          description: Only to whoever reviews it
+        current:
+          $ref: "#/components/schemas/DocumentContent"
+          description: Only to whoever reviews it
+    MemberDocuments:
+      x-public: kraal
+      type: object
+      required:
+        - memberId
+        - upToDate
+        - total
+        - documents
+      properties:
+        memberId:
+          type: string
+          format: uuid
+        upToDate:
+          type: integer
+        total:
+          type: integer
+        documents:
+          type: array
+          items:
+            $ref: "#/components/schemas/MemberDocument"
     MemberRecord:
       x-public: kraal
       type: object
@@ -1615,6 +2497,83 @@ components:
           type: string
         surnames:
           type: string
+    NewDocumentRequest:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - documentTypeId
+        - memberIds
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        documentTypeId:
+          type: string
+          format: uuid
+        memberIds:
+          type: array
+          minItems: 1
+          maxItems: 200
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+    NewDocumentType:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - name
+        - explanation
+        - documentClass
+        - category
+        - appliesTo
+        - reviewer
+        - validity
+        - mandatory
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        explanation:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        documentClass:
+          type: string
+          enum:
+            - provide
+        category:
+          type: string
+          enum:
+            - medical
+            - administrative
+        appliesTo:
+          $ref: "#/components/schemas/AppliesTo"
+        reviewer:
+          type: string
+          enum:
+            - section_coordinator
+            - secretary
+            - group_coordinator
+        requiresSignature:
+          type: boolean
+          default: false
+        validity:
+          type: string
+          enum:
+            - round
+            - expiry-date
+            - permanent
+        mandatory:
+          type: boolean
     PendingInvitation:
       x-public: common
       type: object
@@ -1649,6 +2608,17 @@ components:
         expiresIn:
           type: string
           format: date-time
+    PersonName:
+      x-public: kraal
+      type: object
+      required:
+        - name
+        - surnames
+      properties:
+        name:
+          type: string
+        surnames:
+          type: string
     Problem:
       x-public: common
       type: object
@@ -1832,6 +2802,9 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/RosterGuardian"
+        pendingDocuments:
+          type: integer
+          description: Mandatory or requested documents not up to date in the open round (package 05)
     SectionOccupancy:
       x-public: kraal
       type: object
@@ -2018,3 +2991,18 @@ x-error-codes:
   group-not-verified:
     status: 409
     description: mikraal has not verified the group yet, so it cannot be searchable or open enrollment.
+  document-already-expired:
+    status: 400
+    description: The expiry date is today or earlier, in the group's time zone.
+  change-request-already-resolved:
+    status: 409
+    description: Someone already resolved or withdrew the change request (detail `changeRequestStatus`). The client reloads it.
+  document-type-archived:
+    status: 409
+    description: The document type is archived. Nothing new can be delivered or requested for it.
+  reviewer-not-allowed:
+    status: 400
+    description: The secretary cannot review medical documents. Medical types are reviewed by the section or the group coordination.
+  link-expired:
+    status: 403
+    description: The file link has expired or is not valid. The client asks for a new one.

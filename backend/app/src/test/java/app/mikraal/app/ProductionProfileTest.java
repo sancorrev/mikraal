@@ -35,6 +35,7 @@ import org.springframework.test.context.DynamicPropertySource;
             "mikraal.encryption.local-master-key=bWlrcmFhbC1zb2xvLWRlc2Fycm9sbG8tbm8tdmFsZS0=",
             "mikraal.files.endpoint=http://localhost:1", "mikraal.files.bucket=x",
             "mikraal.files.access-key=x", "mikraal.files.secret-key=x",
+            "mikraal.files.link-key=dGVzdC1vbmx5LWxpbmsta2V5LW9mLWF0LWxlYXN0LTMyLWJ5dGVz",
             "mikraal.email.smtp.host=localhost", "mikraal.email.sender=x@example.com",
             "mikraal.security.issuer=" + Tokens.ISSUER, "mikraal.security.audience=" + Tokens.AUDIENCE,
             "mikraal.security.jwks=http://localhost:1/unused",

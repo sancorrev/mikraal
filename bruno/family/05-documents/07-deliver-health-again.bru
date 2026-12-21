@@ -1,0 +1,41 @@
+meta {
+  name: Deliver again with the same id: the same request
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{url}}/v1/family/change-requests
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+body:json {
+  {
+    "id": "{{cr_health}}",
+    "memberId": "{{sofia_member}}",
+    "documentTypeId": "{{health_type}}",
+    "fileIds": [
+      "{{file_photo}}"
+    ],
+    "expiresOn": "{{expires_next_year}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{cr_health}}
+  res.body.status: eq submitted
+}
+
+docs {
+  Idempotent by id: pressing twice creates nothing. Package 05.
+}

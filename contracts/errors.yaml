@@ -215,3 +215,53 @@ codes:
     audience: kraal
     package: "04"
     description: mikraal has not verified the group yet, so it cannot be searchable or open enrollment.
+  file-type-not-allowed:
+    status: 415
+    audience: family
+    package: "05"
+    description: The declared or the real type of the file is not accepted (detail `allowed`). An executable renamed to `.pdf` gets this code. The app asks for a photo or a PDF.
+  file-too-large:
+    status: 413
+    audience: family
+    package: "05"
+    description: The declared or the real size of the file goes over the limit (detail `maxBytes`).
+  file-not-uploaded:
+    status: 409
+    audience: family
+    package: "05"
+    description: The change request names a file whose upload has not arrived. The app uploads it again with the same URL or asks for a new one, and retries.
+  file-not-available:
+    status: 409
+    audience: family
+    package: "05"
+    description: The file belongs to another change request, to another document or was rejected or deleted. The app uploads it again with a new id.
+  expiry-date-required:
+    status: 400
+    audience: family
+    package: "05"
+    description: The document type asks for an expiry date and none was given, or it does not ask for one and one was given.
+  document-already-expired:
+    status: 400
+    audience: common
+    package: "05"
+    description: The expiry date is today or earlier, in the group's time zone.
+  change-request-already-resolved:
+    status: 409
+    audience: common
+    package: "05"
+    description: Someone already resolved or withdrew the change request (detail `changeRequestStatus`). The client reloads it.
+  document-type-archived:
+    status: 409
+    audience: common
+    package: "05"
+    description: The document type is archived. Nothing new can be delivered or requested for it.
+  reviewer-not-allowed:
+    status: 400
+    audience: kraal
+    package: "05"
+    description: The secretary cannot review medical documents. Medical types are reviewed by the section or the group coordination.
+  link-expired:
+    status: 403
+    audience: common
+    package: "05"
+    description: The file link has expired or is not valid. The client asks for a new one.

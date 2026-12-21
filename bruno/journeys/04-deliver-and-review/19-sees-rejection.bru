@@ -1,0 +1,30 @@
+meta {
+  name: The mother sees why
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{url}}/v1/family/children/{{child_id}}/documents/{{health_type}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.document.status: eq missing
+  res.body.document.lastRejected.id: eq {{cr_1}}
+  res.body.document.lastRejected.familyMessage: eq No se lee el número de la tarjeta. ¿Puedes subir otra foto?
+}
+
+docs {
+  Journey 04 (package 05).
+}

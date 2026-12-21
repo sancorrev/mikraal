@@ -15,6 +15,8 @@ type group
     define treasurer: [account]
     # Invite, resend and cancel family invitations (package 03).
     define manage_families: secretary or coordinator
+    # Create, edit and archive the group's document types (package 05).
+    define manage_document_types: secretary or coordinator
 
 type section
   relations
@@ -47,6 +49,11 @@ type member
     # Set their guardians' rights per custody (package 03). If they are holder, they decide (groups checks it).
     define manage_rights: coordinator from group
     define view_health: holder or (guardian and can_view) or coordinator from section or coordinator from group
+    # Review (see, approve, adjust, reject and request) their documents, by the reviewer the document type names
+    # (package 05). The group coordinator can always. Medical documents also require view_health (groups checks it).
+    define review_as_section_coordinator: coordinator from section or coordinator from group
+    define review_as_secretary: secretary from group or coordinator from group
+    define review_as_group_coordinator: coordinator from group
 
 type application
   relations

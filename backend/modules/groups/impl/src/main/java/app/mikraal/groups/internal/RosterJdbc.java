@@ -35,9 +35,11 @@ class RosterJdbc implements Roster {
     private final Permissions permissions;
     private final GuardianRights guardianRights;
     private final InvitationsJdbc invitations;
+    private final DocumentData documentData;
 
     RosterJdbc(ModuleDb db, Outbox outbox, Reads reads, Accounts accounts, Permissions permissions, GuardianRights guardianRights,
-              InvitationsJdbc invitations) {
+              InvitationsJdbc invitations, DocumentData documentData) {
+        this.documentData = documentData;
         this.db = db;
         this.outbox = outbox;
         this.reads = reads;
@@ -48,7 +50,7 @@ class RosterJdbc implements Roster {
     }
 
     @Override
-    public List<Member> list(UUID sectionId, String search, Boolean onlyAdults) {
+    public List<Member> list(UUID sectionId, String search, Boolean onlyAdults, boolean onlyPendingDocuments) {
         UUID tenant = CurrentContext.tenantRequired();
         UUID account = CurrentContext.accountId().orElseThrow(Forbidden::new);
         Set<UUID> visible = new HashSet<>(permissions.objectsWith(account, Relations.VIEW_ROSTER, "section"));
@@ -75,10 +77,12 @@ class RosterJdbc implements Roster {
                     order by p.surnames, p.name, p.id""")
                     .params(sections.toArray(UUID[]::new), now, now, pattern, pattern).query(UUID.class).list();
             Map<UUID, UUID> withAccount = accountsOf(ids);
+            Map<UUID, List<DocumentData.Item>> documents = documentData.items(documentData.memberships(ids));
             List<Member> r = new ArrayList<>();
             for (UUID id : ids) {
-                Member e = member(reads.personOrError(id), withAccount);
-                if (!Boolean.TRUE.equals(onlyAdults) || e.adult()) {
+                Member e = member(reads.personOrError(id), withAccount,
+                        DocumentData.pending(documents.getOrDefault(id, List.of())));
+                if ((!Boolean.TRUE.equals(onlyAdults) || e.adult()) && (!onlyPendingDocuments || e.pendingDocuments() > 0)) {
                     r.add(e);
                 }
             }
@@ -175,12 +179,13 @@ class RosterJdbc implements Roster {
         List<UUID> people = new ArrayList<>();
         people.add(memberId);
         guardians.forEach(t -> people.add(t.guardianId()));
-        Member e = member(p, accountsOf(people));
+        Member e = member(p, accountsOf(people), documentData.membership(p.id())
+                .map(m -> DocumentData.pending(documentData.items(m))).orElse(0));
         return new Details(e, p.birthDate(), reads.inGroupSince(memberId), invitations.ofPeople(people),
                 history(memberId), p.version());
     }
 
-    private Member member(Reads.Person p, Map<UUID, UUID> withAccount) {
+    private Member member(Reads.Person p, Map<UUID, UUID> withAccount, int pendingDocuments) {
         List<Reads.CurrentGuardian> guardians = reads.guardians(p.id());
         List<UUID> ids = new ArrayList<>();
         ids.add(p.id());
@@ -195,7 +200,8 @@ class RosterJdbc implements Roster {
                     && (guardians.isEmpty() || guardians.stream().anyMatch(t -> "holder".equals(t.origin())));
             holder = new HolderStatus(statuses.get(p.id()), confirmed);
         }
-        return new Member(p.id(), p.name(), p.surnames(), reads.section(p.id()).orElse(null), adult, holder, seen);
+        return new Member(p.id(), p.name(), p.surnames(), reads.section(p.id()).orElse(null), adult, holder, seen,
+                pendingDocuments);
     }
 
     /** active (with account), invitation-sent, invitation-rejected or not-invited. */

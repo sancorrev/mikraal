@@ -1,0 +1,29 @@
+meta {
+  name: The secretary approves the new delivery
+  type: http
+  seq: 50
+}
+
+post {
+  url: {{url}}/v1/kraal/change-requests/{{cr_identity2}}/approve
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.request.status: eq approved
+  res.body.request.result.files[0].id: eq {{file_identity2}}
+}
+
+tests {
+  test("it is now the current version itself", function () { expect(res.body.current == null).to.eql(true); });
+}
+
+docs {
+  It becomes the current version: `current` only shows another version to compare with. Package 05.
+}

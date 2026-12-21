@@ -1,0 +1,23 @@
+meta {
+  name: Upload it
+  type: http
+  seq: 17
+}
+
+put {
+  url: {{upload_url}}
+  body: file
+  auth: none
+}
+
+body:file {
+  file: @file(../samples/not-a-pdf.pdf) @contentType(application/pdf)
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  The storage accepts any bytes; the check is on delivery. Package 05.
+}

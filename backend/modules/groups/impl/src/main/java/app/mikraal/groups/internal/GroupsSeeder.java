@@ -1,17 +1,21 @@
 package app.mikraal.groups.internal;
 
 import app.mikraal.platform.db.ModuleDb;
+import app.mikraal.platform.encryption.FieldEncryption;
+import app.mikraal.platform.files.FileStore;
 import app.mikraal.platform.context.Context;
 import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.seed.Seeder;
 import app.mikraal.platform.seed.Seed;
 import java.sql.Timestamp;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -28,7 +32,13 @@ class GroupsSeeder implements Seeder {
     private final PublicProfiles records;
     private final JsonMapper json;
 
-    GroupsSeeder(@Qualifier("groupsDb") ModuleDb db, Clock clock, PublicProfiles records, JsonMapper json) {
+    private final FileStore files;
+    private final FieldEncryption encryption;
+
+    GroupsSeeder(@Qualifier("groupsDb") ModuleDb db, Clock clock, PublicProfiles records, JsonMapper json,
+                 FileStore files, FieldEncryption encryption) {
+        this.files = files;
+        this.encryption = encryption;
         this.db = db;
         this.clock = clock;
         this.records = records;
@@ -223,6 +233,85 @@ class GroupsSeeder implements Seeder {
                           insert into account_block (tenant_id, account_id, valid_from, actor_account_id) values (?, ?, ?, ?)
                           on conflict do nothing""")
                     .params(tenant, b.id("account"), now(), actor).update();
+        }
+        // Package 05: initial document types. Changes made from the web are kept (do nothing on conflict).
+        for (Seed.Node t : g.list("document_types")) {
+            db.jdbc().sql("""
+                          insert into document_type (id, tenant_id, key, name, explanation, document_class, category, reviewer,
+                            validity, mandatory, created_at, updated_at)
+                          values (?, ?, ?, ?, ?, 'provide', ?, ?, ?, ?, ?, ?) on conflict (id) do nothing""")
+                    .params(t.id("id"), tenant, t.text("key"), t.text("name"), t.text("explanation"), t.text("category"),
+                            t.text("reviewer"), t.text("validity"), Boolean.parseBoolean(t.text("mandatory")), now(), now())
+                    .update();
+        }
+        seedDocuments(seed, g, tenant, round);
+    }
+
+    /** Package 05: documents with a made-up PDF, stored encrypted with the group and round key. Idempotent. */
+    private void seedDocuments(Seed seed, Seed.Node g, UUID tenant, UUID round) {
+        if (round == null) {
+            return;
+        }
+        Map<String, UUID> people = new HashMap<>();
+        g.list("people").forEach(p -> people.put(p.text("key"), p.id("id")));
+        Map<String, Seed.Node> types = new HashMap<>();
+        g.list("document_types").forEach(t -> types.put(t.text("key"), t));
+        Function<String, UUID> account = key -> seed.list("accounts").stream()
+                .filter(c -> c.texts("people").contains(g.text("key") + "/" + key)).findFirst().orElseThrow().id("id");
+        byte[] pdf = ("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n% Documento de muestra inventado (semilla)\n"
+                + "trailer << /Root 1 0 R >>\n%%EOF\n").getBytes(StandardCharsets.US_ASCII);
+        for (Seed.Node d : g.list("documents")) {
+            Seed.Node type = types.get(d.text("type"));
+            UUID member = people.get(d.text("member"));
+            UUID file = d.id("file");
+            UUID by = account.apply(d.text("account"));
+            LocalDate expires = d.textOr("expires_on", null) == null ? null : d.date("expires_on");
+            String key = "documents/" + file;
+            if (!files.exists(key)) {
+                files.save(key, encryption.encryptBytes(round, pdf,
+                        new FieldEncryption.Location("document_file", "content", file)),
+                        "application/octet-stream");
+            }
+            db.jdbc().sql("""
+                          insert into document_file (id, tenant_id, account_id, member_id, document_type_id, round_id, status,
+                            declared_mime, declared_size, mime_type, size, name, created_at, stored_at)
+                          values (?, ?, ?, ?, ?, ?, 'stored', 'application/pdf', ?, 'application/pdf', ?, 'muestra.pdf', ?, ?)
+                          on conflict (id) do nothing""")
+                    .params(file, tenant, by, member, type.id("id"), round, pdf.length, pdf.length, now(), now()).update();
+            boolean approved = "approved".equals(d.text("status"));
+            UUID[] fileIds = {file};
+            db.jdbc().sql("""
+                          insert into change_request (id, tenant_id, member_id, document_type_id, round_id, status, category, reviewer,
+                            validity, account_id, on_behalf_of, submitted_file_ids, submitted_expires_on, result_file_ids,
+                            result_expires_on, submitted_at, resolved_at, resolved_by)
+                          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing""")
+                    .params(d.id("id"), tenant, member, type.id("id"), round, d.text("status"), type.text("category"),
+                            type.text("reviewer"), type.text("validity"), by, member, fileIds, expires,
+                            approved ? fileIds : null, approved ? expires : null, now(), approved ? now() : null,
+                            approved ? by : null)
+                    .update();
+            db.jdbc().sql("update document_file set change_request_id = ? where id = ? and change_request_id is null")
+                    .params(d.id("id"), file).update();
+            if (approved) {
+                db.jdbc().sql("""
+                              insert into document_version (id, tenant_id, member_id, document_type_id, round_id, change_request_id,
+                                category, reviewer, validity, file_ids, expires_on, valid_from)
+                              select ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                              where not exists (select 1 from document_version where member_id = ? and document_type_id = ?
+                                                  and valid_to is null)
+                              on conflict (id) do nothing""")
+                        .params(d.id("version"), tenant, member, type.id("id"), round, d.id("id"), type.text("category"),
+                                type.text("reviewer"), type.text("validity"), fileIds, expires, now(), member, type.id("id"))
+                        .update();
+            }
+        }
+        for (Seed.Node r : g.list("document_requests")) {
+            db.jdbc().sql("""
+                          insert into document_request (id, tenant_id, member_id, document_type_id, round_id, account_id, requested_at)
+                          values (?, ?, ?, ?, ?, ?, ?) on conflict do nothing""")
+                    .params(r.id("id"), tenant, people.get(r.text("member")), types.get(r.text("type")).id("id"), round,
+                            account.apply(r.text("account")), now())
+                    .update();
         }
     }
 

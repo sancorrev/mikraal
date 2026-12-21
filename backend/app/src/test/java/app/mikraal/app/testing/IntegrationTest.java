@@ -23,7 +23,9 @@ import org.testcontainers.openfga.OpenFGAContainer;
         properties = {
             "mikraal.seed.enabled=true",
             "mikraal.events.dispatcher-enabled=false",
-            "mikraal.files.create-bucket=false",
+            "mikraal.files.create-bucket=true",
+            "mikraal.files.access-key=test",
+            "mikraal.files.secret-key=test-secret",
             "mikraal.security.issuer=" + Tokens.ISSUER,
             "mikraal.security.audience=" + Tokens.AUDIENCE,
             "mikraal.security.jwks=http://localhost:1/unused"
@@ -34,14 +36,29 @@ public abstract class IntegrationTest {
 
     public static final OpenFGAContainer OPENFGA = new OpenFGAContainer("openfga/openfga:v1.23.1");
 
+    /** Real S3-compatible storage (package 05): signed upload URLs and the stored, encrypted documents. */
+    public static final org.testcontainers.containers.GenericContainer<?> S3 =
+            new org.testcontainers.containers.GenericContainer<>("rustfs/rustfs:1.0.7")
+                    .withEnv("RUSTFS_ACCESS_KEY", "test")
+                    .withEnv("RUSTFS_SECRET_KEY", "test-secret")
+                    .withExposedPorts(9000)
+                    .waitingFor(org.testcontainers.containers.wait.strategy.Wait.forListeningPort());
+
     static {
         OPENFGA.start();
+        S3.start();
+    }
+
+    public static String s3Url() {
+        return "http://" + S3.getHost() + ":" + S3.getMappedPort(9000);
     }
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry r) {
         r.add("mikraal.db.url", TestDatabase::url);
         r.add("mikraal.permissions.openfga.url", OPENFGA::getHttpEndpoint);
+        r.add("mikraal.files.endpoint", IntegrationTest::s3Url);
+        r.add("mikraal.files.public-endpoint", IntegrationTest::s3Url);
     }
 
     @LocalServerPort

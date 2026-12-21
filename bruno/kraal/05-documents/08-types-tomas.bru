@@ -1,0 +1,31 @@
+meta {
+  name: Document types, as Drago's coordinator: never Brezo's
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}/v1/kraal/document-types
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("none of Brezo's types", function () {
+    const ids = res.body.types.map((t) => t.id);
+    expect(ids).to.not.include(bru.getVar("health_type"));
+    expect(ids).to.not.include(bru.getVar("identity_type"));
+  });
+}
+
+docs {
+  Leak test: each group has its own types. Package 05.
+}

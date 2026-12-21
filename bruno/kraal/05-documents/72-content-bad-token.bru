@@ -1,0 +1,26 @@
+meta {
+  name: Open a file with a made-up token, link-expired
+  type: http
+  seq: 72
+}
+
+get {
+  url: {{url}}/v1/files/content?token=made-up-token
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq link-expired
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Common route: a forged or expired link gets the same answer. Package 05.
+}

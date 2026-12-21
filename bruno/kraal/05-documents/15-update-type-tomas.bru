@@ -1,0 +1,36 @@
+meta {
+  name: Tomás changes it, not-found
+  type: http
+  seq: 15
+}
+
+patch {
+  url: {{url}}/v1/kraal/document-types/{{new_type}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  {
+    "mandatory": false
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Leak test. Package 05.
+}

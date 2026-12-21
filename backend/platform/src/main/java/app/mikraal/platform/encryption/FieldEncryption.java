@@ -37,16 +37,25 @@ public class FieldEncryption {
     public record Location(String table, String column, UUID rowId) {
     }
 
-    public byte[] encrypt(UUID roundId, String claro, Location where) {
+    public byte[] encrypt(UUID roundId, String plaintext, Location where) {
+        return encryptBytes(roundId, plaintext.getBytes(StandardCharsets.UTF_8), where);
+    }
+
+    public String decrypt(byte[] encryption, Location where) {
+        return new String(decryptBytes(encryption, where), StandardCharsets.UTF_8);
+    }
+
+    /** Same format as a text field, for binary content (an uploaded file). */
+    public byte[] encryptBytes(UUID roundId, byte[] plaintext, Location where) {
         UUID tenant = CurrentContext.tenantRequired();
         byte[] key = dataKey(tenant, roundId, true).orElseThrow(KeyDestroyed::new);
-        byte[] ct = Aes.encrypt(key, claro.getBytes(StandardCharsets.UTF_8), aad(tenant, roundId, where));
+        byte[] ct = Aes.encrypt(key, plaintext, aad(tenant, roundId, where));
         return ByteBuffer.allocate(1 + 16 + ct.length).put(VERSION)
                 .putLong(roundId.getMostSignificantBits()).putLong(roundId.getLeastSignificantBits())
                 .put(ct).array();
     }
 
-    public String decrypt(byte[] encryption, Location where) {
+    public byte[] decryptBytes(byte[] encryption, Location where) {
         UUID tenant = CurrentContext.tenantRequired();
         if (encryption == null || encryption.length < 17 || encryption[0] != VERSION) {
             throw new UnreadableData();
@@ -58,7 +67,7 @@ public class FieldEncryption {
         b.get(ct);
         byte[] key = dataKey(tenant, roundId, false).orElseThrow(UnreadableData::new);
         try {
-            return new String(Aes.decrypt(key, ct, aad(tenant, roundId, where)), StandardCharsets.UTF_8);
+            return Aes.decrypt(key, ct, aad(tenant, roundId, where));
         } catch (GeneralSecurityException e) {
             throw new UnreadableData();
         }

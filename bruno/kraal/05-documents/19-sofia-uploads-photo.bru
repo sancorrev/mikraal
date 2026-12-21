@@ -1,0 +1,23 @@
+meta {
+  name: Setup: upload it to the signed URL
+  type: http
+  seq: 19
+}
+
+put {
+  url: {{upload_url}}
+  body: file
+  auth: none
+}
+
+body:file {
+  file: @file(../samples/health-card-photo.jpg) @contentType(image/jpeg)
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Setup: straight to the storage. Package 05.
+}

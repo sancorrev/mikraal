@@ -1,0 +1,34 @@
+meta {
+  name: Ask again with the same id: the same request
+  type: http
+  seq: 55
+}
+
+post {
+  url: {{url}}/v1/kraal/document-requests
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "id": "{{document_request_id}}",
+    "documentTypeId": "{{new_type}}",
+    "memberIds": [
+      "{{id_sofia}}"
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{document_request_id}}
+}
+
+docs {
+  Idempotent by id. Package 05.
+}

@@ -1,0 +1,42 @@
+meta {
+  name: Document types, as the secretary
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{url}}/v1/kraal/document-types
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const by = (k) => res.body.types.find((t) => t.key === k);
+  bru.setVar("health_type", by("health-card").id);
+  bru.setVar("identity_type", by("identity-document").id);
+}
+
+tests {
+  test("the kraal's fields", function () {
+    const t = res.body.types[0];
+    ["id", "name", "documentClass", "category", "appliesTo", "reviewer", "validity", "mandatory", "archived", "version"]
+      .forEach((k) => expect(t).to.have.property(k));
+  });
+  test("the seed's types", function () {
+    const keys = res.body.types.map((t) => t.key);
+    expect(keys).to.include("health-card");
+    expect(keys).to.include("identity-document");
+  });
+}
+
+docs {
+  Whoever manages the types (secretary or coordination) or sees the roster of a section. Package 05.
+}

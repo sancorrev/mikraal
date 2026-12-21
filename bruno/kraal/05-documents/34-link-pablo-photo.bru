@@ -1,0 +1,30 @@
+meta {
+  name: The secretary asks for the photo, not-found
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{url}}/v1/kraal/files/{{file_photo}}/link
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Permissions: the content only for whoever reviews it. Package 05.
+}

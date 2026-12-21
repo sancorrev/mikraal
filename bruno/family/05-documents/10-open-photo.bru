@@ -1,0 +1,30 @@
+meta {
+  name: Open the photo: without the GPS position and without cache
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{file_url}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("a JPEG that is never cached", function () {
+    expect(res.getHeader("content-type")).to.contain("image/jpeg");
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+    expect(res.getHeader("x-content-type-options")).to.eql("nosniff");
+  });
+  test("the EXIF with the position is gone", function () {
+    expect(String(res.body)).to.not.contain("GPS 28.4636N");
+  });
+}
+
+docs {
+  Common route: the token is the credential and the permission is checked again. Opening a medical file is audited. Package 05.
+}

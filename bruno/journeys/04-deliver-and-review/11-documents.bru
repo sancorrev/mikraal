@@ -1,0 +1,41 @@
+meta {
+  name: What her daughter has to deliver: the health card is missing
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}/v1/family/children/{{child_id}}/documents
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.upToDate: eq 0
+}
+
+script:post-response {
+  const h = res.body.documents.find((d) => d.type.category === "medical" && d.type.mandatory);
+  bru.setVar("health_type", h.type.id);
+}
+
+tests {
+  test("the mandatory health card is missing and needs action", function () {
+    const h = res.body.documents.find((d) => d.type.category === "medical" && d.type.mandatory);
+    expect(h.status).to.eql("missing");
+    expect(h.actionNeeded).to.eql(true);
+  });
+}
+
+docs {
+  Journey 04 (package 05).
+}

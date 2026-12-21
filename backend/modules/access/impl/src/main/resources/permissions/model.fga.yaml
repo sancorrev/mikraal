@@ -1,6 +1,6 @@
 # Permission model tests: docker run --rm -v "$PWD":/m openfga/cli model test --tests /m/model.fga.yaml
 # PermissionModelTest also runs them on every build.
-name: mikraal permission model (packages 00, 03 and 04)
+name: mikraal permission model (packages 00, 03, 04 and 05)
 model_file: ./model.fga
 
 tuples:
@@ -175,3 +175,43 @@ tests:
       - user: "account:tomas"
         object: "section:troop-brezo"
         assertions: { manage_enrollments: false }
+  - name: document review by the type's reviewer; the secretary never medical, families never (package 05)
+    check:
+      - user: "account:irene"
+        object: "member:lucia"
+        assertions: { review_as_section_coordinator: true, review_as_secretary: false, review_as_group_coordinator: false, view_health: true }
+      - user: "account:irene"
+        object: "member:mario"
+        assertions: { review_as_section_coordinator: false }
+      - user: "account:pablo"
+        object: "member:lucia"
+        assertions: { review_as_section_coordinator: false, review_as_secretary: true, review_as_group_coordinator: false, view_health: false }
+      - user: "account:marta"
+        object: "member:lucia"
+        assertions: { review_as_section_coordinator: true, review_as_secretary: true, review_as_group_coordinator: true }
+      - user: "account:raul"
+        object: "member:lucia"
+        assertions: { review_as_section_coordinator: false, review_as_secretary: false }
+      - user: "account:ana"
+        object: "member:lucia"
+        assertions: { review_as_section_coordinator: false, review_as_secretary: false, can_submit_documents: false }
+      - user: "account:sofia"
+        object: "member:sofia"
+        assertions: { review_as_section_coordinator: false, can_submit_documents: true }
+      - user: "account:tomas"
+        object: "member:lucia"
+        assertions: { review_as_group_coordinator: false }
+  - name: document types are managed by the secretary and the group coordinator (package 05)
+    check:
+      - user: "account:pablo"
+        object: "group:brezo"
+        assertions: { manage_document_types: true }
+      - user: "account:marta"
+        object: "group:brezo"
+        assertions: { manage_document_types: true }
+      - user: "account:irene"
+        object: "group:brezo"
+        assertions: { manage_document_types: false }
+      - user: "account:tomas"
+        object: "group:brezo"
+        assertions: { manage_document_types: false }

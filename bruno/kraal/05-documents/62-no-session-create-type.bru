@@ -1,0 +1,32 @@
+meta {
+  name: Create a type without a session, unauthenticated
+  type: http
+  seq: 62
+}
+
+post {
+  url: {{url}}/v1/kraal/document-types
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "id": "{{new_type}}"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq unauthenticated
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 05.
+}

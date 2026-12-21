@@ -10,10 +10,11 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 02 | Registro y acceso | Terminado | `feat(02): registro y acceso` |
 | 03 | Familia, hijos y derechos | Terminado | `feat(03): familia, hijos y derechos` |
 | 04 | Inscripción nueva | Terminado | `feat(04): inscripción nueva` |
-| 05–14 | | Sin empezar | |
+| 05 | Entrega y revisión de documentos | Terminado | `feat(05): entrega y revisión de documentos` |
+| 06–14 | | Sin empezar | |
 
 **Para continuar:** abre una sesión nueva, lee este fichero, `CLAUDE.md`, `docs/glosario.md`,
-`docs/decisiones-abiertas.md` y el paquete siguiente (ahora, el 05: entrega y revisión de documentos). Después:
+`docs/decisiones-abiertas.md` y el paquete siguiente (ahora, el 06: firma y consentimientos). Después:
 `make up && make seed && make test && make bruno`. Tras el 07, parar a revisión.
 
 ---
@@ -62,6 +63,68 @@ nombres en español con los que se escribieron; al programar se traducen con el 
 | 7 | Bruno y sus herramientas | Pendiente |
 | 8 | Comentarios, nombres de pruebas y mensajes de registro | Pendiente |
 | 9 | `make test`, `make bruno` (dos veces) y `make bruno-coverage` desde cero; CLAUDE.md y docs con los nombres nuevos | Pendiente |
+
+---
+
+## 05 · Entrega y revisión de documentos
+
+Módulo `groups` (tipos de documento, ficheros, solicitudes de cambio con su máquina de estados, versiones vigentes,
+peticiones de documento y estados calculados) y `platform` (`FileTypes`: tipo real por contenido y limpieza de
+metadatos; `FileLinks`: enlaces de lectura firmados; cifrado de bytes en `FieldEncryption`). BFF:
+`bff/family/DocumentsController`, `bff/kraal/DocumentReviewController` y `common/FileContentController`, cada uno con
+sus propios tipos (quién entregó, quién resolvió y las cuentas solo existen en los del kraal). Contrato
+`contracts/openapi/groups.yaml` 0.5.0 (20 operaciones nuevas y el filtro `documents=pending` del censo); 10 códigos de
+error nuevos; eventos `groups.change-request-submitted|resolved.v1` y `groups.document-requested.v1` (solo ids);
+migración `V5__documents_and_change_requests.sql` (cinco tablas con `tenant_id` y RLS forzado); relaciones
+`manage_document_types` y `review_as_*` en el modelo de OpenFGA (8 pruebas y 82 comprobaciones del modelo en verde).
+La semilla trae en cada grupo los dos tipos iniciales, un documento aprobado, otro en revisión (con su PDF
+inventado cifrado en el almacenamiento) y una petición de documento. Las pruebas de integración levantan también
+RustFS como S3.
+
+| Criterio | Prueba (`DocumentsTest` salvo otra indicación) |
+|---|---|
+| Entregar la tarjeta sanitaria con una foto lleva menos de un minuto | `delivering_a_health_card_with_a_photo_takes_little_…`: pedir la subida, subir la foto y entregarla tarda menos de 60 s medido desde la prueba. La parte de la persona (cámara y formulario) es de la app: comprobación manual pendiente con la app. Bruno `family/05-documents/start-upload-photo` a `deliver-health` |
+| Con una entrega en revisión, el grupo sigue viendo la versión aprobada | `while_a_new_delivery_is_reviewed_the_approved_version_stays_current`; Bruno `journeys/04-deliver-and-review/current-stays`, `irene-compares` |
+| Dos personas resuelven la misma solicitud a la vez: solo cuenta la primera | `two_people_resolving_the_same_request_at_once_only_the_first_counts` (Irene aprueba y Marta rechaza a la vez: un 200 y un 409, una versión y un evento; `SELECT … FOR UPDATE`); Bruno `kraal/05-documents/approve-health-again` |
+| La secretaría no abre ni aprueba una tarjeta sanitaria, ni con el enlace directo | `the_secretary_can_neither_see_open_nor_approve_a_health_card_…` (detalle, aprobar, ajustar, rechazar y enlace responden 404; también para Raúl, scouter); Bruno `inbox-pablo`, `detail-pablo-health`, `link-pablo-photo`, `approve-pablo-health` |
+| Un ejecutable renombrado a `.pdf` se rechaza | `an_executable_renamed_to_pdf_is_rejected_and_its_upload_is_deleted`; `FileTypesTest`; Bruno `deliver-executable`, `deliver-executable-again` |
+| Una URL firmada caducada no abre el archivo | `an_expired_or_altered_link_does_not_open_the_file` (token alterado y reloj movido 6 minutos); `FileLinksTest`; Bruno `content-bad-token` |
+| La foto guardada no contiene ubicación | `delivering_a_health_card_…` (lee el objeto, lo descifra y busca el EXIF y el texto GPS inventado); `FileTypesTest`; Bruno `open-photo` |
+| Si se corta la conexión, se puede reintentar y no quedan dos solicitudes | `retrying_after_a_dropped_connection_leaves_a_single_request_and_a_new_one_replaces_the_open_one` (dos envíos a la vez y un tercero con el mismo id: una solicitud y un evento; uno nuevo deja la anterior `withdrawn`); Bruno `deliver-health-again` |
+| El día de la caducidad, en la zona del grupo, pasa a «Caducado» sin que nadie lo toque | `on_the_expiry_day_in_the_group_time_zone_…` (Brezo, en Madrid: 30 días antes, 23:30 del día anterior y 00:30 del día de la caducidad, que aún es el día anterior en UTC); `DocumentStatesTest` |
+| Ajustar guarda lo enviado y lo que quedó; el motivo del rechazo se ve tal cual | `adjusting_keeps_what_the_family_sent_and_rejecting_shows_the_reason_as_written`; Bruno `adjust-health`, `journeys/04/sees-rejection` |
+| Entregar exige el derecho de documentación; abrir lo médico, `view_health` | `the_family_needs_the_documents_right_to_deliver_and_view_health_to_open_a_medical_file` |
+| Tipos: los gestiona la secretaría o la coordinación; cambiar uno no altera lo entregado; en uso se archiva | `document_types_are_managed_by_the_secretary_and_changing_one_does_not_alter_what_was_delivered`; Bruno `create-type` a `update-type-tomas`, `archive-type` |
+| Pedir un documento y filtro «Documentación pendiente» del censo | `requesting_a_document_makes_it_count_for_the_family_and_the_roster_filters_pending_documentation`; Bruno `request-document*`, `roster-pending` |
+| Las subidas que no se envían se borran a las 24 horas | `uploads_never_sent_are_deleted_after_24_hours` |
+| Fuga entre grupos de cada endpoint | `nothing_crosses_groups_for_the_kraal_or_the_family` (Tomás sobre las operaciones del kraal e Iván sobre las de la familia, con una entrega de Brezo); `IsolationAndSeedTest` con las cinco tablas nuevas llenas en los dos grupos; Bruno `leak-ivan-*`, `*-tomas` |
+| Permisos de cada operación (puede, no puede, sin sesión) | `the_kraal_operations_need_their_position`, `the_family_needs_…`, `without_a_session_every_operation_is_refused` (todas las operaciones nuevas); Bruno, un rechazo y una petición sin sesión por operación |
+| Máquina de estados | `ChangeRequestStateMachineTest` (todas las parejas de estados y la limpieza del nombre del fichero) |
+| Ningún dato personal en el log | `LogWithoutPersonalDataTest` recorre una entrega de Sofía con un nombre de fichero inventado, la abre y la rechaza |
+
+Resultados (21 dic 2026): `make test`: 178 pruebas del backend, 0 fallos (16 en `DocumentsTest`), contratos 7/7,
+herramientas 4/4. `make bruno`, tres ejecuciones completas seguidas en verde (las dos primeras sin la petición
+`kraal/05-documents/content-bad-token`, añadida para la cobertura; la tercera con todo): familia 155 peticiones y
+356 asserts, kraal 211 y 426, recorridos 163 y 303. `make bruno-coverage`: 76/76 operaciones, 529 peticiones.
+
+Supuestos S54 a S61; S9 cambia (HEIC lo convierte la app) y S40 sigue pendiente. Cambios fuera del 05 que conviene
+saber:
+
+- `ErrorHandler` traduce `DuplicateKeyException` a `409 conflict` (antes salía un 500 si dos peticiones creaban a la
+  vez la misma fila).
+- `make up` exige `mikraal.files.link-key` (en `application-local.yaml`); sin ella el backend no arranca.
+- La carpeta `journeys/09-rover-aged-19` pasa a la posición 7 para dejar sitio a `journeys/04-deliver-and-review`.
+
+Pendiente y fuera:
+
+- Adjuntar el documento de custodia al cambiar derechos (S40): necesita una subida desde el kraal.
+- Los avisos a la familia («Te avisaremos») salen de los eventos con el 11.
+- Las clases *formulario* y *leer y firmar* existen en el catálogo, pero su entrega llega con el 06 y el 07.
+- Pantallas de la app y de la web.
+
+Qué revisar con más cuidado: `DocumentAccess` (quién ve, entrega y revisa; S55, S59); `FileLinks` y
+`FileContentController` (el token es una credencial al portador durante 5 minutos, S58); la limpieza de JPEG y PNG
+en `FileTypes` (S54); que la versión vigente no se toque mientras hay una entrega en revisión.
 
 ---
 
@@ -315,7 +378,7 @@ La semilla añade una cuenta de familia en Drago (Iván, tutor de Noa) para prob
   `test` el backend no arranca a propósito (S20).
 - **Alerta real** de eventos con error: solo registro `ALERTA` y tabla (S19).
 - El reloj de `/v1/dev/reloj` mueve la hora del dominio, no la validación de caducidad de los tokens.
-- `bruno/muestras/` (PDF y foto inventados) llega con el paquete 05, que es el primero que sube archivos.
+- `bruno/muestras/` (PDF y foto inventados) llega con el paquete 05, que es el primero que sube archivos (hecho: `bruno/samples/`).
 - No hay todavía consumidores de eventos ni endpoints con grupo: los tests de fuga y permisos por endpoint
   empiezan con el 02.
 - App y web: no aplican al 00.

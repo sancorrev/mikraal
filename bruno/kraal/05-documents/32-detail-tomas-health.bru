@@ -1,0 +1,30 @@
+meta {
+  name: Tomás opens the health card, not-found
+  type: http
+  seq: 32
+}
+
+get {
+  url: {{url}}/v1/kraal/change-requests/{{cr_health}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Leak test. Package 05.
+}

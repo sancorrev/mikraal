@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.change-request-resolved.v1",
+  "description": "The kraal resolved a change request, or the family withdrew it (package 05). Identifiers and the outcome only: never the reason, the files or health data.",
+  "type": "object",
+  "required": [
+    "changeRequestId",
+    "memberId",
+    "documentTypeId",
+    "roundId",
+    "status"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "changeRequestId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "documentTypeId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "roundId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "approved",
+        "adjusted",
+        "rejected",
+        "withdrawn"
+      ]
+    }
+  }
+}

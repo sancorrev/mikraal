@@ -1,0 +1,36 @@
+meta {
+  name: Reject without a message, invalid-request
+  type: http
+  seq: 41
+}
+
+post {
+  url: {{url}}/v1/kraal/change-requests/{{cr_identity}}/reject
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "familyMessage": ""
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  The family has to know what to fix. Package 05.
+}

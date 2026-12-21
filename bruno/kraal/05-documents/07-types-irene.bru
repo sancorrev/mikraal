@@ -1,0 +1,24 @@
+meta {
+  name: Document types, as a section coordinator
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/kraal/document-types
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.types.length: gte 2
+}
+
+docs {
+  A section coordinator sees them to know what to ask for. Package 05.
+}

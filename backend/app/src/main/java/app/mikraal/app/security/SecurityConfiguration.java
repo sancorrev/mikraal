@@ -38,7 +38,7 @@ public class SecurityConfiguration {
         http.csrf(c -> c.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/health", "/error", "/v1/terms/current").permitAll()
+                        .requestMatchers("/health", "/error", "/v1/terms/current", "/v1/files/content").permitAll()
                         .requestMatchers("/v1/dev/**").access((auth, ctx) ->
                                 new org.springframework.security.authorization.AuthorizationDecision(local))
                         .anyRequest().authenticated())

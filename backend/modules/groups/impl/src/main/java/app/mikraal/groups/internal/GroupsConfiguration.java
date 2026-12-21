@@ -69,8 +69,9 @@ class GroupsConfiguration {
 
     @Bean
     Roster roster(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox, Reads reads,
-                Accounts accounts, Permissions permissions, GuardianRights rights, InvitationsJdbc invitations) {
-        return new RosterJdbc(db, outbox, reads, accounts, permissions, rights, invitations);
+                Accounts accounts, Permissions permissions, GuardianRights rights, InvitationsJdbc invitations,
+                DocumentData documentData) {
+        return new RosterJdbc(db, outbox, reads, accounts, permissions, rights, invitations, documentData);
     }
 
     // --- Package 04 ---
@@ -120,5 +121,44 @@ class GroupsConfiguration {
             m.start(Duration.ofMillis(ms));
         }
         return m;
+    }
+
+    // --- Package 05 ---
+
+    @Bean
+    DocumentData groupsDocumentData(@Qualifier("groupsDb") ModuleDb db, Reads reads) {
+        return new DocumentData(db, reads);
+    }
+
+    @Bean
+    DocumentAccess groupsDocumentAccess(Reads reads, Accounts accounts, Permissions permissions) {
+        return new DocumentAccess(reads, accounts, permissions);
+    }
+
+    @Bean(destroyMethod = "close")
+    DocumentFilesJdbc documentFiles(@Qualifier("groupsDb") ModuleDb db, Reads reads, DocumentData data, DocumentAccess access,
+                                    app.mikraal.platform.files.FileStore store,
+                                    app.mikraal.platform.encryption.FieldEncryption encryption,
+                                    app.mikraal.platform.files.FileLinks links, app.mikraal.platform.audit.Audit audit,
+                                    GroupSource groups, java.time.Clock clock, Environment env) {
+        DocumentFilesJdbc f = new DocumentFilesJdbc(db, reads, data, access, store, encryption, links, audit, groups, clock);
+        long ms = env.getProperty("mikraal.groups.unsent-uploads.interval-ms", Long.class, Duration.ofHours(1).toMillis());
+        if (ms > 0) {
+            f.start(Duration.ofMillis(ms));
+        }
+        return f;
+    }
+
+    @Bean
+    app.mikraal.groups.api.Documents documents(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
+                                                Reads reads, DocumentData data, DocumentAccess access, DocumentFilesJdbc files) {
+        return new DocumentsJdbc(db, outbox, reads, data, access, files);
+    }
+
+    @Bean
+    app.mikraal.groups.api.DocumentReview documentReview(@Qualifier("groupsDb") ModuleDb db,
+            @Qualifier("groupsOutbox") Outbox outbox, Reads reads, DocumentData data, DocumentAccess access,
+            DocumentFilesJdbc files, Permissions permissions) {
+        return new DocumentReviewJdbc(db, outbox, reads, data, access, files, permissions);
     }
 }

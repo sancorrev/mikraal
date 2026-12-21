@@ -82,6 +82,23 @@ groups:
           birth_date: "2013-04-22" }
     account_blocks:
       - { account: 019af232-b266-7e14-8b05-8f9a0b1c2d36 }
+    # Package 05: the initial document types of every group (health card and identity document).
+    document_types:
+      - { id: 019af232-b270-7a20-8b10-4f5a6b7c8d01, key: health-card, name: "Tarjeta sanitaria", category: medical,
+          explanation: "Foto de la tarjeta sanitaria por las dos caras. La necesitamos para las salidas y los campamentos.",
+          reviewer: section_coordinator, validity: expiry-date, mandatory: "true" }
+      - { id: 019af232-b271-7b21-8c11-5a6b7c8d9e02, key: identity-document, name: "Documento de identidad", category: administrative,
+          explanation: "DNI, NIE o pasaporte, por las dos caras. Solo si tiene uno.",
+          reviewer: secretary, validity: permanent, mandatory: "false" }
+    # Package 05: Sofía's identity document approved and her health card waiting in the inbox, and the secretary
+    # asking for Mario's identity document. The files are a made-up one-page PDF, stored encrypted.
+    documents:
+      - { id: 019af232-b274-7e24-8f14-8d9e0f1a2b05, file: 019af232-b275-7f25-8a15-9e0f1a2b3c06, version: 019af232-b276-7a26-8b16-0f1a2b3c4d07,
+          member: sofia, type: identity-document, status: approved, account: sofia }
+      - { id: 019af232-b277-7b27-8c17-1a2b3c4d5e08, file: 019af232-b278-7c28-8d18-2b3c4d5e6f09, member: sofia, type: health-card,
+          status: submitted, expires_on: "2028-06-30", account: sofia }
+    document_requests:
+      - { id: 019af232-b279-7d29-8e19-3c4d5e6f7a10, member: mario, type: identity-document, account: pablo }
   - key: drago
     id: 019af232-b225-70da-92cb-9038314e15ad
     name: "Grupo Scout Drago 77"
@@ -132,6 +149,20 @@ groups:
           birth_date: "2012-12-03" }
     account_blocks:
       - { account: 019af232-b26b-7d19-8a0a-3e4f5a6b7c8b }
+    document_types:
+      - { id: 019af232-b272-7c22-8d12-6b7c8d9e0f03, key: health-card, name: "Tarjeta sanitaria", category: medical,
+          explanation: "Foto de la tarjeta sanitaria por las dos caras. La necesitamos para las salidas y los campamentos.",
+          reviewer: section_coordinator, validity: expiry-date, mandatory: "true" }
+      - { id: 019af232-b273-7d23-8e13-7c8d9e0f1a04, key: identity-document, name: "Documento de identidad", category: administrative,
+          explanation: "DNI, NIE o pasaporte, por las dos caras. Solo si tiene uno.",
+          reviewer: secretary, validity: permanent, mandatory: "false" }
+    documents:
+      - { id: 019af232-b27a-7e2a-8f1a-4d5e6f7a8b11, file: 019af232-b27b-7f2b-8a1b-5e6f7a8b9c12, version: 019af232-b27c-7a2c-8b1c-6f7a8b9c0d13,
+          member: aday, type: identity-document, status: approved, account: aday }
+      - { id: 019af232-b27d-7b2d-8c1d-7a8b9c0d1e14, file: 019af232-b27e-7c2e-8d1e-8b9c0d1e2f15, member: aday, type: health-card,
+          status: submitted, expires_on: "2028-03-31", account: aday }
+    document_requests:
+      - { id: 019af232-b27f-7d2f-8e1f-9c0d1e2f3a16, member: noa, type: identity-document, account: tomas }
 
 # Accounts: one per person across the platform. idp_subject is the user id in the local Keycloak.
 # Those with a position also have the second factor (TOTP) with the seed's test secret.

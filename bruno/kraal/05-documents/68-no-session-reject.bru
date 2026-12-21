@@ -1,0 +1,32 @@
+meta {
+  name: Reject without a session, unauthenticated
+  type: http
+  seq: 68
+}
+
+post {
+  url: {{url}}/v1/kraal/change-requests/{{cr_identity}}/reject
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "familyMessage": "No."
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq unauthenticated
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 05.
+}

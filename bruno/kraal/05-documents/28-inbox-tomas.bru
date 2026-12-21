@@ -1,0 +1,31 @@
+meta {
+  name: Inbox, as Drago's coordinator: nothing of Brezo's
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{url}}/v1/kraal/change-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("nothing from Brezo", function () {
+    const ids = res.body.changeRequests.map((c) => c.id);
+    expect(ids).to.not.include(bru.getVar("cr_health"));
+    expect(ids).to.not.include(bru.getVar("cr_identity"));
+  });
+}
+
+docs {
+  Leak test. Package 05.
+}

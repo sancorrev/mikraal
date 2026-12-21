@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.document-requested.v1",
+  "description": "The kraal asked a member's family for a document in the open round (package 05). One event per member. Identifiers only.",
+  "type": "object",
+  "required": [
+    "documentRequestId",
+    "memberId",
+    "documentTypeId",
+    "roundId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "documentRequestId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "documentTypeId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "roundId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

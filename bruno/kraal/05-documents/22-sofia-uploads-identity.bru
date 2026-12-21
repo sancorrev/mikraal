@@ -1,0 +1,23 @@
+meta {
+  name: Setup: upload it to the signed URL
+  type: http
+  seq: 22
+}
+
+put {
+  url: {{upload_url}}
+  body: file
+  auth: none
+}
+
+body:file {
+  file: @file(../samples/identity-document.pdf) @contentType(application/pdf)
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Setup: straight to the storage. Package 05.
+}

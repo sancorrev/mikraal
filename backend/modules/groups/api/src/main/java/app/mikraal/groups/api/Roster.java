@@ -19,8 +19,9 @@ public interface Roster {
                          Set<String> rights, boolean holderDecides, String appState) {
     }
 
+    /** {@code pendingDocuments}: mandatory or requested documents not up to date in the open round (package 05). */
     record Member(UUID id, String name, String surnames, Families.Section section, boolean adult,
-                    HolderStatus holder, List<RosterGuardian> guardians) {
+                    HolderStatus holder, List<RosterGuardian> guardians, int pendingDocuments) {
     }
 
     record ChangeDone(UUID guardianId, Set<String> before, Set<String> after, String origin, String reason, UUID byAccountId,
@@ -38,7 +39,7 @@ public interface Roster {
                       List<NewGuardian> guardians) {
     }
 
-    List<Member> list(UUID sectionId, String search, Boolean onlyAdults);
+    List<Member> list(UUID sectionId, String search, Boolean onlyAdults, boolean onlyPendingDocuments);
 
     /** 404 {@code not-found} if it does not exist or is outside what the person sees. */
     Details details(UUID memberId);

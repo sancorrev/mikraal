@@ -1,0 +1,31 @@
+meta {
+  name: The secretary rejects the identity document
+  type: http
+  seq: 46
+}
+
+post {
+  url: {{url}}/v1/kraal/change-requests/{{cr_identity}}/reject
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "familyMessage": "La foto está borrosa: sube otra en la que se lean los datos."
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.request.status: eq rejected
+  res.body.request.familyMessage: isString
+}
+
+docs {
+  The family sees the reason and delivers again. Package 05.
+}

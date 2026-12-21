@@ -1,0 +1,39 @@
+meta {
+  name: Sofía's health card in detail
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{url}}/v1/family/me/documents/{{health_type}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.document.type.id: eq {{health_type}}
+  res.body.reviewer: eq section_coordinator
+  res.body.visibleTo: isArray
+}
+
+tests {
+  test("never the kraal's fields", function () {
+    const body = JSON.stringify(res.body);
+    expect(body).to.not.contain("submittedBy");
+    expect(body).to.not.contain("resolvedBy");
+    expect(body).to.not.contain("accountId");
+  });
+}
+
+docs {
+  Who reviews it and who can see it, the current version and the history. Package 05.
+}

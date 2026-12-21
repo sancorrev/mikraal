@@ -1,0 +1,37 @@
+meta {
+  name: The local service account gets its token
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{keycloak}}/protocol/openid-connect/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: client_credentials
+  client_id: mikraal-backend
+  client_secret: {{backend_secret}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.access_token: isString
+}
+
+script:pre-request {
+  const m = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  bru.setVar("suffix", m);
+  bru.setVar("family_email", `family-${m}@example.com`);
+  bru.setVar("admin_url", bru.getEnvVar("keycloak").replace("/realms/", "/admin/realms/"));
+}
+
+script:post-response {
+  bru.setVar("token_service", res.body.access_token);
+}
+
+docs {
+  Local only. Replaces the Keycloak signup form (the full signup is in `journeys/01-new-family`). Journey 04 (package 05).
+}

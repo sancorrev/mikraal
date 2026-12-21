@@ -1,0 +1,31 @@
+meta {
+  name: Inbox, as the group coordinator: both deliveries
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{url}}/v1/kraal/change-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the health card and the identity document", function () {
+    const ids = res.body.changeRequests.map((c) => c.id);
+    expect(ids).to.include(bru.getVar("cr_health"));
+    expect(ids).to.include(bru.getVar("cr_identity"));
+  });
+}
+
+docs {
+  Open requests of the documents this person reviews. The coordination can always review (S55). Package 05.
+}

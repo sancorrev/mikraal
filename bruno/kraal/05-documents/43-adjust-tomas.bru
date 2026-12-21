@@ -1,0 +1,38 @@
+meta {
+  name: Tomás adjusts it, not-found
+  type: http
+  seq: 43
+}
+
+post {
+  url: {{url}}/v1/kraal/change-requests/{{cr_identity}}/adjust
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  {
+    "fileIds": [
+      "{{file_identity}}"
+    ]
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Leak test. Package 05.
+}

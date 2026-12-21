@@ -1,0 +1,30 @@
+meta {
+  name: Roster with a made-up filter, invalid-request
+  type: http
+  seq: 60
+}
+
+get {
+  url: {{url}}/v1/kraal/members?documents=all
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 05.
+}

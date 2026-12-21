@@ -1,0 +1,36 @@
+meta {
+  name: Tomás rejects it, not-found
+  type: http
+  seq: 42
+}
+
+post {
+  url: {{url}}/v1/kraal/change-requests/{{cr_identity}}/reject
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  {
+    "familyMessage": "No."
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Leak test. Package 05.
+}

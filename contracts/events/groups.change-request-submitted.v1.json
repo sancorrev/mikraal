@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.change-request-submitted.v1",
+  "description": "A family has delivered a document: a change request waiting for review (package 05). Identifiers and the reviewer only: never the files, the type's name or health data.",
+  "type": "object",
+  "required": [
+    "changeRequestId",
+    "memberId",
+    "documentTypeId",
+    "roundId",
+    "reviewer"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "changeRequestId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "documentTypeId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "roundId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "reviewer": {
+      "type": "string",
+      "enum": [
+        "section_coordinator",
+        "secretary",
+        "group_coordinator"
+      ]
+    },
+    "replaces": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Open request it withdrew, if any"
+    }
+  }
+}

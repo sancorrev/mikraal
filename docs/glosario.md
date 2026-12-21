@@ -87,6 +87,17 @@ aquí antes de usarlo.
 | actor (quién y en nombre de qué) | actor / on behalf of | |
 | vigencia (`desde` / `hasta`) | validity (`valid_from` / `valid_to`) | |
 | borrado | deleted | `deleted_at` |
+| tipo de documento | document type | `document_type`: clase (`provide`, `form`, `read-and-sign`), categoría (`medical`, `administrative`), revisor y vigencia (`round`, `expiry-date`, `permanent`) |
+| aportar / formulario / leer y firmar | provide / form / read-and-sign | Clases de documento |
+| solicitud de cambio | change request | `change_request`: `submitted → approved | adjusted | rejected | withdrawn` |
+| aprobar / ajustar / rechazar / retirar | approve / adjust / reject / withdraw | «Ajustada» es aprobada con correcciones del grupo |
+| versión vigente | current version | `document_version`, con `valid_from` / `valid_to` |
+| estado del documento | document status | `missing`, `in-review`, `up-to-date`, `expiring-soon`, `expired` (falta, en revisión, al día, por caducar, caducado) |
+| quién revisa | reviewer | `section_coordinator`, `secretary`, `group_coordinator` |
+| petición de documento | document request | El kraal pide un documento a varios educandos |
+| fichero / subida | file / upload | `document_file`; `POST /v1/family/files` devuelve la URL de subida |
+| enlace de lectura | file link | Firmado, de 5 minutos: `/v1/files/content?token=` |
+| bandeja | inbox | |
 
 ## Derechos de un tutor
 
@@ -112,6 +123,8 @@ aquí antes de usarlo.
 | `ver_en_kraal` | `view_in_kraal` |
 | `gestionar_derechos` | `manage_rights` |
 | `gestionar_inscripciones` | `manage_enrollments` |
+| `gestionar_tipos_documento` | `manage_document_types` |
+| `revisar_como_coordinacion_seccion`, `…_secretaria`, `…_coordinacion_grupo` | `review_as_section_coordinator`, `review_as_secretary`, `review_as_group_coordinator` |
 
 ## Makefile
 
@@ -181,6 +194,16 @@ aquí antes de usarlo.
 | limite-de-solicitudes | application-limit-reached |
 | no-admite-solicitudes | applications-not-accepted |
 | grupo-sin-verificar | group-not-verified |
+| tipo-de-archivo-no-admitido | file-type-not-allowed |
+| archivo-demasiado-grande | file-too-large |
+| archivo-sin-subir | file-not-uploaded |
+| archivo-no-disponible | file-not-available |
+| falta-fecha-de-caducidad | expiry-date-required |
+| documento-ya-caducado | document-already-expired |
+| solicitud-ya-resuelta | change-request-already-resolved |
+| tipo-de-documento-archivado | document-type-archived |
+| revisor-no-permitido | reviewer-not-allowed |
+| enlace-caducado | link-expired |
 
 ## Eventos
 
@@ -197,3 +220,6 @@ aquí antes de usarlo.
 | `grupo.inscripcion-en-espera.v1` | `groups.enrollment-waitlisted.v1` |
 | `grupo.inscripcion-admitida.v1` | `groups.enrollment-admitted.v1` |
 | `grupo.inscripcion-rechazada.v1` | `groups.enrollment-rejected.v1` |
+| `grupo.solicitud-cambio-enviada.v1` | `groups.change-request-submitted.v1` |
+| `grupo.solicitud-cambio-resuelta.v1` | `groups.change-request-resolved.v1` |
+| `grupo.documento-pedido.v1` | `groups.document-requested.v1` |

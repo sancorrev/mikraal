@@ -1,0 +1,31 @@
+meta {
+  name: Make it mandatory
+  type: http
+  seq: 13
+}
+
+patch {
+  url: {{url}}/v1/kraal/document-types/{{new_type}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "mandatory": true
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.mandatory: eq true
+  res.body.version: eq 2
+}
+
+docs {
+  Category and class cannot change; reviewer, validity and scope can, and apply to new deliveries. Package 05.
+}

@@ -24,6 +24,8 @@ mikraal:
     access-key: mikraal
     secret-key: mikraal-local-secret
     create-bucket: true
+    # Signs the short-lived file links (package 05). Development only; elsewhere it comes from the secrets.
+    link-key: bWlrcmFhbC1zb2xvLWVubGFjZXMtZGUtZGVzYXJyb2xsbw==
   email:
     sender: "mikraal <no-responder@example.com>"
     smtp:

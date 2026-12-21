@@ -1,0 +1,23 @@
+meta {
+  name: Upload it
+  type: http
+  seq: 23
+}
+
+put {
+  url: {{upload_url}}
+  body: file
+  auth: none
+}
+
+body:file {
+  file: @file(../samples/health-card-photo.jpg) @contentType(image/jpeg)
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Package 05.
+}

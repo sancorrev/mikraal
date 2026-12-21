@@ -1,0 +1,56 @@
+meta {
+  name: Sofía's own documents (holder)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{url}}/v1/family/me/documents
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.memberId: isString
+  res.body.total: gte 1
+  res.body.documents.length: gte 2
+}
+
+script:post-response {
+  bru.setVar("sofia_member", res.body.memberId);
+  const health = res.body.documents.find((d) => d.type.category === "medical" && d.type.validity === "expiry-date");
+  const identity = res.body.documents.find((d) => d.type.category === "administrative" && d.type.validity === "permanent");
+  bru.setVar("health_type", health.type.id);
+  bru.setVar("identity_type", identity.type.id);
+}
+
+tests {
+  test("every status is one of the five", function () {
+    const ok = ["missing", "in-review", "up-to-date", "expiring-soon", "expired"];
+    res.body.documents.forEach((d) => expect(ok).to.include(d.status));
+  });
+  test("never the kraal's fields", function () {
+    const body = JSON.stringify(res.body);
+    expect(body).to.not.contain("submittedBy");
+    expect(body).to.not.contain("resolvedBy");
+    expect(body).to.not.contain("accountId");
+  });
+  test("the seed's health card and identity document", function () {
+    const cats = res.body.documents.map((d) => d.type.category);
+    expect(cats).to.include("medical");
+    expect(cats).to.include("administrative");
+  });
+}
+
+docs {
+  A holder aged 18 to 21 sees what applies to them (the total counts only mandatory or requested documents): the group's types for their section, with the status of each (S57). Package 05.
+}

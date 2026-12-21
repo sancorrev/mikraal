@@ -62,7 +62,9 @@ Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un re
 - Repetibles: ejecutar una colección dos veces seguidas da el mismo resultado. Cada ejecución crea sus propias familias con un sufijo único; `make bruno` no depende de borrar la base de datos.
 - Las comprobaciones van en `assert` y `tests`. Una petición sin comprobación no cuenta.
 - Lo que se actualiza mediante un evento se espera con reintentos y un límite, no con pausas fijas.
-- Los archivos de muestra (PDF y foto) están en `bruno/samples/` y son inventados.
+- Los archivos de muestra están en `bruno/samples/` y son inventados (ver su README): una foto de tarjeta sanitaria con
+  un EXIF de posición inventado que el servidor debe quitar, un PDF de una página y un «PDF» que empieza como un
+  ejecutable. Se suben a la URL firmada con `body:file` y la ruta es relativa a la colección (`../samples/…`).
 
 ## Comandos
 

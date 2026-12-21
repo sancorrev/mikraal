@@ -67,6 +67,13 @@ public class PlatformConfiguration {
         return new LocalKeyStore(local);
     }
 
+    /** Key of the file links (package 05): base64, at least 32 bytes. In each environment, from its secrets. */
+    @Bean
+    app.mikraal.platform.files.FileLinks fileLinks(Environment env, Clock clock) {
+        byte[] key = java.util.Base64.getDecoder().decode(env.getRequiredProperty("mikraal.files.link-key"));
+        return new app.mikraal.platform.files.FileLinks(key, clock);
+    }
+
     @Bean
     FieldEncryption fieldEncryption(@Qualifier("platformDb") ModuleDb db, KeyStore store, Clock clock) {
         return new FieldEncryption(db, store, clock);

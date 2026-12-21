@@ -31,6 +31,15 @@ class ErrorHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(status).body(Problems.of(status, e.code(), e.details()));
     }
 
+    /**
+     * Client-generated ids: an id already used, also by another group that RLS hides, is a conflict and never a 500
+     * nor a hint of what the other row is.
+     */
+    @ExceptionHandler(org.springframework.dao.DuplicateKeyException.class)
+    ResponseEntity<ProblemDetail> duplicate(org.springframework.dao.DuplicateKeyException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Problems.of(HttpStatus.CONFLICT, "conflict", Map.of()));
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ProblemDetail> unexpected(Exception e) {
         UUID id = Ids.newId();

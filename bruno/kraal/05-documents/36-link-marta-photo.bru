@@ -1,0 +1,29 @@
+meta {
+  name: Marta asks for the photo
+  type: http
+  seq: 36
+}
+
+get {
+  url: {{url}}/v1/kraal/files/{{file_photo}}/link
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.url: isString
+  res.body.expiresAt: isString
+}
+
+script:post-response {
+  bru.setVar("file_url", res.body.url);
+}
+
+docs {
+  Valid 5 minutes, bound to her account and group. Opening it is audited. Package 05.
+}

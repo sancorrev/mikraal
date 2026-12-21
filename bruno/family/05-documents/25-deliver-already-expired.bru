@@ -1,0 +1,46 @@
+meta {
+  name: Deliver it already expired, document-already-expired
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{url}}/v1/family/change-requests
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+body:json {
+  {
+    "id": "{{cr_health2}}",
+    "memberId": "{{sofia_member}}",
+    "documentTypeId": "{{health_type}}",
+    "fileIds": [
+      "{{file_photo2}}"
+    ],
+    "expiresOn": "{{expired_date}}"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq document-already-expired
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  An expired document is not accepted; the date is compared in the group's time zone. Package 05.
+}

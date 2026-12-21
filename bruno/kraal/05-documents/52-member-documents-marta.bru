@@ -1,0 +1,31 @@
+meta {
+  name: Sofía's documents, as the group coordinator
+  type: http
+  seq: 52
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{id_sofia}}/documents
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the health card is up to date with the adjusted date", function () {
+    const d = res.body.documents.find((x) => x.documentType.id === bru.getVar("health_type"));
+    expect(["up-to-date", "expiring-soon"]).to.include(d.status);
+    expect(d.current.expiresOn).to.eql(bru.getVar("expires_adjusted"));
+  });
+}
+
+docs {
+  Package 05.
+}

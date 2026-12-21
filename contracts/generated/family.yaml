@@ -154,6 +154,87 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /v1/family/change-requests:
+    post:
+      operationId: submitChangeRequest
+      x-public: family
+      x-package: "05"
+      tags:
+        - groups
+      summary: Deliver a document (a change request), also the first time
+      description: |
+        Requires the `documents` right. Idempotent by id: if the connection drops halfway, repeating it returns the
+        same request and never leaves two. Before saving, the server checks each file (real type and size), removes
+        the location and other data embedded in photos and stores it encrypted with the group and round key. Sending a
+        new request for the same document withdraws the open one (`withdrawn`). The approved version stays current
+        until someone approves the new one. Event `groups.change-request-submitted.v1`.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewChangeRequest"
+      responses:
+        "200":
+          description: Change request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyChangeRequest"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "413":
+          $ref: "#/components/responses/Problem"
+        "415":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/change-requests/{id}/withdraw:
+    post:
+      operationId: withdrawChangeRequest
+      x-public: family
+      x-package: "05"
+      tags:
+        - groups
+      summary: Withdraw a change request that has not been resolved
+      description: Requires the `documents` right. Once resolved, 409 `change-request-already-resolved`. Repeating it on a withdrawn request returns it.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Change request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyChangeRequest"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
   /v1/family/children:
     get:
       operationId: listMyChildren
@@ -207,6 +288,83 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ChildRecord"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/children/{id}/documents:
+    get:
+      operationId: listChildDocuments
+      x-public: family
+      x-package: "05"
+      tags:
+        - groups
+      summary: A child's documents in the open round, what needs action first
+      description: |
+        Requires the `view` or the `documents` right (403 `missing-right`); a member who is not a child of the account
+        answers 404 `not-found`. Lists every type that applies to the member. `upToDate` of `total` counts the mandatory
+        types and those the group requested. The state is computed in the group's time zone: on the expiry day it is
+        already `expired`. A delivery under review does not hide the state of the approved version (`openRequest`).
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Documents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentOverview"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/children/{id}/documents/{typeId}:
+    get:
+      operationId: viewChildDocument
+      x-public: family
+      x-package: "05"
+      tags:
+        - groups
+      summary: "Detail of a child's document: what it is for, who sees it, validity, current version and history"
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: typeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyDocumentDetail"
         "400":
           $ref: "#/components/responses/Problem"
         "401":
@@ -390,6 +548,87 @@ paths:
         "404":
           $ref: "#/components/responses/Problem"
         "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/files:
+    post:
+      operationId: startFileUpload
+      x-public: family
+      x-package: "05"
+      tags:
+        - groups
+      summary: Ask for a signed URL to upload one page of a document
+      description: |
+        Requires the `documents` right over the member (the adult holder has it over their own record). The client
+        generates the id; repeating the call with the same id returns a new URL for the same upload. The phone then
+        sends the bytes with `PUT` to `uploadUrl` with the `Content-Type` it declared. The file is not visible to anyone
+        until a change request names it and the server checks its real type and size (S9, S54). The original name
+        is cleaned and never used in the storage path. Uploads that are not sent are deleted after 24 hours.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewFileUpload"
+      responses:
+        "200":
+          description: Upload URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileUpload"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "413":
+          $ref: "#/components/responses/Problem"
+        "415":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/files/{id}/link:
+    get:
+      operationId: familyFileLink
+      x-public: family
+      x-package: "05"
+      tags:
+        - groups
+      summary: A link to open one file of my child's documents, valid for a few minutes
+      description: |
+        One link per call, never logged. Medical documents require the right to view the record and the access is
+        audited. The link opens with `GET` and no token; once expired it answers 403 `link-expired`.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileLink"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
         "426":
           $ref: "#/components/responses/UnsupportedVersion"
@@ -596,6 +835,66 @@ paths:
           $ref: "#/components/responses/UnsupportedVersion"
         "503":
           $ref: "#/components/responses/Problem"
+  /v1/family/me/documents:
+    get:
+      operationId: listMyDocuments
+      x-public: family
+      x-package: "05"
+      tags:
+        - groups
+      summary: My own documents, if I am the holder of my member record (S57)
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+      responses:
+        "200":
+          description: Documents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentOverview"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/me/documents/{typeId}:
+    get:
+      operationId: viewMyDocument
+      x-public: family
+      x-package: "05"
+      tags:
+        - groups
+      summary: Detail of one of my own documents, if I am the holder of my member record
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: typeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyDocumentDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
   /v1/family/me/record:
     get:
       operationId: viewMyRecord
@@ -623,6 +922,46 @@ paths:
           $ref: "#/components/responses/Problem"
         "426":
           $ref: "#/components/responses/UnsupportedVersion"
+  /v1/files/content:
+    get:
+      operationId: openFile
+      x-public: common
+      x-package: "05"
+      tags:
+        - groups
+      summary: Open a file through a link from `/v1/family/files/{id}/link` or `/v1/kraal/files/{id}/link`
+      description: |
+        Without a token: the link itself is the credential, signed by the server, bound to the account and the group,
+        valid for a few minutes. The permission is checked again when it is opened. Answers with `Cache-Control:
+        no-store`. Expired, altered or no longer allowed: 403 `link-expired`.
+      security: []
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 400
+      responses:
+        "200":
+          description: The file
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
   /v1/invitations:
     get:
       operationId: listMyInvitations
@@ -1026,6 +1365,75 @@ components:
           pattern: ^\+?[0-9 ]{9,20}$
         language:
           $ref: "#/components/schemas/Language"
+    DocumentContent:
+      x-public: common
+      type: object
+      required:
+        - files
+      properties:
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentFile"
+        expiresOn:
+          type: string
+          format: date
+    DocumentFile:
+      x-public: common
+      type: object
+      required:
+        - id
+        - name
+        - mimeType
+        - size
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: Original name
+          cleaned: null
+        mimeType:
+          type: string
+          enum:
+            - application/pdf
+            - image/jpeg
+            - image/png
+        size:
+          type: integer
+          format: int64
+    DocumentOverview:
+      x-public: family
+      type: object
+      required:
+        - memberId
+        - upToDate
+        - total
+        - documents
+      properties:
+        memberId:
+          type: string
+          format: uuid
+        upToDate:
+          type: integer
+          description: '"3 of 4 up to date": up to date or expiring soon, among those that count'
+        total:
+          type: integer
+        documents:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyDocument"
+    DocumentStatus:
+      x-public: common
+      type: string
+      description: Computed, never set by hand. `expiring-soon` within 30 days of the expiry date (S56); `expired` from the expiry day on, in the group's time zone.
+      enum:
+        - missing
+        - in-review
+        - up-to-date
+        - expiring-soon
+        - expired
     EmergencyContact:
       x-public: common
       type: object
@@ -1196,6 +1604,216 @@ components:
         - admitted
         - rejected
         - withdrawn
+    FamilyChangeRequest:
+      x-public: family
+      type: object
+      required:
+        - id
+        - memberId
+        - documentTypeId
+        - status
+        - submittedAt
+        - submitted
+      properties:
+        id:
+          type: string
+          format: uuid
+        memberId:
+          type: string
+          format: uuid
+        documentTypeId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - submitted
+            - approved
+            - adjusted
+            - rejected
+            - withdrawn
+        submittedAt:
+          type: string
+          format: date-time
+        submitted:
+          $ref: "#/components/schemas/DocumentContent"
+        result:
+          $ref: "#/components/schemas/DocumentContent"
+          description: What remained, if approved or adjusted. With `adjusted` the app shows the difference
+        familyMessage:
+          type: string
+          description: The group's reason or comment
+          shown as written: null
+        resolvedAt:
+          type: string
+          format: date-time
+    FamilyDocument:
+      x-public: family
+      type: object
+      required:
+        - type
+        - status
+        - actionNeeded
+        - requested
+        - counts
+      properties:
+        type:
+          $ref: "#/components/schemas/FamilyDocumentType"
+        status:
+          $ref: "#/components/schemas/DocumentStatus"
+        actionNeeded:
+          type: boolean
+          description: Missing or expired
+          and mandatory or requested: null
+        requested:
+          type: boolean
+          description: The group asked for it in this round
+        counts:
+          type: boolean
+          description: Counts towards `total` (mandatory or requested)
+        expiresOn:
+          type: string
+          format: date
+          description: Of the current version
+        openRequest:
+          $ref: "#/components/schemas/FamilyChangeRequest"
+        lastRejected:
+          $ref: "#/components/schemas/FamilyChangeRequest"
+          description: The last request
+          if it was rejected and nothing newer was sent: null
+    FamilyDocumentDetail:
+      x-public: family
+      type: object
+      required:
+        - document
+        - reviewer
+        - visibleTo
+        - history
+      properties:
+        document:
+          $ref: "#/components/schemas/FamilyDocument"
+        reviewer:
+          type: string
+          enum:
+            - section_coordinator
+            - secretary
+            - group_coordinator
+          description: '"The secretary will review it"'
+        visibleTo:
+          type: array
+          items:
+            type: string
+            enum:
+              - section_coordinator
+              - secretary
+              - group_coordinator
+          description: Who in the kraal can open it
+          besides the guardians with rights: null
+        current:
+          type: object
+          x-public: family
+          required:
+            - content
+            - approvedAt
+            - outcome
+          properties:
+            content:
+              $ref: "#/components/schemas/DocumentContent"
+            approvedAt:
+              type: string
+              format: date-time
+            outcome:
+              type: string
+              enum:
+                - approved
+                - adjusted
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyChangeRequest"
+          description: Most recent first
+    FamilyDocumentType:
+      x-public: family
+      type: object
+      required:
+        - id
+        - name
+        - explanation
+        - documentClass
+        - category
+        - validity
+        - mandatory
+        - requiresSignature
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        explanation:
+          type: string
+        documentClass:
+          type: string
+          description: "`provide` in this package; `form` and `read-and-sign` arrive in 06 and 07. Unknown values are shown as a generic document"
+        category:
+          type: string
+          enum:
+            - medical
+            - administrative
+        validity:
+          type: string
+          enum:
+            - round
+            - expiry-date
+            - permanent
+          description: "`expiry-date`: the family gives the expiry date when delivering"
+        mandatory:
+          type: boolean
+        requiresSignature:
+          type: boolean
+    FileLink:
+      x-public: common
+      type: object
+      required:
+        - url
+        - expiresAt
+      properties:
+        url:
+          type: string
+          format: uri
+          description: Opens with GET and no token. Never log it
+        expiresAt:
+          type: string
+          format: date-time
+    FileUpload:
+      x-public: family
+      type: object
+      required:
+        - id
+        - uploadUrl
+        - method
+        - headers
+        - expiresAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        uploadUrl:
+          type: string
+          format: uri
+          description: Never log it
+        method:
+          type: string
+          enum:
+            - PUT
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+          description: Headers the upload must carry
+        expiresAt:
+          type: string
+          format: date-time
     ForWhom:
       x-public: common
       type: string
@@ -1438,6 +2056,73 @@ components:
           type: string
         surnames:
           type: string
+    NewChangeRequest:
+      x-public: family
+      type: object
+      required:
+        - id
+        - memberId
+        - documentTypeId
+        - fileIds
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: UUIDv7 generated by the client
+        memberId:
+          type: string
+          format: uuid
+        documentTypeId:
+          type: string
+          format: uuid
+        fileIds:
+          type: array
+          minItems: 1
+          maxItems: 10
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+          description: The pages
+          in order: null
+        expiresOn:
+          type: string
+          format: date
+          description: Only and always for types with `expiry-date` validity
+    NewFileUpload:
+      x-public: family
+      type: object
+      required:
+        - id
+        - memberId
+        - documentTypeId
+        - mimeType
+        - size
+        - name
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: UUIDv7 generated by the client
+        memberId:
+          type: string
+          format: uuid
+        documentTypeId:
+          type: string
+          format: uuid
+        mimeType:
+          type: string
+          description: application/pdf, image/jpeg or image/png. The app converts HEIC to JPEG before uploading (S54)
+        size:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Up to 10 MB
+        name:
+          type: string
+          maxLength: 255
     PendingInvitation:
       x-public: common
       type: object
@@ -1712,3 +2397,30 @@ x-error-codes:
   applications-not-accepted:
     status: 403
     description: The group does not accept applications from this account. The app suggests talking to the group.
+  file-type-not-allowed:
+    status: 415
+    description: The declared or the real type of the file is not accepted (detail `allowed`). An executable renamed to `.pdf` gets this code. The app asks for a photo or a PDF.
+  file-too-large:
+    status: 413
+    description: The declared or the real size of the file goes over the limit (detail `maxBytes`).
+  file-not-uploaded:
+    status: 409
+    description: The change request names a file whose upload has not arrived. The app uploads it again with the same URL or asks for a new one, and retries.
+  file-not-available:
+    status: 409
+    description: The file belongs to another change request, to another document or was rejected or deleted. The app uploads it again with a new id.
+  expiry-date-required:
+    status: 400
+    description: The document type asks for an expiry date and none was given, or it does not ask for one and one was given.
+  document-already-expired:
+    status: 400
+    description: The expiry date is today or earlier, in the group's time zone.
+  change-request-already-resolved:
+    status: 409
+    description: Someone already resolved or withdrew the change request (detail `changeRequestStatus`). The client reloads it.
+  document-type-archived:
+    status: 409
+    description: The document type is archived. Nothing new can be delivered or requested for it.
+  link-expired:
+    status: 403
+    description: The file link has expired or is not valid. The client asks for a new one.

@@ -66,7 +66,12 @@ class Reads {
      * key instead of the idempotent response or the resend.
      */
     void block(UUID id) {
-        db.jdbc().sql("select pg_advisory_xact_lock(hashtextextended(?::text, 0))").param(id.toString()).query((rs, n) -> 1).list();
+        block(id.toString());
+    }
+
+    /** Same, with a composite key (for example, member and document type). */
+    void block(String key) {
+        db.jdbc().sql("select pg_advisory_xact_lock(hashtextextended(?::text, 0))").param(key).query((rs, n) -> 1).list();
     }
 
     Optional<Person> person(UUID id) {

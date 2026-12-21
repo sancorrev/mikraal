@@ -1,0 +1,42 @@
+meta {
+  name: Create it again: the same type
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{url}}/v1/kraal/document-types
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "id": "{{new_type}}",
+    "name": "Autorización de imagen {{type_suffix}}",
+    "explanation": "Texto de muestra (BORRADOR): autorización para publicar fotos de actividades.",
+    "documentClass": "provide",
+    "category": "administrative",
+    "appliesTo": {
+      "allSections": true
+    },
+    "reviewer": "secretary",
+    "requiresSignature": false,
+    "validity": "round",
+    "mandatory": false
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{new_type}}
+  res.body.version: eq 1
+}
+
+docs {
+  Idempotent by id. Package 05.
+}

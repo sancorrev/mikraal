@@ -1,0 +1,23 @@
+meta {
+  name: Upload the PDF
+  type: http
+  seq: 14
+}
+
+put {
+  url: {{upload_url}}
+  body: file
+  auth: none
+}
+
+body:file {
+  file: @file(../samples/identity-document.pdf) @contentType(application/pdf)
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Made-up one-page PDF. Package 05.
+}

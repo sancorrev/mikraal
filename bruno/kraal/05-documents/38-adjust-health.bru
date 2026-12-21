@@ -1,0 +1,36 @@
+meta {
+  name: Marta corrects the expiry date and accepts it
+  type: http
+  seq: 38
+}
+
+post {
+  url: {{url}}/v1/kraal/change-requests/{{cr_health}}/adjust
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "fileIds": [
+      "{{file_photo}}"
+    ],
+    "expiresOn": "{{expires_adjusted}}",
+    "familyMessage": "Hemos corregido la fecha de caducidad."
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.request.status: eq adjusted
+  res.body.request.result.expiresOn: eq {{expires_adjusted}}
+  res.body.request.result.files[0].id: eq {{file_photo}}
+}
+
+docs {
+  Accepts with changes; the family sees the message. The previous version stays in the history. Event `groups.change-request-resolved.v1`. Package 05.
+}

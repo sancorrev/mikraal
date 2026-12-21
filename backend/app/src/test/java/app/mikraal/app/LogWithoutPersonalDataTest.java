@@ -45,12 +45,42 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
         assertThat(submit("POST", "/v1/kraal/enrollments/" + application + "/reject", marta,
                 "{\"familyMessage\":\"Mensaje Logprueba\",\"internalNote\":\"Nota Logprueba\"}").statusCode()).isEqualTo(200);
 
+        // Package 05: Sofía (holder of her record) delivers a document whose file name carries made-up personal data,
+        // the secretary opens and rejects it with a reason. Neither the name, the reason nor the links reach the log.
+        String sofia = Tokens.of(SeedData.subject("sofia"), sid());
+        submit("PUT", "/v1/session/context", sofia, "{\"groupId\":\"" + SeedData.group("brezo") + "\"}");
+        java.util.UUID identity = SeedData.groupNode("brezo").list("document_types").get(1).id("id");
+        java.util.UUID file = app.mikraal.platform.id.Ids.newId();
+        byte[] pdf = "%PDF-1.4\n%Logprueba\n%%EOF\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        java.net.http.HttpResponse<String> upload = familyApp("POST", "/v1/family/files", sofia, "{\"id\":\"" + file
+                + "\",\"memberId\":\"" + SeedData.person("brezo", "sofia") + "\",\"documentTypeId\":\"" + identity
+                + "\",\"mimeType\":\"application/pdf\",\"size\":" + pdf.length + ",\"name\":\"DNI Logprueba Ainhoa.pdf\"}");
+        assertThat(upload.statusCode()).as(upload.body()).isEqualTo(200);
+        String uploadUrl = tools.jackson.databind.json.JsonMapper.builder().build().readTree(upload.body()).path("uploadUrl").asString();
+        http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(uploadUrl)).header("Content-Type", "application/pdf")
+                .PUT(java.net.http.HttpRequest.BodyPublishers.ofByteArray(pdf)).build(), java.net.http.HttpResponse.BodyHandlers.ofString());
+        java.util.UUID request = app.mikraal.platform.id.Ids.newId();
+        assertThat(familyApp("POST", "/v1/family/change-requests", sofia, "{\"id\":\"" + request + "\",\"memberId\":\""
+                + SeedData.person("brezo", "sofia") + "\",\"documentTypeId\":\"" + identity + "\",\"fileIds\":[\"" + file + "\"]}")
+                .statusCode()).isEqualTo(200);
+        String pablo = Tokens.withSecondFactor(SeedData.subject("pablo"), sid());
+        submit("PUT", "/v1/session/context", pablo, "{\"groupId\":\"" + SeedData.group("brezo") + "\"}");
+        String link = tools.jackson.databind.json.JsonMapper.builder().build()
+                .readTree(get("/v1/kraal/files/" + file + "/link", pablo).body()).path("url").asString();
+        assertThat(http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(link)).GET().build(),
+                java.net.http.HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+        get("/v1/files/content?token=" + link.substring(link.indexOf("token=") + 6) + "x", null);
+        assertThat(submit("POST", "/v1/kraal/change-requests/" + request + "/reject", pablo,
+                "{\"familyMessage\":\"Rechazo Logprueba\"}").statusCode()).isEqualTo(200);
+
         String log = output.getAll();
         assertThat(log).contains("Seed loaded").contains("Internal error id=");
         for (String data : SeedData.personalData()) {
             assertThat(log).as("The log contains «%s»", data).doesNotContain(data);
         }
         assertThat(log).doesNotContain("Bearer ").doesNotContain(token);
+        assertThat(log).doesNotContain("Ainhoa").doesNotContain(link.substring(link.indexOf("token=") + 6))
+                .doesNotContain(uploadUrl.substring(uploadUrl.indexOf('?') + 1));
         assertThat(log).doesNotContain("Zuriñe").doesNotContain("Logprueba").doesNotContain("Amaia").doesNotContain(email);
     }
 

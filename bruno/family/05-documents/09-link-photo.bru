@@ -1,0 +1,33 @@
+meta {
+  name: Link to see the photo
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{url}}/v1/family/files/{{file_photo}}/link
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.url: isString
+  res.body.expiresAt: isString
+}
+
+script:post-response {
+  bru.setVar("file_url", res.body.url);
+}
+
+docs {
+  Signed by the backend, bound to the account and the group, valid 5 minutes. A medical file needs the view_health right. Package 05.
+}

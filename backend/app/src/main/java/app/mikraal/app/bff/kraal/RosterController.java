@@ -36,7 +36,7 @@ class RosterController {
     }
 
     record RosterMember(UUID id, String name, String surnames, Section section, boolean adult,
-                            HolderStatus holder, List<RosterGuardian> guardians) {
+                            HolderStatus holder, List<RosterGuardian> guardians, int pendingDocuments) {
     }
 
     record RosterResponse(List<RosterMember> members) {
@@ -89,13 +89,16 @@ class RosterController {
 
     @GetMapping(path = "/v1/kraal/members", produces = "application/json")
     RosterResponse list(@RequestParam(required = false) UUID section, @RequestParam(required = false) String q,
-                          @RequestParam(required = false) Boolean adults) {
-        if (q != null && q.length() > 80) {
+                          @RequestParam(required = false) Boolean adults,
+                          @RequestParam(required = false) String documents) {
+        if ((q != null && q.length() > 80) || (documents != null && !documents.equals("pending"))) {
             throw new BusinessError("invalid-request", 400);
         }
-        return new RosterResponse(roster.list(section, q, adults).stream().map(e -> new RosterMember(e.id(), e.name(),
+        return new RosterResponse(roster.list(section, q, adults, "pending".equals(documents)).stream()
+                .map(e -> new RosterMember(e.id(), e.name(),
                 e.surnames(), section(e.section()), e.adult(), holder(e.holder()),
-                e.guardians().stream().map(t -> new RosterGuardian(t.personId(), t.name(), t.surnames(), t.appState())).toList()))
+                e.guardians().stream().map(t -> new RosterGuardian(t.personId(), t.name(), t.surnames(), t.appState())).toList(),
+                e.pendingDocuments()))
                 .toList());
     }
 

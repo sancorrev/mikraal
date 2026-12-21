@@ -1,0 +1,31 @@
+meta {
+  name: Roster with pending documents
+  type: http
+  seq: 59
+}
+
+get {
+  url: {{url}}/v1/kraal/members?documents=pending
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Sofía, with the requested document pending", function () {
+    const s = res.body.members.find((m) => m.id === bru.getVar("id_sofia"));
+    expect(s.pendingDocuments).to.be.at.least(1);
+    res.body.members.forEach((m) => expect(m.pendingDocuments).to.be.at.least(1));
+  });
+}
+
+docs {
+  Only members with mandatory or requested documents that are not up to date. Package 05.
+}

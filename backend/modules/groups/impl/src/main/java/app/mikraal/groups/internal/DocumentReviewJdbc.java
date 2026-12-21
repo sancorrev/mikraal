@@ -1,0 +1,390 @@
+package app.mikraal.groups.internal;
+
+import app.mikraal.access.api.FgaObject;
+import app.mikraal.access.api.Forbidden;
+import app.mikraal.access.api.Permissions;
+import app.mikraal.access.api.Relations;
+import app.mikraal.groups.api.DocumentReview;
+import app.mikraal.groups.api.Documents;
+import app.mikraal.platform.context.CurrentContext;
+import app.mikraal.platform.db.ModuleDb;
+import app.mikraal.platform.errors.BusinessError;
+import app.mikraal.platform.id.Ids;
+import app.mikraal.platform.outbox.Event;
+import app.mikraal.platform.outbox.Outbox;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Package 05. Documents in the kraal web: the catalog of types, the inbox of change requests (approve, adjust,
+ * reject) and requesting documents. Each request goes to the reviewer its type named when it was sent. What the
+ * person cannot review answers 404, also with the direct link.
+ */
+class DocumentReviewJdbc implements DocumentReview {
+
+    static final Set<String> REVIEWERS = Set.of("section_coordinator", "secretary", "group_coordinator");
+    static final Set<String> VALIDITIES = Set.of("round", "expiry-date", "permanent");
+    static final Set<String> CATEGORIES = Set.of("medical", "administrative");
+    static final Set<String> STATUSES = Set.of("submitted", "approved", "adjusted", "rejected", "withdrawn");
+
+    private final ModuleDb db;
+    private final Outbox outbox;
+    private final Reads reads;
+    private final DocumentData data;
+    private final DocumentAccess access;
+    private final DocumentFilesJdbc files;
+    private final Permissions permissions;
+
+    DocumentReviewJdbc(ModuleDb db, Outbox outbox, Reads reads, DocumentData data, DocumentAccess access,
+                       DocumentFilesJdbc files, Permissions permissions) {
+        this.db = db;
+        this.outbox = outbox;
+        this.reads = reads;
+        this.data = data;
+        this.access = access;
+        this.files = files;
+        this.permissions = permissions;
+    }
+
+    // --- types ---
+
+    @Override
+    public List<Documents.TypeInfo> types(boolean archived) {
+        UUID account = DocumentAccess.account();
+        UUID tenant = CurrentContext.tenantRequired();
+        Set<UUID> roster = new HashSet<>(permissions.objectsWith(account, Relations.VIEW_ROSTER, "section"));
+        return db.tx().inGroup(() -> {
+            boolean manages = permissions.can(account, Relations.MANAGE_DOCUMENT_TYPES, FgaObject.group(tenant));
+            boolean kraal = db.jdbc().sql("select id from section").query(UUID.class).list().stream().anyMatch(roster::contains);
+            if (!manages && !kraal) {
+                throw new Forbidden();
+            }
+            return data.types(archived);
+        });
+    }
+
+    @Override
+    public Documents.TypeInfo createType(NewType t) {
+        if (t == null || t.id() == null || blank(t.name(), 120) || blank(t.explanation(), 1000) || !"provide".equals(t.documentClass())
+                || !CATEGORIES.contains(t.category()) || !REVIEWERS.contains(t.reviewer()) || !VALIDITIES.contains(t.validity())) {
+            throw new BusinessError("invalid-request", 400);
+        }
+        checkReviewer(t.category(), t.reviewer());
+        UUID account = DocumentAccess.account();
+        UUID tenant = CurrentContext.tenantRequired();
+        permissions.require(account, Relations.MANAGE_DOCUMENT_TYPES, FgaObject.group(tenant));
+        return db.tx().inGroup(() -> {
+            reads.block(t.id());
+            Optional<Documents.TypeInfo> existing = data.type(t.id());
+            if (existing.isPresent()) {
+                return existing.get();
+            }
+            UUID[] sections = sections(t.allSections(), t.sectionIds());
+            Timestamp now = reads.now();
+            db.jdbc().sql("""
+                    insert into document_type (id, tenant_id, name, explanation, document_class, category, section_ids, reviewer,
+                      requires_signature, validity, mandatory, created_at, updated_at)
+                    values (?, nullif(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                    .params(t.id(), t.name().trim(), t.explanation().trim(), t.documentClass(), t.category(), sections, t.reviewer(),
+                            t.requiresSignature(), t.validity(), t.mandatory(), now, now)
+                    .update();
+            return data.type(t.id()).orElseThrow();
+        });
+    }
+
+    @Override
+    public Documents.TypeInfo updateType(UUID id, TypeChange c) {
+        if (c == null || (c.name() != null && blank(c.name(), 120)) || (c.explanation() != null && blank(c.explanation(), 1000))
+                || (c.reviewer() != null && !REVIEWERS.contains(c.reviewer()))
+                || (c.validity() != null && !VALIDITIES.contains(c.validity()))
+                || (c.allSections() == null && c.sectionIds() != null)) {
+            throw new BusinessError("invalid-request", 400);
+        }
+        UUID account = DocumentAccess.account();
+        UUID tenant = CurrentContext.tenantRequired();
+        permissions.require(account, Relations.MANAGE_DOCUMENT_TYPES, FgaObject.group(tenant));
+        return db.tx().inGroup(() -> {
+            reads.block(id);
+            Documents.TypeInfo t = data.type(id).orElseThrow(Reads::notFound);
+            String reviewer = c.reviewer() == null ? t.reviewer() : c.reviewer();
+            checkReviewer(t.category(), reviewer);
+            UUID[] sections = c.allSections() == null
+                    ? (t.sectionIds() == null ? null : t.sectionIds().toArray(UUID[]::new))
+                    : sections(c.allSections(), c.sectionIds());
+            Timestamp now = reads.now();
+            db.jdbc().sql("""
+                    update document_type set name = ?, explanation = ?, section_ids = ?, reviewer = ?, requires_signature = ?,
+                      validity = ?, mandatory = ?,
+                      archived_at = case when ? then coalesce(archived_at, ?) when ? then null else archived_at end,
+                      updated_at = ?, version = version + 1
+                    where id = ?""")
+                    .params(c.name() == null ? t.name() : c.name().trim(),
+                            c.explanation() == null ? t.explanation() : c.explanation().trim(), sections, reviewer,
+                            c.requiresSignature() == null ? t.requiresSignature() : c.requiresSignature(),
+                            c.validity() == null ? t.validity() : c.validity(),
+                            c.mandatory() == null ? t.mandatory() : c.mandatory(),
+                            Boolean.TRUE.equals(c.archived()), now, Boolean.FALSE.equals(c.archived()), now, id)
+                    .update();
+            return data.type(id).orElseThrow();
+        });
+    }
+
+    // --- inbox ---
+
+    @Override
+    public List<Summary> inbox(String status) {
+        String s = status == null ? ChangeRequestStateMachine.SUBMITTED : status;
+        if (!STATUSES.contains(s)) {
+            throw new BusinessError("invalid-request", 400);
+        }
+        UUID account = DocumentAccess.account();
+        CurrentContext.tenantRequired();
+        DocumentAccess.Reviewable can = access.reviewable(account);
+        if (!can.any()) {
+            throw new Forbidden();
+        }
+        return db.tx().inGroup(() -> {
+            List<Summary> r = new ArrayList<>();
+            for (DocumentData.RequestRow q : data.requests("where status = ? order by submitted_at, id", s)) {
+                if (can.can(q.memberId(), q.reviewer(), q.category())) {
+                    r.add(summary(q));
+                }
+            }
+            return r;
+        });
+    }
+
+    @Override
+    public Review review(UUID id) {
+        UUID account = DocumentAccess.account();
+        CurrentContext.tenantRequired();
+        return db.tx().inGroup(() -> review(visible(account, data.request(id))));
+    }
+
+    @Override
+    public Review approve(UUID id) {
+        return resolve(id, ChangeRequestStateMachine.APPROVED, null, null);
+    }
+
+    @Override
+    public Review adjust(UUID id, Adjustment a) {
+        if (a == null || a.fileIds() == null || a.fileIds().isEmpty() || a.fileIds().size() > 10 || a.fileIds().contains(null)
+                || new HashSet<>(a.fileIds()).size() != a.fileIds().size()
+                || (a.familyMessage() != null && a.familyMessage().length() > 1000)) {
+            throw new BusinessError("invalid-request", 400);
+        }
+        return resolve(id, ChangeRequestStateMachine.ADJUSTED, a, a.familyMessage());
+    }
+
+    @Override
+    public Review reject(UUID id, String familyMessage) {
+        if (blank(familyMessage, 1000)) {
+            throw new BusinessError("invalid-request", 400);
+        }
+        return resolve(id, ChangeRequestStateMachine.REJECTED, null, familyMessage.trim());
+    }
+
+    private Review resolve(UUID id, String to, Adjustment a, String message) {
+        UUID account = DocumentAccess.account();
+        CurrentContext.tenantRequired();
+        return db.tx().inGroup(() -> {
+            // Locked: if two people resolve it at once, the second waits here and then sees it resolved.
+            DocumentData.RequestRow q = visible(account, data.requestForUpdate(id));
+            ChangeRequestStateMachine.check(q.status(), to);
+            List<UUID> resultFiles = null;
+            java.time.LocalDate resultExpiry = null;
+            if (to.equals(ChangeRequestStateMachine.APPROVED)) {
+                resultFiles = q.submittedFileIds();
+                resultExpiry = q.submittedExpiresOn();
+            } else if (to.equals(ChangeRequestStateMachine.ADJUSTED)) {
+                if (!q.submittedFileIds().containsAll(a.fileIds())) {
+                    throw new BusinessError("invalid-request", 400);
+                }
+                DocumentsJdbc.checkExpiry(q.validity(), a.expiresOn(), reads.today());
+                resultFiles = a.fileIds();
+                resultExpiry = a.expiresOn();
+            }
+            Timestamp now = reads.now();
+            db.jdbc().sql("""
+                    update change_request set status = ?, result_file_ids = ?, result_expires_on = ?, family_message = ?,
+                      resolved_at = ?, resolved_by = ?, version = version + 1
+                    where id = ?""")
+                    .params(to, resultFiles == null ? null : resultFiles.toArray(UUID[]::new), resultExpiry, message, now, account, id)
+                    .update();
+            if (resultFiles != null) {
+                // The new version becomes the current one; the previous one is closed, never overwritten.
+                db.jdbc().sql("""
+                        update document_version set valid_to = ? where member_id = ? and document_type_id = ? and valid_to is null""")
+                        .params(now, q.memberId(), q.typeId()).update();
+                db.jdbc().sql("""
+                        insert into document_version (id, tenant_id, member_id, document_type_id, round_id, change_request_id,
+                          category, reviewer, validity, file_ids, expires_on, valid_from)
+                        values (?, nullif(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                        .params(Ids.newId(), q.memberId(), q.typeId(), q.roundId(), q.id(), q.category(), q.reviewer(),
+                                q.validity(), resultFiles.toArray(UUID[]::new), resultExpiry, now)
+                        .update();
+            }
+            outbox.publish(Event.of("groups.change-request-resolved.v1", DocumentsJdbc.resolved(q, to)));
+            return review(data.request(id).orElseThrow());
+        });
+    }
+
+    // --- requesting documents ---
+
+    @Override
+    public DocumentRequest request(NewDocumentRequest r) {
+        if (r == null || r.id() == null || r.documentTypeId() == null || r.memberIds() == null || r.memberIds().isEmpty()
+                || r.memberIds().size() > 200 || r.memberIds().contains(null) || new HashSet<>(r.memberIds()).size() != r.memberIds().size()) {
+            throw new BusinessError("invalid-request", 400);
+        }
+        UUID account = DocumentAccess.account();
+        CurrentContext.tenantRequired();
+        return db.tx().inGroup(() -> {
+            reads.block(r.id());
+            Optional<DocumentRequest> saved = savedRequest(r.id());
+            if (saved.isPresent()) {
+                if (!saved.get().documentTypeId().equals(r.documentTypeId())) {
+                    throw new BusinessError("conflict", 409);
+                }
+                return saved.get();
+            }
+            Documents.TypeInfo t = data.type(r.documentTypeId()).orElseThrow(Reads::notFound);
+            if (t.archived()) {
+                throw new BusinessError("document-type-archived", 409);
+            }
+            List<DocumentData.Membership> ms = data.memberships(r.memberIds());
+            // All or nothing: a member they cannot review (or from another group) and nothing is requested.
+            if (ms.size() != r.memberIds().size()
+                    || ms.stream().anyMatch(m -> !access.can(account, DocumentAccess.reviewRelation(t.reviewer()), m.memberId()))) {
+                throw Reads.notFound();
+            }
+            Timestamp now = reads.now();
+            for (DocumentData.Membership m : ms) {
+                db.jdbc().sql("""
+                        insert into document_request (id, tenant_id, member_id, document_type_id, round_id, account_id, requested_at)
+                        values (?, nullif(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?)""")
+                        .params(r.id(), m.memberId(), t.id(), m.roundId(), account, now).update();
+                outbox.publish(Event.of("groups.document-requested.v1", Map.of("documentRequestId", r.id(),
+                        "memberId", m.memberId(), "documentTypeId", t.id(), "roundId", m.roundId())));
+            }
+            return savedRequest(r.id()).orElseThrow();
+        });
+    }
+
+    private Optional<DocumentRequest> savedRequest(UUID id) {
+        List<Object[]> rows = db.jdbc().sql("""
+                select document_type_id, member_id, requested_at from document_request where id = ? order by member_id""")
+                .param(id).query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+                        rs.getTimestamp(3).toInstant()}).list();
+        if (rows.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(new DocumentRequest(id, (UUID) rows.get(0)[0], rows.stream().map(o -> (UUID) o[1]).toList(),
+                (Instant) rows.get(0)[2]));
+    }
+
+    // --- a member's documents ---
+
+    @Override
+    public MemberDocuments memberDocuments(UUID memberId) {
+        UUID account = DocumentAccess.account();
+        CurrentContext.tenantRequired();
+        return db.tx().inGroup(() -> {
+            reads.person(memberId).orElseThrow(Reads::notFound);
+            if (!access.can(account, Relations.VIEW_IN_KRAAL, memberId)) {
+                throw Reads.notFound();
+            }
+            DocumentData.Membership m = data.membership(memberId).orElse(null);
+            if (m == null) {
+                return new MemberDocuments(memberId, 0, 0, List.of());
+            }
+            List<DocumentData.Item> items = data.items(m);
+            List<MemberDocument> docs = new ArrayList<>();
+            for (DocumentData.Item i : items) {
+                DocumentData.VersionRow v = i.current();
+                DocumentData.RequestRow o = i.open();
+                boolean seesCurrent = v != null && access.canReview(account, memberId, v.reviewer(), v.category());
+                boolean seesOpen = o != null && access.canReview(account, memberId, o.reviewer(), o.category());
+                docs.add(new MemberDocument(i.type(), i.status(), i.requested(), i.counts(), o != null,
+                        seesOpen ? o.id() : null, seesCurrent ? data.content(v.fileIds(), v.expiresOn()) : null));
+            }
+            return new MemberDocuments(memberId, DocumentData.upToDate(items), DocumentData.total(items), docs);
+        });
+    }
+
+    @Override
+    public Documents.Link link(UUID fileId) {
+        UUID account = DocumentAccess.account();
+        CurrentContext.tenantRequired();
+        return db.tx().inGroup(() -> {
+            var e = files.visible(fileId).orElseThrow(Reads::notFound);
+            DocumentData.RequestRow r = e.getValue();
+            if (!access.canReview(account, e.getKey().memberId(), r.reviewer(), r.category())) {
+                throw Reads.notFound();
+            }
+            return files.issue(account, e.getKey(), r);
+        });
+    }
+
+    // --- helpers ---
+
+    private DocumentData.RequestRow visible(UUID account, Optional<DocumentData.RequestRow> q) {
+        return q.filter(r -> access.canReview(account, r.memberId(), r.reviewer(), r.category())).orElseThrow(Reads::notFound);
+    }
+
+    private Summary summary(DocumentData.RequestRow q) {
+        Reads.Person p = reads.personOrError(q.memberId());
+        Documents.TypeInfo t = data.type(q.typeId()).orElseThrow();
+        DocumentData.Membership m = data.membership(q.memberId()).orElse(null);
+        Optional<DocumentData.VersionRow> current = data.currentVersion(q.memberId(), q.typeId());
+        String status = m == null ? Documents.MISSING
+                : DocumentStates.status(current.map(DocumentData.VersionRow::state).orElse(null), m.roundId(),
+                        data.openRequest(q.memberId(), q.typeId()).isPresent(), reads.today());
+        return new Summary(q.id(), q.status(), q.submittedAt(), p.id(), p.name(), p.surnames(),
+                m == null ? null : data.section(m.sectionId()), t.id(), t.name(), q.category(),
+                current.filter(v -> !v.changeRequestId().equals(q.id())).isPresent(), status);
+    }
+
+    private Review review(DocumentData.RequestRow q) {
+        Optional<DocumentData.VersionRow> current = data.currentVersion(q.memberId(), q.typeId())
+                .filter(v -> !v.changeRequestId().equals(q.id()));
+        // For a resolved request, "current" is the version that was current while it was reviewed only if still so.
+        return new Review(summary(q), data.view(q, true), data.name(q.onBehalfOf()).orElse(null),
+                current.map(v -> data.view(v, data.request(v.changeRequestId()).orElse(null))).orElse(null), q.version());
+    }
+
+    private UUID[] sections(boolean all, List<UUID> ids) {
+        if (all) {
+            if (ids != null && !ids.isEmpty()) {
+                throw new BusinessError("invalid-request", 400);
+            }
+            return null;
+        }
+        if (ids == null || ids.isEmpty() || ids.contains(null)) {
+            throw new BusinessError("invalid-request", 400);
+        }
+        Set<UUID> mine = new HashSet<>(db.jdbc().sql("select id from section").query(UUID.class).list());
+        if (!mine.containsAll(ids)) {
+            throw Reads.notFound();
+        }
+        return new LinkedHashSet<>(ids).toArray(UUID[]::new);
+    }
+
+    private static void checkReviewer(String category, String reviewer) {
+        if (DocumentAccess.MEDICAL.equals(category) && "secretary".equals(reviewer)) {
+            throw new BusinessError("reviewer-not-allowed", 400);
+        }
+    }
+
+    private static boolean blank(String s, int max) {
+        return s == null || s.isBlank() || s.trim().length() > max;
+    }
+}

@@ -1,0 +1,28 @@
+meta {
+  name: She submits it
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{url}}/v1/family/enrollments/{{journey_enrollment_id}}/submit
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq submitted
+}
+
+docs {
+  Package 04. Journey 04 (package 05).
+}

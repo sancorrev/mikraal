@@ -1,0 +1,31 @@
+meta {
+  name: Approve it afterwards, change-request-already-resolved
+  type: http
+  seq: 39
+}
+
+post {
+  url: {{url}}/v1/kraal/change-requests/{{cr_health}}/approve
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq change-request-already-resolved
+  res.body.changeRequestStatus: eq adjusted
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Two people reviewing at the same time: the second one is told. Package 05.
+}
