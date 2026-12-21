@@ -148,3 +148,10 @@ export function saveDetails(s: Session, body: Record<string, unknown>): Locale {
   s.stage = "signed-in";
   return language;
 }
+
+/** Searching and enrolling need an account with the email verified, as in the contract. */
+export function requireVerified(id: string | undefined): Session {
+  const s = id ? memory.sessions.get(id) : undefined;
+  if (!s || (s.stage !== "details" && s.stage !== "signed-in")) throw new Problem(401, "unauthenticated");
+  return s;
+}

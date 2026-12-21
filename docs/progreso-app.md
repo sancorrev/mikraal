@@ -7,7 +7,7 @@ Lo lleva quien ejecuta [docs/prompts/app-entrada.md](prompts/app-entrada.md). Si
 | 1 | Base: proyecto, tokens, fuentes y componentes, con `/galeria` | Hecho |
 | 2 | Bienvenida con su animación, e instalable | Hecho, con visto bueno |
 | 3 | Cuenta: 02 a 05 | Hecho |
-| 4 | Grupo: 06 y 07 | Sin empezar |
+| 4 | Grupo: 06 y 07 | Hecho |
 | 5 | Solicitud: 08 a 14 | Sin empezar |
 
 ## Cómo se arranca
@@ -63,6 +63,26 @@ logotipo, pluma e iconos. Lo generado no se sube: se cambia el JSON o el SVG y s
 - Los enlaces de condiciones y privacidad llevan a pantallas provisionales con las direcciones del contrato
   (`/v1/terms/current`).
 
+### Grupo (06 y 07)
+
+- **Cliente real y de mentira**: `searchGroups` y `viewGroupPublicProfile` ya están en el contrato, así que `lib/groups`
+  tiene el cliente de la API y, en local, el mismo con el prefijo `/fake`. Una prueba compara las respuestas de mentira
+  con los esquemas de `contracts/generated/family.yaml`.
+- **Contradicción para decidir:** el contrato exige la cabecera `Mikraal-App` con `android/x.y.z` o `ios/x.y.z` en toda
+  `/v1/family/**` (S21). La PWA no es ninguna de las dos: envía `web/0.1.0`, que el backend actual rechazaría con 400.
+  Hace falta admitir `web/` en el contrato y en el backend (fuera de este trabajo: no toco `backend/`).
+- **Nombre corto en 06**: el dato es el nombre completo («Grupo Scout Brezo 214», como sale en 07); la tarjeta quita el
+  principio genérico (Grupo Scout, Agrupament Escolta…) y el cuadrado lleva el número del final, o dos iniciales si no hay.
+  Cuadrado morado con plazo abierto y gris con plazo cerrado, como en la imagen.
+- **Márgenes a 24** (la guía) donde la fuente dice 20. En 07 las tarjetas de sección llevan 14 de relleno lateral en vez
+  de 16, para que «12–14 años» quepa en una línea a 390. A 360 sí salta de línea.
+- El botón de volver de 06 lleva curvas de 8, como todos; la fuente le pone 12.
+- **Estados no dibujados**: antes de escribir, buscando, sin resultados (texto del paquete 04), sin conexión y error en
+  06; plazo cerrado (botón desactivado «Plazo cerrado» y la explicación), grupo no disponible y error con «Intentarlo otra
+  vez» en 07.
+- Lo buscado no va en la dirección de la página. La dirección de la ficha lleva el id del grupo, que es público.
+- «Escanear QR» y «Ya estoy dentro» llevan a pantallas provisionales (sin diseñar). «Pedir plaza» lleva a la solicitud.
+
 ### Bienvenida
 
 - **Nombres en inglés**: `web/family` y `web/common`, no `web/familia` ni `web/comun` como dice el kit. Es lo que pide
@@ -106,6 +126,14 @@ logotipo, pluma e iconos. Lo generado no se sube: se cambia el JSON o el SVG y s
 - Botón de volver del navegador, solo teclado de la bienvenida a 05, axe sin fallos, nada personal en
   `localStorage`, `sessionStorage`, `IndexedDB` ni cookies legibles.
 - Capturas: 390, 360, 430, letra al 200 % (arriba y al final), escritorio, error, cargando, vacío y sin conexión.
+
+### Grupo (06 y 07), en Chromium y WebKit
+
+- Busca desde tres letras, sin tildes ni mayúsculas, por nombre o municipio; un grupo solo por enlace no sale ni se abre.
+- Resultado → ficha → volver; plazo abierto con secciones y edades; plazo cerrado sin «Pedir plaza» y explicado.
+- Sin conexión (al buscar y al abrir), lento, error y reintento; sin correo verificado el servidor rechaza y la app lleva
+  al paso pendiente.
+- axe, solo teclado, y capturas a 390, 360, 430, letra al 200 %, escritorio y los estados.
 
 ## Pendiente o sin comprobar
 

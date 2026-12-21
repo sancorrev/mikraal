@@ -17,6 +17,14 @@ const ICONS = {
     "M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6",
   ],
   alert: ["M12 8v4", "M12 16h.01", "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18"],
+  search: ["M11 3a8 8 0 1 0 0 16 8 8 0 1 0 0-16", "m21 21-4.3-4.3"],
+  qr: [
+    "M4 3h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z",
+    "M17 3h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z",
+    "M4 16h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z",
+    "M21 16h-3a2 2 0 0 0-2 2v3", "M21 21v.01", "M12 7v3a2 2 0 0 1-2 2H7", "M3 12h.01", "M12 3h.01",
+    "M12 16v.01", "M16 12h1", "M21 12v.01", "M12 21v-1",
+  ],
 } as const;
 export type IconName = keyof typeof ICONS;
 
@@ -152,9 +160,9 @@ export function Feather({ color = "var(--color-morado-claro)", className, style 
 }
 
 /** Three feathers from one point, as in 02. */
-export function FeatherTrio({ className }: { className?: string }) {
+export function FeatherTrio({ className, oneColour }: { className?: string; oneColour?: boolean }) {
   const at = (angle: number, scale: number) => `translate(0 -8) translate(50 95) rotate(${angle}) scale(${scale}) translate(-50 -95)`;
-  const side = "var(--color-morado-claro)", middle = "var(--color-morado-suave)";
+  const side = "var(--color-morado-claro)", middle = oneColour ? side : "var(--color-morado-suave)";
   return (
     <svg aria-hidden="true" viewBox="9 13 82 82" className={[s.feather, className].filter(Boolean).join(" ")}>
       <FeatherGroup color={side} stroke={4.6} transform={at(-40, 0.64)} />

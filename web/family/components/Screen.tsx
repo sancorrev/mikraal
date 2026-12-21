@@ -31,8 +31,10 @@ export function Screen(props: {
   decoration?: ReactNode;
   /** Gap between the blocks, as in each screen's source. */
   gap?: number;
-  /** Purple top with a white panel (02). */
+  /** Purple top with a white panel (02, 07). */
   hero?: ReactNode;
+  /** A full-width block above the content, as the search of 06. */
+  top?: ReactNode;
   onSubmit?: () => void;
 }) {
   const t = useT();
@@ -60,7 +62,8 @@ export function Screen(props: {
 
   const body = (
     <>
-      <div className={s.content} style={{ gap: props.gap }}>
+      {props.top}
+      <div className={[s.content, props.top ? s.afterTop : ""].join(" ")} style={{ gap: props.gap }}>
         {props.header && <div className={s.header}>{props.header}</div>}
         {props.children}
         <div ref={end} aria-hidden="true" />

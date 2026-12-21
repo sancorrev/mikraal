@@ -7,7 +7,7 @@ function scenario() {
 }
 
 /** A call to the fake server, which lives in this same Next app and only in builds with fake data. */
-export function fakeRequest<T>(method: "GET" | "POST" | "PATCH", path: string, body?: unknown): Promise<T> {
+export function fakeRequest<T>(method: "GET" | "POST" | "PATCH" | "PUT", path: string, body?: unknown): Promise<T> {
   if (scenario() === "sin-conexion") return Promise.reject(new ApiError("offline", 0));
   return request<T>(method, `/fake${path}`, body);
 }

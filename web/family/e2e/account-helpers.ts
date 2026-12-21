@@ -35,3 +35,13 @@ export function recordRequests(page: Page) {
   page.on("request", (r) => sent.push({ url: r.url(), body: r.postData() ?? "" }));
   return sent;
 }
+
+/** Leaves this browser's session signed in, with the details of 05 saved. */
+export async function signedIn(page: Page, email = newEmail()) {
+  await reachDetails(page, email);
+  return call(page, "PATCH", "/v1/access/me", { name: "Nora", surnames: "Prueba Sintética", language: "es-ES" });
+}
+
+export const BREZO = "0193f1a0-0000-7000-8000-000000000214";
+export const BREZO_ALTO = "0193f1a0-0000-7000-8000-000000000061";
+export const RETAMA_LINK_ONLY = "0193f1a0-0000-7000-8000-000000000099";

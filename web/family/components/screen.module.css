@@ -16,6 +16,7 @@
   gap: 24px;
   padding: calc(24px + env(safe-area-inset-top)) var(--espacio-margen) 24px;
 }
+.afterTop { padding-top: 24px; }
 .panel {
   border-radius: var(--radio-panel) var(--radio-panel) 0 0;
   background: var(--color-blanco);
