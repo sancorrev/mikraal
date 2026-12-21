@@ -1,0 +1,25 @@
+meta {
+  name: Version history
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{url}}/v1/kraal/document-types/{{rs_type}}/versions
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.versions.length: eq 2
+  res.body.versions[0].version: eq 2
+}
+
+docs {
+  Newest first, with every wording. Package 06.
+}

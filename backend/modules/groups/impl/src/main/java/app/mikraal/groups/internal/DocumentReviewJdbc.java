@@ -30,10 +30,11 @@ import java.util.UUID;
  */
 class DocumentReviewJdbc implements DocumentReview {
 
-    static final Set<String> REVIEWERS = Set.of("section_coordinator", "secretary", "group_coordinator");
-    static final Set<String> VALIDITIES = Set.of("round", "expiry-date", "permanent");
-    static final Set<String> CATEGORIES = Set.of("medical", "administrative");
-    static final Set<String> STATUSES = Set.of("submitted", "approved", "adjusted", "rejected", "withdrawn");
+    static final Set<String> REVIEWERS = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.List.of("section_coordinator", "secretary", "group_coordinator")));
+    static final Set<String> VALIDITIES = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.List.of("round", "expiry-date", "permanent")));
+    static final Set<String> CATEGORIES = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.List.of("medical", "administrative")));
+    static final Set<String> STATUSES = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.List.of("submitted", "approved", "adjusted", "rejected", "withdrawn")));
+    static final Set<String> ANSWER_KINDS = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.List.of("acknowledge", "yes-no")));
 
     private final ModuleDb db;
     private final Outbox outbox;
@@ -42,9 +43,13 @@ class DocumentReviewJdbc implements DocumentReview {
     private final DocumentAccess access;
     private final DocumentFilesJdbc files;
     private final Permissions permissions;
+    private final SignatureData signatures;
+    private final ConsentTexts consents;
 
     DocumentReviewJdbc(ModuleDb db, Outbox outbox, Reads reads, DocumentData data, DocumentAccess access,
-                       DocumentFilesJdbc files, Permissions permissions) {
+                       DocumentFilesJdbc files, Permissions permissions, SignatureData signatures, ConsentTexts consents) {
+        this.signatures = signatures;
+        this.consents = consents;
         this.db = db;
         this.outbox = outbox;
         this.reads = reads;
@@ -73,8 +78,16 @@ class DocumentReviewJdbc implements DocumentReview {
 
     @Override
     public Documents.TypeInfo createType(NewType t) {
-        if (t == null || t.id() == null || blank(t.name(), 120) || blank(t.explanation(), 1000) || !"provide".equals(t.documentClass())
+        if (t == null || t.id() == null || blank(t.name(), 120) || blank(t.explanation(), 1000)
+                || !("provide".equals(t.documentClass()) || DocumentData.READ_AND_SIGN.equals(t.documentClass()))
                 || !CATEGORIES.contains(t.category()) || !REVIEWERS.contains(t.reviewer()) || !VALIDITIES.contains(t.validity())) {
+            throw new BusinessError("invalid-request", 400);
+        }
+        boolean signed = DocumentData.READ_AND_SIGN.equals(t.documentClass());
+        // Package 06: read-and-sign is administrative, never with an expiry date; a consent is signed again every round.
+        if (signed ? !ANSWER_KINDS.contains(t.answerKind()) || !"administrative".equals(t.category())
+                     || !signableValidity(t.answerKind(), t.validity())
+                   : t.answerKind() != null) {
             throw new BusinessError("invalid-request", 400);
         }
         checkReviewer(t.category(), t.reviewer());
@@ -91,10 +104,10 @@ class DocumentReviewJdbc implements DocumentReview {
             Timestamp now = reads.now();
             db.jdbc().sql("""
                     insert into document_type (id, tenant_id, name, explanation, document_class, category, section_ids, reviewer,
-                      requires_signature, validity, mandatory, created_at, updated_at)
-                    values (?, nullif(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                      requires_signature, validity, mandatory, created_at, updated_at, answer_kind)
+                    values (?, nullif(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
                     .params(t.id(), t.name().trim(), t.explanation().trim(), t.documentClass(), t.category(), sections, t.reviewer(),
-                            t.requiresSignature(), t.validity(), t.mandatory(), now, now)
+                            signed || t.requiresSignature(), t.validity(), t.mandatory(), now, now, t.answerKind())
                     .update();
             return data.type(t.id()).orElseThrow();
         });
@@ -114,6 +127,10 @@ class DocumentReviewJdbc implements DocumentReview {
         return db.tx().inGroup(() -> {
             reads.block(id);
             Documents.TypeInfo t = data.type(id).orElseThrow(Reads::notFound);
+            if (DocumentData.READ_AND_SIGN.equals(t.documentClass()) && c.validity() != null
+                    && !signableValidity(t.answerKind(), c.validity())) {
+                throw new BusinessError("invalid-request", 400);
+            }
             String reviewer = c.reviewer() == null ? t.reviewer() : c.reviewer();
             checkReviewer(t.category(), reviewer);
             UUID[] sections = c.allSections() == null
@@ -314,7 +331,8 @@ class DocumentReviewJdbc implements DocumentReview {
                 boolean seesCurrent = v != null && access.canReview(account, memberId, v.reviewer(), v.category());
                 boolean seesOpen = o != null && access.canReview(account, memberId, o.reviewer(), o.category());
                 docs.add(new MemberDocument(i.type(), i.status(), i.requested(), i.counts(), o != null,
-                        seesOpen ? o.id() : null, seesCurrent ? data.content(v.fileIds(), v.expiresOn()) : null));
+                        seesOpen ? o.id() : null, seesCurrent ? data.content(v.fileIds(), v.expiresOn()) : null,
+                        signatures.view(i.signature(), account)));
             }
             return new MemberDocuments(memberId, DocumentData.upToDate(items), DocumentData.total(items), docs);
         });
@@ -376,6 +394,65 @@ class DocumentReviewJdbc implements DocumentReview {
             throw Reads.notFound();
         }
         return new LinkedHashSet<>(ids).toArray(UUID[]::new);
+    }
+
+    private static boolean signableValidity(String answerKind, String validity) {
+        return "yes-no".equals(answerKind) ? "round".equals(validity) : "round".equals(validity) || "permanent".equals(validity);
+    }
+
+    // --- texts to sign (package 06) ---
+
+    @Override
+    public TextVersion publishText(UUID documentTypeId, NewText n) {
+        if (n == null || n.id() == null) {
+            throw new BusinessError("invalid-request", 400);
+        }
+        UUID account = DocumentAccess.account();
+        UUID tenant = CurrentContext.tenantRequired();
+        permissions.require(account, Relations.MANAGE_DOCUMENT_TYPES, FgaObject.group(tenant));
+        return db.tx().inGroup(() -> {
+            reads.block(documentTypeId);
+            Documents.TypeInfo t = data.type(documentTypeId).orElseThrow(Reads::notFound);
+            Optional<SignatureData.TextRow> existing = signatures.text(n.id());
+            if (existing.isPresent()) {
+                if (!existing.get().typeId().equals(documentTypeId)) {
+                    throw new BusinessError("conflict", 409);
+                }
+                return textVersion(existing.get());
+            }
+            if (!DocumentData.READ_AND_SIGN.equals(t.documentClass())) {
+                throw new BusinessError("not-read-and-sign", 409);
+            }
+            if (t.archived()) {
+                throw new BusinessError("document-type-archived", 409);
+            }
+            consents.validate(n.texts(), reachesAdults(t));
+            int version = signatures.head(documentTypeId).map(h -> h.version() + 1).orElse(1);
+            signatures.insertText(n.id(), documentTypeId, version, n.requiresNewSignature(), account, n.texts());
+            return textVersion(signatures.text(n.id()).orElseThrow());
+        });
+    }
+
+    @Override
+    public List<TextVersion> textVersions(UUID documentTypeId) {
+        types(false);
+        return db.tx().inGroup(() -> {
+            data.type(documentTypeId).orElseThrow(Reads::notFound);
+            return signatures.texts(documentTypeId).stream().map(this::textVersion).toList();
+        });
+    }
+
+    private TextVersion textVersion(SignatureData.TextRow r) {
+        return new TextVersion(r.id(), r.typeId(), r.version(), r.requiresNewSignature(), r.publishedAt(), signatures.grouped(r.id()));
+    }
+
+    /** All sections, or the rovers (17 to 21): the adult and on-behalf wordings are needed. */
+    private boolean reachesAdults(Documents.TypeInfo t) {
+        if (t.sectionIds() == null) {
+            return true;
+        }
+        return db.jdbc().sql("select exists (select 1 from section where id = any(?) and type = 'rovers')")
+                .param(t.sectionIds().toArray(UUID[]::new)).query(Boolean.class).single();
     }
 
     private static void checkReviewer(String category, String reviewer) {

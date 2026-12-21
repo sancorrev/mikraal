@@ -3,6 +3,7 @@ dependencies {
     implementation(project(":platform"))
     implementation(project(":modules:access:api"))
     implementation(libs.snakeyaml)
+    implementation(libs.pdfbox)
     testImplementation(testFixtures(project(":platform")))
 }
 

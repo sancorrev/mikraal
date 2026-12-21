@@ -26,7 +26,7 @@ public interface DocumentReview {
 
     record NewType(UUID id, String name, String explanation, String documentClass, String category,
                    boolean allSections, List<UUID> sectionIds, String reviewer, boolean requiresSignature,
-                   String validity, boolean mandatory) {
+                   String validity, boolean mandatory, String answerKind) {
     }
 
     /** Only the non-null fields change. */
@@ -45,7 +45,19 @@ public interface DocumentReview {
 
     /** {@code current} and {@code openRequestId} only for whoever reviews that document. */
     record MemberDocument(Documents.TypeInfo type, String status, boolean requested, boolean counts,
-                          boolean pendingReview, UUID openRequestId, Documents.Content current) {
+                          boolean pendingReview, UUID openRequestId, Documents.Content current,
+                          Signatures.Signature signature) {
+    }
+
+    /** Package 06. The wordings of a text in one language; {@code adult} and {@code onBehalf} may be missing. */
+    record Wordings(String language, String guardian, String adult, String onBehalf) {
+    }
+
+    record NewText(UUID id, boolean requiresNewSignature, List<Wordings> texts) {
+    }
+
+    record TextVersion(UUID id, UUID documentTypeId, int version, boolean requiresNewSignature, Instant publishedAt,
+                       List<Wordings> texts) {
     }
 
     record MemberDocuments(UUID memberId, int upToDate, int total, List<MemberDocument> documents) {
@@ -72,4 +84,10 @@ public interface DocumentReview {
     MemberDocuments memberDocuments(UUID memberId);
 
     Documents.Link link(UUID fileId);
+
+    /** Package 06. Publishes a new version of a read-and-sign text; a published text never changes. */
+    TextVersion publishText(UUID documentTypeId, NewText text);
+
+    /** Package 06. Most recent first. */
+    List<TextVersion> textVersions(UUID documentTypeId);
 }

@@ -9,6 +9,7 @@ uuid = "5.2.0"
 json-schema-validator = "3.0.9"
 awssdk = "2.61.3"
 snakeyaml = "2.7"
+pdfbox = "3.0.8"
 
 [libraries]
 spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
@@ -21,6 +22,7 @@ archunit = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "arc
 uuid = { module = "com.fasterxml.uuid:java-uuid-generator", version.ref = "uuid" }
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
 snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
+pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }

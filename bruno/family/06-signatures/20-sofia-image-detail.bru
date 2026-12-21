@@ -1,0 +1,29 @@
+meta {
+  name: Her image rights in detail
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{url}}/v1/family/me/documents/{{image_type}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.document.signature.capacity: eq holder
+  res.body.document.status: eq up-to-date
+}
+
+docs {
+  Package 06.
+}

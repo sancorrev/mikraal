@@ -58,6 +58,15 @@ aquí antes de usarlo.
 | buzón (índice por hash o por cuenta) | inbox | `invitation_inbox`, `application_inbox` |
 | mayoría de edad | coming of age | evento `groups.member-came-of-age.v1` |
 | inscripción / solicitud de inscripción | enrollment / enrollment application | `/v1/family/enrollments`; tabla `enrollment_application` |
+| leer y firmar | read-and-sign | Clase de tipo de documento (`documentClass`) |
+| firma | signature | Tabla `groups.signature`; `/v1/family/signatures` |
+| consentimiento (sí o no) | consent (`answerKind: yes-no`) | Respuestas `yes` y `no` |
+| enterado (normas) | acknowledgement (`answerKind: acknowledge`) | Respuesta `signed` |
+| versión del texto | text version | Tabla `groups.document_text`; `/v1/kraal/document-types/{id}/versions` |
+| redacción | wording | `guardian`, `adult`, `on-behalf` |
+| calidad de quien firma | capacity | `guardian`, `holder`, `on-behalf` |
+| huella | fingerprint (SHA-256) | Campo `sha256` |
+| copia de la firma | signature copy | PDF en `/v1/family/signatures/{id}/copy` y `/v1/kraal/signatures/{id}/copy` |
 | lista de espera | waiting list | estado `waitlisted` |
 | admitir / rechazar / retirar | admit / reject / withdraw | estados `admitted`, `rejected`, `withdrawn` |
 | borrador / enviada | draft / submitted | |
@@ -204,6 +213,12 @@ aquí antes de usarlo.
 | tipo-de-documento-archivado | document-type-archived |
 | revisor-no-permitido | reviewer-not-allowed |
 | enlace-caducado | link-expired |
+| version-de-texto-superada | text-version-outdated |
+| texto-no-coincide | text-mismatch |
+| respuesta-decidida-por-el-titular | answer-decided-by-holder |
+| falta-redaccion | wording-missing |
+| texto-en-borrador | draft-text-not-allowed |
+| no-es-de-leer-y-firmar | not-read-and-sign |
 
 ## Eventos
 
@@ -223,3 +238,5 @@ aquí antes de usarlo.
 | `grupo.solicitud-cambio-enviada.v1` | `groups.change-request-submitted.v1` |
 | `grupo.solicitud-cambio-resuelta.v1` | `groups.change-request-resolved.v1` |
 | `grupo.documento-pedido.v1` | `groups.document-requested.v1` |
+| `grupo.documento-firmado.v1` | `groups.document-signed.v1` |
+| `grupo.consentimiento-cambiado.v1` | `groups.consent-changed.v1` |

@@ -1,0 +1,41 @@
+meta {
+  name: Lucía's documents: the two texts to read and sign
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{url}}/v1/family/children/{{id_lucia}}/documents
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const rs = res.body.documents.filter((d) => d.type.documentClass === "read-and-sign");
+  bru.setVar("image_type", rs.find((d) => d.type.answerKind === "yes-no").type.id);
+  bru.setVar("rules_type", rs.find((d) => d.type.answerKind === "acknowledge").type.id);
+}
+
+tests {
+  test("image rights (yes or no) and the group rules (signed)", function () {
+    const kinds = res.body.documents.filter((d) => d.type.documentClass === "read-and-sign").map((d) => d.type.answerKind);
+    expect(kinds).to.include("yes-no");
+    expect(kinds).to.include("acknowledge");
+  });
+}
+
+docs {
+  A text to read and sign appears among the documents once the group has published a version of it. Package 06.
+}

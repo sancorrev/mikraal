@@ -1,0 +1,31 @@
+meta {
+  name: The coordination sees his answer and capacity
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{rover_id}}/documents
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("no, as holder", function () {
+    const d = res.body.documents.find((x) => x.documentType.id === bru.getVar("image_type"));
+    expect(d.signature.answer).to.eql("no");
+    expect(d.signature.capacity).to.eql("holder");
+  });
+}
+
+docs {
+  Journey 09 (package 06).
+}

@@ -1,0 +1,64 @@
+meta {
+  name: She applies for her son (troop)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{url}}/v1/family/enrollments
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+body:json {
+  {
+    "id": "{{journey_enrollment_id}}",
+    "groupId": "{{group_brezo}}",
+    "forWhom": "child",
+    "member": {
+      "name": "Íker",
+      "surnames": "Prueba {{suffix}}",
+      "birthDate": "2014-02-02"
+    },
+    "guardians": [
+      {
+        "name": "Madre",
+        "surnames": "Prueba {{suffix}}",
+        "relationship": "mother",
+        "isMe": true
+      }
+    ],
+    "emergencyContact": {
+      "name": "Abuela Prueba {{suffix}}",
+      "phone": "+34 600 000 000"
+    }
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq draft
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("journey_enrollment_id", uuid7());
+}
+
+docs {
+  Package 04. Journey 05 (package 06).
+}

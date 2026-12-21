@@ -1,0 +1,30 @@
+meta {
+  name: PDF copy, as the treasurer: not-found
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{url}}/v1/kraal/signatures/{{kraal_sig}}/copy
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Permissions: she does not open records. Package 06.
+}

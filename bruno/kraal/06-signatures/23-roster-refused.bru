@@ -1,0 +1,30 @@
+meta {
+  name: The roster shows who refused a consent
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{url}}/v1/kraal/members?q=Navarro
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Sofía said no to her image rights", function () {
+    const s = res.body.members.find((m) => m.id === bru.getVar("id_sofia"));
+    expect(s.refusedConsents.map((c) => c.documentTypeId)).to.include(bru.getVar("image_type"));
+  });
+}
+
+docs {
+  So that nobody publishes her photo. Package 06.
+}

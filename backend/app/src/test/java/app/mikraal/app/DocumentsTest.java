@@ -55,6 +55,8 @@ class DocumentsTest extends IntegrationTest {
     static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
     static final UUID HEALTH = SeedData.groupNode("brezo").list("document_types").get(0).id("id");
     static final UUID IDENTITY = SeedData.groupNode("brezo").list("document_types").get(1).id("id");
+    static final UUID IMAGE = SeedData.groupNode("brezo").list("document_types").get(2).id("id");
+    static final UUID RULES = SeedData.groupNode("brezo").list("document_types").get(3).id("id");
     static final UUID HEALTH_DRAGO = SeedData.groupNode("drago").list("document_types").get(0).id("id");
     static final String ALL_RIGHTS = "[\"view\",\"documents\",\"sign\",\"pay\",\"notices\",\"pickup\"]";
     /** Made-up coordinates written inside the photo's EXIF segment, to look for them afterwards. */
@@ -217,6 +219,21 @@ class DocumentsTest extends IntegrationTest {
         return http.send(HttpRequest.newBuilder(URI.create(url)).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
     }
 
+    /** Package 06: the family answers the seed's two consents (image rights "yes" and the group rules). */
+    void signConsents(Family f) throws Exception {
+        for (UUID type : List.of(IMAGE, RULES)) {
+            HttpResponse<String> t = app("GET", "/v1/family/documents/" + type + "/text?memberId=" + f.member(), f.token(), null);
+            assertThat(t.statusCode()).as(t.body()).isEqualTo(200);
+            JsonNode text = read(t);
+            String answer = type.equals(IMAGE) ? ",\"answer\":\"yes\"" : "";
+            HttpResponse<String> s = app("POST", "/v1/family/signatures", f.token(), "{\"versionId\":\"" + text.path("versionId").asString()
+                    + "\",\"language\":\"" + text.path("language").asString() + "\",\"wording\":\"" + text.path("wording").asString()
+                    + "\",\"sha256\":\"" + text.path("sha256").asString() + "\",\"items\":[{\"id\":\"" + Ids.newId() + "\",\"memberId\":\""
+                    + f.member() + "\"" + answer + "}]}");
+            assertThat(s.statusCode()).as(s.body()).isEqualTo(200);
+        }
+    }
+
     UUID createType(String token, String body) throws Exception {
         HttpResponse<String> r = submit("POST", "/v1/kraal/document-types", token, body);
         assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
@@ -296,8 +313,10 @@ class DocumentsTest extends IntegrationTest {
         assertThat(card.path("counts").asBoolean()).isTrue();
         assertThat(document(before, IDENTITY).path("counts").asBoolean()).isFalse();
         assertThat(before.path("upToDate").asInt()).isZero();
-        assertThat(before.path("total").asInt()).isEqualTo(1);
-        assertThat(before.path("documents").get(0).path("type").path("id").asString()).isEqualTo(HEALTH.toString());
+        // The health card and, since package 06, the two consents of the seed (mandatory, every section).
+        assertThat(before.path("total").asInt()).isEqualTo(3);
+        assertThat(document(before, IMAGE).path("counts").asBoolean()).isTrue();
+        assertThat(document(before, RULES).path("counts").asBoolean()).isTrue();
 
         long start = System.nanoTime();
         byte[] photo = jpegWithLocation();
@@ -373,7 +392,7 @@ class DocumentsTest extends IntegrationTest {
         assertThat(review.path("request").path("submitted").path("expiresOn").asString()).isEqualTo(today().plusYears(2).toString());
         assertThat(review.path("request").path("submittedBy").path("name").asString()).isEqualTo("Madre");
         JsonNode member = read(get("/v1/kraal/members/" + f.member() + "/documents", irene));
-        JsonNode block = member.path("documents").get(0);
+        JsonNode block = document(member, HEALTH);
         assertThat(block.path("status").asString()).isEqualTo("up-to-date");
         assertThat(block.path("pendingReview").asBoolean()).isTrue();
         assertThat(block.path("current").path("expiresOn").asString()).isEqualTo(today().plusYears(1).toString());
@@ -628,7 +647,7 @@ class DocumentsTest extends IntegrationTest {
         UUID file = upload(uploader, HEALTH, jpeg(), "image/jpeg", "x.jpg");
         assertThat(deliver(uploader, HEALTH, Ids.newId(), List.of(file), today().plusYears(1)).statusCode()).isEqualTo(200);
         // Delivers and sees the list, but without the right to view the record does not open a medical file.
-        assertThat(familyDocs(uploader).path("total").asInt()).isEqualTo(1);
+        assertThat(familyDocs(uploader).path("total").asInt()).isEqualTo(3);
         JsonNode p = problem(app("GET", "/v1/family/files/" + file + "/link", uploader.token(), null), 403, "missing-right");
         assertThat(p.path("right").asString()).isEqualTo("view");
         Family nothing = family("[\"notices\"]");
@@ -674,7 +693,7 @@ class DocumentsTest extends IntegrationTest {
             Family f = family(ALL_RIGHTS);
             JsonNode docs = familyDocs(f);
             assertThat(document(docs, medical).path("status").asString()).isEqualTo("missing");
-            assertThat(docs.path("total").asInt()).isEqualTo(2);
+            assertThat(docs.path("total").asInt()).isEqualTo(4);
             UUID page = upload(f, medical, pdf(), "application/pdf", "informe.pdf");
             UUID request = Ids.newId();
             assertThat(deliver(f, medical, request, List.of(page), null).statusCode()).isEqualTo(200);
@@ -713,7 +732,7 @@ class DocumentsTest extends IntegrationTest {
             }
         }
         assertThat(row).isNotNull();
-        assertThat(row.path("pendingDocuments").asInt()).isEqualTo(1);
+        assertThat(row.path("pendingDocuments").asInt()).isEqualTo(3);
         problem(get("/v1/kraal/members?documents=whatever", pablo), 400, "invalid-request");
 
         UUID requestId = Ids.newId();
@@ -728,7 +747,7 @@ class DocumentsTest extends IntegrationTest {
         JsonNode docs = familyDocs(f);
         assertThat(document(docs, IDENTITY).path("requested").asBoolean()).isTrue();
         assertThat(document(docs, IDENTITY).path("actionNeeded").asBoolean()).isTrue();
-        assertThat(docs.path("total").asInt()).isEqualTo(2);
+        assertThat(docs.path("total").asInt()).isEqualTo(4);
         // All or nothing: with a Drago member in the list nothing is requested.
         String mixed = "{\"id\":\"" + Ids.newId() + "\",\"documentTypeId\":\"" + IDENTITY + "\",\"memberIds\":[\"" + f.member()
                 + "\",\"" + SeedData.person("drago", "noa") + "\"]}";
@@ -741,6 +760,9 @@ class DocumentsTest extends IntegrationTest {
         assertThat(deliver(f, IDENTITY, idReq, List.of(id), null).statusCode()).isEqualTo(200);
         assertThat(submit("POST", "/v1/kraal/change-requests/" + idReq + "/approve", pablo, null).statusCode()).isEqualTo(200);
         assertThat(familyDocs(f).path("upToDate").asInt()).isEqualTo(2);
+        assertThat(read(get("/v1/kraal/members?documents=pending", pablo)).path("members").toString()).contains(f.member().toString());
+        signConsents(f);
+        assertThat(familyDocs(f).path("upToDate").asInt()).isEqualTo(4);
         assertThat(read(get("/v1/kraal/members?documents=pending", pablo)).path("members").toString()).doesNotContain(f.member().toString());
         // The secretary sees the identity document's files; the health card's, not.
         JsonNode block = read(get("/v1/kraal/members/" + f.member() + "/documents", pablo));

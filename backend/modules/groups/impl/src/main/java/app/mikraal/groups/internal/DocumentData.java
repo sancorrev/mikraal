@@ -46,17 +46,24 @@ class DocumentData {
                       String familyMessage, Instant submittedAt, Instant resolvedAt, UUID resolvedBy, long version) {
     }
 
-    /** Everything needed to compute a member's documents. */
+    /**
+     * Everything needed to compute a member's documents. {@code signature}: for read-and-sign types (package 06), the
+     * signature that counts in the round.
+     */
     record Item(Documents.TypeInfo type, String status, boolean requested, boolean counts, VersionRow current,
-                RequestRow open, RequestRow last) {
+                RequestRow open, RequestRow last, SignatureData.SignatureRow signature) {
         boolean anything() {
-            return current != null || open != null || last != null;
+            return current != null || open != null || last != null || signature != null;
         }
     }
 
+    static final String READ_AND_SIGN = "read-and-sign";
+
     static final String TYPE_SELECT = """
             select id, key, name, explanation, document_class, category, section_ids, reviewer, requires_signature,
-                   validity, mandatory, archived_at is not null, version from document_type\s""";
+                   validity, mandatory, archived_at is not null, version, answer_kind,
+                   (select max(t.version) from document_text t where t.document_type_id = document_type.id)
+            from document_type\s""";
 
     static final String REQUEST_SELECT = """
             select id, member_id, document_type_id, round_id, status, category, reviewer, validity, account_id,
@@ -69,10 +76,12 @@ class DocumentData {
 
     private final ModuleDb db;
     private final Reads reads;
+    private final SignatureData signatures;
 
-    DocumentData(ModuleDb db, Reads reads) {
+    DocumentData(ModuleDb db, Reads reads, SignatureData signatures) {
         this.db = db;
         this.reads = reads;
+        this.signatures = signatures;
     }
 
     // --- memberships and types ---
@@ -207,6 +216,9 @@ class DocumentData {
         db.jdbc().sql("select member_id, document_type_id, round_id from document_request where member_id = any(?)").param(ids)
                 .query((rs, n) -> rs.getObject(1, UUID.class) + "/" + rs.getObject(2, UUID.class) + "/" + rs.getObject(3, UUID.class))
                 .list().forEach(requested::add);
+        Map<UUID, SignatureData.Head> heads = signatures.heads();
+        Map<String, List<SignatureData.SignatureRow>> signed = new HashMap<>();
+        signatures.signatures(List.of(ids)).forEach(x -> signed.computeIfAbsent(key(x.memberId(), x.typeId()), k -> new ArrayList<>()).add(x));
         LocalDate today = reads.today();
         for (Membership m : members) {
             List<Item> list = new ArrayList<>();
@@ -216,12 +228,24 @@ class DocumentData {
                 if (!applies(t, m.sectionId()) && !req) {
                     continue;
                 }
+                if (READ_AND_SIGN.equals(t.documentClass())) {
+                    // Package 06: without a published text it does not exist for families; signed (also "no") is up to date.
+                    SignatureData.Head head = heads.get(t.id());
+                    if (head == null) {
+                        continue;
+                    }
+                    SignatureData.SignatureRow sig = SignatureData.counting(signed.getOrDefault(k, List.of()), t.validity(),
+                            m.roundId(), head).orElse(null);
+                    list.add(new Item(t, sig == null ? Documents.MISSING : Documents.UP_TO_DATE, req, t.mandatory() || req,
+                            null, null, null, sig));
+                    continue;
+                }
                 VersionRow v = current.get(k);
                 RequestRow o = open.get(k);
                 String status = DocumentStates.status(v == null ? null : v.state(), m.roundId(), o != null, today);
                 boolean counts = t.mandatory() || req;
                 list.add(new Item(t, status, req, counts, DocumentStates.counts(v == null ? null : v.state(), m.roundId()) ? v : null,
-                        o, last.get(k)));
+                        o, last.get(k), null));
             }
             list.sort(Comparator.<Item>comparingInt(i -> DocumentStates.rank(i.status(), i.counts(), i.anything()))
                     .thenComparing(i -> i.type().name()).thenComparing(i -> i.type().id()));
@@ -247,11 +271,19 @@ class DocumentData {
         return total(items) - upToDate(items);
     }
 
-    Documents.Document document(Item i) {
+    /** {@code viewer}: the account looking, to say whether it signed. */
+    Documents.Document document(Item i, UUID viewer) {
         RequestRow from = i.current() == null ? null : request(i.current().changeRequestId()).orElse(null);
         RequestRow rejected = i.last() != null && ChangeRequestStateMachine.REJECTED.equals(i.last().status()) ? i.last() : null;
         return new Documents.Document(i.type(), i.status(), DocumentStates.actionNeeded(i.status(), i.counts()), i.requested(),
-                i.counts(), view(i.current(), from), view(i.open(), false), view(rejected, false));
+                i.counts(), view(i.current(), from), view(i.open(), false), view(rejected, false),
+                signatures.view(i.signature(), viewer));
+    }
+
+    /** Package 06. Consents answered "no" that count in the round: whoever takes the photos needs to know. */
+    static List<app.mikraal.groups.api.Roster.RefusedConsent> refusedConsents(List<Item> items) {
+        return items.stream().filter(i -> i.signature() != null && app.mikraal.groups.api.Signatures.NO.equals(i.signature().answer()))
+                .map(i -> new app.mikraal.groups.api.Roster.RefusedConsent(i.type().id(), i.type().name())).toList();
     }
 
     /** Who in the kraal can open a document of this type: its reviewer and the group coordination. */
@@ -275,7 +307,7 @@ class DocumentData {
     static Documents.TypeInfo type(ResultSet rs, int n) throws SQLException {
         return new Documents.TypeInfo(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
                 rs.getString(5), rs.getString(6), uuids(rs.getArray(7)), rs.getString(8), rs.getBoolean(9), rs.getString(10),
-                rs.getBoolean(11), rs.getBoolean(12), rs.getLong(13));
+                rs.getBoolean(11), rs.getBoolean(12), rs.getLong(13), rs.getString(14), (Integer) rs.getObject(15));
     }
 
     static RequestRow request(ResultSet rs, int n) throws SQLException {

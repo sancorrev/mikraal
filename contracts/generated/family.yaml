@@ -375,6 +375,52 @@ paths:
           $ref: "#/components/responses/Problem"
         "426":
           $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/documents/{typeId}/text:
+    get:
+      operationId: getDocumentText
+      x-public: family
+      x-package: "06"
+      tags:
+        - groups
+      summary: The exact text to read and sign for a member, with its fingerprint
+      description: |
+        A guardian or the adult holder of the member, with any right over them. The wording depends on who reads it,
+        by the server's clock: the guardian of a minor, the adult member, or a relative on behalf of an adult member.
+        The language is the request's (Accept-Language); if the text does not exist in it, the next one in the chain
+        (Valencian, Catalan, Spanish) and `language` says which. `sha256` is the digest of `text` in UTF-8 and is sent
+        back when signing. Without the `sign` right the text is served too, with `canSign: false` and who can sign.
+        A type without a published text does not exist for families (404).
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: typeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: memberId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Text
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignableText"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
   /v1/family/enrollments:
     get:
       operationId: listMyEnrollments
@@ -912,6 +958,87 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MyRecord"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/signatures:
+    post:
+      operationId: signDocument
+      x-public: family
+      x-package: "06"
+      tags:
+        - groups
+      summary: Sign a text for one or several members (simple signature)
+      description: |
+        A person identified, with an active session, who presses an explicit action. One signature (one piece of
+        evidence) per member, all or nothing; each item is idempotent by its id. For a minor signs a guardian with the
+        `sign` right; for an adult member, the member or a relative with `sign` on their behalf, by the server's clock.
+        In consents (`yes-no`) "no" also completes the document and each member can get a different answer; the last
+        answer is the one that counts, and once the adult member answered, a relative cannot change it
+        (`answer-decided-by-holder`). If a newer version was published, `text-version-outdated` and nothing is signed.
+        No approval from the group. Events `groups.document-signed.v1` and, when a consent changes,
+        `groups.consent-changed.v1`.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewSignatures"
+      responses:
+        "200":
+          description: Signatures
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignaturesDone"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/signatures/{id}/copy:
+    get:
+      operationId: downloadSignatureCopy
+      x-public: family
+      x-package: "06"
+      tags:
+        - groups
+      summary: PDF copy of a signature, with the text and the evidence
+      description: |
+        Whoever can see the member in the family (guardian or holder). The proof is the record, not the PDF. Answers
+        with `Cache-Control: no-store`.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The copy
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
         "400":
           $ref: "#/components/responses/Problem"
         "401":
@@ -1681,6 +1808,9 @@ components:
           $ref: "#/components/schemas/FamilyChangeRequest"
           description: The last request
           if it was rejected and nothing newer was sent: null
+        signature:
+          $ref: "#/components/schemas/FamilySignature"
+          description: "`read-and-sign`: the signature that counts in this round (the last one)"
     FamilyDocumentDetail:
       x-public: family
       type: object
@@ -1732,6 +1862,11 @@ components:
           items:
             $ref: "#/components/schemas/FamilyChangeRequest"
           description: Most recent first
+        signatures:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilySignature"
+          description: "`read-and-sign`: every signature, also of earlier rounds, most recent first (package 06)"
     FamilyDocumentType:
       x-public: family
       type: object
@@ -1754,7 +1889,7 @@ components:
           type: string
         documentClass:
           type: string
-          description: "`provide` in this package; `form` and `read-and-sign` arrive in 06 and 07. Unknown values are shown as a generic document"
+          description: "`provide` (package 05) or `read-and-sign` (06); `form` arrives in 07. Unknown values are shown as a generic document"
         category:
           type: string
           enum:
@@ -1771,6 +1906,63 @@ components:
           type: boolean
         requiresSignature:
           type: boolean
+        answerKind:
+          type: string
+          enum:
+            - acknowledge
+            - yes-no
+          description: "Only `read-and-sign` (package 06): sign that it was read, or a consent answered yes or no"
+    FamilySignature:
+      x-public: family
+      type: object
+      required:
+        - id
+        - memberId
+        - documentTypeId
+        - textVersion
+        - language
+        - answer
+        - capacity
+        - signedBy
+        - signedByMe
+        - signedAt
+        - roundName
+      properties:
+        id:
+          type: string
+          format: uuid
+        memberId:
+          type: string
+          format: uuid
+        documentTypeId:
+          type: string
+          format: uuid
+        textVersion:
+          type: integer
+        language:
+          type: string
+        answer:
+          type: string
+          enum:
+            - signed
+            - yes
+            - no
+        capacity:
+          type: string
+          enum:
+            - guardian
+            - holder
+            - on-behalf
+        signedBy:
+          type: string
+          description: Name of who signed
+        signedByMe:
+          type: boolean
+        signedAt:
+          type: string
+          format: date-time
+        roundName:
+          type: string
     FileLink:
       x-public: common
       type: object
@@ -2123,6 +2315,63 @@ components:
         name:
           type: string
           maxLength: 255
+    NewSignatures:
+      x-public: family
+      type: object
+      required:
+        - versionId
+        - language
+        - wording
+        - sha256
+        - items
+      additionalProperties: false
+      properties:
+        versionId:
+          type: string
+          format: uuid
+        language:
+          type: string
+          enum:
+            - es-ES
+            - ca-ES
+            - ca-ES-valencia
+            - eu-ES
+        wording:
+          type: string
+          enum:
+            - guardian
+            - adult
+            - on-behalf
+          description: The wording that was shown
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          description: The fingerprint of the text that was shown
+        items:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: object
+            x-public: family
+            required:
+              - id
+              - memberId
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                format: uuid
+                description: UUIDv7 generated by the client
+              memberId:
+                type: string
+                format: uuid
+              answer:
+                type: string
+                enum:
+                  - yes
+                  - no
+                description: Only and always for `yes-no` consents. With no option preselected
     PendingInvitation:
       x-public: common
       type: object
@@ -2237,6 +2486,87 @@ components:
             $ref: "#/components/schemas/Right"
         isMe:
           type: boolean
+    SignableText:
+      x-public: family
+      type: object
+      required:
+        - documentTypeId
+        - name
+        - answerKind
+        - versionId
+        - version
+        - language
+        - wording
+        - text
+        - sha256
+        - member
+        - roundName
+        - canSign
+        - whoCanSign
+      properties:
+        documentTypeId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        answerKind:
+          type: string
+          enum:
+            - acknowledge
+            - yes-no
+        versionId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        language:
+          type: string
+          enum:
+            - es-ES
+            - ca-ES
+            - ca-ES-valencia
+            - eu-ES
+          description: The language of the text served
+          which may be a fallback: null
+        wording:
+          type: string
+          enum:
+            - guardian
+            - adult
+            - on-behalf
+        text:
+          type: string
+          description: Shown exactly as it comes
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          description: Digest of `text` in UTF-8; sent back when signing
+        member:
+          $ref: "#/components/schemas/NamedPerson"
+        roundName:
+          type: string
+        canSign:
+          type: boolean
+        whoCanSign:
+          type: array
+          items:
+            type: string
+          description: Names of who can sign for this member (guardians with `sign`
+          or the member if adult and holder): null
+        signature:
+          $ref: "#/components/schemas/FamilySignature"
+          description: The signature that counts in this round
+          if any: null
+    SignaturesDone:
+      x-public: family
+      type: object
+      required:
+        - signatures
+      properties:
+        signatures:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilySignature"
     UnsupportedVersion:
       x-public: family
       allOf:
@@ -2424,3 +2754,12 @@ x-error-codes:
   link-expired:
     status: 403
     description: The file link has expired or is not valid. The client asks for a new one.
+  text-version-outdated:
+    status: 409
+    description: The group published a new version of the text while it was being read (detail `currentVersionId`). Nothing was signed; the client shows the new version.
+  text-mismatch:
+    status: 400
+    description: The fingerprint, language or wording sent does not match the text the API serves for that version, or that wording does not fit who signs.
+  answer-decided-by-holder:
+    status: 409
+    description: The adult member answered this document themselves in this round; a relative can no longer change the answer.

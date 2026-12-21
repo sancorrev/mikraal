@@ -1,0 +1,27 @@
+meta {
+  name: Setup: Lucía's section
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}/v1/kraal/members?q=Herrero
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("section_troop", res.body.members.find((m) => m.id === bru.getVar("id_lucia")).section.id);
+}
+
+docs {
+  Setup. Package 03.
+}

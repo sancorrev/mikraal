@@ -29,7 +29,7 @@ public interface Documents {
 
     record TypeInfo(UUID id, String key, String name, String explanation, String documentClass, String category,
                     List<UUID> sectionIds, String reviewer, boolean requiresSignature, String validity,
-                    boolean mandatory, boolean archived, long version) {
+                    boolean mandatory, boolean archived, long version, String answerKind, Integer currentTextVersion) {
     }
 
     /** A change request. {@code submittedBy} (the person who sent it) is only filled for the kraal. */
@@ -41,14 +41,16 @@ public interface Documents {
     record CurrentVersion(UUID id, Content content, Instant approvedAt, String outcome) {
     }
 
+    /** {@code signature}: for read-and-sign types (package 06), the signature that counts in the round. */
     record Document(TypeInfo type, String status, boolean actionNeeded, boolean requested, boolean counts,
-                    CurrentVersion current, Request openRequest, Request lastRejected) {
+                    CurrentVersion current, Request openRequest, Request lastRejected, Signatures.Signature signature) {
     }
 
     record Overview(UUID memberId, int upToDate, int total, List<Document> documents) {
     }
 
-    record Detail(Document document, List<String> visibleTo, List<Request> history) {
+    /** {@code signatures}: for read-and-sign types, every signature, also of earlier rounds, most recent first. */
+    record Detail(Document document, List<String> visibleTo, List<Request> history, List<Signatures.Signature> signatures) {
     }
 
     record NewUpload(UUID id, UUID memberId, UUID documentTypeId, String mimeType, long size, String name) {

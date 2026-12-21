@@ -37,7 +37,7 @@ Cada petición lleva un bloque `docs` con qué hace, quién puede usarla y qué 
 | 06 | Ficha de salud: envío, cambio sin revisar, aprobación y registro de consultas |
 | 07 | Periodo de actualización con «Todo sigue igual» y con cambios |
 | 08 | Renovación de dos hijos, empezada por un tutor y terminada por el otro |
-| 09 | Rover de 19 años: se gestiona solo, su familia también actúa por él y él le retira la firma |
+| 09 | Rover de 19 años: se gestiona solo, su familia también actúa por él, responde él mismo a sus derechos de imagen y le retira la firma |
 | 10 | Actividad de pago: inscripción, firma, justificante, verificación y recibo |
 | 11 | Lista de espera de una actividad y plaza ofrecida |
 | 12 | Aviso a una sección, anuncio y confirmación de lectura |
@@ -49,7 +49,7 @@ Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un re
 ## Entrar
 
 - El inicio de sesión real usa el navegador y PKCE, que no se puede encadenar cómodamente. En el Keycloak **local** hay un cliente `bruno` que admite usuario y contraseña. No puede existir en ningún otro entorno: la configuración de producción no lo incluye y un test lo comprueba.
-- El segundo paso obligatorio de los cargos no se desactiva para Bruno: el cliente local genera el código con un secreto de prueba de la semilla.
+- El segundo paso obligatorio de los cargos no se desactiva para Bruno: el cliente local genera el código con un secreto de prueba de la semilla. El realm local acepta también el código del intervalo siguiente, para que un código calculado al filo de los 30 s no falle (S73).
 - La primera carpeta de cada colección entra con las personas de la semilla y guarda sus tokens: `token_ana`, `token_javier`, `token_troop_coordinator`, `token_secretary`, `token_drago`…
 - Para verificar un correo nuevo, el recorrido lee el mensaje en el buzón de pruebas local por su API.
 - Las personas nuevas de cada ejecución (quien pide plaza, las familias de los recorridos) se crean con la cuenta de servicio local del backend (`backend_secret`, de `KEYCLOAK_BACKEND_SECRET` en `.env`) por la API de administración de Keycloak, ya con el correo verificado, y se borran al final. El registro completo por el formulario está en `journeys/01-new-family`.

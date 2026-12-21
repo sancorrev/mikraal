@@ -35,8 +35,11 @@ class GroupsSeeder implements Seeder {
     private final FileStore files;
     private final FieldEncryption encryption;
 
+    private final ConsentTexts consents;
+
     GroupsSeeder(@Qualifier("groupsDb") ModuleDb db, Clock clock, PublicProfiles records, JsonMapper json,
-                 FileStore files, FieldEncryption encryption) {
+                 FileStore files, FieldEncryption encryption, ConsentTexts consents) {
+        this.consents = consents;
         this.files = files;
         this.encryption = encryption;
         this.db = db;
@@ -238,13 +241,79 @@ class GroupsSeeder implements Seeder {
         for (Seed.Node t : g.list("document_types")) {
             db.jdbc().sql("""
                           insert into document_type (id, tenant_id, key, name, explanation, document_class, category, reviewer,
-                            validity, mandatory, created_at, updated_at)
-                          values (?, ?, ?, ?, ?, 'provide', ?, ?, ?, ?, ?, ?) on conflict (id) do nothing""")
-                    .params(t.id("id"), tenant, t.text("key"), t.text("name"), t.text("explanation"), t.text("category"),
-                            t.text("reviewer"), t.text("validity"), Boolean.parseBoolean(t.text("mandatory")), now(), now())
+                            validity, mandatory, created_at, updated_at, answer_kind, requires_signature)
+                          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing""")
+                    .params(t.id("id"), tenant, t.text("key"), t.text("name"), t.text("explanation"), t.textOr("class", "provide"),
+                            t.text("category"), t.text("reviewer"), t.text("validity"), Boolean.parseBoolean(t.text("mandatory")),
+                            now(), now(), t.textOr("answer_kind", null), t.has("answer_kind"))
                     .update();
+            if (t.has("text")) {
+                seedText(t);
+            }
         }
         seedDocuments(seed, g, tenant, round);
+        seedSignatures(seed, g, round);
+    }
+
+    /** Package 06: version 1 of a type's text, from the shipped sample texts (marked BORRADOR). */
+    private void seedText(Seed.Node t) {
+        ConsentTexts.Sample sample = consents.sample(t.text("key")).orElseThrow();
+        UUID text = t.id("text");
+        db.jdbc().sql("""
+                      insert into document_text (id, tenant_id, document_type_id, version, requires_new_signature, published_at)
+                      values (?, nullif(current_setting('app.tenant_id', true), '')::uuid, ?, 1, false, ?) on conflict do nothing""")
+                .params(text, t.id("id"), now()).update();
+        for (app.mikraal.groups.api.DocumentReview.Wordings w : sample.texts()) {
+            Map<String, String> byWording = new HashMap<>();
+            byWording.put("guardian", w.guardian());
+            byWording.put("adult", w.adult());
+            byWording.put("on-behalf", w.onBehalf());
+            byWording.forEach((wording, body) -> {
+                if (body != null) {
+                    db.jdbc().sql("""
+                                  insert into document_text_wording (tenant_id, text_id, language, wording, body, sha256)
+                                  values (nullif(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?) on conflict do nothing""")
+                            .params(text, w.language(), wording, body, SignatureData.sha256(body)).update();
+                }
+            });
+        }
+    }
+
+    /** Package 06: signatures in Spanish, with the capacity each signer had. Immutable, so only inserted once. */
+    private void seedSignatures(Seed seed, Seed.Node g, UUID round) {
+        if (round == null) {
+            return;
+        }
+        Map<String, Seed.Node> people = new HashMap<>();
+        g.list("people").forEach(p -> people.put(p.text("key"), p));
+        Map<String, Seed.Node> types = new HashMap<>();
+        g.list("document_types").forEach(t -> types.put(t.text("key"), t));
+        for (Seed.Node s : g.list("signatures")) {
+            Seed.Node type = types.get(s.text("type"));
+            Seed.Node member = people.get(s.text("member"));
+            boolean holder = s.text("signer").equals(s.text("member"));
+            boolean adult = java.time.Period.between(member.date("birth_date"), LocalDate.now(clock)).getYears() >= 18;
+            String capacity = holder ? "holder" : adult ? "on-behalf" : "guardian";
+            String wording = holder ? "adult" : capacity;
+            String body = consents.sample(type.text("key")).orElseThrow().texts().stream()
+                    .filter(w -> w.language().equals("es-ES")).findFirst().map(w -> switch (wording) {
+                        case "adult" -> w.adult();
+                        case "on-behalf" -> w.onBehalf();
+                        default -> w.guardian();
+                    }).orElseThrow();
+            UUID account = seed.list("accounts").stream().filter(c -> c.text("key").equals(s.text("account"))).findFirst()
+                    .orElseThrow().id("id");
+            db.jdbc().sql("""
+                          insert into signature (id, tenant_id, member_id, document_type_id, round_id, text_id, text_version, language,
+                            wording, sha256, answer, account_id, signer_person_id, capacity, authorization_confirmed, right_held,
+                            signed_at, app_version, method)
+                          values (?, nullif(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, 1, 'es-ES', ?, ?, ?, ?, ?, ?,
+                            ?, ?, ?, 'android/1.0.0', 'simple') on conflict do nothing""")
+                    .params(s.id("id"), member.id("id"), type.id("id"), round, type.id("text"), wording, SignatureData.sha256(body),
+                            s.text("answer"), account, people.get(s.text("signer")).id("id"), capacity,
+                            "on-behalf".equals(capacity) ? Boolean.FALSE : null, holder ? "holder" : "sign", now())
+                    .update();
+        }
     }
 
     /** Package 05: documents with a made-up PDF, stored encrypted with the group and round key. Idempotent. */

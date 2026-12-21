@@ -1,0 +1,37 @@
+meta {
+  name: Publish with the same id: the same version
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{url}}/v1/kraal/document-types/{{rs_type}}/versions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "id": "{{rs_v1}}",
+    "requiresNewSignature": false,
+    "texts": [
+      {
+        "language": "es-ES",
+        "guardian": "Normas inventadas de la tropa, versión {{suffix}}."
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.version: eq 1
+}
+
+docs {
+  Idempotent by id. Package 06.
+}

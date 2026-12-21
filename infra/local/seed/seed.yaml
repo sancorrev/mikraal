@@ -90,6 +90,15 @@ groups:
       - { id: 019af232-b271-7b21-8c11-5a6b7c8d9e02, key: identity-document, name: "Documento de identidad", category: administrative,
           explanation: "DNI, NIE o pasaporte, por las dos caras. Solo si tiene uno.",
           reviewer: secretary, validity: permanent, mandatory: "false" }
+      # Package 06: texts to read and sign, from the sample texts marked BORRADOR (legal/consents/samples.yaml).
+      - { id: 019af232-b280-7a30-8c20-1a2b3c4d5e01, key: image-rights, class: read-and-sign, answer_kind: yes-no,
+          name: "Derechos de imagen", category: administrative, reviewer: secretary, validity: round, mandatory: "true",
+          explanation: "Si autorizas que aparezca en las fotos y vídeos que el grupo publica de sus actividades.",
+          text: 019af232-b281-7b31-8d21-2b3c4d5e6f02 }
+      - { id: 019af232-b282-7c32-8e22-3c4d5e6f7a03, key: group-rules, class: read-and-sign, answer_kind: acknowledge,
+          name: "Normas del grupo", category: administrative, reviewer: secretary, validity: round, mandatory: "true",
+          explanation: "Las normas de convivencia del grupo para esta ronda. Léelas y firma que las conoces.",
+          text: 019af232-b283-7d33-8f23-4d5e6f7a8b04 }
     # Package 05: Sofía's identity document approved and her health card waiting in the inbox, and the secretary
     # asking for Mario's identity document. The files are a made-up one-page PDF, stored encrypted.
     documents:
@@ -99,6 +108,10 @@ groups:
           status: submitted, expires_on: "2028-06-30", account: sofia }
     document_requests:
       - { id: 019af232-b279-7d29-8e19-3c4d5e6f7a10, member: mario, type: identity-document, account: pablo }
+    # Package 06: Ana said yes to Lucía's image rights; Sofía, holder, said no to her own.
+    signatures:
+      - { id: 019af232-b288-7c38-8e28-9c0d1e2f3a09, member: lucia, type: image-rights, answer: "yes", signer: ana, account: ana }
+      - { id: 019af232-b289-7d39-8f29-0d1e2f3a4b10, member: sofia, type: image-rights, answer: "no", signer: sofia, account: sofia }
   - key: drago
     id: 019af232-b225-70da-92cb-9038314e15ad
     name: "Grupo Scout Drago 77"
@@ -156,6 +169,14 @@ groups:
       - { id: 019af232-b273-7d23-8e13-7c8d9e0f1a04, key: identity-document, name: "Documento de identidad", category: administrative,
           explanation: "DNI, NIE o pasaporte, por las dos caras. Solo si tiene uno.",
           reviewer: secretary, validity: permanent, mandatory: "false" }
+      - { id: 019af232-b284-7e34-8a24-5e6f7a8b9c05, key: image-rights, class: read-and-sign, answer_kind: yes-no,
+          name: "Derechos de imagen", category: administrative, reviewer: secretary, validity: round, mandatory: "true",
+          explanation: "Si autorizas que aparezca en las fotos y vídeos que el grupo publica de sus actividades.",
+          text: 019af232-b285-7f35-8b25-6f7a8b9c0d06 }
+      - { id: 019af232-b286-7a36-8c26-7a8b9c0d1e07, key: group-rules, class: read-and-sign, answer_kind: acknowledge,
+          name: "Normas del grupo", category: administrative, reviewer: secretary, validity: round, mandatory: "true",
+          explanation: "Las normas de convivencia del grupo para esta ronda. Léelas y firma que las conoces.",
+          text: 019af232-b287-7b37-8d27-8b9c0d1e2f08 }
     documents:
       - { id: 019af232-b27a-7e2a-8f1a-4d5e6f7a8b11, file: 019af232-b27b-7f2b-8a1b-5e6f7a8b9c12, version: 019af232-b27c-7a2c-8b1c-6f7a8b9c0d13,
           member: aday, type: identity-document, status: approved, account: aday }
@@ -163,6 +184,9 @@ groups:
           status: submitted, expires_on: "2028-03-31", account: aday }
     document_requests:
       - { id: 019af232-b27f-7d2f-8e1f-9c0d1e2f3a16, member: noa, type: identity-document, account: tomas }
+    signatures:
+      - { id: 019af232-b28a-7e3a-8a2a-1e2f3a4b5c11, member: noa, type: image-rights, answer: "yes", signer: ivan, account: ivan }
+      - { id: 019af232-b28b-7f3b-8b2b-2f3a4b5c6d12, member: aday, type: group-rules, answer: signed, signer: aday, account: aday }
 
 # Accounts: one per person across the platform. idp_subject is the user id in the local Keycloak.
 # Those with a position also have the second factor (TOTP) with the seed's test secret.

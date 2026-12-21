@@ -1,0 +1,30 @@
+meta {
+  name: Archive the type created in this run
+  type: http
+  seq: 33
+}
+
+patch {
+  url: {{url}}/v1/kraal/document-types/{{rs_type}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "archived": true
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.archived: eq true
+}
+
+docs {
+  Clean-up: its texts and signatures stay. Package 06.
+}

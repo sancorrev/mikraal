@@ -19,9 +19,17 @@ public interface Roster {
                          Set<String> rights, boolean holderDecides, String appState) {
     }
 
-    /** {@code pendingDocuments}: mandatory or requested documents not up to date in the open round (package 05). */
+    /** A consent answered "no" in the open round, such as image rights (package 06). */
+    record RefusedConsent(UUID documentTypeId, String name) {
+    }
+
+    /**
+     * {@code pendingDocuments}: mandatory or requested documents not up to date in the open round (package 05).
+     * {@code refusedConsents}: consents answered "no" in the open round (package 06).
+     */
     record Member(UUID id, String name, String surnames, Families.Section section, boolean adult,
-                    HolderStatus holder, List<RosterGuardian> guardians, int pendingDocuments) {
+                    HolderStatus holder, List<RosterGuardian> guardians, int pendingDocuments,
+                    List<RefusedConsent> refusedConsents) {
     }
 
     record ChangeDone(UUID guardianId, Set<String> before, Set<String> after, String origin, String reason, UUID byAccountId,

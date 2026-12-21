@@ -34,6 +34,12 @@ mikraal:
     terms-url: https://mikraal.app/legal/terms
     privacy-url: https://mikraal.app/legal/privacy
     allow-draft: false
+  groups:
+    consents:
+      # Texts to read and sign shipped with the backend (package 06). The samples carry BORRADOR (D6): with any of
+      # them the backend does not start unless drafts are allowed. Production points this to the reviewed texts.
+      samples: classpath:legal/consents/samples.yaml
+      allow-draft: false
   security:
     second-factor:
       amr: otp,mfa,hwk

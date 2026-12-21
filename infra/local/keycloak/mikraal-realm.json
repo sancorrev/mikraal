@@ -19,6 +19,7 @@
   "otpPolicyDigits": 6,
   "otpPolicyPeriod": 30,
   "otpPolicyCodeReusable": true,
+  "otpPolicyLookAheadWindow": 1,
   "defaultLocale": "es",
   "internationalizationEnabled": true,
   "supportedLocales": [

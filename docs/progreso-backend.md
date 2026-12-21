@@ -11,10 +11,11 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 03 | Familia, hijos y derechos | Terminado | `feat(03): familia, hijos y derechos` |
 | 04 | Inscripción nueva | Terminado | `feat(04): inscripción nueva` |
 | 05 | Entrega y revisión de documentos | Terminado | `feat(05): entrega y revisión de documentos` |
-| 06–14 | | Sin empezar | |
+| 06 | Firma y consentimientos | Terminado | `feat(06): firma y consentimientos` |
+| 07–14 | | Sin empezar | |
 
 **Para continuar:** abre una sesión nueva, lee este fichero, `CLAUDE.md`, `docs/glosario.md`,
-`docs/decisiones-abiertas.md` y el paquete siguiente (ahora, el 06: firma y consentimientos). Después:
+`docs/decisiones-abiertas.md` y el paquete siguiente (ahora, el 07: ficha de salud). Después:
 `make up && make seed && make test && make bruno`. Tras el 07, parar a revisión.
 
 ---
@@ -63,6 +64,76 @@ nombres en español con los que se escribieron; al programar se traducen con el 
 | 7 | Bruno y sus herramientas | Pendiente |
 | 8 | Comentarios, nombres de pruebas y mensajes de registro | Pendiente |
 | 9 | `make test`, `make bruno` (dos veces) y `make bruno-coverage` desde cero; CLAUDE.md y docs con los nombres nuevos | Pendiente |
+
+---
+
+## 06 · Firma y consentimientos
+
+Módulo `groups`: textos de leer y firmar con versiones por idioma y tres redacciones (`SignatureData`,
+`ConsentTexts`), firma simple con su evidencia (`SignaturesJdbc`, interfaz pública `Signatures` para que el 12 la
+reutilice) y copia en PDF con PDFBox 3.0.8 (`SignatureCopies`). Los documentos de leer y firmar se integran en la
+lista y el estado de documentos del 05 (`DocumentData`), en la ficha del kraal y en el censo (`refusedConsents`).
+BFF: `bff/family/SignaturesController` y `bff/kraal/TextVersionsController`, cada uno con sus tipos (la cuenta, la
+persona que firma y si el titular confirmó los derechos solo salen al kraal). Contrato `contracts/openapi/groups.yaml`
+0.6.0 (6 operaciones nuevas y campos nuevos en tipos, documentos y censo); 6 códigos de error nuevos; eventos
+`groups.document-signed.v1` y `groups.consent-changed.v1` (sin la respuesta); migración
+`V6__signatures_and_consents.sql` (tres tablas con `tenant_id` y RLS forzado, sin `UPDATE` ni `DELETE` para el rol
+de la aplicación y con un disparador que lo impide también al dueño). El modelo de OpenFGA no cambia: firmar usa
+`can_sign` del 03. La semilla trae en cada grupo los derechos de imagen y las normas con su texto de muestra
+(BORRADOR) y dos firmas.
+
+| Criterio | Prueba (`SignaturesTest` salvo otra indicación) |
+|---|---|
+| La huella guardada coincide con la del texto servido para esa versión e idioma | `the_stored_fingerprint_is_the_served_texts_…` (SHA-256 calculado en la prueba sobre el texto recibido y comparado con la fila y con la redacción); Bruno `family/06-signatures/text-image-lucia` (calcula la huella con crypto-js) |
+| Si el grupo publica una versión nueva mientras la familia lee, firmar la antigua se rechaza y se muestra la nueva | `a_new_version_published_while_the_family_reads_…` (`text-version-outdated` con `currentVersionId`); Bruno `journeys/05-sign-consents/sign-v1`, `read-v2` |
+| Ni el rol de aplicación puede modificar o borrar una firma | `not_even_the_application_role_can_change_or_delete_…` (`UPDATE`, `DELETE` y `TRUNCATE` como `groups_app`, y `UPDATE` y `DELETE` como `groups_owner`, sobre firmas, versiones y redacciones) |
+| Responder «No» deja el documento al día | `the_stored_fingerprint_…`; Bruno `family/06-signatures/image-lucia-up-to-date` |
+| Cambiar de «Sí» a «No» se refleja al momento en la web y el historial conserva ambas | `changing_yes_to_no_shows_at_once_…` (ficha del kraal, censo, historial y evento `consent-changed` sin respuesta); Bruno `journeys/05/irene-sees-no`, `roster-refused`, `history` |
+| Un tutor sin el derecho no puede firmar llamando a la API | `a_guardian_without_the_sign_right_cannot_sign_…` (`missing-right` con `right: sign`, sin fila) |
+| Si cumple 18 mientras su madre lee, se acepta y la evidencia recoge la calidad correcta por la hora del servidor | `turning_18_while_the_mother_reads_…` (reloj a las 00:05 de Madrid del cumpleaños: `on-behalf`, redacción `guardian`, `authorization_confirmed` falso) |
+| Una madre no puede cambiar a «Sí» el «No» de su hijo de 18 años | `a_mother_cannot_change_to_yes_the_no_her_18_year_old_gave` (`answer-decided-by-holder`); Bruno `journeys/09-rover-aged-19/mother-changes` |
+| Al abrir una ronda nueva, los consentimientos vuelven a estar pendientes y los anteriores siguen consultables | `with_a_new_round_consents_are_pending_again_…` (ronda 2031–32 solo para ese educando y reloj movido; se borra al acabar). El asistente de abrir ronda no existe todavía (fuera de estos paquetes) |
+| Un texto «BORRADOR» impide arrancar en producción | `ConsentTextsTest` (las muestras no cargan sin permitir borradores; publicar uno da `draft-text-not-allowed`); `ProductionProfileTest` arranca con unos textos revisados sintéticos |
+| Sin el texto en su idioma, se muestra el disponible y se registra ese | `the_stored_fingerprint_…` (pide `ca-ES`, recibe y guarda `es-ES`); `a_new_version_…` (en `eu-ES` se guarda `eu-ES`); Bruno `text-image-lucia` |
+| Firmar por varios hijos a la vez, todo o nada | `ana_signs_the_group_rules_for_her_two_children_at_once`; Bruno `sign-rules-both`, `sign-rules-twice` |
+| Reintentos a la vez | `concurrent_retries_of_one_signature_leave_one_row_…` (6 a la vez con el mismo id: una fila, ningún 500) |
+| Copia en PDF y quién la descarga | `the_pdf_copy_is_for_the_family_and_whoever_opens_the_record_…`; Bruno `copy-lucia`, `kraal/06-signatures/copy-*` |
+| Publicar textos: redacciones, clase y tipo archivado | `publishing_checks_the_wordings_and_the_kind_of_type`; `ConsentTextsTest`; Bruno `publish-*` |
+| Fuga entre grupos de cada endpoint | `nothing_crosses_groups_for_the_family_or_the_kraal` (Iván y Tomás sobre las seis operaciones); `IsolationAndSeedTest` con las tres tablas nuevas llenas en los dos grupos; Bruno `leak-*` |
+| Permisos de cada operación (puede, no puede, sin sesión) | `the_kraal_operations_need_their_position_and_nobody_in_the_kraal_signs`, `a_guardian_without_…`, `without_a_session_every_operation_is_refused`; Bruno, un rechazo y una petición sin sesión por operación |
+| Ningún dato personal en el log | `LogWithoutPersonalDataTest` lee y firma las normas de Mario, falla una vez y descarga la copia: ni nombres, ni texto, ni huella en el log |
+
+Resultados (21 dic 2026): `make test`: 199 pruebas del backend, 0 fallos (16 en `SignaturesTest`, 5 en
+`ConsentTextsTest`), contratos 7/7, herramientas 4/4. `make bruno`, dos ejecuciones completas seguidas en verde tras
+el último cambio: familia 186 peticiones y 425 asserts, kraal 245 y 487, recorridos 202 y 367. `make bruno-coverage`:
+82/82 operaciones, 633 peticiones.
+
+Supuestos S62 a S73. Cambios fuera del 06 que conviene saber:
+
+- Bruno encontró un 500 al crear un tipo sin `answerKind`: `Set.of(...).contains(null)` lanza excepción. Pasaba
+  también con otros campos enumerados que faltaban (categoría, revisor, vigencia, idioma, `forWhom` del 04,
+  visibilidad del 04). Ahora responden `invalid-request`; lo cubre
+  `a_missing_enumerated_field_is_an_invalid_request_and_never_a_server_error`.
+- `DocumentsTest` cuenta ahora los dos consentimientos de la semilla (obligatorios y de todas las secciones): los
+  totales suben en 2 y, donde la prueba espera «todo al día», la familia los firma antes por la API.
+- En la primera ejecución de Bruno falló una vez el inicio de sesión de Tomás con segundo factor: el realm local
+  tenía `otpPolicyLookAheadWindow: 0` y el código se calculó al filo de los 30 s (S73). Corregido en
+  `infra/local/keycloak/mikraal-realm.json`; quien tenga el entorno levantado lo aplica recreando Keycloak o con
+  `kcadm.sh update realms/mikraal -s otpPolicyLookAheadWindow=1`.
+- La carpeta `journeys/09-rover-aged-19` pasa a la posición 8; sus pasos del 03 van ahora del 31 al 36.
+- PDFBox avisa en el log de que usa una fuente de reserva para Helvetica en la imagen del backend (sin datos).
+
+Pendiente y fuera:
+
+- Textos legales de verdad y sus traducciones (D6): hoy, muestras en castellano con BORRADOR.
+- Confirmar con asesoría legal D2 (firma de un familiar por una persona de 18 a 21) y D5 (basta un tutor).
+- Firma avanzada eIDAS, firma de dos tutores y autorizaciones de actividad (12), fuera del paquete.
+- Avisar a la familia de un texto nuevo que pide firma: con el 11.
+- Pantallas de la app y de la web.
+
+Qué revisar con más cuidado: `SignaturesJdbc.context` y `fits` (quién firma, con qué redacción y en qué calidad,
+S64); `SignatureData.counting` (qué firma cuenta, S66); los permisos de la migración `V6` y su disparador (S62);
+que la copia en PDF no se cachee en el móvil.
 
 ---
 

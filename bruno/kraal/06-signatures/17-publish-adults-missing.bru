@@ -1,0 +1,58 @@
+meta {
+  name: A text for every section without the adult wordings, wording-missing
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{url}}/v1/kraal/document-types/{{image_type}}/versions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "id": "{{rs_v_bad}}",
+    "requiresNewSignature": false,
+    "texts": [
+      {
+        "language": "es-ES",
+        "guardian": "Texto"
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq wording-missing
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("rs_v_bad", uuid7());
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+  test("the adult and on-behalf wordings", function () {
+    expect(res.body.fields).to.include("es-ES.adult");
+    expect(res.body.fields).to.include("es-ES.onBehalf");
+  });
+}
+
+docs {
+  If it reaches rovers (17 to 21), the three wordings are needed. Package 06.
+}

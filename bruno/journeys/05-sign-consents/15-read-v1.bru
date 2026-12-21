@@ -1,0 +1,36 @@
+meta {
+  name: The mother opens version 1
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{url}}/v1/family/documents/{{journey_type}}/text?memberId={{child_id}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.version: eq 1
+  res.body.wording: eq guardian
+}
+
+script:post-response {
+  bru.setVar("v1_version", res.body.versionId);
+  bru.setVar("v1_language", res.body.language);
+  bru.setVar("v1_wording", res.body.wording);
+  bru.setVar("v1_sha", res.body.sha256);
+}
+
+docs {
+  Journey 05 (package 06).
+}

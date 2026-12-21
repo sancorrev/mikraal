@@ -80,8 +80,7 @@ class RosterJdbc implements Roster {
             Map<UUID, List<DocumentData.Item>> documents = documentData.items(documentData.memberships(ids));
             List<Member> r = new ArrayList<>();
             for (UUID id : ids) {
-                Member e = member(reads.personOrError(id), withAccount,
-                        DocumentData.pending(documents.getOrDefault(id, List.of())));
+                Member e = member(reads.personOrError(id), withAccount, documents.getOrDefault(id, List.of()));
                 if ((!Boolean.TRUE.equals(onlyAdults) || e.adult()) && (!onlyPendingDocuments || e.pendingDocuments() > 0)) {
                     r.add(e);
                 }
@@ -179,13 +178,12 @@ class RosterJdbc implements Roster {
         List<UUID> people = new ArrayList<>();
         people.add(memberId);
         guardians.forEach(t -> people.add(t.guardianId()));
-        Member e = member(p, accountsOf(people), documentData.membership(p.id())
-                .map(m -> DocumentData.pending(documentData.items(m))).orElse(0));
+        Member e = member(p, accountsOf(people), documentData.membership(p.id()).map(documentData::items).orElse(List.of()));
         return new Details(e, p.birthDate(), reads.inGroupSince(memberId), invitations.ofPeople(people),
                 history(memberId), p.version());
     }
 
-    private Member member(Reads.Person p, Map<UUID, UUID> withAccount, int pendingDocuments) {
+    private Member member(Reads.Person p, Map<UUID, UUID> withAccount, List<DocumentData.Item> documents) {
         List<Reads.CurrentGuardian> guardians = reads.guardians(p.id());
         List<UUID> ids = new ArrayList<>();
         ids.add(p.id());
@@ -201,7 +199,7 @@ class RosterJdbc implements Roster {
             holder = new HolderStatus(statuses.get(p.id()), confirmed);
         }
         return new Member(p.id(), p.name(), p.surnames(), reads.section(p.id()).orElse(null), adult, holder, seen,
-                pendingDocuments);
+                DocumentData.pending(documents), DocumentData.refusedConsents(documents));
     }
 
     /** active (with account), invitation-sent, invitation-rejected or not-invited. */

@@ -16,7 +16,7 @@ public final class FileTypes {
     public static final String PDF = "application/pdf";
     public static final String JPEG = "image/jpeg";
     public static final String PNG = "image/png";
-    public static final Set<String> ALLOWED = Set.of(PDF, JPEG, PNG);
+    public static final Set<String> ALLOWED = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.List.of(PDF, JPEG, PNG)));
 
     private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
     /** PNG chunks kept: the critical ones and those that only describe how to paint the image. */

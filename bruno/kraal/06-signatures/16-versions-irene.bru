@@ -1,0 +1,24 @@
+meta {
+  name: The history, as a section coordinator
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{url}}/v1/kraal/document-types/{{image_type}}/versions
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.versions.length: gte 1
+}
+
+docs {
+  Whoever sees a section's roster can read the texts (they hold no personal data, S70). Package 06.
+}

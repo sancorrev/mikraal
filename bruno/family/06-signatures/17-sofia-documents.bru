@@ -1,0 +1,31 @@
+meta {
+  name: Sofía's own documents
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{url}}/v1/family/me/documents
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("sofia_member", res.body.memberId);
+}
+
+docs {
+  Setup. Package 05.
+}

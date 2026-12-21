@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class EnrollmentInboxController {
 
-    private static final Set<String> STATUSES = Set.of("submitted", "waitlisted", "admitted", "rejected", "withdrawn");
+    private static final Set<String> STATUSES = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.List.of("submitted", "waitlisted", "admitted", "rejected", "withdrawn")));
 
     record Section(UUID id, String name, String type) {
     }

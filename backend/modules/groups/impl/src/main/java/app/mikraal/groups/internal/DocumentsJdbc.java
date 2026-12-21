@@ -28,8 +28,11 @@ class DocumentsJdbc implements Documents {
     private final DocumentData data;
     private final DocumentAccess access;
     private final DocumentFilesJdbc files;
+    private final SignatureData signatures;
 
-    DocumentsJdbc(ModuleDb db, Outbox outbox, Reads reads, DocumentData data, DocumentAccess access, DocumentFilesJdbc files) {
+    DocumentsJdbc(ModuleDb db, Outbox outbox, Reads reads, DocumentData data, DocumentAccess access, DocumentFilesJdbc files,
+                  SignatureData signatures) {
+        this.signatures = signatures;
         this.db = db;
         this.outbox = outbox;
         this.reads = reads;
@@ -206,8 +209,9 @@ class DocumentsJdbc implements Documents {
             return new Overview(member, 0, 0, List.of());
         }
         List<DocumentData.Item> items = data.items(m);
+        UUID viewer = DocumentAccess.account();
         return new Overview(member, DocumentData.upToDate(items), DocumentData.total(items),
-                items.stream().map(data::document).toList());
+                items.stream().map(i -> data.document(i, viewer)).toList());
     }
 
     private Detail detail(UUID member, UUID typeId) {
@@ -218,7 +222,10 @@ class DocumentsJdbc implements Documents {
         data.requests("where member_id = ? and document_type_id = ? order by submitted_at desc, id desc", member, typeId)
                 .forEach(q -> history.add(data.view(q, false)));
         history.sort(Comparator.comparing(Request::submittedAt).reversed());
-        return new Detail(data.document(item), DocumentData.visibleTo(item.type().reviewer()), history);
+        UUID viewer = DocumentAccess.account();
+        List<app.mikraal.groups.api.Signatures.Signature> signed = signatures.signatures(member, typeId).stream()
+                .map(x -> signatures.view(x, viewer)).toList();
+        return new Detail(data.document(item, viewer), DocumentData.visibleTo(item.type().reviewer()), history, signed);
     }
 
     /** A type the member can deliver: not archived, of the "provide" class, and that applies or was requested. */

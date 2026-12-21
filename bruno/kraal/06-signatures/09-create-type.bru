@@ -1,0 +1,62 @@
+meta {
+  name: Create a text to read and sign for the troop
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{url}}/v1/kraal/document-types
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "id": "{{rs_type}}",
+    "name": "Normas de la tropa {{suffix}}",
+    "explanation": "Inventadas para Bruno.",
+    "documentClass": "read-and-sign",
+    "answerKind": "acknowledge",
+    "category": "administrative",
+    "appliesTo": {
+      "allSections": false,
+      "sectionIds": [
+        "{{section_troop}}"
+      ]
+    },
+    "reviewer": "secretary",
+    "validity": "round",
+    "mandatory": false
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.documentClass: eq read-and-sign
+  res.body.answerKind: eq acknowledge
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("rs_type", uuid7());
+}
+
+tests {
+  test("without a text yet", function () {
+    expect(res.body.currentTextVersion).to.eql(undefined);
+  });
+}
+
+docs {
+  Administrative, valid for the round or permanent. Families do not see it until a version is published. Package 06.
+}

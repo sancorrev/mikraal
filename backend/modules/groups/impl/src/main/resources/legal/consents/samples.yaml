@@ -1,0 +1,56 @@
+# Sample texts to read and sign (package 06). They are NOT legal texts: a professional writes those (D6).
+# Every text carries the word BORRADOR, and while any is left the backend does not start outside the local profile
+# unless mikraal.groups.consents.allow-draft is true (only locally and in tests). Production points
+# mikraal.groups.consents.samples to the reviewed texts.
+# Only Spanish: translations are not invented (they fall back to Spanish).
+consents:
+  - key: image-rights
+    name: "Derechos de imagen"
+    explanation: "Si autorizas que aparezca en las fotos y vídeos que el grupo publica de sus actividades."
+    answer_kind: yes-no
+    texts:
+      es-ES:
+        guardian: |
+          BORRADOR · Texto de muestra, no es un texto legal.
+
+          Autorizo que mi hijo o hija aparezca en las fotografías y vídeos que el grupo scout toma durante sus actividades
+          de esta ronda, y que el grupo los publique en sus canales (web, redes sociales y boletines) para dar a conocer
+          lo que hace. No se publicarán nombres ni datos que permitan localizarlo.
+
+          Esta autorización vale para la ronda en curso. Puedes cambiar tu respuesta en cualquier momento desde la app.
+        adult: |
+          BORRADOR · Texto de muestra, no es un texto legal.
+
+          Autorizo que aparezca en las fotografías y vídeos que el grupo scout toma durante sus actividades de esta ronda,
+          y que el grupo los publique en sus canales (web, redes sociales y boletines) para dar a conocer lo que hace. No
+          se publicarán datos que permitan localizarme.
+
+          Esta autorización vale para la ronda en curso. Puedo cambiar mi respuesta en cualquier momento desde la app.
+        on-behalf: |
+          BORRADOR · Texto de muestra, no es un texto legal.
+
+          En nombre de la persona educanda, mayor de edad, autorizo que aparezca en las fotografías y vídeos que el grupo
+          scout toma durante sus actividades de esta ronda, y que el grupo los publique en sus canales (web, redes sociales
+          y boletines). Ella puede cambiar esta respuesta en cualquier momento, y entonces vale la suya.
+  - key: group-rules
+    name: "Normas del grupo"
+    explanation: "Las normas de convivencia del grupo para esta ronda. Léelas y firma que las conoces."
+    answer_kind: acknowledge
+    texts:
+      es-ES:
+        guardian: |
+          BORRADOR · Texto de muestra, no es un texto legal.
+
+          He leído las normas de convivencia del grupo scout para esta ronda y las he comentado con mi hijo o hija: el
+          respeto a las personas y a la naturaleza, la puntualidad en las actividades y el aviso con antelación cuando no
+          pueda asistir.
+        adult: |
+          BORRADOR · Texto de muestra, no es un texto legal.
+
+          He leído las normas de convivencia del grupo scout para esta ronda y me comprometo a cumplirlas: el respeto a las
+          personas y a la naturaleza, la puntualidad en las actividades y el aviso con antelación cuando no pueda asistir.
+        on-behalf: |
+          BORRADOR · Texto de muestra, no es un texto legal.
+
+          En nombre de la persona educanda, mayor de edad, declaro que conoce las normas de convivencia del grupo scout
+          para esta ronda: el respeto a las personas y a la naturaleza, la puntualidad y el aviso cuando no pueda asistir.

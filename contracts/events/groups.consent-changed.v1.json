@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.consent-changed.v1",
+  "description": "The answer to a consent (yes-no) changed in the round: a new signature replaces the previous one, which is kept (package 06). Identifiers only: whoever needs the answer reads it through the module's queries.",
+  "type": "object",
+  "required": [
+    "signatureId",
+    "previousSignatureId",
+    "memberId",
+    "documentTypeId",
+    "roundId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "signatureId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "previousSignatureId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "documentTypeId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "roundId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: mikraal · groups module
-  version: 0.5.0
+  version: 0.6.0
   description: |
     People, guardians, sections and rounds (package 03 onwards). The group being worked on is always the
     session's active group (`PUT /v1/session/context`): no parameter changes it.
@@ -790,6 +790,79 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
         "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/documents/{typeId}/text:
+    get:
+      operationId: getDocumentText
+      x-public: family
+      x-package: "06"
+      tags: [groups]
+      summary: The exact text to read and sign for a member, with its fingerprint
+      description: |
+        A guardian or the adult holder of the member, with any right over them. The wording depends on who reads it,
+        by the server's clock: the guardian of a minor, the adult member, or a relative on behalf of an adult member.
+        The language is the request's (Accept-Language); if the text does not exist in it, the next one in the chain
+        (Valencian, Catalan, Spanish) and `language` says which. `sha256` is the digest of `text` in UTF-8 and is sent
+        back when signing. Without the `sign` right the text is served too, with `canSign: false` and who can sign.
+        A type without a published text does not exist for families (404).
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: typeId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: memberId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Text, content: { application/json: { schema: { $ref: "#/components/schemas/SignableText" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/signatures:
+    post:
+      operationId: signDocument
+      x-public: family
+      x-package: "06"
+      tags: [groups]
+      summary: Sign a text for one or several members (simple signature)
+      description: |
+        A person identified, with an active session, who presses an explicit action. One signature (one piece of
+        evidence) per member, all or nothing; each item is idempotent by its id. For a minor signs a guardian with the
+        `sign` right; for an adult member, the member or a relative with `sign` on their behalf, by the server's clock.
+        In consents (`yes-no`) "no" also completes the document and each member can get a different answer; the last
+        answer is the one that counts, and once the adult member answered, a relative cannot change it
+        (`answer-decided-by-holder`). If a newer version was published, `text-version-outdated` and nothing is signed.
+        No approval from the group. Events `groups.document-signed.v1` and, when a consent changes,
+        `groups.consent-changed.v1`.
+      parameters: [{ $ref: "#/components/parameters/AppVersion" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewSignatures" } } }
+      responses:
+        "200": { description: Signatures, content: { application/json: { schema: { $ref: "#/components/schemas/SignaturesDone" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/signatures/{id}/copy:
+    get:
+      operationId: downloadSignatureCopy
+      x-public: family
+      x-package: "06"
+      tags: [groups]
+      summary: PDF copy of a signature, with the text and the evidence
+      description: |
+        Whoever can see the member in the family (guardian or holder). The proof is the record, not the PDF. Answers
+        with `Cache-Control: no-store`.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: The copy, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
   /v1/files/content:
     get:
       operationId: openFile
@@ -1004,6 +1077,62 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/document-types/{id}/versions:
+    get:
+      operationId: listTextVersions
+      x-public: kraal
+      x-package: "06"
+      tags: [groups]
+      summary: History of the published texts of a read-and-sign type
+      description: Whoever sees the document types. Most recent first; a published text never changes.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Versions, content: { application/json: { schema: { $ref: "#/components/schemas/TextVersions" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: publishTextVersion
+      x-public: kraal
+      x-package: "06"
+      tags: [groups]
+      summary: Publish a new version of the text of a read-and-sign type
+      description: |
+        Secretary or group coordination. Idempotent by id. Spanish (`es-ES`) is always required; Catalan, Valencian and
+        Basque are optional and fall back to Spanish. The guardian wording is always required, and the adult and
+        on-behalf wordings when the type applies to the rovers (`wording-missing`). Whoever signed an earlier version
+        does not sign again unless `requiresNewSignature`. In production a text marked BORRADOR is refused
+        (`draft-text-not-allowed`, D6).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewTextVersion" } } }
+      responses:
+        "200": { description: Version, content: { application/json: { schema: { $ref: "#/components/schemas/TextVersion" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/signatures/{id}/copy:
+    get:
+      operationId: downloadKraalSignatureCopy
+      x-public: kraal
+      x-package: "06"
+      tags: [groups]
+      summary: PDF copy of a signature, for the group
+      description: "Whoever can open the member's record in the kraal. Nobody in the kraal can sign for a family. Answers with `Cache-Control: no-store`."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: The copy, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
   /v1/kraal/files/{id}/link:
     get:
       operationId: kraalFileLink
@@ -1171,6 +1300,7 @@ components:
         holder: { $ref: "#/components/schemas/HolderStatus" }
         guardians: { type: array, items: { $ref: "#/components/schemas/RosterGuardian" } }
         pendingDocuments: { type: integer, description: Mandatory or requested documents not up to date in the open round (package 05) }
+        refusedConsents: { type: array, items: { $ref: "#/components/schemas/RefusedConsent" }, description: "Consents answered «No» in the open round, such as image rights: whoever takes the photos needs to know (package 06)" }
     HolderStatus:
       x-public: kraal
       type: object
@@ -1646,11 +1776,12 @@ components:
         id: { type: string, format: uuid }
         name: { type: string }
         explanation: { type: string }
-        documentClass: { type: string, description: "`provide` in this package; `form` and `read-and-sign` arrive in 06 and 07. Unknown values are shown as a generic document" }
+        documentClass: { type: string, description: "`provide` (package 05) or `read-and-sign` (06); `form` arrives in 07. Unknown values are shown as a generic document" }
         category: { type: string, enum: [medical, administrative] }
         validity: { type: string, enum: [round, expiry-date, permanent], description: "`expiry-date`: the family gives the expiry date when delivering" }
         mandatory: { type: boolean }
         requiresSignature: { type: boolean }
+        answerKind: { type: string, enum: [acknowledge, yes-no], description: "Only `read-and-sign` (package 06): sign that it was read, or a consent answered yes or no" }
     FamilyChangeRequest:
       x-public: family
       type: object
@@ -1678,6 +1809,7 @@ components:
         expiresOn: { type: string, format: date, description: Of the current version }
         openRequest: { $ref: "#/components/schemas/FamilyChangeRequest" }
         lastRejected: { $ref: "#/components/schemas/FamilyChangeRequest", description: The last request, if it was rejected and nothing newer was sent }
+        signature: { $ref: "#/components/schemas/FamilySignature", description: "`read-and-sign`: the signature that counts in this round (the last one)" }
     DocumentOverview:
       x-public: family
       type: object
@@ -1704,6 +1836,7 @@ components:
             approvedAt: { type: string, format: date-time }
             outcome: { type: string, enum: [approved, adjusted] }
         history: { type: array, items: { $ref: "#/components/schemas/FamilyChangeRequest" }, description: Most recent first }
+        signatures: { type: array, items: { $ref: "#/components/schemas/FamilySignature" }, description: "`read-and-sign`: every signature, also of earlier rounds, most recent first (package 06)" }
     NewFileUpload:
       x-public: family
       type: object
@@ -1755,6 +1888,8 @@ components:
         mandatory: { type: boolean }
         archived: { type: boolean }
         version: { type: integer, format: int64 }
+        answerKind: { type: string, enum: [acknowledge, yes-no], description: Only read-and-sign (package 06) }
+        currentTextVersion: { type: integer, description: Last published text version (read-and-sign); without one, families do not see the type }
     AppliesTo:
       x-public: kraal
       type: object
@@ -1778,11 +1913,12 @@ components:
         id: { type: string, format: uuid }
         name: { type: string, minLength: 1, maxLength: 120 }
         explanation: { type: string, minLength: 1, maxLength: 1000 }
-        documentClass: { type: string, enum: [provide] }
+        documentClass: { type: string, enum: [provide, read-and-sign], description: "`read-and-sign` (package 06): administrative, with `round` or `permanent` validity, and `answerKind`" }
         category: { type: string, enum: [medical, administrative] }
         appliesTo: { $ref: "#/components/schemas/AppliesTo" }
         reviewer: { type: string, enum: [section_coordinator, secretary, group_coordinator] }
         requiresSignature: { type: boolean, default: false }
+        answerKind: { type: string, enum: [acknowledge, yes-no], description: "Required for `read-and-sign`. A `yes-no` consent has `round` validity: it is signed again every round" }
         validity: { type: string, enum: [round, expiry-date, permanent] }
         mandatory: { type: boolean }
     DocumentTypeChange:
@@ -1922,6 +2058,7 @@ components:
         pendingReview: { type: boolean }
         openRequestId: { type: string, format: uuid, description: Only to whoever reviews it }
         current: { $ref: "#/components/schemas/DocumentContent", description: Only to whoever reviews it }
+        signature: { $ref: "#/components/schemas/KraalSignature", description: "`read-and-sign`: the signature that counts in this round (package 06)" }
     MemberDocuments:
       x-public: kraal
       type: object
@@ -1931,3 +2068,122 @@ components:
         upToDate: { type: integer }
         total: { type: integer }
         documents: { type: array, items: { $ref: "#/components/schemas/MemberDocument" } }
+    SignableText:
+      x-public: family
+      type: object
+      required: [documentTypeId, name, answerKind, versionId, version, language, wording, text, sha256, member, roundName, canSign, whoCanSign]
+      properties:
+        documentTypeId: { type: string, format: uuid }
+        name: { type: string }
+        answerKind: { type: string, enum: [acknowledge, yes-no] }
+        versionId: { type: string, format: uuid }
+        version: { type: integer }
+        language: { type: string, enum: [es-ES, ca-ES, ca-ES-valencia, eu-ES], description: The language of the text served, which may be a fallback }
+        wording: { type: string, enum: [guardian, adult, on-behalf] }
+        text: { type: string, description: Shown exactly as it comes }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$", description: Digest of `text` in UTF-8; sent back when signing }
+        member: { $ref: "#/components/schemas/NamedPerson" }
+        roundName: { type: string }
+        canSign: { type: boolean }
+        whoCanSign: { type: array, items: { type: string }, description: Names of who can sign for this member (guardians with `sign`, or the member if adult and holder) }
+        signature: { $ref: "#/components/schemas/FamilySignature", description: The signature that counts in this round, if any }
+    NewSignatures:
+      x-public: family
+      type: object
+      required: [versionId, language, wording, sha256, items]
+      additionalProperties: false
+      properties:
+        versionId: { type: string, format: uuid }
+        language: { type: string, enum: [es-ES, ca-ES, ca-ES-valencia, eu-ES] }
+        wording: { type: string, enum: [guardian, adult, on-behalf], description: The wording that was shown }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$", description: The fingerprint of the text that was shown }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: object
+            x-public: family
+            required: [id, memberId]
+            additionalProperties: false
+            properties:
+              id: { type: string, format: uuid, description: UUIDv7 generated by the client }
+              memberId: { type: string, format: uuid }
+              answer: { type: string, enum: [yes, no], description: "Only and always for `yes-no` consents. With no option preselected" }
+    FamilySignature:
+      x-public: family
+      type: object
+      required: [id, memberId, documentTypeId, textVersion, language, answer, capacity, signedBy, signedByMe, signedAt, roundName]
+      properties:
+        id: { type: string, format: uuid }
+        memberId: { type: string, format: uuid }
+        documentTypeId: { type: string, format: uuid }
+        textVersion: { type: integer }
+        language: { type: string }
+        answer: { type: string, enum: [signed, yes, no] }
+        capacity: { type: string, enum: [guardian, holder, on-behalf] }
+        signedBy: { type: string, description: Name of who signed }
+        signedByMe: { type: boolean }
+        signedAt: { type: string, format: date-time }
+        roundName: { type: string }
+    SignaturesDone:
+      x-public: family
+      type: object
+      required: [signatures]
+      properties:
+        signatures: { type: array, items: { $ref: "#/components/schemas/FamilySignature" } }
+    KraalSignature:
+      x-public: kraal
+      type: object
+      required: [id, answer, capacity, signedBy, signedAt, textVersion, language]
+      properties:
+        id: { type: string, format: uuid }
+        answer: { type: string, enum: [signed, yes, no] }
+        capacity: { type: string, enum: [guardian, holder, on-behalf] }
+        signedBy: { $ref: "#/components/schemas/PersonName" }
+        signedAt: { type: string, format: date-time }
+        textVersion: { type: integer }
+        language: { type: string }
+        authorizationConfirmed: { type: boolean, description: "On behalf of an adult: whether the member had confirmed their family's rights (D2)" }
+    RefusedConsent:
+      x-public: kraal
+      type: object
+      required: [documentTypeId, name]
+      properties:
+        documentTypeId: { type: string, format: uuid }
+        name: { type: string }
+    TextWordings:
+      x-public: kraal
+      type: object
+      required: [language, guardian]
+      properties:
+        language: { type: string, enum: [es-ES, ca-ES, ca-ES-valencia, eu-ES] }
+        guardian: { type: string, minLength: 1, maxLength: 50000, description: "Guardian of a minor: «Autorizo que mi hijo…»" }
+        adult: { type: string, minLength: 1, maxLength: 50000, description: "Adult member: «Autorizo…»" }
+        onBehalf: { type: string, minLength: 1, maxLength: 50000, description: "Relative on behalf of an adult member: «En nombre de…»" }
+    NewTextVersion:
+      x-public: kraal
+      type: object
+      required: [id, texts]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        requiresNewSignature: { type: boolean, default: false, description: Whoever signed an earlier version has to sign again }
+        texts: { type: array, minItems: 1, maxItems: 4, items: { $ref: "#/components/schemas/TextWordings" } }
+    TextVersion:
+      x-public: kraal
+      type: object
+      required: [id, documentTypeId, version, requiresNewSignature, publishedAt, texts]
+      properties:
+        id: { type: string, format: uuid }
+        documentTypeId: { type: string, format: uuid }
+        version: { type: integer }
+        requiresNewSignature: { type: boolean }
+        publishedAt: { type: string, format: date-time }
+        texts: { type: array, items: { $ref: "#/components/schemas/TextWordings" } }
+    TextVersions:
+      x-public: kraal
+      type: object
+      required: [versions]
+      properties:
+        versions: { type: array, items: { $ref: "#/components/schemas/TextVersion" } }

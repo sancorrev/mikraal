@@ -1,0 +1,31 @@
+meta {
+  name: PDF copy, as the troop scouter
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{url}}/v1/kraal/signatures/{{kraal_sig}}/copy
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("a PDF that is never cached", function () {
+    expect(res.getHeader("content-type")).to.contain("application/pdf");
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+    expect(res.getHeader("x-content-type-options")).to.eql("nosniff");
+  });
+}
+
+docs {
+  Package 06.
+}

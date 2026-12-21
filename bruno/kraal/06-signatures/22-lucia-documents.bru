@@ -1,0 +1,38 @@
+meta {
+  name: Lucía's documents with what was signed
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{id_lucia}}/documents
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const d = res.body.documents.find((x) => x.documentType.id === bru.getVar("image_type"));
+  bru.setVar("kraal_sig", d.signature.id);
+}
+
+tests {
+  test("the image rights answer, who and in what capacity", function () {
+    const d = res.body.documents.find((x) => x.documentType.id === bru.getVar("image_type"));
+    expect(["yes", "no"]).to.include(d.signature.answer);
+    expect(d.signature.capacity).to.eql("guardian");
+    expect(d.signature.signedBy.surnames).to.be.a("string");
+    expect(d.status).to.eql("up-to-date");
+  });
+}
+
+docs {
+  The current answer shows at once. Package 06.
+}

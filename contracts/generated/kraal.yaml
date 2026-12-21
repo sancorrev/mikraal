@@ -604,6 +604,80 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/document-types/{id}/versions:
+    get:
+      operationId: listTextVersions
+      x-public: kraal
+      x-package: "06"
+      tags:
+        - groups
+      summary: History of the published texts of a read-and-sign type
+      description: Whoever sees the document types. Most recent first; a published text never changes.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Versions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TextVersions"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: publishTextVersion
+      x-public: kraal
+      x-package: "06"
+      tags:
+        - groups
+      summary: Publish a new version of the text of a read-and-sign type
+      description: |
+        Secretary or group coordination. Idempotent by id. Spanish (`es-ES`) is always required; Catalan, Valencian and
+        Basque are optional and fall back to Spanish. The guardian wording is always required, and the adult and
+        on-behalf wordings when the type applies to the rovers (`wording-missing`). Whoever signed an earlier version
+        does not sign again unless `requiresNewSignature`. In production a text marked BORRADOR is refused
+        (`draft-text-not-allowed`, D6).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewTextVersion"
+      responses:
+        "200":
+          description: Version
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TextVersion"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /v1/kraal/enrollments:
     get:
       operationId: listEnrollments
@@ -1228,6 +1302,38 @@ paths:
           $ref: "#/components/responses/Problem"
         "403":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/signatures/{id}/copy:
+    get:
+      operationId: downloadKraalSignatureCopy
+      x-public: kraal
+      x-package: "06"
+      tags:
+        - groups
+      summary: PDF copy of a signature, for the group
+      description: "Whoever can open the member's record in the kraal. Nobody in the kraal can sign for a family. Answers with `Cache-Control: no-store`."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The copy
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /v1/session/context:
     put:
       operationId: setActiveGroup
@@ -1757,6 +1863,16 @@ components:
         version:
           type: integer
           format: int64
+        answerKind:
+          type: string
+          enum:
+            - acknowledge
+            - yes-no
+          description: Only read-and-sign (package 06)
+        currentTextVersion:
+          type: integer
+          description: Last published text version (read-and-sign); without one
+          families do not see the type: null
     DocumentTypeChange:
       x-public: kraal
       type: object
@@ -2252,6 +2368,45 @@ components:
                 type: integer
               maxAge:
                 type: integer
+    KraalSignature:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - answer
+        - capacity
+        - signedBy
+        - signedAt
+        - textVersion
+        - language
+      properties:
+        id:
+          type: string
+          format: uuid
+        answer:
+          type: string
+          enum:
+            - signed
+            - yes
+            - no
+        capacity:
+          type: string
+          enum:
+            - guardian
+            - holder
+            - on-behalf
+        signedBy:
+          $ref: "#/components/schemas/PersonName"
+        signedAt:
+          type: string
+          format: date-time
+        textVersion:
+          type: integer
+        language:
+          type: string
+        authorizationConfirmed:
+          type: boolean
+          description: "On behalf of an adult: whether the member had confirmed their family's rights (D2)"
     Language:
       x-public: common
       type: string
@@ -2344,6 +2499,9 @@ components:
         current:
           $ref: "#/components/schemas/DocumentContent"
           description: Only to whoever reviews it
+        signature:
+          $ref: "#/components/schemas/KraalSignature"
+          description: "`read-and-sign`: the signature that counts in this round (package 06)"
     MemberDocuments:
       x-public: kraal
       type: object
@@ -2550,6 +2708,8 @@ components:
           type: string
           enum:
             - provide
+            - read-and-sign
+          description: "`read-and-sign` (package 06): administrative, with `round` or `permanent` validity, and `answerKind`"
         category:
           type: string
           enum:
@@ -2566,6 +2726,12 @@ components:
         requiresSignature:
           type: boolean
           default: false
+        answerKind:
+          type: string
+          enum:
+            - acknowledge
+            - yes-no
+          description: "Required for `read-and-sign`. A `yes-no` consent has `round` validity: it is signed again every round"
         validity:
           type: string
           enum:
@@ -2574,6 +2740,27 @@ components:
             - permanent
         mandatory:
           type: boolean
+    NewTextVersion:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - texts
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        requiresNewSignature:
+          type: boolean
+          default: false
+          description: Whoever signed an earlier version has to sign again
+        texts:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            $ref: "#/components/schemas/TextWordings"
     PendingInvitation:
       x-public: common
       type: object
@@ -2672,6 +2859,18 @@ components:
           description: Set by the adult member themselves; the coordination no longer changes them
         appState:
           $ref: "#/components/schemas/AppState"
+    RefusedConsent:
+      x-public: kraal
+      type: object
+      required:
+        - documentTypeId
+        - name
+      properties:
+        documentTypeId:
+          type: string
+          format: uuid
+        name:
+          type: string
     Rejection:
       x-public: kraal
       type: object
@@ -2805,6 +3004,11 @@ components:
         pendingDocuments:
           type: integer
           description: Mandatory or requested documents not up to date in the open round (package 05)
+        refusedConsents:
+          type: array
+          items:
+            $ref: "#/components/schemas/RefusedConsent"
+          description: "Consents answered «No» in the open round, such as image rights: whoever takes the photos needs to know (package 06)"
     SectionOccupancy:
       x-public: kraal
       type: object
@@ -2872,6 +3076,73 @@ components:
                 minimum: 0
                 maximum: 500
                 description: Without a value the section has no cap
+    TextVersion:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - documentTypeId
+        - version
+        - requiresNewSignature
+        - publishedAt
+        - texts
+      properties:
+        id:
+          type: string
+          format: uuid
+        documentTypeId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        requiresNewSignature:
+          type: boolean
+        publishedAt:
+          type: string
+          format: date-time
+        texts:
+          type: array
+          items:
+            $ref: "#/components/schemas/TextWordings"
+    TextVersions:
+      x-public: kraal
+      type: object
+      required:
+        - versions
+      properties:
+        versions:
+          type: array
+          items:
+            $ref: "#/components/schemas/TextVersion"
+    TextWordings:
+      x-public: kraal
+      type: object
+      required:
+        - language
+        - guardian
+      properties:
+        language:
+          type: string
+          enum:
+            - es-ES
+            - ca-ES
+            - ca-ES-valencia
+            - eu-ES
+        guardian:
+          type: string
+          minLength: 1
+          maxLength: 50000
+          description: "Guardian of a minor: «Autorizo que mi hijo…»"
+        adult:
+          type: string
+          minLength: 1
+          maxLength: 50000
+          description: "Adult member: «Autorizo…»"
+        onBehalf:
+          type: string
+          minLength: 1
+          maxLength: 50000
+          description: "Relative on behalf of an adult member: «En nombre de…»"
   responses:
     Problem:
       description: Error with a stable `code`. The client writes the text in the person's language.
@@ -3006,3 +3277,12 @@ x-error-codes:
   link-expired:
     status: 403
     description: The file link has expired or is not valid. The client asks for a new one.
+  wording-missing:
+    status: 400
+    description: A text version lacks a required wording (detail `fields`, such as `es-ES.adult`). Spanish is always required, and the adult and on-behalf wordings when the type applies to the rovers.
+  draft-text-not-allowed:
+    status: 400
+    description: In production a text marked BORRADOR (sample text, D6) cannot be published.
+  not-read-and-sign:
+    status: 409
+    description: Only types of the `read-and-sign` class have texts to sign.

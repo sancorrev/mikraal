@@ -1,0 +1,61 @@
+meta {
+  name: Ana signs the rules for Lucía and Mario at once
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{url}}/v1/family/signatures
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  {
+    "versionId": "{{rules_version}}",
+    "language": "{{rules_language}}",
+    "wording": "{{rules_wording}}",
+    "sha256": "{{rules_sha}}",
+    "items": [
+      {
+        "id": "{{sig_r1}}",
+        "memberId": "{{id_lucia}}"
+      },
+      {
+        "id": "{{sig_r2}}",
+        "memberId": "{{id_mario}}"
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.signatures.length: eq 2
+  res.body.signatures[0].answer: eq signed
+  res.body.signatures[1].answer: eq signed
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("sig_r1", uuid7());
+  bru.setVar("sig_r2", uuid7());
+}
+
+docs {
+  Several children with one text: all or nothing, each idempotent by its id. Package 06.
+}

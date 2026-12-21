@@ -1,0 +1,30 @@
+meta {
+  name: The troop coordinator sees «Yes»
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{child_id}}/documents
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("yes", function () {
+    const d = res.body.documents.find((x) => x.documentType.id === bru.getVar("image_type"));
+    expect(d.signature.answer).to.eql("yes");
+  });
+}
+
+docs {
+  Journey 05 (package 06).
+}

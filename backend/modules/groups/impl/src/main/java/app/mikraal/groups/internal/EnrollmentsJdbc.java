@@ -216,7 +216,7 @@ class EnrollmentsJdbc implements Enrollments {
 
     /** Draft format: it can be half done, but whatever it brings must be valid. */
     private static void validate(Draft b) {
-        boolean ok = b.id() != null && b.groupId() != null && Set.of("child", "self").contains(b.forWhom());
+        boolean ok = b.id() != null && b.groupId() != null && b.forWhom() != null && Set.of("child", "self").contains(b.forWhom());
         MemberData e = b.member();
         if (ok && e != null) {
             ok = lengthy(e.name(), 80) && lengthy(e.surnames(), 120) && lengthy(e.siblingsInGroup(), 200);

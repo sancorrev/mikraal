@@ -265,3 +265,33 @@ codes:
     audience: common
     package: "05"
     description: The file link has expired or is not valid. The client asks for a new one.
+  text-version-outdated:
+    status: 409
+    audience: family
+    package: "06"
+    description: The group published a new version of the text while it was being read (detail `currentVersionId`). Nothing was signed; the client shows the new version.
+  text-mismatch:
+    status: 400
+    audience: family
+    package: "06"
+    description: The fingerprint, language or wording sent does not match the text the API serves for that version, or that wording does not fit who signs.
+  answer-decided-by-holder:
+    status: 409
+    audience: family
+    package: "06"
+    description: The adult member answered this document themselves in this round; a relative can no longer change the answer.
+  wording-missing:
+    status: 400
+    audience: kraal
+    package: "06"
+    description: A text version lacks a required wording (detail `fields`, such as `es-ES.adult`). Spanish is always required, and the adult and on-behalf wordings when the type applies to the rovers.
+  draft-text-not-allowed:
+    status: 400
+    audience: kraal
+    package: "06"
+    description: In production a text marked BORRADOR (sample text, D6) cannot be published.
+  not-read-and-sign:
+    status: 409
+    audience: kraal
+    package: "06"
+    description: Only types of the `read-and-sign` class have texts to sign.

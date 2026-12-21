@@ -38,6 +38,10 @@ mikraal:
   terms:
     # Local only: the legal texts are samples (D6).
     allow-draft: true
+  groups:
+    consents:
+      # Local only: the texts to sign are samples marked BORRADOR (D6).
+      allow-draft: true
   idp:
     # Local adapter of the identity provider (D4): the Keycloak admin API.
     keycloak:

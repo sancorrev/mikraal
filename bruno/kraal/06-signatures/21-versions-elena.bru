@@ -1,0 +1,30 @@
+meta {
+  name: The treasurer reads the history, forbidden
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{url}}/v1/kraal/document-types/{{rs_type}}/versions
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Permissions. Package 06.
+}

@@ -126,8 +126,8 @@ class GroupsConfiguration {
     // --- Package 05 ---
 
     @Bean
-    DocumentData groupsDocumentData(@Qualifier("groupsDb") ModuleDb db, Reads reads) {
-        return new DocumentData(db, reads);
+    DocumentData groupsDocumentData(@Qualifier("groupsDb") ModuleDb db, Reads reads, SignatureData signatures) {
+        return new DocumentData(db, reads, signatures);
     }
 
     @Bean
@@ -151,14 +151,41 @@ class GroupsConfiguration {
 
     @Bean
     app.mikraal.groups.api.Documents documents(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
-                                                Reads reads, DocumentData data, DocumentAccess access, DocumentFilesJdbc files) {
-        return new DocumentsJdbc(db, outbox, reads, data, access, files);
+                                                Reads reads, DocumentData data, DocumentAccess access, DocumentFilesJdbc files,
+                                                SignatureData signatures) {
+        return new DocumentsJdbc(db, outbox, reads, data, access, files, signatures);
     }
 
     @Bean
     app.mikraal.groups.api.DocumentReview documentReview(@Qualifier("groupsDb") ModuleDb db,
             @Qualifier("groupsOutbox") Outbox outbox, Reads reads, DocumentData data, DocumentAccess access,
-            DocumentFilesJdbc files, Permissions permissions) {
-        return new DocumentReviewJdbc(db, outbox, reads, data, access, files, permissions);
+            DocumentFilesJdbc files, Permissions permissions, SignatureData signatures, ConsentTexts consents) {
+        return new DocumentReviewJdbc(db, outbox, reads, data, access, files, permissions, signatures, consents);
+    }
+
+    // --- Package 06 ---
+
+    @Bean
+    SignatureData groupsSignatureData(@Qualifier("groupsDb") ModuleDb db, Reads reads) {
+        return new SignatureData(db, reads);
+    }
+
+    /** The shipped texts to sign; with a BORRADOR text the backend does not start unless drafts are allowed (D6). */
+    @Bean
+    ConsentTexts groupsConsentTexts(org.springframework.core.io.ResourceLoader loader, Environment env) {
+        return ConsentTexts.load(loader.getResource(env.getProperty("mikraal.groups.consents.samples",
+                        "classpath:legal/consents/samples.yaml")),
+                env.getProperty("mikraal.groups.consents.allow-draft", Boolean.class, false));
+    }
+
+    @Bean
+    SignatureCopies groupsSignatureCopies(@Qualifier("groupsDb") ModuleDb db, Reads reads, SignatureData signatures) {
+        return new SignatureCopies(db, reads, signatures);
+    }
+
+    @Bean
+    app.mikraal.groups.api.Signatures signatures(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
+            Reads reads, DocumentData data, DocumentAccess access, SignatureData signatures, SignatureCopies copies) {
+        return new SignaturesJdbc(db, outbox, reads, data, access, signatures, copies);
     }
 }

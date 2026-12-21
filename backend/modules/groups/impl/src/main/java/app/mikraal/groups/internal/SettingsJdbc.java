@@ -41,7 +41,7 @@ class SettingsJdbc implements EnrollmentSettings {
     @Override
     public Settings change(String visibility, boolean enrollmentOpen, List<Capacity> capacities) {
         require();
-        if (!Set.of("link_only", "searchable").contains(visibility)
+        if (visibility == null || !Set.of("link_only", "searchable").contains(visibility)
                 || (capacities != null && capacities.stream().anyMatch(t -> t.sectionId() == null || (t.capacity() != null && (t.capacity() < 0 || t.capacity() > 500))))) {
             throw new BusinessError("invalid-request", 400);
         }

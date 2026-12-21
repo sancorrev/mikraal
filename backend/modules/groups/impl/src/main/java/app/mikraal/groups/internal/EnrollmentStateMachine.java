@@ -25,7 +25,7 @@ final class EnrollmentStateMachine {
             "rejected", Set.of(),
             "withdrawn", Set.of());
 
-    static final Set<String> FINAL_STATES = Set.of("admitted", "rejected", "withdrawn");
+    static final Set<String> FINAL_STATES = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.List.of("admitted", "rejected", "withdrawn")));
 
     private EnrollmentStateMachine() {
     }

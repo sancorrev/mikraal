@@ -1,0 +1,42 @@
+meta {
+  name: Document types: the texts to read and sign with their current version
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/kraal/document-types
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const by = (k) => res.body.types.find((t) => t.key === k);
+  bru.setVar("image_type", by("image-rights").id);
+  bru.setVar("rules_type", by("group-rules").id);
+  bru.setVar("health_type", by("health-card").id);
+  bru.setVar("suffix", String(Date.now()));
+}
+
+tests {
+  test("image rights (yes or no) and the rules (signed), with a published text", function () {
+    const by = (k) => res.body.types.find((t) => t.key === k);
+    expect(by("image-rights").documentClass).to.eql("read-and-sign");
+    expect(by("image-rights").answerKind).to.eql("yes-no");
+    expect(by("group-rules").answerKind).to.eql("acknowledge");
+    expect(by("image-rights").currentTextVersion).to.be.at.least(1);
+    expect(by("health-card").answerKind).to.eql(undefined);
+  });
+}
+
+docs {
+  A read-and-sign type says how it is answered and which version of its text is current. Package 06.
+}

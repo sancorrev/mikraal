@@ -30,7 +30,7 @@ class DocumentsController {
     }
 
     record FamilyDocumentType(UUID id, String name, String explanation, String documentClass, String category,
-                              String validity, boolean mandatory, boolean requiresSignature) {
+                              String validity, boolean mandatory, boolean requiresSignature, String answerKind) {
     }
 
     record FamilyChangeRequest(UUID id, UUID memberId, UUID documentTypeId, String status, Instant submittedAt,
@@ -38,7 +38,8 @@ class DocumentsController {
     }
 
     record FamilyDocument(FamilyDocumentType type, String status, boolean actionNeeded, boolean requested, boolean counts,
-                          LocalDate expiresOn, FamilyChangeRequest openRequest, FamilyChangeRequest lastRejected) {
+                          LocalDate expiresOn, FamilyChangeRequest openRequest, FamilyChangeRequest lastRejected,
+                          SignaturesController.FamilySignature signature) {
     }
 
     record DocumentOverview(UUID memberId, int upToDate, int total, List<FamilyDocument> documents) {
@@ -48,7 +49,7 @@ class DocumentsController {
     }
 
     record FamilyDocumentDetail(FamilyDocument document, String reviewer, List<String> visibleTo, CurrentVersion current,
-                                List<FamilyChangeRequest> history) {
+                                List<FamilyChangeRequest> history, List<SignaturesController.FamilySignature> signatures) {
     }
 
     record NewFileUpload(UUID id, UUID memberId, UUID documentTypeId, String mimeType, Long size, String name) {
@@ -135,14 +136,16 @@ class DocumentsController {
         Documents.CurrentVersion v = d.document().current();
         return new FamilyDocumentDetail(document(d.document()), d.document().type().reviewer(), d.visibleTo(),
                 v == null ? null : new CurrentVersion(content(v.content()), v.approvedAt(), v.outcome()),
-                d.history().stream().map(DocumentsController::request).toList());
+                d.history().stream().map(DocumentsController::request).toList(),
+                d.signatures().stream().map(SignaturesController::signature).toList());
     }
 
     private static FamilyDocument document(Documents.Document d) {
         Documents.TypeInfo t = d.type();
         return new FamilyDocument(new FamilyDocumentType(t.id(), t.name(), t.explanation(), t.documentClass(), t.category(),
-                t.validity(), t.mandatory(), t.requiresSignature()), d.status(), d.actionNeeded(), d.requested(), d.counts(),
-                d.current() == null ? null : d.current().content().expiresOn(), request(d.openRequest()), request(d.lastRejected()));
+                t.validity(), t.mandatory(), t.requiresSignature(), t.answerKind()), d.status(), d.actionNeeded(), d.requested(), d.counts(),
+                d.current() == null ? null : d.current().content().expiresOn(), request(d.openRequest()), request(d.lastRejected()),
+                SignaturesController.signature(d.signature()));
     }
 
     private static FamilyChangeRequest request(Documents.Request r) {

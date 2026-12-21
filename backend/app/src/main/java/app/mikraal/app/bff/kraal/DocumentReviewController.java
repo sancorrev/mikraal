@@ -37,14 +37,15 @@ class DocumentReviewController {
 
     record DocumentType(UUID id, String key, String name, String explanation, String documentClass, String category,
                         AppliesTo appliesTo, String reviewer, boolean requiresSignature, String validity, boolean mandatory,
-                        boolean archived, long version) {
+                        boolean archived, long version, String answerKind, Integer currentTextVersion) {
     }
 
     record DocumentTypes(List<DocumentType> types) {
     }
 
     record NewDocumentType(UUID id, String name, String explanation, String documentClass, String category,
-                           AppliesTo appliesTo, String reviewer, Boolean requiresSignature, String validity, Boolean mandatory) {
+                           AppliesTo appliesTo, String reviewer, Boolean requiresSignature, String validity, Boolean mandatory,
+                           String answerKind) {
     }
 
     record DocumentTypeChange(String name, String explanation, AppliesTo appliesTo, String reviewer,
@@ -96,7 +97,11 @@ class DocumentReviewController {
     }
 
     record MemberDocument(MemberDocumentType documentType, String status, boolean requested, boolean counts,
-                          boolean pendingReview, UUID openRequestId, DocumentContent current) {
+                          boolean pendingReview, UUID openRequestId, DocumentContent current, KraalSignature signature) {
+    }
+
+    record KraalSignature(UUID id, String answer, String capacity, PersonName signedBy, Instant signedAt, int textVersion,
+                          String language, Boolean authorizationConfirmed) {
     }
 
     record MemberDocuments(UUID memberId, int upToDate, int total, List<MemberDocument> documents) {
@@ -123,7 +128,7 @@ class DocumentReviewController {
         }
         return type(review.createType(new DocumentReview.NewType(t.id(), t.name(), t.explanation(), t.documentClass(),
                 t.category(), t.appliesTo().allSections(), t.appliesTo().sectionIds(), t.reviewer(),
-                Boolean.TRUE.equals(t.requiresSignature()), t.validity(), t.mandatory())));
+                Boolean.TRUE.equals(t.requiresSignature()), t.validity(), t.mandatory(), t.answerKind())));
     }
 
     @PatchMapping(path = "/v1/kraal/document-types/{id}", consumes = "application/json", produces = "application/json")
@@ -182,7 +187,7 @@ class DocumentReviewController {
         return new MemberDocuments(m.memberId(), m.upToDate(), m.total(), m.documents().stream()
                 .map(d -> new MemberDocument(new MemberDocumentType(d.type().id(), d.type().name(), d.type().category(),
                         d.type().mandatory()), d.status(), d.requested(), d.counts(), d.pendingReview(), d.openRequestId(),
-                        content(d.current())))
+                        content(d.current()), signature(d.signature())))
                 .toList());
     }
 
@@ -198,7 +203,15 @@ class DocumentReviewController {
     private static DocumentType type(Documents.TypeInfo t) {
         return new DocumentType(t.id(), t.key(), t.name(), t.explanation(), t.documentClass(), t.category(),
                 new AppliesTo(t.sectionIds() == null, t.sectionIds()), t.reviewer(), t.requiresSignature(), t.validity(),
-                t.mandatory(), t.archived(), t.version());
+                t.mandatory(), t.archived(), t.version(), t.answerKind(), t.currentTextVersion());
+    }
+
+    private static KraalSignature signature(app.mikraal.groups.api.Signatures.Signature x) {
+        if (x == null) {
+            return null;
+        }
+        return new KraalSignature(x.id(), x.answer(), x.capacity(), new PersonName(x.signerName(), x.signerSurnames()),
+                x.signedAt(), x.textVersion(), x.language(), x.authorizationConfirmed());
     }
 
     private static ChangeRequestSummary summary(DocumentReview.Summary s) {

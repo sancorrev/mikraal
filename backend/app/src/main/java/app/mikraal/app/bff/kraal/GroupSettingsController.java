@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class GroupSettingsController {
 
-    private static final Set<String> VISIBILITIES = Set.of("link_only", "searchable");
+    private static final Set<String> VISIBILITIES = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.List.of("link_only", "searchable")));
 
     record GroupLink(String code, String url, Instant createdAt) {
     }

@@ -73,6 +73,22 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
         assertThat(submit("POST", "/v1/kraal/change-requests/" + request + "/reject", pablo,
                 "{\"familyMessage\":\"Rechazo Logprueba\"}").statusCode()).isEqualTo(200);
 
+        // Package 06: Ana reads and signs Mario's group rules, fails once with a wrong fingerprint and downloads the copy
+        // (which carries his and her names). Neither the names nor the text reach the log.
+        String ana = Tokens.of(SeedData.subject("ana"), sid());
+        submit("PUT", "/v1/session/context", ana, "{\"groupId\":\"" + SeedData.group("brezo") + "\"}");
+        java.util.UUID rules = SeedData.groupNode("brezo").list("document_types").get(3).id("id");
+        java.util.UUID mario = SeedData.person("brezo", "mario");
+        java.net.http.HttpResponse<String> text = familyApp("GET", "/v1/family/documents/" + rules + "/text?memberId=" + mario, ana, null);
+        assertThat(text.statusCode()).as(text.body()).isEqualTo(200);
+        tools.jackson.databind.JsonNode t = tools.jackson.databind.json.JsonMapper.builder().build().readTree(text.body());
+        String signature = app.mikraal.platform.id.Ids.newId().toString();
+        String body = "{\"versionId\":\"" + t.path("versionId").asString() + "\",\"language\":\"es-ES\",\"wording\":\"guardian\","
+                + "\"sha256\":\"%s\",\"items\":[{\"id\":\"" + signature + "\",\"memberId\":\"" + mario + "\"}]}";
+        assertThat(familyApp("POST", "/v1/family/signatures", ana, body.formatted("0".repeat(64))).statusCode()).isEqualTo(400);
+        assertThat(familyApp("POST", "/v1/family/signatures", ana, body.formatted(t.path("sha256").asString())).statusCode()).isEqualTo(200);
+        assertThat(familyApp("GET", "/v1/family/signatures/" + signature + "/copy", ana, null).statusCode()).isEqualTo(200);
+
         String log = output.getAll();
         assertThat(log).contains("Seed loaded").contains("Internal error id=");
         for (String data : SeedData.personalData()) {
@@ -81,6 +97,8 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
         assertThat(log).doesNotContain("Bearer ").doesNotContain(token);
         assertThat(log).doesNotContain("Ainhoa").doesNotContain(link.substring(link.indexOf("token=") + 6))
                 .doesNotContain(uploadUrl.substring(uploadUrl.indexOf('?') + 1));
+        assertThat(log).doesNotContain(t.path("text").asString().lines().skip(2).findFirst().orElseThrow())
+                .doesNotContain(t.path("sha256").asString());
         assertThat(log).doesNotContain("Zuriñe").doesNotContain("Logprueba").doesNotContain("Amaia").doesNotContain(email);
     }
 

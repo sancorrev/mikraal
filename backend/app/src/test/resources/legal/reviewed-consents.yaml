@@ -1,0 +1,12 @@
+# Stand-in for the texts a professional would review (synthetic, only for ProductionProfileTest): without the
+# BORRADOR mark, the backend starts outside the local profile.
+consents:
+  - key: image-rights
+    name: "Derechos de imagen"
+    explanation: "Texto sintético de prueba."
+    answer_kind: yes-no
+    texts:
+      es-ES:
+        guardian: "Texto sintético revisado para la prueba del perfil de producción."
+        adult: "Texto sintético revisado para la prueba del perfil de producción."
+        on-behalf: "Texto sintético revisado para la prueba del perfil de producción."

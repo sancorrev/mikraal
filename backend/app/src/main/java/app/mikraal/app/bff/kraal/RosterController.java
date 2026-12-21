@@ -35,8 +35,12 @@ class RosterController {
     record RosterGuardian(UUID personId, String name, String surnames, String appState) {
     }
 
+    record RefusedConsent(UUID documentTypeId, String name) {
+    }
+
     record RosterMember(UUID id, String name, String surnames, Section section, boolean adult,
-                            HolderStatus holder, List<RosterGuardian> guardians, int pendingDocuments) {
+                            HolderStatus holder, List<RosterGuardian> guardians, int pendingDocuments,
+                            List<RefusedConsent> refusedConsents) {
     }
 
     record RosterResponse(List<RosterMember> members) {
@@ -98,7 +102,8 @@ class RosterController {
                 .map(e -> new RosterMember(e.id(), e.name(),
                 e.surnames(), section(e.section()), e.adult(), holder(e.holder()),
                 e.guardians().stream().map(t -> new RosterGuardian(t.personId(), t.name(), t.surnames(), t.appState())).toList(),
-                e.pendingDocuments()))
+                e.pendingDocuments(),
+                e.refusedConsents().stream().map(c -> new RefusedConsent(c.documentTypeId(), c.name())).toList()))
                 .toList());
     }
 

@@ -1,11 +1,11 @@
 meta {
   name: Delete the mother from the provider
   type: http
-  seq: 27
+  seq: 30
 }
 
 delete {
-  url: {{admin_url}}/users/{{mother_idp}}
+  url: {{admin_url}}/users/{{family_idp}}
   body: none
   auth: bearer
 }
@@ -19,5 +19,5 @@ assert {
 }
 
 docs {
-  Clean-up of the local provider. The mikraal account stays, as in `01-new-family`. Package 03.
+  Clean-up of the local provider. The mikraal account and its applications stay, like in `journeys/01-new-family`.
 }
