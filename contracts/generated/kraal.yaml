@@ -929,6 +929,232 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/health-change-requests:
+    get:
+      operationId: listHealthChanges
+      x-public: kraal
+      x-package: "07"
+      tags:
+        - groups
+      summary: Health record changes to review
+      description: |
+        Only «Health record change», the member and the date: the content is seen when one is opened. Whoever reviews
+        as section coordination (the member's section or the group's). Not audited: it shows no health data.
+      responses:
+        "200":
+          description: Inbox
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthChangeInbox"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/health-change-requests/{id}:
+    get:
+      operationId: getHealthChange
+      x-public: kraal
+      x-package: "07"
+      tags:
+        - groups
+      summary: A health record change, next to the approved version (it is recorded)
+      description: |
+        Whoever can see the member's health data (`view_health`); `canResolve` says whether they can also decide it.
+        `changes` lists the fields that differ from the approved version. Audited like an opening of the record.
+        Answers with `Cache-Control: no-store`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Change request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalHealthChange"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "410":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/health-change-requests/{id}/adjust:
+    post:
+      operationId: adjustHealthChange
+      x-public: kraal
+      x-package: "07"
+      tags:
+        - groups
+      summary: Approve with corrections; the family sees what was changed
+      description: |
+        There can be no silent correction of medical data: the family sees what it sent, what was kept and which fields
+        changed. Event `groups.health-record-updated.v1`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HealthAdjustment"
+      responses:
+        "200":
+          description: Change request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalHealthChange"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "410":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/health-change-requests/{id}/approve:
+    post:
+      operationId: approveHealthChange
+      x-public: kraal
+      x-package: "07"
+      tags:
+        - groups
+      summary: Approve the change; it becomes the current health record
+      description: |
+        Section coordination of the member or the group's. Only the first of two decisions at once counts (409
+        `change-request-already-resolved`). Event `groups.health-record-updated.v1`, identifiers only.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Change request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalHealthChange"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "410":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/health-change-requests/{id}/reject:
+    post:
+      operationId: rejectHealthChange
+      x-public: kraal
+      x-package: "07"
+      tags:
+        - groups
+      summary: Reject the change with a message for the family
+      description: The approved version stays. The message is stored encrypted like the record.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HealthRejection"
+      responses:
+        "200":
+          description: Change request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalHealthChange"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/health-form:
+    get:
+      operationId: getHealthForm
+      x-public: kraal
+      x-package: "07"
+      tags:
+        - groups
+      summary: The group's extra fields of the health record
+      description: Whoever sees a section's roster or the group coordination. They hold no health data.
+      responses:
+        "200":
+          description: Form
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthForm"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: changeHealthForm
+      x-public: kraal
+      x-package: "07"
+      tags:
+        - groups
+      summary: Change the group's extra fields (at most 5, text or yes-no)
+      description: |
+        The group coordination. A field is never reused for something else: removing one keeps the answers already
+        given in earlier versions; a new field needs a new id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HealthForm"
+      responses:
+        "200":
+          description: Form
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthForm"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
   /v1/kraal/invitations:
     post:
       operationId: invite
@@ -1232,6 +1458,42 @@ paths:
         "409":
           $ref: "#/components/responses/Problem"
         "503":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/members/{id}/health:
+    get:
+      operationId: getMemberHealth
+      x-public: kraal
+      x-package: "07"
+      tags:
+        - groups
+      summary: Open a member's health data (it is recorded)
+      description: |
+        Coordination of the member's section or of the group (relation `view_health`). Never the secretary, the
+        treasurer or a scouter without a position: 403 `forbidden`, and the attempt is recorded too. Every opening is
+        one audit entry with the person and the position, written before anything is shown. The approved version and,
+        if there is one, the notice of a change under review with its id. If the round key was destroyed, `unreadable` is
+        true and no content comes back. Answers with `Cache-Control: no-store`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Health record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalHealthRecord"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
   /v1/kraal/settings:
     get:
@@ -1577,8 +1839,7 @@ components:
         - request
         - version
       properties:
-        summary:
-          $ref: "#/components/schemas/ChangeRequestSummary"
+        summary: '{ $ref: "#/components/schemas/ChangeRequestSummary" }'
         request:
           $ref: "#/components/schemas/KraalChangeRequest"
         current:
@@ -2057,6 +2318,285 @@ components:
           type: string
           enum:
             - ok
+    HealthAdjustment:
+      x-public: kraal
+      type: object
+      required:
+        - content
+      additionalProperties: false
+      properties:
+        content:
+          $ref: "#/components/schemas/HealthContent"
+        familyMessage:
+          type: string
+          minLength: 1
+          maxLength: 1000
+    HealthAllergies:
+      x-public: common
+      type: object
+      required:
+        - answer
+        - items
+      additionalProperties: false
+      properties:
+        answer:
+          $ref: "#/components/schemas/HealthAnswer"
+        items:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/HealthAllergy"
+          description: Only with «yes»
+    HealthAllergy:
+      x-public: common
+      type: object
+      required:
+        - what
+      additionalProperties: false
+      properties:
+        what:
+          type: string
+          minLength: 1
+          maxLength: 500
+        reaction:
+          type: string
+          maxLength: 1000
+          description: What happens to them
+        action:
+          type: string
+          maxLength: 1000
+          description: What to do
+    HealthAnswer:
+      x-public: common
+      type: string
+      enum:
+        - yes
+        - no
+        - unanswered
+      description: «No» and «unanswered» are different answers and are never confused
+    HealthBlock:
+      x-public: common
+      type: object
+      required:
+        - answer
+      additionalProperties: false
+      properties:
+        answer:
+          $ref: "#/components/schemas/HealthAnswer"
+        details:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: Only with «yes»
+          and then required: null
+    HealthChangeInbox:
+      x-public: kraal
+      type: object
+      required:
+        - changeRequests
+      properties:
+        changeRequests:
+          type: array
+          items:
+            $ref: "#/components/schemas/HealthChangeSummary"
+    HealthChangeStatus:
+      x-public: common
+      type: string
+      enum:
+        - submitted
+        - approved
+        - adjusted
+        - rejected
+        - withdrawn
+    HealthChangeSummary:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - kind
+        - submittedAt
+        - member
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+            - health-record
+          description: Shown as «Health record change»; never the content
+        submittedAt:
+          type: string
+          format: date-time
+        member:
+          $ref: "#/components/schemas/HealthMember"
+    HealthContact:
+      x-public: common
+      type: object
+      required:
+        - name
+        - phone
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        phone:
+          type: string
+          minLength: 3
+          maxLength: 40
+        relationship:
+          type: string
+          maxLength: 60
+    HealthContent:
+      x-public: common
+      type: object
+      required:
+        - allergies
+        - medication
+        - diet
+        - conditions
+        - observations
+        - emergencyContacts
+      additionalProperties: false
+      description: What the family writes, kept and shown as written. mikraal does not interpret or complete it.
+      properties:
+        allergies:
+          $ref: "#/components/schemas/HealthAllergies"
+        medication:
+          $ref: "#/components/schemas/HealthMedication"
+        diet:
+          $ref: "#/components/schemas/HealthBlock"
+        conditions:
+          $ref: "#/components/schemas/HealthBlock"
+        observations:
+          $ref: "#/components/schemas/HealthBlock"
+        emergencyContacts:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/HealthContact"
+          description: In order
+        extraFields:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/HealthExtraAnswer"
+    HealthExtraAnswer:
+      x-public: common
+      type: object
+      required:
+        - fieldId
+      additionalProperties: false
+      properties:
+        fieldId:
+          type: string
+          format: uuid
+        answer:
+          $ref: "#/components/schemas/HealthAnswer"
+        text:
+          type: string
+          maxLength: 2000
+    HealthForm:
+      x-public: common
+      type: object
+      required:
+        - fields
+      additionalProperties: false
+      properties:
+        fields:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/HealthFormField"
+    HealthFormField:
+      x-public: common
+      type: object
+      required:
+        - id
+        - label
+        - kind
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+          minLength: 1
+          maxLength: 200
+        kind:
+          type: string
+          enum:
+            - text
+            - yes-no
+    HealthMedication:
+      x-public: common
+      type: object
+      required:
+        - answer
+        - items
+      additionalProperties: false
+      properties:
+        answer:
+          $ref: "#/components/schemas/HealthAnswer"
+        items:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/HealthMedicine"
+          description: Only with «yes»
+    HealthMedicine:
+      x-public: common
+      type: object
+      required:
+        - name
+        - carriesIt
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        dose:
+          type: string
+          maxLength: 500
+          description: As the family writes it
+        schedule:
+          type: string
+          maxLength: 1000
+          description: As the family writes it
+        carriesIt:
+          type: boolean
+    HealthMember:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - name
+        - surnames
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        surnames:
+          type: string
+        section:
+          $ref: "#/components/schemas/SectionSummary"
+    HealthRejection:
+      x-public: kraal
+      type: object
+      required:
+        - familyMessage
+      additionalProperties: false
+      properties:
+        familyMessage:
+          type: string
+          minLength: 1
+          maxLength: 1000
     HolderStatus:
       x-public: kraal
       type: object
@@ -2293,6 +2833,102 @@ components:
         version:
           type: integer
           format: int64
+    KraalHealthChange:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - status
+        - member
+        - submittedAt
+        - submittedBy
+        - capacity
+        - submitted
+        - changes
+        - canResolve
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/HealthChangeStatus"
+        member:
+          $ref: "#/components/schemas/HealthMember"
+        submittedAt:
+          type: string
+          format: date-time
+        submittedBy:
+          $ref: "#/components/schemas/PersonName"
+        capacity:
+          type: string
+          enum:
+            - guardian
+            - holder
+            - on-behalf
+        submitted:
+          $ref: "#/components/schemas/HealthContent"
+        current:
+          $ref: "#/components/schemas/HealthContent"
+          description: The approved version it would replace
+        changes:
+          type: array
+          items:
+            type: string
+          description: Fields that differ from the approved version
+        result:
+          $ref: "#/components/schemas/HealthContent"
+        familyMessage:
+          type: string
+        resolvedAt:
+          type: string
+          format: date-time
+        resolvedBy:
+          $ref: "#/components/schemas/PersonName"
+        canResolve:
+          type: boolean
+    KraalHealthRecord:
+      x-public: kraal
+      type: object
+      required:
+        - memberId
+        - form
+        - accessRecorded
+      properties:
+        memberId:
+          type: string
+          format: uuid
+        approved:
+          $ref: "#/components/schemas/KraalHealthVersion"
+        pendingChange:
+          $ref: "#/components/schemas/PendingHealthChange"
+        form:
+          $ref: "#/components/schemas/HealthForm"
+        accessRecorded:
+          type: boolean
+          description: Always true; the web says that the opening was recorded
+        unreadable:
+          type: boolean
+          description: "The approved content cannot be read any more: its round key was destroyed"
+    KraalHealthVersion:
+      x-public: kraal
+      type: object
+      required:
+        - content
+        - reviewedAt
+        - outcome
+      properties:
+        content:
+          $ref: "#/components/schemas/HealthContent"
+        reviewedAt:
+          type: string
+          format: date-time
+        outcome:
+          type: string
+          enum:
+            - approved
+            - adjusted
+        reviewedBy:
+          $ref: "#/components/schemas/PersonName"
     KraalInvitation:
       x-public: kraal
       type: object
@@ -2761,6 +3397,19 @@ components:
           maxItems: 4
           items:
             $ref: "#/components/schemas/TextWordings"
+    PendingHealthChange:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - submittedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        submittedAt:
+          type: string
+          format: date-time
     PendingInvitation:
       x-public: common
       type: object
@@ -3286,3 +3935,6 @@ x-error-codes:
   not-read-and-sign:
     status: 409
     description: Only types of the `read-and-sign` class have texts to sign.
+  health-record-unreadable:
+    status: 410
+    description: The health record cannot be read because its round key was destroyed. Nothing can recover it; the family can send it again.

@@ -12,11 +12,13 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 04 | Inscripción nueva | Terminado | `feat(04): inscripción nueva` |
 | 05 | Entrega y revisión de documentos | Terminado | `feat(05): entrega y revisión de documentos` |
 | 06 | Firma y consentimientos | Terminado | `feat(06): firma y consentimientos` |
-| 07–14 | | Sin empezar | |
+| 07 | Ficha de salud | Terminado, pendiente de revisión | `feat(07): ficha de salud` |
+| 08–14 | | Sin empezar | |
 
-**Para continuar:** abre una sesión nueva, lee este fichero, `CLAUDE.md`, `docs/glosario.md`,
-`docs/decisiones-abiertas.md` y el paquete siguiente (ahora, el 07: ficha de salud). Después:
-`make up && make seed && make test && make bruno`. Tras el 07, parar a revisión.
+**Para continuar:** el 07 espera revisión (parada obligatoria). Con el visto bueno, abre una sesión nueva, lee este
+fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y el paquete siguiente (el 08: cambios de
+datos y periodo de actualización). Después: `make up && make seed && make test && make bruno`. La siguiente parada
+obligatoria es tras el 14.
 
 ---
 
@@ -64,6 +66,66 @@ nombres en español con los que se escribieron; al programar se traducen con el 
 | 7 | Bruno y sus herramientas | Pendiente |
 | 8 | Comentarios, nombres de pruebas y mensajes de registro | Pendiente |
 | 9 | `make test`, `make bruno` (dos veces) y `make bruno-coverage` desde cero; CLAUDE.md y docs con los nombres nuevos | Pendiente |
+
+---
+
+## 07 · Ficha de salud
+
+Módulo `groups`: la ficha de salud como solicitudes de cambio revisadas por la coordinación de sección
+(`HealthRecordsJdbc`, interfaz pública `HealthRecords`) y sus reglas sin base de datos (`HealthContentRules`:
+validación por rutas y lista de cambios). El contenido es un único JSON cifrado por fila con la clave de grupo y
+ronda; se descifra solo después de registrar la apertura. La declaración que firma la familia viaja con los textos de
+muestra del 06 (`ConsentTexts.healthDeclaration`, BORRADOR). Plataforma: `Audit.entries` (consultas por persona, con
+RLS) y `TestDatabase.dump()` para las pruebas. BFF: `bff/family/HealthController` y `bff/kraal/HealthController`, cada
+uno con sus tipos; todas las respuestas con datos de salud llevan `Cache-Control: no-store`. Contrato
+`contracts/openapi/groups.yaml` 0.7.0 (14 operaciones nuevas: 6 de familias y 8 del kraal); error
+`health-record-unreadable`; eventos `groups.health-change-submitted.v1` y `groups.health-record-updated.v1` (solo
+ids); migración `V7__health_record.sql` (tres tablas con `tenant_id` y RLS forzado, sin `DELETE` para el rol de la
+aplicación). OpenFGA: relación nueva `manage_health_form` (solo la coordinación de grupo), con sus casos en
+`model.fga.yaml`; `view_health` ya existía. La semilla trae en cada grupo un campo propio y una ficha aprobada, y en
+Brezo un cambio de Mario en la bandeja.
+
+| Criterio | Prueba (`HealthRecordTest` salvo otra indicación) |
+|---|---|
+| Un volcado de la base de datos no contiene en claro un texto de prueba, ni los logs ni los eventos | `the_content_is_never_in_plain_text_in_the_database_the_events_or_a_dump` (`pg_dump` real dentro del contenedor: ni la alergia, ni la dosis corregida, ni el mensaje; eventos solo con ids; el rol de aplicación lee cifrado); `LogWithoutPersonalDataTest` (envío, error de validación, apertura, ajuste con mensaje, rechazo a la secretaría y consultas: nada en el log); Bruno `kraal/07-health/inbox-irene` (la bandeja sin contenido) |
+| La secretaría y un scouter sin cargo reciben rechazo y el intento queda registrado | `the_secretary_the_treasurer_and_a_scouter_without_a_position_are_refused_and_the_attempt_is_recorded` (tres 403 = tres entradas `denied`, también al abrir el cambio y al aprobarlo; ninguna lectura por cargo); Bruno `kraal/07-health/member-pablo`, `member-elena`, `member-raul`, `change-pablo`, `approve-raul`; `journeys/06-health-record/pablo-refused` |
+| Cada apertura da exactamente una entrada de auditoría con persona y cargo; si la auditoría falla, no se muestra | `each_opening_is_exactly_one_audit_entry_…` (+1 por apertura, cuenta de Irene con `position:section_coordinator` y de Marta con `position:group_coordinator`); `if_the_audit_cannot_be_written_the_record_is_not_shown` (se retira el `INSERT` sobre `platform.audit` al rol de la plataforma: 500 sin el contenido en el kraal y en la familia; al devolverlo, se ve) |
+| Se distingue «sin responder» de «No» | `no_and_unanswered_are_stored_and_shown_differently` (familia y kraal); `HealthContentRulesTest`; Bruno `family/07-health/send-lucia`, `kraal/07-health/member-irene`, `journeys/06/family-sees-approved` |
+| Con un cambio pendiente, la coordinación ve la versión aprobada y el aviso | `with_a_change_under_review_the_coordination_sees_the_approved_version_and_the_notice` (sin el contenido pendiente; al abrir el cambio, la versión aprobada y `changes`; un envío nuevo retira el abierto); Bruno `kraal/07-health/member-irene-pending`, `journeys/06/member-pending` |
+| Destruida la clave de la ronda, la ficha no se recupera | `once_the_round_key_is_destroyed_the_record_cannot_be_recovered_…` (la ficha se mueve a una ronda cerrada propia de la prueba, se destruye su clave: `unreadable` sin contenido en familia y kraal, 410 al abrir la solicitud, el texto no está en el volcado, y la familia puede reenviarla y el kraal revisarla) |
+| Quitar el derecho de ver a un tutor lo bloquea al momento | `removing_a_guardians_view_right_blocks_them_at_once` (la coordinación retira `view`: 403 `missing-right` en la ficha, las consultas y el envío) |
+| Cada envío es una solicitud revisada por la coordinación de sección, firmando que es correcto | `a_guardian_sends_the_record_the_section_coordination_approves_it_…` (idempotente por id, bandeja sin contenido, apertura y aprobación); `the_declaration_signed_is_the_exact_text_shown` (huella, redacción, idioma y versión; idioma con reserva al castellano); `a_guardian_needs_the_view_right_to_see_it_and_also_documents_to_send_it`; Bruno `family/07-health/send-*` |
+| Aprobada tras ajuste, la familia ve qué cambió; rechazo con mensaje | `an_adjustment_shows_the_family_what_changed_and_a_rejection_keeps_the_approved_version` (mensaje guardado cifrado); `of_two_decisions_at_once_only_the_first_counts`; Bruno `kraal/07-health/adjust-irene`, `reject-irene`, `journeys/06/family-sees-adjustment` |
+| La familia ve quién del grupo la consultó | `each_opening_…` (Marta y luego Irene, con su cargo); Bruno `family/07-health/accesses-lucia`, `journeys/06/accesses` |
+| El titular ve y envía su propia ficha | `the_holder_sees_and_sends_their_own_record_and_others_are_not_holders`; Bruno `family/07-health/sofia-*`, `ana-my-*` |
+| Campos propios del grupo | `the_extra_fields_are_set_by_the_group_coordination_and_a_field_keeps_its_kind`; `HealthContentRulesTest`; Bruno `kraal/07-health/form-*` |
+| Contenido no válido sin revelar valores | `an_invalid_content_answers_the_wrong_fields_and_never_their_values`; `HealthContentRulesTest`; Bruno `family/07-health/send-invalid` |
+| Fuga entre grupos de cada endpoint | `another_group_never_sees_or_touches_a_record` (Tomás, Marta, Iván y Carmen; también la auditoría); `IsolationAndSeedTest` con las tres tablas nuevas llenas en los dos grupos; Bruno `leak-*` |
+| Permisos de cada operación (puede, no puede, sin sesión) | `the_secretary_…`, `the_extra_fields_…`, `the_family_cannot_review_and_the_kraal_cannot_send`, `without_a_session_nothing_is_served` (las 14 operaciones); Bruno, un rechazo y una petición sin sesión por operación |
+
+Resultados (21 dic 2026): `make test`: 224 pruebas del backend, 0 fallos (20 en `HealthRecordTest`, 4 en
+`HealthContentRulesTest`, 6 en `ConsentTextsTest`), contratos 7/7, herramientas 4/4. Modelo de OpenFGA: 9 pruebas, 87
+comprobaciones. `make bruno`, dos ejecuciones completas seguidas en verde: familia 223 peticiones y 504 asserts, kraal
+299 y 600, recorridos 229 y 419. `make bruno-coverage`: 96/96 operaciones, 751 peticiones.
+
+Supuestos S74 a S83. Cambios fuera del 07 que conviene saber:
+
+- `legal/consents/samples.yaml` (y el sustituto revisado de `ProductionProfileTest`) debe traer `health_declaration`:
+  sin ella el backend no arranca. Producción la recibe con los textos revisados (D6).
+- La carpeta `journeys/09-rover-aged-19` pasa a la posición 9 para dejar la 8 al recorrido 06.
+- `Audit` gana `entries(subjectId, data, action)`; `TestDatabase` gana `dump()`.
+
+Pendiente y fuera:
+
+- Acceso en actividad y de emergencia (lista sin conexión): fuera del paquete.
+- Declaración legal de verdad y sus traducciones (D6): hoy, muestra en castellano con BORRADOR.
+- Avisar a la coordinación de un cambio urgente en la ficha: con el 11 (el evento ya existe, solo con ids).
+- La ficha como pendiente en el inicio: con el 09. Re-cifrar la ficha al abrir ronda nueva: con el 10.
+- Pantallas de la app (sin caché en disco de los datos de salud) y de la web (ficha cerrada por defecto).
+
+Qué revisar con más cuidado: el orden en `HealthRecordsJdbc` (permiso → auditoría → descifrado) y `recordAccess`;
+cómo se describe el cargo en `requireKraalView` (S77); la reserva cuando la clave está destruida (S78); que ninguna
+respuesta del kraal con datos de salud olvide `no-store`.
 
 ---
 

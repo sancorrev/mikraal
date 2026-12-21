@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.health-record-updated.v1",
+  "description": "A member's health record has a new current version, approved or adjusted by the section coordination (package 07). Identifiers only: never anything about the content.",
+  "type": "object",
+  "required": [
+    "versionId",
+    "changeRequestId",
+    "memberId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "versionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "changeRequestId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

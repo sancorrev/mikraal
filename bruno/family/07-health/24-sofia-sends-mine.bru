@@ -1,0 +1,61 @@
+meta {
+  name: Sofía sends her own record
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{url}}/v1/family/me/health/change-requests
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+body:json {
+  {
+    "id": "{{health_sofia}}",
+    "content": {
+      "allergies": { "answer": "yes", "items": [{ "what": "Alergia inventada (Bruno)", "reaction": "Ronchas", "action": "Antihistamínico y avisar a la familia" }] },
+      "medication": { "answer": "yes", "items": [{ "name": "Jarabe inventado", "dose": "5 ml", "schedule": "Por la noche", "carriesIt": true }] },
+      "diet": { "answer": "no" },
+      "conditions": { "answer": "unanswered" },
+      "observations": { "answer": "no" },
+      "emergencyContacts": [{ "name": "Abuela inventada", "phone": "600000001", "relationship": "abuela" }]
+    },
+    "declaration": { "version": "{{sofia_decl_version}}", "language": "{{sofia_decl_language}}", "wording": "{{sofia_decl_wording}}", "sha256": "{{sofia_decl_sha}}" }
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq submitted
+  res.body.id: eq {{health_sofia}}
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("health_sofia", uuid7());
+}
+
+tests {
+  test("never cached", function () {
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+  });
+}
+
+docs {
+  Signed with the adult's wording. Package 07.
+}

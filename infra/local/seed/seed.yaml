@@ -112,6 +112,14 @@ groups:
     signatures:
       - { id: 019af232-b288-7c38-8e28-9c0d1e2f3a09, member: lucia, type: image-rights, answer: "yes", signer: ana, account: ana }
       - { id: 019af232-b289-7d39-8f29-0d1e2f3a4b10, member: sofia, type: image-rights, answer: "no", signer: sofia, account: sofia }
+    # Package 07: an extra field of the health record, Lucía's record approved by Irene and a change to Mario's waiting
+    # in the inbox. The content is made up and stored encrypted with the group and round key.
+    health_form:
+      - { id: 019af232-b290-7e40-8a30-1a2b3c4d5e60, label: "¿Sabe nadar?", kind: yes-no }
+    health_records:
+      - { id: 019af232-b291-7f41-8b31-2b3c4d5e6f61, version: 019af232-b292-7a42-8c32-3c4d5e6f7a62, member: lucia,
+          signer: ana, account: ana, status: approved, reviewer: irene, allergy: "Polen de gramíneas (dato inventado)" }
+      - { id: 019af232-b293-7b43-8d33-4d5e6f7a8b63, member: mario, signer: ana, account: ana, status: submitted }
   - key: drago
     id: 019af232-b225-70da-92cb-9038314e15ad
     name: "Grupo Scout Drago 77"
@@ -187,6 +195,11 @@ groups:
     signatures:
       - { id: 019af232-b28a-7e3a-8a2a-1e2f3a4b5c11, member: noa, type: image-rights, answer: "yes", signer: ivan, account: ivan }
       - { id: 019af232-b28b-7f3b-8b2b-2f3a4b5c6d12, member: aday, type: group-rules, answer: signed, signer: aday, account: aday }
+    health_form:
+      - { id: 019af232-b294-7c44-8e34-5e6f7a8b9c64, label: "¿Necesita crema solar especial?", kind: yes-no }
+    health_records:
+      - { id: 019af232-b295-7d45-8f35-6f7a8b9c0d65, version: 019af232-b296-7e46-8a36-7a8b9c0d1e66, member: noa,
+          signer: ivan, account: ivan, status: approved, reviewer: tomas, allergy: "Frutos secos (dato inventado)" }
 
 # Accounts: one per person across the platform. idp_subject is the user id in the local Keycloak.
 # Those with a position also have the second factor (TOTP) with the seed's test secret.

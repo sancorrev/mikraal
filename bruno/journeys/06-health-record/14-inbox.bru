@@ -1,0 +1,34 @@
+meta {
+  name: Irene sees «health record change» in her inbox
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{url}}/v1/kraal/health-change-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("never the content", function () {
+    const body = JSON.stringify(res.body);
+    expect(body).to.not.contain("allergies");
+    expect(body).to.not.contain("Jarabe");
+  });
+  test("her change is there, without content", function () {
+    expect(res.body.changeRequests.map((c) => c.id)).to.include(bru.getVar("journey_health_1"));
+  });
+}
+
+docs {
+  The section coordination reviews it. Journey 06 (package 07).
+}

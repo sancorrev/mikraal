@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: mikraal · groups module
-  version: 0.6.0
+  version: 0.7.0
   description: |
     People, guardians, sections and rounds (package 03 onwards). The group being worked on is always the
     session's active group (`PUT /v1/session/context`): no parameter changes it.
@@ -1152,6 +1152,269 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /v1/family/children/{id}/health:
+    get:
+      operationId: getChildHealth
+      x-public: family
+      x-package: "07"
+      tags: [groups]
+      summary: A child's health record, the change under review and the declaration to sign
+      description: |
+        Guardian with the `view` right (relation `view_health`). The approved version, the change still under review
+        (shown with a clear notice: it may be urgent) and the last resolution, with what the group changed if it
+        adjusted it. «No» and «unanswered» are different answers. If the round key was destroyed, `unreadable` is
+        true and nothing of the old content comes back: the family can send it again. Answers with
+        `Cache-Control: no-store`.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Health record, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyHealthRecord" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/children/{id}/health/change-requests:
+    post:
+      operationId: submitChildHealthChange
+      x-public: family
+      x-package: "07"
+      tags: [groups]
+      summary: Send the health record (a change request), also the first time
+      description: |
+        Requires the `documents` and `view` rights. With it the family signs that the data is correct: the declaration
+        text served by the GET, identified by version, language and SHA-256. Idempotent by id; a new one withdraws the
+        open one. The section coordination reviews it. Stored encrypted with the group and round key. Event
+        `groups.health-change-submitted.v1`, identifiers only. Answers with `Cache-Control: no-store`.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewHealthChange" } } }
+      responses:
+        "200": { description: Change request, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyHealthChange" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/children/{id}/health/accesses:
+    get:
+      operationId: listChildHealthAccesses
+      x-public: family
+      x-package: "07"
+      tags: [groups]
+      summary: Who in the group has opened the health record
+      description: Openings by the kraal, newest first, with the person and the position. Same rights as the record.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Openings, content: { application/json: { schema: { $ref: "#/components/schemas/HealthAccesses" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/me/health:
+    get:
+      operationId: getMyHealth
+      x-public: family
+      x-package: "07"
+      tags: [groups]
+      summary: My own health record, as holder (18 to 21)
+      description: "Like a child's. Who is not a holder gets `not-a-holder`. Answers with `Cache-Control: no-store`."
+      parameters: [{ $ref: "#/components/parameters/AppVersion" }]
+      responses:
+        "200": { description: Health record, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyHealthRecord" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/me/health/change-requests:
+    post:
+      operationId: submitMyHealthChange
+      x-public: family
+      x-package: "07"
+      tags: [groups]
+      summary: Send my own health record, as holder
+      description: "Like a child's. Answers with `Cache-Control: no-store`."
+      parameters: [{ $ref: "#/components/parameters/AppVersion" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewHealthChange" } } }
+      responses:
+        "200": { description: Change request, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyHealthChange" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/me/health/accesses:
+    get:
+      operationId: listMyHealthAccesses
+      x-public: family
+      x-package: "07"
+      tags: [groups]
+      summary: Who in the group has opened my health record
+      parameters: [{ $ref: "#/components/parameters/AppVersion" }]
+      responses:
+        "200": { description: Openings, content: { application/json: { schema: { $ref: "#/components/schemas/HealthAccesses" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/kraal/members/{id}/health:
+    get:
+      operationId: getMemberHealth
+      x-public: kraal
+      x-package: "07"
+      tags: [groups]
+      summary: Open a member's health data (it is recorded)
+      description: |
+        Coordination of the member's section or of the group (relation `view_health`). Never the secretary, the
+        treasurer or a scouter without a position: 403 `forbidden`, and the attempt is recorded too. Every opening is
+        one audit entry with the person and the position, written before anything is shown. The approved version and,
+        if there is one, the notice of a change under review with its id. If the round key was destroyed, `unreadable` is
+        true and no content comes back. Answers with `Cache-Control: no-store`.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Health record, content: { application/json: { schema: { $ref: "#/components/schemas/KraalHealthRecord" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/health-change-requests:
+    get:
+      operationId: listHealthChanges
+      x-public: kraal
+      x-package: "07"
+      tags: [groups]
+      summary: Health record changes to review
+      description: |
+        Only «Health record change», the member and the date: the content is seen when one is opened. Whoever reviews
+        as section coordination (the member's section or the group's). Not audited: it shows no health data.
+      responses:
+        "200": { description: Inbox, content: { application/json: { schema: { $ref: "#/components/schemas/HealthChangeInbox" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/health-change-requests/{id}:
+    get:
+      operationId: getHealthChange
+      x-public: kraal
+      x-package: "07"
+      tags: [groups]
+      summary: A health record change, next to the approved version (it is recorded)
+      description: |
+        Whoever can see the member's health data (`view_health`); `canResolve` says whether they can also decide it.
+        `changes` lists the fields that differ from the approved version. Audited like an opening of the record.
+        Answers with `Cache-Control: no-store`.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Change request, content: { application/json: { schema: { $ref: "#/components/schemas/KraalHealthChange" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "410": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/health-change-requests/{id}/approve:
+    post:
+      operationId: approveHealthChange
+      x-public: kraal
+      x-package: "07"
+      tags: [groups]
+      summary: Approve the change; it becomes the current health record
+      description: |
+        Section coordination of the member or the group's. Only the first of two decisions at once counts (409
+        `change-request-already-resolved`). Event `groups.health-record-updated.v1`, identifiers only.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Change request, content: { application/json: { schema: { $ref: "#/components/schemas/KraalHealthChange" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "410": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/health-change-requests/{id}/adjust:
+    post:
+      operationId: adjustHealthChange
+      x-public: kraal
+      x-package: "07"
+      tags: [groups]
+      summary: Approve with corrections; the family sees what was changed
+      description: |
+        There can be no silent correction of medical data: the family sees what it sent, what was kept and which fields
+        changed. Event `groups.health-record-updated.v1`.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/HealthAdjustment" } } }
+      responses:
+        "200": { description: Change request, content: { application/json: { schema: { $ref: "#/components/schemas/KraalHealthChange" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "410": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/health-change-requests/{id}/reject:
+    post:
+      operationId: rejectHealthChange
+      x-public: kraal
+      x-package: "07"
+      tags: [groups]
+      summary: Reject the change with a message for the family
+      description: The approved version stays. The message is stored encrypted like the record.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/HealthRejection" } } }
+      responses:
+        "200": { description: Change request, content: { application/json: { schema: { $ref: "#/components/schemas/KraalHealthChange" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/health-form:
+    get:
+      operationId: getHealthForm
+      x-public: kraal
+      x-package: "07"
+      tags: [groups]
+      summary: The group's extra fields of the health record
+      description: Whoever sees a section's roster or the group coordination. They hold no health data.
+      responses:
+        "200": { description: Form, content: { application/json: { schema: { $ref: "#/components/schemas/HealthForm" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: changeHealthForm
+      x-public: kraal
+      x-package: "07"
+      tags: [groups]
+      summary: Change the group's extra fields (at most 5, text or yes-no)
+      description: |
+        The group coordination. A field is never reused for something else: removing one keeps the answers already
+        given in earlier versions; a new field needs a new id.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/HealthForm" } } }
+      responses:
+        "200": { description: Form, content: { application/json: { schema: { $ref: "#/components/schemas/HealthForm" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
 components:
   schemas:
     Right:
@@ -1993,7 +2256,7 @@ components:
       type: object
       required: [summary, request, version]
       properties:
-        summary: { $ref: "#/components/schemas/ChangeRequestSummary" }
+        summary: "{ $ref: \"#/components/schemas/ChangeRequestSummary\" }"
         request: { $ref: "#/components/schemas/KraalChangeRequest" }
         current:
           type: object
@@ -2187,3 +2450,275 @@ components:
       required: [versions]
       properties:
         versions: { type: array, items: { $ref: "#/components/schemas/TextVersion" } }
+    HealthAnswer:
+      x-public: common
+      type: string
+      enum: [yes, no, unanswered]
+      description: "«No» and «unanswered» are different answers and are never confused"
+    HealthAllergy:
+      x-public: common
+      type: object
+      required: [what]
+      additionalProperties: false
+      properties:
+        what: { type: string, minLength: 1, maxLength: 500 }
+        reaction: { type: string, maxLength: 1000, description: What happens to them }
+        action: { type: string, maxLength: 1000, description: What to do }
+    HealthMedicine:
+      x-public: common
+      type: object
+      required: [name, carriesIt]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        dose: { type: string, maxLength: 500, description: As the family writes it }
+        schedule: { type: string, maxLength: 1000, description: As the family writes it }
+        carriesIt: { type: boolean }
+    HealthAllergies:
+      x-public: common
+      type: object
+      required: [answer, items]
+      additionalProperties: false
+      properties:
+        answer: { $ref: "#/components/schemas/HealthAnswer" }
+        items: { type: array, maxItems: 20, items: { $ref: "#/components/schemas/HealthAllergy" }, description: Only with «yes» }
+    HealthMedication:
+      x-public: common
+      type: object
+      required: [answer, items]
+      additionalProperties: false
+      properties:
+        answer: { $ref: "#/components/schemas/HealthAnswer" }
+        items: { type: array, maxItems: 20, items: { $ref: "#/components/schemas/HealthMedicine" }, description: Only with «yes» }
+    HealthBlock:
+      x-public: common
+      type: object
+      required: [answer]
+      additionalProperties: false
+      properties:
+        answer: { $ref: "#/components/schemas/HealthAnswer" }
+        details: { type: string, minLength: 1, maxLength: 2000, description: Only with «yes», and then required }
+    HealthContact:
+      x-public: common
+      type: object
+      required: [name, phone]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        phone: { type: string, minLength: 3, maxLength: 40 }
+        relationship: { type: string, maxLength: 60 }
+    HealthExtraAnswer:
+      x-public: common
+      type: object
+      required: [fieldId]
+      additionalProperties: false
+      properties:
+        fieldId: { type: string, format: uuid }
+        answer: { $ref: "#/components/schemas/HealthAnswer" }
+        text: { type: string, maxLength: 2000 }
+    HealthContent:
+      x-public: common
+      type: object
+      required: [allergies, medication, diet, conditions, observations, emergencyContacts]
+      additionalProperties: false
+      description: What the family writes, kept and shown as written. mikraal does not interpret or complete it.
+      properties:
+        allergies: { $ref: "#/components/schemas/HealthAllergies" }
+        medication: { $ref: "#/components/schemas/HealthMedication" }
+        diet: { $ref: "#/components/schemas/HealthBlock" }
+        conditions: { $ref: "#/components/schemas/HealthBlock" }
+        observations: { $ref: "#/components/schemas/HealthBlock" }
+        emergencyContacts: { type: array, maxItems: 5, items: { $ref: "#/components/schemas/HealthContact" }, description: In order }
+        extraFields: { type: array, maxItems: 5, items: { $ref: "#/components/schemas/HealthExtraAnswer" } }
+    HealthFormField:
+      x-public: common
+      type: object
+      required: [id, label, kind]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string, minLength: 1, maxLength: 200 }
+        kind: { type: string, enum: [text, yes-no] }
+    HealthForm:
+      x-public: common
+      type: object
+      required: [fields]
+      additionalProperties: false
+      properties:
+        fields: { type: array, maxItems: 5, items: { $ref: "#/components/schemas/HealthFormField" } }
+    HealthDeclaration:
+      x-public: family
+      type: object
+      required: [version, language, wording, text, sha256]
+      properties:
+        version: { type: string }
+        language: { type: string }
+        wording: { type: string, enum: [guardian, adult, on-behalf] }
+        text: { type: string }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+    SignedHealthDeclaration:
+      x-public: family
+      type: object
+      required: [version, language, wording, sha256]
+      additionalProperties: false
+      properties:
+        version: { type: string, maxLength: 40 }
+        language: { type: string, enum: [es-ES, ca-ES, ca-ES-valencia, eu-ES] }
+        wording: { type: string, enum: [guardian, adult, on-behalf] }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+    NewHealthChange:
+      x-public: family
+      type: object
+      required: [id, content, declaration]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        content: { $ref: "#/components/schemas/HealthContent" }
+        declaration: { $ref: "#/components/schemas/SignedHealthDeclaration" }
+    HealthChangeStatus:
+      x-public: common
+      type: string
+      enum: [submitted, approved, adjusted, rejected, withdrawn]
+    FamilyHealthChange:
+      x-public: family
+      type: object
+      required: [id, status, submittedAt, submitted]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/HealthChangeStatus" }
+        submittedAt: { type: string, format: date-time }
+        submitted: { $ref: "#/components/schemas/HealthContent" }
+        result: { $ref: "#/components/schemas/HealthContent" }
+        changes: { type: array, items: { type: string }, description: "Adjusted: the fields the group changed, such as `medication.items[0].dose`" }
+        familyMessage: { type: string }
+        resolvedAt: { type: string, format: date-time }
+    FamilyHealthVersion:
+      x-public: family
+      type: object
+      required: [content, reviewedAt, outcome]
+      properties:
+        content: { $ref: "#/components/schemas/HealthContent" }
+        reviewedAt: { type: string, format: date-time }
+        outcome: { type: string, enum: [approved, adjusted] }
+    SuggestedContact:
+      x-public: family
+      type: object
+      required: [name, surnames]
+      properties:
+        name: { type: string }
+        surnames: { type: string }
+        relationship: { type: string }
+    FamilyHealthRecord:
+      x-public: family
+      type: object
+      required: [memberId, form, suggestedContacts, declaration, canSubmit]
+      properties:
+        memberId: { type: string, format: uuid }
+        approved: { $ref: "#/components/schemas/FamilyHealthVersion" }
+        pendingChange: { $ref: "#/components/schemas/FamilyHealthChange" }
+        lastResolution: { $ref: "#/components/schemas/FamilyHealthChange" }
+        form: { $ref: "#/components/schemas/HealthForm" }
+        suggestedContacts: { type: array, items: { $ref: "#/components/schemas/SuggestedContact" }, description: The guardians, in order, to start the emergency contacts from }
+        declaration: { $ref: "#/components/schemas/HealthDeclaration" }
+        canSubmit: { type: boolean }
+        unreadable: { type: boolean, description: "The earlier content cannot be read any more: its round key was destroyed" }
+    HealthAccess:
+      x-public: family
+      type: object
+      required: [at, name, surnames, position]
+      properties:
+        at: { type: string, format: date-time }
+        name: { type: string }
+        surnames: { type: string }
+        position: { type: string, enum: [section_coordinator, group_coordinator] }
+    HealthAccesses:
+      x-public: family
+      type: object
+      required: [accesses]
+      properties:
+        accesses: { type: array, items: { $ref: "#/components/schemas/HealthAccess" } }
+    KraalHealthVersion:
+      x-public: kraal
+      type: object
+      required: [content, reviewedAt, outcome]
+      properties:
+        content: { $ref: "#/components/schemas/HealthContent" }
+        reviewedAt: { type: string, format: date-time }
+        outcome: { type: string, enum: [approved, adjusted] }
+        reviewedBy: { $ref: "#/components/schemas/PersonName" }
+    PendingHealthChange:
+      x-public: kraal
+      type: object
+      required: [id, submittedAt]
+      properties:
+        id: { type: string, format: uuid }
+        submittedAt: { type: string, format: date-time }
+    KraalHealthRecord:
+      x-public: kraal
+      type: object
+      required: [memberId, form, accessRecorded]
+      properties:
+        memberId: { type: string, format: uuid }
+        approved: { $ref: "#/components/schemas/KraalHealthVersion" }
+        pendingChange: { $ref: "#/components/schemas/PendingHealthChange" }
+        form: { $ref: "#/components/schemas/HealthForm" }
+        accessRecorded: { type: boolean, description: Always true; the web says that the opening was recorded }
+        unreadable: { type: boolean, description: "The approved content cannot be read any more: its round key was destroyed" }
+    HealthMember:
+      x-public: kraal
+      type: object
+      required: [id, name, surnames]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        surnames: { type: string }
+        section: { $ref: "#/components/schemas/SectionSummary" }
+    HealthChangeSummary:
+      x-public: kraal
+      type: object
+      required: [id, kind, submittedAt, member]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [health-record], description: "Shown as «Health record change»; never the content" }
+        submittedAt: { type: string, format: date-time }
+        member: { $ref: "#/components/schemas/HealthMember" }
+    HealthChangeInbox:
+      x-public: kraal
+      type: object
+      required: [changeRequests]
+      properties:
+        changeRequests: { type: array, items: { $ref: "#/components/schemas/HealthChangeSummary" } }
+    KraalHealthChange:
+      x-public: kraal
+      type: object
+      required: [id, status, member, submittedAt, submittedBy, capacity, submitted, changes, canResolve]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/HealthChangeStatus" }
+        member: { $ref: "#/components/schemas/HealthMember" }
+        submittedAt: { type: string, format: date-time }
+        submittedBy: { $ref: "#/components/schemas/PersonName" }
+        capacity: { type: string, enum: [guardian, holder, on-behalf] }
+        submitted: { $ref: "#/components/schemas/HealthContent" }
+        current: { $ref: "#/components/schemas/HealthContent", description: The approved version it would replace }
+        changes: { type: array, items: { type: string }, description: Fields that differ from the approved version }
+        result: { $ref: "#/components/schemas/HealthContent" }
+        familyMessage: { type: string }
+        resolvedAt: { type: string, format: date-time }
+        resolvedBy: { $ref: "#/components/schemas/PersonName" }
+        canResolve: { type: boolean }
+    HealthAdjustment:
+      x-public: kraal
+      type: object
+      required: [content]
+      additionalProperties: false
+      properties:
+        content: { $ref: "#/components/schemas/HealthContent" }
+        familyMessage: { type: string, minLength: 1, maxLength: 1000 }
+    HealthRejection:
+      x-public: kraal
+      type: object
+      required: [familyMessage]
+      additionalProperties: false
+      properties:
+        familyMessage: { type: string, minLength: 1, maxLength: 1000 }

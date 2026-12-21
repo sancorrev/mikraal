@@ -1,0 +1,30 @@
+meta {
+  name: The treasurer reads the extra fields, forbidden
+  type: http
+  seq: 36
+}
+
+get {
+  url: {{url}}/v1/kraal/health-form
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 07.
+}

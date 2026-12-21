@@ -1,0 +1,32 @@
+meta {
+  name: Irene rejects it with a message for the family
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{url}}/v1/kraal/health-change-requests/{{health_2}}/reject
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+body:json {
+  {
+    "familyMessage": "Falta el teléfono del médico (prueba)"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{health_2}}
+  res.body.status: eq rejected
+  res.body.familyMessage: eq Falta el teléfono del médico (prueba)
+}
+
+docs {
+  The approved version stays. The message is stored encrypted like the record. Package 07.
+}

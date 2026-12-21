@@ -1,0 +1,36 @@
+meta {
+  name: Reject an approved change, change-request-already-resolved
+  type: http
+  seq: 31
+}
+
+post {
+  url: {{url}}/v1/kraal/health-change-requests/{{health_3}}/reject
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+body:json {
+  {
+    "familyMessage": "Tarde"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq change-request-already-resolved
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 07.
+}

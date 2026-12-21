@@ -33,11 +33,17 @@ final class ConsentTexts {
     record Sample(String key, String name, String explanation, String answerKind, List<DocumentReview.Wordings> texts) {
     }
 
+    /** Package 07: the declaration signed when sending the health record, identified by its version. */
+    record HealthDeclaration(String version, List<DocumentReview.Wordings> texts) {
+    }
+
     private final Map<String, Sample> samples;
+    private final HealthDeclaration healthDeclaration;
     private final boolean allowDraft;
 
-    private ConsentTexts(Map<String, Sample> samples, boolean allowDraft) {
+    private ConsentTexts(Map<String, Sample> samples, HealthDeclaration healthDeclaration, boolean allowDraft) {
         this.samples = samples;
+        this.healthDeclaration = healthDeclaration;
         this.allowDraft = allowDraft;
     }
 
@@ -47,14 +53,7 @@ final class ConsentTexts {
         Map<String, Object> root = new Yaml(new SafeConstructor(new LoaderOptions())).load(yaml);
         for (Object o : list(root.get("consents"))) {
             Map<?, ?> c = (Map<?, ?>) o;
-            List<DocumentReview.Wordings> texts = new ArrayList<>();
-            Map<?, ?> byLanguage = (Map<?, ?>) c.get("texts");
-            for (String l : LANGUAGES) {
-                Map<?, ?> w = (Map<?, ?>) byLanguage.get(l);
-                if (w != null) {
-                    texts.add(new DocumentReview.Wordings(l, text(w.get("guardian")), text(w.get("adult")), text(w.get("on-behalf"))));
-                }
-            }
+            List<DocumentReview.Wordings> texts = wordings((Map<?, ?>) c.get("texts"));
             Sample s = new Sample(String.valueOf(c.get("key")), String.valueOf(c.get("name")), String.valueOf(c.get("explanation")),
                     String.valueOf(c.get("answer_kind")), texts);
             if (!allowDraft && isDraft(s.texts())) {
@@ -63,7 +62,65 @@ final class ConsentTexts {
             }
             r.put(s.key(), s);
         }
-        return new ConsentTexts(r, allowDraft);
+        HealthDeclaration declaration = null;
+        if (root.get("health_declaration") instanceof Map<?, ?> d) {
+            declaration = new HealthDeclaration(String.valueOf(d.get("version")), wordings((Map<?, ?>) d.get("texts")));
+            boolean complete = declaration.texts().stream().anyMatch(w -> "es-ES".equals(w.language())
+                    && w.guardian() != null && w.adult() != null && w.onBehalf() != null);
+            if (!complete || declaration.version().length() > 40) {
+                throw new IllegalStateException("The health declaration needs a version and the three Spanish wordings");
+            }
+            if (!allowDraft && isDraft(declaration.texts())) {
+                throw new IllegalStateException("The health declaration is a sample marked " + DRAFT_MARK
+                        + " (D6): cannot start in this environment");
+            }
+        } else {
+            throw new IllegalStateException("The texts to sign have no health_declaration (package 07)");
+        }
+        return new ConsentTexts(r, declaration, allowDraft);
+    }
+
+    private static List<DocumentReview.Wordings> wordings(Map<?, ?> byLanguage) {
+        List<DocumentReview.Wordings> texts = new ArrayList<>();
+        for (String l : LANGUAGES) {
+            Map<?, ?> w = byLanguage == null ? null : (Map<?, ?>) byLanguage.get(l);
+            if (w != null) {
+                texts.add(new DocumentReview.Wordings(l, text(w.get("guardian")), text(w.get("adult")), text(w.get("on-behalf"))));
+            }
+        }
+        return texts;
+    }
+
+    HealthDeclaration healthDeclaration() {
+        return healthDeclaration;
+    }
+
+    /** The declaration's wording in the language or its fallback (Valencian, Catalan, Spanish): language and text. */
+    Map.Entry<String, String> healthDeclaration(app.mikraal.platform.language.Language language, String wording) {
+        for (app.mikraal.platform.language.Language l : language.chain()) {
+            for (DocumentReview.Wordings w : healthDeclaration.texts()) {
+                String t = w.language().equals(l.label()) ? pick(w, wording) : null;
+                if (t != null) {
+                    return Map.entry(w.language(), t);
+                }
+            }
+        }
+        throw new IllegalStateException("No Spanish wording of the health declaration");
+    }
+
+    /** The wording exactly as served for that language, without fallback. */
+    Optional<String> healthDeclarationWording(String language, String wording) {
+        return healthDeclaration.texts().stream().filter(w -> w.language().equals(language)).findFirst()
+                .map(w -> pick(w, wording));
+    }
+
+    private static String pick(DocumentReview.Wordings w, String wording) {
+        return switch (wording) {
+            case "guardian" -> w.guardian();
+            case "adult" -> w.adult();
+            case "on-behalf" -> w.onBehalf();
+            default -> null;
+        };
     }
 
     static ConsentTexts load(org.springframework.core.io.Resource resource, boolean allowDraft) {

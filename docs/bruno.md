@@ -34,7 +34,7 @@ Cada petición lleva un bloque `docs` con qué hace, quién puede usarla y qué 
 | 03 | «Ya estoy en este grupo»: petición de vínculo, invitación y aceptación |
 | 04 | Entregar la tarjeta sanitaria, rechazo con motivo, nueva entrega y aprobación |
 | 05 | Firmar los consentimientos, cambiar la respuesta de imagen y descargar la copia |
-| 06 | Ficha de salud: envío, cambio sin revisar, aprobación y registro de consultas |
+| 06 | Ficha de salud: envío con la declaración, la coordinación corrige una dosis y la familia ve qué cambió, registro de consultas, cambio sin revisar con aviso y aprobación; la secretaría no puede abrirla |
 | 07 | Periodo de actualización con «Todo sigue igual» y con cambios |
 | 08 | Renovación de dos hijos, empezada por un tutor y terminada por el otro |
 | 09 | Rover de 19 años: se gestiona solo, su familia también actúa por él, responde él mismo a sus derechos de imagen y le retira la firma |

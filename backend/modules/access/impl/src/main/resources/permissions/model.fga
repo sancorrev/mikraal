@@ -17,6 +17,9 @@ type group
     define manage_families: secretary or coordinator
     # Create, edit and archive the group's document types (package 05).
     define manage_document_types: secretary or coordinator
+    # Add the group's extra fields of the health record (package 07): only the group coordination. Field labels,
+    # never health data.
+    define manage_health_form: coordinator
 
 type section
   relations

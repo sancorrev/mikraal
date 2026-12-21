@@ -1,0 +1,29 @@
+meta {
+  name: Tomas sets the active group
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{url}}/v1/session/context
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  {
+    "groupId": "{{group_drago}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Setup. Package 02.
+}

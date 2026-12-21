@@ -10,3 +10,10 @@ consents:
         guardian: "Texto sintético revisado para la prueba del perfil de producción."
         adult: "Texto sintético revisado para la prueba del perfil de producción."
         on-behalf: "Texto sintético revisado para la prueba del perfil de producción."
+health_declaration:
+  version: "2026-1"
+  texts:
+    es-ES:
+      guardian: "Declaración sintética revisada para la prueba del perfil de producción."
+      adult: "Declaración sintética revisada para la prueba del perfil de producción."
+      on-behalf: "Declaración sintética revisada para la prueba del perfil de producción."

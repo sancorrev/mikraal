@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -253,6 +254,73 @@ class GroupsSeeder implements Seeder {
         }
         seedDocuments(seed, g, tenant, round);
         seedSignatures(seed, g, round);
+        seedHealth(seed, g, tenant, round);
+    }
+
+    /**
+     * Package 07: the group's extra fields and health records with made-up content, stored encrypted with the group
+     * and round key, signed with the shipped declaration. Idempotent: what the web or Bruno changed is kept.
+     */
+    private void seedHealth(Seed seed, Seed.Node g, UUID tenant, UUID round) {
+        if (round == null) {
+            return;
+        }
+        int position = 0;
+        for (Seed.Node f : g.list("health_form")) {
+            db.jdbc().sql("""
+                          insert into health_form_field (id, tenant_id, label, kind, position, created_at)
+                          values (?, ?, ?, ?, ?, ?) on conflict (id) do nothing""")
+                    .params(f.id("id"), tenant, f.text("label"), f.text("kind"), position++, now()).update();
+        }
+        Map<String, UUID> people = new HashMap<>();
+        g.list("people").forEach(p -> people.put(p.text("key"), p.id("id")));
+        String body = consents.healthDeclaration().texts().stream().filter(w -> w.language().equals("es-ES")).findFirst()
+                .orElseThrow().guardian();
+        for (Seed.Node h : g.list("health_records")) {
+            UUID id = h.id("id");
+            UUID member = people.get(h.text("member"));
+            UUID account = seed.list("accounts").stream().filter(c -> c.text("key").equals(h.text("account"))).findFirst()
+                    .orElseThrow().id("id");
+            String allergy = h.textOr("allergy", null);
+            app.mikraal.groups.api.HealthRecords.Content content = new app.mikraal.groups.api.HealthRecords.Content(
+                    new app.mikraal.groups.api.HealthRecords.Allergies(allergy == null ? "no" : "yes", allergy == null ? List.of()
+                            : List.of(new app.mikraal.groups.api.HealthRecords.Allergy(allergy, "Estornudos y picor de ojos",
+                                    "Antihistamínico que lleva en la mochila"))),
+                    new app.mikraal.groups.api.HealthRecords.Medication("no", List.of()),
+                    new app.mikraal.groups.api.HealthRecords.Block("no", null),
+                    new app.mikraal.groups.api.HealthRecords.Block("unanswered", null),
+                    new app.mikraal.groups.api.HealthRecords.Block("no", null),
+                    List.of(new app.mikraal.groups.api.HealthRecords.Contact("Persona de contacto inventada", "600000000", "familia")),
+                    List.of());
+            String status = h.text("status");
+            boolean approved = "approved".equals(status);
+            Timestamp now = now();
+            db.jdbc().sql("""
+                          insert into health_change_request (id, tenant_id, member_id, round_id, status, content, account_id,
+                            submitter_person_id, capacity, declaration_version, declaration_language, declaration_wording,
+                            declaration_sha256, app_version, submitted_at, resolved_at, resolved_by, resolver_person_id)
+                          values (?, ?, ?, ?, ?, ?, ?, ?, 'guardian', ?, 'es-ES', 'guardian', ?, 'android/1.0.0', ?, ?, ?, ?)
+                          on conflict (id) do nothing""")
+                    .params(id, tenant, member, round, status, encryption.encrypt(round, json.writeValueAsString(content),
+                                    new FieldEncryption.Location("health_change_request", "content", id)),
+                            account, people.get(h.text("signer")), consents.healthDeclaration().version(),
+                            SignatureData.sha256(body), now, approved ? now : null, null,
+                            approved ? people.get(h.text("reviewer")) : null)
+                    .update();
+            if (approved) {
+                UUID version = h.id("version");
+                db.jdbc().sql("""
+                              insert into health_record_version (id, tenant_id, member_id, round_id, change_request_id, content,
+                                outcome, reviewer_person_id, reviewed_at, valid_from)
+                              select ?, ?, ?, ?, ?, ?, 'approved', ?, ?, ?
+                              where not exists (select 1 from health_record_version where member_id = ? and valid_to is null)
+                              on conflict (id) do nothing""")
+                        .params(version, tenant, member, round, id, encryption.encrypt(round, json.writeValueAsString(content),
+                                        new FieldEncryption.Location("health_record_version", "content", version)),
+                                people.get(h.text("reviewer")), now, now, member)
+                        .update();
+            }
+        }
     }
 
     /** Package 06: version 1 of a type's text, from the shipped sample texts (marked BORRADOR). */

@@ -1,0 +1,30 @@
+meta {
+  name: Tomás opens Noa's record in Drago
+  type: http
+  seq: 38
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{id_noa}}/health
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.memberId: eq {{id_noa}}
+}
+
+tests {
+  test("never cached", function () {
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+  });
+}
+
+docs {
+  Package 07.
+}

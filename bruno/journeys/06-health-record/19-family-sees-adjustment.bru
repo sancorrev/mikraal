@@ -1,0 +1,37 @@
+meta {
+  name: The mother sees what the group changed
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{url}}/v1/family/children/{{child_id}}/health
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.lastResolution.status: eq adjusted
+  res.body.lastResolution.changes[0]: eq medication.items[0].dose
+  res.body.lastResolution.submitted.medication.items[0].dose: eq 5 ml
+  res.body.approved.content.medication.items[0].dose: eq 2,5 ml
+}
+
+tests {
+  test("never cached", function () {
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+  });
+}
+
+docs {
+  No silent correction of medical data. Journey 06 (package 07).
+}

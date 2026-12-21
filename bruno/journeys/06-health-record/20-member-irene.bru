@@ -1,0 +1,31 @@
+meta {
+  name: Irene opens the record
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{child_id}}/health
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.approved.outcome: eq adjusted
+  res.body.accessRecorded: eq true
+}
+
+tests {
+  test("never cached", function () {
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+  });
+}
+
+docs {
+  Journey 06 (package 07).
+}

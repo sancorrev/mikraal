@@ -1,0 +1,47 @@
+meta {
+  name: Irene approves it with a corrected dose
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{url}}/v1/kraal/health-change-requests/{{health_1}}/adjust
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+body:json {
+  {
+    "content": {
+      "allergies": { "answer": "yes", "items": [{ "what": "Polen inventado (Bruno)", "reaction": "Ronchas", "action": "Antihistamínico y avisar a la familia" }] },
+      "medication": { "answer": "yes", "items": [{ "name": "Jarabe inventado", "dose": "2,5 ml", "schedule": "Por la noche", "carriesIt": true }] },
+      "diet": { "answer": "no" },
+      "conditions": { "answer": "unanswered" },
+      "observations": { "answer": "no" },
+      "emergencyContacts": [{ "name": "Abuela inventada", "phone": "600000001", "relationship": "abuela" }]
+    },
+    "familyMessage": "Corregimos la dosis según el informe (prueba)"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{health_1}}
+  res.body.status: eq adjusted
+  res.body.result.medication.items[0].dose: eq 2,5 ml
+  res.body.resolvedBy.name: eq Irene
+}
+
+tests {
+  test("never cached", function () {
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+  });
+}
+
+docs {
+  No silent correction: the family sees what it sent, what was kept and which fields changed. Event `groups.health-record-updated.v1`, identifiers only. Package 07.
+}

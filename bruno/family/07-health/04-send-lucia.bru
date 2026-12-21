@@ -1,0 +1,70 @@
+meta {
+  name: Ana sends Lucía's record (a change request)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{url}}/v1/family/children/{{id_lucia}}/health/change-requests
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  {
+    "id": "{{health_lucia}}",
+    "content": {
+      "allergies": { "answer": "yes", "items": [{ "what": "Alergia inventada (Bruno)", "reaction": "Ronchas", "action": "Antihistamínico y avisar a la familia" }] },
+      "medication": { "answer": "yes", "items": [{ "name": "Jarabe inventado", "dose": "5 ml", "schedule": "Por la noche", "carriesIt": true }] },
+      "diet": { "answer": "no" },
+      "conditions": { "answer": "unanswered" },
+      "observations": { "answer": "no" },
+      "emergencyContacts": [{ "name": "Abuela inventada", "phone": "600000001", "relationship": "abuela" }]
+    },
+    "declaration": { "version": "{{ana_decl_version}}", "language": "{{ana_decl_language}}", "wording": "{{ana_decl_wording}}", "sha256": "{{ana_decl_sha}}" }
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{health_lucia}}
+  res.body.status: eq submitted
+  res.body.submitted.conditions.answer: eq unanswered
+  res.body.submitted.diet.answer: eq no
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("health_lucia", uuid7());
+}
+
+tests {
+  test("never cached", function () {
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+  });
+  test("never the kraal's fields", function () {
+    const body = JSON.stringify(res.body);
+    expect(body).to.not.contain("reviewedBy");
+    expect(body).to.not.contain("canResolve");
+    expect(body).to.not.contain("submittedBy");
+    expect(body).to.not.contain("accountId");
+  });
+}
+
+docs {
+  With it the family signs that the data is correct: the declaration's version, language, wording and SHA-256. Stored encrypted with the group and round key; a new one withdraws the open one. The section coordination reviews it. Event `groups.health-change-submitted.v1`, identifiers only. Package 07.
+}

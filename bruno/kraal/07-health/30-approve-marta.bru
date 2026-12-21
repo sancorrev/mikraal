@@ -1,0 +1,32 @@
+meta {
+  name: The group coordinator approves it
+  type: http
+  seq: 30
+}
+
+post {
+  url: {{url}}/v1/kraal/health-change-requests/{{health_3}}/approve
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{health_3}}
+  res.body.status: eq approved
+  res.body.resolvedBy.name: eq Marta
+}
+
+tests {
+  test("never cached", function () {
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+  });
+}
+
+docs {
+  It becomes the current health record; the previous version is closed, never overwritten. Package 07.
+}

@@ -54,3 +54,23 @@ consents:
 
           En nombre de la persona educanda, mayor de edad, declaro que conoce las normas de convivencia del grupo scout
           para esta ronda: el respeto a las personas y a la naturaleza, la puntualidad y el aviso cuando no pueda asistir.
+# Package 07: the declaration signed when sending the health record. Same rules: sample, BORRADOR, only Spanish.
+health_declaration:
+  version: "2026-borrador-1"
+  texts:
+    es-ES:
+      guardian: |
+        BORRADOR · Texto de muestra, no es un texto legal.
+
+        Declaro que los datos de salud de mi hijo o hija que envío son correctos y están completos según lo que sé, y
+        que avisaré al grupo de cualquier cambio. El grupo los usará solo para cuidar de su salud en las actividades.
+      adult: |
+        BORRADOR · Texto de muestra, no es un texto legal.
+
+        Declaro que los datos de salud que envío son correctos y están completos según lo que sé, y que avisaré al grupo
+        de cualquier cambio. El grupo los usará solo para cuidar de mi salud en las actividades.
+      on-behalf: |
+        BORRADOR · Texto de muestra, no es un texto legal.
+
+        En nombre de la persona educanda, mayor de edad, declaro que los datos de salud que envío son correctos y están
+        completos según lo que sé, y que avisaré al grupo de cualquier cambio.

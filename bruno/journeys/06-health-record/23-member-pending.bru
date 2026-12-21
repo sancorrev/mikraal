@@ -1,0 +1,25 @@
+meta {
+  name: Irene sees the approved version and the notice of a change
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{child_id}}/health
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.pendingChange.id: eq {{journey_health_2}}
+  res.body.approved.content.allergies.answer: eq yes
+}
+
+docs {
+  Journey 06 (package 07).
+}

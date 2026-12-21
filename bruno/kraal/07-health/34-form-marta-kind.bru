@@ -1,0 +1,37 @@
+meta {
+  name: Change a field's kind, invalid-request
+  type: http
+  seq: 34
+}
+
+put {
+  url: {{url}}/v1/kraal/health-form
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "fields": [{ "id": "{{field_id}}", "label": "{{field_label}}", "kind": "text" }]
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+  res.body.fields[0]: eq fields[0].kind
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  A field is never reused for something else: a new question needs a new id. Package 07.
+}

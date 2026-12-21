@@ -1,0 +1,41 @@
+meta {
+  name: Javier, her father with the view right, sees it too
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{url}}/v1/family/children/{{id_lucia}}/health
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_javier}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.pendingChange.id: eq {{health_lucia}}
+}
+
+tests {
+  test("never cached", function () {
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+  });
+  test("never the kraal's fields", function () {
+    const body = JSON.stringify(res.body);
+    expect(body).to.not.contain("reviewedBy");
+    expect(body).to.not.contain("canResolve");
+    expect(body).to.not.contain("submittedBy");
+    expect(body).to.not.contain("accountId");
+  });
+}
+
+docs {
+  Every guardian with the `view` right; without it, 403 `missing-right` (tested in HealthRecordTest, where the coordination removes the right and the guardian is blocked at once). Package 07.
+}

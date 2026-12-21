@@ -1,0 +1,30 @@
+meta {
+  name: Opening it shows what differs
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{url}}/v1/kraal/health-change-requests/{{journey_health_2}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.current.allergies.answer: eq yes
+}
+
+tests {
+  test("the allergy block changed", function () {
+    expect(res.body.changes).to.include("allergies.answer");
+  });
+}
+
+docs {
+  Journey 06 (package 07).
+}

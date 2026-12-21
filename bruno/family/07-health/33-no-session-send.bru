@@ -1,0 +1,34 @@
+meta {
+  name: Without a session, send a child's record
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{url}}/v1/family/children/{{id_lucia}}/health/change-requests
+  body: json
+  auth: none
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq unauthenticated
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 07.
+}

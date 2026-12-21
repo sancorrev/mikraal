@@ -1,0 +1,43 @@
+meta {
+  name: Nor adjust it, not-found
+  type: http
+  seq: 42
+}
+
+post {
+  url: {{url}}/v1/kraal/health-change-requests/{{health_2}}/adjust
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  {
+    "content": {
+      "allergies": { "answer": "yes", "items": [{ "what": "Alergia inventada (Bruno)", "reaction": "Ronchas", "action": "Antihistamínico y avisar a la familia" }] },
+      "medication": { "answer": "yes", "items": [{ "name": "Jarabe inventado", "dose": "5 ml", "schedule": "Por la noche", "carriesIt": true }] },
+      "diet": { "answer": "no" },
+      "conditions": { "answer": "unanswered" },
+      "observations": { "answer": "no" },
+      "emergencyContacts": [{ "name": "Abuela inventada", "phone": "600000001", "relationship": "abuela" }]
+    }
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Leak test. Package 07.
+}

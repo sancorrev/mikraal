@@ -1,0 +1,29 @@
+meta {
+  name: Raúl's inbox does not show it
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{url}}/v1/kraal/health-change-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("not his to review", function () {
+    expect(res.body.changeRequests.map((c) => c.id)).to.not.include(bru.getVar("health_1"));
+  });
+}
+
+docs {
+  Only the section coordination of the member or the group's. Package 07.
+}

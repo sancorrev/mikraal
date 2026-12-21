@@ -26,6 +26,17 @@ class ConsentTextsTest {
                     guardian: "Texto sintético revisado para el tutor."
                     adult: "Texto sintético revisado para la persona adulta."
                     on-behalf: "Texto sintético revisado en su nombre."
+            health_declaration:
+              version: "2026-1"
+              texts:
+                es-ES:
+                  guardian: "Declaración sintética del tutor."
+                  adult: "Declaración sintética de la persona adulta."
+                  on-behalf: "Declaración sintética en su nombre."
+                ca-ES:
+                  guardian: "Declaració sintètica del tutor."
+                  adult: "Declaració sintètica de la persona adulta."
+                  on-behalf: "Declaració sintètica en el seu nom."
             """;
 
     @Test
@@ -88,5 +99,26 @@ class ConsentTextsTest {
         assertThatThrownBy(() -> SignaturesJdbc.answer(Signatures.YES_NO, null)).isInstanceOf(BusinessError.class);
         assertThatThrownBy(() -> SignaturesJdbc.answer(Signatures.YES_NO, "signed")).isInstanceOf(BusinessError.class);
         assertThatThrownBy(() -> SignaturesJdbc.answer(Signatures.ACKNOWLEDGE, "yes")).isInstanceOf(BusinessError.class);
+    }
+
+    @Test
+    void the_health_declaration_is_served_in_the_language_or_its_fallback_and_is_required() {
+        ConsentTexts texts = ConsentTexts.load(new ByteArrayInputStream(REVIEWED.getBytes(StandardCharsets.UTF_8)), false);
+        assertThat(texts.healthDeclaration().version()).isEqualTo("2026-1");
+        assertThat(texts.healthDeclaration(app.mikraal.platform.language.Language.CA_ES_VALENCIA, "adult"))
+                .isEqualTo(java.util.Map.entry("ca-ES", "Declaració sintètica de la persona adulta."));
+        assertThat(texts.healthDeclaration(app.mikraal.platform.language.Language.EU_ES, "on-behalf"))
+                .isEqualTo(java.util.Map.entry("es-ES", "Declaración sintética en su nombre."));
+        assertThat(texts.healthDeclarationWording("ca-ES", "guardian")).contains("Declaració sintètica del tutor.");
+        assertThat(texts.healthDeclarationWording("eu-ES", "guardian")).isEmpty();
+
+        String without = REVIEWED.substring(0, REVIEWED.indexOf("health_declaration:"));
+        assertThatThrownBy(() -> ConsentTexts.load(new ByteArrayInputStream(without.getBytes(StandardCharsets.UTF_8)), true))
+                .isInstanceOf(IllegalStateException.class);
+        String draft = REVIEWED.replace("Declaración sintética del tutor.", "BORRADOR. Declaración del tutor.");
+        assertThatThrownBy(() -> ConsentTexts.load(new ByteArrayInputStream(draft.getBytes(StandardCharsets.UTF_8)), false))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("health declaration");
+        assertThat(ConsentTexts.load(new ByteArrayInputStream(draft.getBytes(StandardCharsets.UTF_8)), true)
+                .healthDeclaration().version()).isEqualTo("2026-1");
     }
 }

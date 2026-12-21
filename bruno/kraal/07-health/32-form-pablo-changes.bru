@@ -1,0 +1,36 @@
+meta {
+  name: The secretary changes the extra fields, forbidden
+  type: http
+  seq: 32
+}
+
+put {
+  url: {{url}}/v1/kraal/health-form
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "fields": [{ "id": "{{field_id}}", "label": "{{field_label}}", "kind": "{{field_kind}}" }]
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Only the group coordination. Package 07.
+}

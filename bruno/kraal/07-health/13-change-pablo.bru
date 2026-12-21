@@ -1,0 +1,30 @@
+meta {
+  name: The secretary opens the change, forbidden (recorded)
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{url}}/v1/kraal/health-change-requests/{{health_1}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Never the secretary: the attempt is recorded too. Package 07.
+}

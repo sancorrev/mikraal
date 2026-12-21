@@ -1,0 +1,33 @@
+meta {
+  name: Irene opens Lucía's record (it is recorded)
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{id_lucia}}/health
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.accessRecorded: eq true
+  res.body.approved.outcome: eq adjusted
+  res.body.approved.content.medication.items[0].dose: eq 2,5 ml
+  res.body.approved.content.conditions.answer: eq unanswered
+}
+
+tests {
+  test("never cached", function () {
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+  });
+}
+
+docs {
+  One audit entry with the person and the position, written before anything is shown; if it fails, nothing is shown. The web opens it closed by default. Package 07.
+}

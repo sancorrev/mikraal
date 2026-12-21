@@ -295,3 +295,8 @@ codes:
     audience: kraal
     package: "06"
     description: Only types of the `read-and-sign` class have texts to sign.
+  health-record-unreadable:
+    status: 410
+    audience: common
+    package: "07"
+    description: The health record cannot be read because its round key was destroyed. Nothing can recover it; the family can send it again.

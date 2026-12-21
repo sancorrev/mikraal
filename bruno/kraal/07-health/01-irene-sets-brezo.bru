@@ -1,0 +1,29 @@
+meta {
+  name: Irene sets the active group
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{url}}/v1/session/context
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+body:json {
+  {
+    "groupId": "{{group_brezo}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Setup. Package 02.
+}

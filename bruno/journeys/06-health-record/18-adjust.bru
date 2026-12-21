@@ -1,0 +1,38 @@
+meta {
+  name: She corrects the dose after calling the family
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{url}}/v1/kraal/health-change-requests/{{journey_health_1}}/adjust
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+body:json {
+  {
+    "content": {
+      "allergies": { "answer": "yes", "items": [{ "what": "Frutos secos (inventado)", "reaction": "Ronchas", "action": "Antihistamínico y avisar a la familia" }] },
+      "medication": { "answer": "yes", "items": [{ "name": "Jarabe inventado", "dose": "2,5 ml", "schedule": "Por la noche", "carriesIt": true }] },
+      "diet": { "answer": "no" },
+      "conditions": { "answer": "unanswered" },
+      "observations": { "answer": "no" },
+      "emergencyContacts": [{ "name": "Abuela inventada", "phone": "600000001", "relationship": "abuela" }]
+    },
+    "familyMessage": "Hablamos por teléfono y corregimos la dosis (prueba)"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq adjusted
+}
+
+docs {
+  Journey 06 (package 07).
+}

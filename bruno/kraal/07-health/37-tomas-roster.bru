@@ -1,0 +1,27 @@
+meta {
+  name: Setup: Noa in Drago's roster
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{url}}/v1/kraal/members?q=Noa
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("id_noa", res.body.members.find((m) => m.name === "Noa").id);
+}
+
+docs {
+  Setup. Package 03.
+}

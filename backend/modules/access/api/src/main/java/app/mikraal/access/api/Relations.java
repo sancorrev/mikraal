@@ -32,6 +32,7 @@ public final class Relations {
 
     // Package 05
     public static final String MANAGE_DOCUMENT_TYPES = "manage_document_types";
+    public static final String MANAGE_HEALTH_FORM = "manage_health_form";
     public static final String REVIEW_AS_SECTION_COORDINATOR = "review_as_section_coordinator";
     public static final String REVIEW_AS_SECRETARY = "review_as_secretary";
     public static final String REVIEW_AS_GROUP_COORDINATOR = "review_as_group_coordinator";

@@ -1,0 +1,34 @@
+meta {
+  name: The coordination admits her
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{url}}/v1/kraal/enrollments/{{journey_enrollment_id}}/admit
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "confirmOverCapacity": true
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq admitted
+}
+
+script:post-response {
+  bru.setVar("child_id", res.body.memberId);
+}
+
+docs {
+  Package 04. Journey 06 (package 07).
+}

@@ -6,6 +6,8 @@ import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.id.Ids;
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -14,6 +16,10 @@ import java.util.UUID;
  * recorded even if the operation fails afterwards.
  */
 public class Audit {
+
+    /** One recorded access, without the reason. */
+    public record Entry(UUID id, UUID accountId, String onBehalfOf, String action, Instant occurredAt) {
+    }
 
     private final ModuleDb platform;
     private final Clock clock;
@@ -41,5 +47,21 @@ public class Audit {
                         Timestamp.from(clock.instant()))
                 .update());
         return id;
+    }
+
+    /**
+     * The accesses to some data about a person in the active group, newest first: so that a family can see who opened
+     * their child's health record. Only the active group's rows (RLS).
+     */
+    public List<Entry> entries(UUID subjectId, String data, String action) {
+        CurrentContext.tenantRequired();
+        return platform.tx().inGroup(() -> platform.jdbc()
+                .sql("""
+                     select id, account_id, on_behalf_of, action, occurred_at from audit
+                     where subject_id = ? and data = ? and action = ? order by occurred_at desc, id desc limit 500""")
+                .params(subjectId, data, action)
+                .query((rs, n) -> new Entry(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
+                        rs.getString(4), rs.getTimestamp(5).toInstant()))
+                .list());
     }
 }

@@ -89,7 +89,38 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
         assertThat(familyApp("POST", "/v1/family/signatures", ana, body.formatted(t.path("sha256").asString())).statusCode()).isEqualTo(200);
         assertThat(familyApp("GET", "/v1/family/signatures/" + signature + "/copy", ana, null).statusCode()).isEqualTo(200);
 
+        // Package 07: Ana sends Lucía's health record with made-up data, fails once with an invalid content, Irene opens it
+        // and adjusts it with a message, the secretary is refused, and Ana reads who opened it. No health data in the log.
+        tools.jackson.databind.json.JsonMapper mapper = tools.jackson.databind.json.JsonMapper.builder().build();
+        java.util.UUID lucia = SeedData.person("brezo", "lucia");
+        tools.jackson.databind.JsonNode health = mapper.readTree(familyApp("GET", "/v1/family/children/" + lucia + "/health", ana, null).body());
+        tools.jackson.databind.JsonNode d = health.path("declaration");
+        String declaration = "{\"version\":\"" + d.path("version").asString() + "\",\"language\":\"es-ES\",\"wording\":\"guardian\","
+                + "\"sha256\":\"" + d.path("sha256").asString() + "\"}";
+        String record = "{\"allergies\":{\"answer\":\"%s\",\"items\":[{\"what\":\"Saludprueba alergia inventada\"}]},"
+                + "\"medication\":{\"answer\":\"yes\",\"items\":[{\"name\":\"Saludprueba jarabe\",\"dose\":\"Saludprueba dosis\","
+                + "\"carriesIt\":true}]},\"diet\":{\"answer\":\"yes\",\"details\":\"Saludprueba dieta\"},\"conditions\":"
+                + "{\"answer\":\"unanswered\"},\"observations\":{\"answer\":\"no\"},\"emergencyContacts\":[{\"name\":"
+                + "\"Saludprueba contacto\",\"phone\":\"600111222\"}]}";
+        assertThat(familyApp("POST", "/v1/family/children/" + lucia + "/health/change-requests", ana, "{\"id\":\""
+                + app.mikraal.platform.id.Ids.newId() + "\",\"content\":" + record.formatted("no") + ",\"declaration\":"
+                + declaration + "}").statusCode()).isEqualTo(400);
+        java.util.UUID healthChange = app.mikraal.platform.id.Ids.newId();
+        assertThat(familyApp("POST", "/v1/family/children/" + lucia + "/health/change-requests", ana, "{\"id\":\"" + healthChange
+                + "\",\"content\":" + record.formatted("yes") + ",\"declaration\":" + declaration + "}").statusCode()).isEqualTo(200);
+        String irene = Tokens.withSecondFactor(SeedData.subject("irene"), sid());
+        submit("PUT", "/v1/session/context", irene, "{\"groupId\":\"" + SeedData.group("brezo") + "\"}");
+        assertThat(get("/v1/kraal/health-change-requests/" + healthChange, irene).statusCode()).isEqualTo(200);
+        assertThat(submit("POST", "/v1/kraal/health-change-requests/" + healthChange + "/adjust", irene, "{\"content\":"
+                + record.formatted("yes").replace("Saludprueba dosis", "Saludprueba dosis corregida")
+                + ",\"familyMessage\":\"Saludprueba mensaje\"}").statusCode()).isEqualTo(200);
+        assertThat(get("/v1/kraal/members/" + lucia + "/health", irene).statusCode()).isEqualTo(200);
+        assertThat(get("/v1/kraal/members/" + lucia + "/health", pablo).statusCode()).isEqualTo(403);
+        assertThat(familyApp("GET", "/v1/family/children/" + lucia + "/health/accesses", ana, null).statusCode()).isEqualTo(200);
+
         String log = output.getAll();
+        assertThat(log).doesNotContain("Saludprueba").doesNotContain("600111222")
+                .doesNotContain(d.path("text").asString().lines().skip(2).findFirst().orElseThrow());
         assertThat(log).contains("Seed loaded").contains("Internal error id=");
         for (String data : SeedData.personalData()) {
             assertThat(log).as("The log contains «%s»", data).doesNotContain(data);

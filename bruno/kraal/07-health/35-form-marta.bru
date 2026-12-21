@@ -1,0 +1,31 @@
+meta {
+  name: The group coordinator saves the extra fields
+  type: http
+  seq: 35
+}
+
+put {
+  url: {{url}}/v1/kraal/health-form
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "fields": [{ "id": "{{field_id}}", "label": "{{field_label}}", "kind": "{{field_kind}}" }]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.fields.length: eq 1
+  res.body.fields[0].id: eq {{field_id}}
+}
+
+docs {
+  Leaves the seed's field as it was. Removing one keeps the answers already given. Package 07.
+}

@@ -1,0 +1,39 @@
+meta {
+  name: Irene's health changes to review
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}/v1/kraal/health-change-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("never cached", function () {
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+  });
+  test("never the content", function () {
+    const body = JSON.stringify(res.body);
+    expect(body).to.not.contain("allergies");
+    expect(body).to.not.contain("Jarabe");
+  });
+  test("only «health record change», the member and the date", function () {
+    const mine = res.body.changeRequests.find((c) => c.id === bru.getVar("health_1"));
+    expect(mine.kind).to.eql("health-record");
+    expect(mine.member.id).to.eql(bru.getVar("id_lucia"));
+  });
+}
+
+docs {
+  The content is seen only when one is opened, which is recorded. Package 07.
+}

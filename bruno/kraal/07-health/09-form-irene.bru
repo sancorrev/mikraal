@@ -1,0 +1,30 @@
+meta {
+  name: The group's extra fields
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{url}}/v1/kraal/health-form
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.fields.length: gte 1
+}
+
+script:post-response {
+  bru.setVar("field_id", res.body.fields[0].id);
+  bru.setVar("field_label", res.body.fields[0].label);
+  bru.setVar("field_kind", res.body.fields[0].kind);
+}
+
+docs {
+  At most 5, text or yes-no. Labels only, never health data: whoever sees a roster can read them. Package 07.
+}

@@ -1,0 +1,53 @@
+meta {
+  name: Sofía, holder, opens her own record
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{url}}/v1/family/me/health
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.declaration.wording: eq adult
+  res.body.canSubmit: eq true
+}
+
+script:post-response {
+  bru.setVar("sofia_decl_version", res.body.declaration.version);
+  bru.setVar("sofia_decl_language", res.body.declaration.language);
+  bru.setVar("sofia_decl_wording", res.body.declaration.wording);
+  bru.setVar("sofia_decl_sha", res.body.declaration.sha256);
+}
+
+tests {
+  test("never cached", function () {
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+  });
+  test("the declaration's fingerprint is the SHA-256 of the exact text served", function () {
+    const CryptoJS = require("crypto-js");
+    expect(CryptoJS.SHA256(CryptoJS.enc.Utf8.parse(res.body.declaration.text)).toString()).to.eql(res.body.declaration.sha256);
+  });
+  test("never the kraal's fields", function () {
+    const body = JSON.stringify(res.body);
+    expect(body).to.not.contain("reviewedBy");
+    expect(body).to.not.contain("canResolve");
+    expect(body).to.not.contain("submittedBy");
+    expect(body).to.not.contain("accountId");
+  });
+}
+
+docs {
+  The adult member decides about their own record (18 to 21). Package 07.
+}

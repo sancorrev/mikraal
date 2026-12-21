@@ -1,0 +1,29 @@
+meta {
+  name: Drago's extra fields are Drago's
+  type: http
+  seq: 45
+}
+
+get {
+  url: {{url}}/v1/kraal/health-form
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("not Brezo's field", function () {
+    expect(res.body.fields.map((f) => f.id)).to.not.include(bru.getVar("field_id"));
+  });
+}
+
+docs {
+  Leak test. Package 07.
+}

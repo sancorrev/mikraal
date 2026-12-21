@@ -1,0 +1,36 @@
+meta {
+  name: The section coordinator changes them, forbidden
+  type: http
+  seq: 33
+}
+
+put {
+  url: {{url}}/v1/kraal/health-form
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+body:json {
+  {
+    "fields": [{ "id": "{{field_id}}", "label": "{{field_label}}", "kind": "{{field_kind}}" }]
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 07.
+}

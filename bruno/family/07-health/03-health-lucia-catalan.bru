@@ -1,0 +1,29 @@
+meta {
+  name: Asked in Catalan: the declaration falls back to Spanish
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{url}}/v1/family/children/{{id_lucia}}/health
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+  Accept-Language: ca-ES
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.declaration.language: eq es-ES
+}
+
+docs {
+  The sample declaration is only in Spanish and says BORRADOR (D6): translations are not invented. Package 07.
+}

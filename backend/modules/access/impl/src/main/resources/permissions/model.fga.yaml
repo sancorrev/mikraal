@@ -1,6 +1,6 @@
 # Permission model tests: docker run --rm -v "$PWD":/m openfga/cli model test --tests /m/model.fga.yaml
 # PermissionModelTest also runs them on every build.
-name: mikraal permission model (packages 00, 03, 04 and 05)
+name: mikraal permission model (packages 00, 03, 04, 05 and 07)
 model_file: ./model.fga
 
 tuples:
@@ -215,3 +215,20 @@ tests:
       - user: "account:tomas"
         object: "group:brezo"
         assertions: { manage_document_types: false }
+  - name: the extra fields of the health record are managed only by the group coordinator (package 07)
+    check:
+      - user: "account:marta"
+        object: "group:brezo"
+        assertions: { manage_health_form: true }
+      - user: "account:pablo"
+        object: "group:brezo"
+        assertions: { manage_health_form: false }
+      - user: "account:elena"
+        object: "group:brezo"
+        assertions: { manage_health_form: false }
+      - user: "account:irene"
+        object: "group:brezo"
+        assertions: { manage_health_form: false }
+      - user: "account:tomas"
+        object: "group:brezo"
+        assertions: { manage_health_form: false }

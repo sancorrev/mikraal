@@ -85,7 +85,15 @@ aquí antes de usarlo.
 | documento | document | |
 | firma | signature | |
 | consentimiento | consent | |
-| ficha de salud | health record | |
+| ficha de salud | health record | `/v1/family/children/{id}/health`, `/v1/kraal/members/{id}/health` |
+| solicitud de cambio de la ficha | health change request | `groups.health_change_request`; `/v1/kraal/health-change-requests` |
+| versión aprobada de la ficha | approved version | `groups.health_record_version` |
+| alergias / medicación / dieta / enfermedades o lesiones / observaciones | allergies / medication / diet / conditions / observations | Bloques de la ficha |
+| contactos de emergencia | emergency contacts | En orden |
+| sí / no / sin responder | yes / no / unanswered | Campo `answer` de cada bloque |
+| campos propios del grupo | extra fields / health form | `groups.health_form_field`; `/v1/kraal/health-form` |
+| declaración (los datos son correctos) | declaration | Se firma al enviar la ficha |
+| consultas (quién la abrió) | accesses | `/v1/family/children/{id}/health/accesses` |
 | tesorería / pago / justificante / recibo | treasury / payment / proof of payment / receipt | |
 | aviso / tablón | notice / board | |
 | actividad | activity | |
@@ -133,6 +141,7 @@ aquí antes de usarlo.
 | `gestionar_derechos` | `manage_rights` |
 | `gestionar_inscripciones` | `manage_enrollments` |
 | `gestionar_tipos_documento` | `manage_document_types` |
+| `gestionar_campos_ficha_salud` | `manage_health_form` |
 | `revisar_como_coordinacion_seccion`, `…_secretaria`, `…_coordinacion_grupo` | `review_as_section_coordinator`, `review_as_secretary`, `review_as_group_coordinator` |
 
 ## Makefile
@@ -219,6 +228,7 @@ aquí antes de usarlo.
 | falta-redaccion | wording-missing |
 | texto-en-borrador | draft-text-not-allowed |
 | no-es-de-leer-y-firmar | not-read-and-sign |
+| ficha-de-salud-ilegible | health-record-unreadable |
 
 ## Eventos
 
@@ -240,3 +250,5 @@ aquí antes de usarlo.
 | `grupo.documento-pedido.v1` | `groups.document-requested.v1` |
 | `grupo.documento-firmado.v1` | `groups.document-signed.v1` |
 | `grupo.consentimiento-cambiado.v1` | `groups.consent-changed.v1` |
+| `grupo.cambio-ficha-salud-enviado.v1` | `groups.health-change-submitted.v1` |
+| `grupo.ficha-salud-actualizada.v1` | `groups.health-record-updated.v1` |

@@ -1,0 +1,65 @@
+meta {
+  name: Lucía's health record, with the declaration to sign
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{url}}/v1/family/children/{{id_lucia}}/health
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.memberId: eq {{id_lucia}}
+  res.body.declaration.wording: eq guardian
+  res.body.canSubmit: eq true
+  res.body.form.fields.length: gte 1
+}
+
+script:post-response {
+  bru.setVar("ana_decl_version", res.body.declaration.version);
+  bru.setVar("ana_decl_language", res.body.declaration.language);
+  bru.setVar("ana_decl_wording", res.body.declaration.wording);
+  bru.setVar("ana_decl_sha", res.body.declaration.sha256);
+}
+
+tests {
+  test("never cached", function () {
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+  });
+  test("the declaration's fingerprint is the SHA-256 of the exact text served", function () {
+    const CryptoJS = require("crypto-js");
+    expect(CryptoJS.SHA256(CryptoJS.enc.Utf8.parse(res.body.declaration.text)).toString()).to.eql(res.body.declaration.sha256);
+  });
+  test("never the kraal's fields", function () {
+    const body = JSON.stringify(res.body);
+    expect(body).to.not.contain("reviewedBy");
+    expect(body).to.not.contain("canResolve");
+    expect(body).to.not.contain("submittedBy");
+    expect(body).to.not.contain("accountId");
+  });
+  test("no and unanswered are different answers", function () {
+    if (res.body.approved) {
+      const c = res.body.approved.content;
+      expect(["yes", "no", "unanswered"]).to.include(c.diet.answer);
+      expect(["yes", "no", "unanswered"]).to.include(c.conditions.answer);
+    }
+  });
+  test("the guardians, in order, to start the emergency contacts from", function () {
+    expect(res.body.suggestedContacts.length).to.be.above(0);
+  });
+}
+
+docs {
+  The approved version, the change under review (with a notice: it may be urgent), the last resolution and the declaration the family signs on sending. Guardian with the `view` right. Every opening is recorded. Answers with `Cache-Control: no-store`: the app does not keep health data on disk either. Package 07.
+}

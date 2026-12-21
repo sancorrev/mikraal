@@ -1,0 +1,31 @@
+meta {
+  name: With a change under review: the approved version and the notice
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{id_lucia}}/health
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.pendingChange.id: eq {{health_2}}
+  res.body.approved.content.allergies.items[0].what: eq Polen inventado (Bruno)
+}
+
+tests {
+  test("the pending content is not shown here", function () {
+    expect(JSON.stringify(res.body)).to.not.contain("Ácaros");
+  });
+}
+
+docs {
+  The notice links to the change, which is opened separately. Package 07.
+}

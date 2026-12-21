@@ -46,6 +46,26 @@ public final class TestDatabase {
         return DriverManager.getConnection(url, "postgres", "postgres");
     }
 
+    /**
+     * A full plain-text dump of the main database with {@code pg_dump}, as an operator would take it: to check that
+     * data that must be encrypted never appears in plain text.
+     */
+    public static String dump() {
+        try {
+            org.testcontainers.containers.Container.ExecResult r = PG.execInContainer("pg_dump", "-U", "postgres", "--no-owner",
+                    "mikraal");
+            if (r.getExitCode() != 0) {
+                throw new IllegalStateException("pg_dump failed: " + r.getStderr());
+            }
+            return r.getStdout();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** New database, with its schemas but no migrations. Returns its JDBC URL. */
     public static String newDatabase() {
         String name = "test_" + COUNTER.incrementAndGet() + "_" + ProcessHandle.current().pid();

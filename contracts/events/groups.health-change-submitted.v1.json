@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.health-change-submitted.v1",
+  "description": "A family sent a change of a member's health record, to be reviewed by the section coordination (package 07). Identifiers only: never anything about the content, not even whether there are allergies.",
+  "type": "object",
+  "required": [
+    "changeRequestId",
+    "memberId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "changeRequestId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

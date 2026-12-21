@@ -1,0 +1,30 @@
+meta {
+  name: Tomás (Drago) opens Lucía's record, not-found
+  type: http
+  seq: 39
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{id_lucia}}/health
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Another group's member does not exist for him. Leak test. Package 07.
+}

@@ -375,6 +375,125 @@ paths:
           $ref: "#/components/responses/Problem"
         "426":
           $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/children/{id}/health:
+    get:
+      operationId: getChildHealth
+      x-public: family
+      x-package: "07"
+      tags:
+        - groups
+      summary: A child's health record, the change under review and the declaration to sign
+      description: |
+        Guardian with the `view` right (relation `view_health`). The approved version, the change still under review
+        (shown with a clear notice: it may be urgent) and the last resolution, with what the group changed if it
+        adjusted it. «No» and «unanswered» are different answers. If the round key was destroyed, `unreadable` is
+        true and nothing of the old content comes back: the family can send it again. Answers with
+        `Cache-Control: no-store`.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Health record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyHealthRecord"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/children/{id}/health/accesses:
+    get:
+      operationId: listChildHealthAccesses
+      x-public: family
+      x-package: "07"
+      tags:
+        - groups
+      summary: Who in the group has opened the health record
+      description: Openings by the kraal, newest first, with the person and the position. Same rights as the record.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Openings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthAccesses"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/children/{id}/health/change-requests:
+    post:
+      operationId: submitChildHealthChange
+      x-public: family
+      x-package: "07"
+      tags:
+        - groups
+      summary: Send the health record (a change request), also the first time
+      description: |
+        Requires the `documents` and `view` rights. With it the family signs that the data is correct: the declaration
+        text served by the GET, identified by version, language and SHA-256. Idempotent by id; a new one withdraws the
+        open one. The section coordination reviews it. Stored encrypted with the group and round key. Event
+        `groups.health-change-submitted.v1`, identifiers only. Answers with `Cache-Control: no-store`.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewHealthChange"
+      responses:
+        "200":
+          description: Change request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyHealthChange"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
   /v1/family/documents/{typeId}/text:
     get:
       operationId: getDocumentText
@@ -938,6 +1057,93 @@ paths:
         "403":
           $ref: "#/components/responses/Problem"
         "404":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/me/health:
+    get:
+      operationId: getMyHealth
+      x-public: family
+      x-package: "07"
+      tags:
+        - groups
+      summary: My own health record, as holder (18 to 21)
+      description: "Like a child's. Who is not a holder gets `not-a-holder`. Answers with `Cache-Control: no-store`."
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+      responses:
+        "200":
+          description: Health record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyHealthRecord"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/me/health/accesses:
+    get:
+      operationId: listMyHealthAccesses
+      x-public: family
+      x-package: "07"
+      tags:
+        - groups
+      summary: Who in the group has opened my health record
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+      responses:
+        "200":
+          description: Openings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthAccesses"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/me/health/change-requests:
+    post:
+      operationId: submitMyHealthChange
+      x-public: family
+      x-package: "07"
+      tags:
+        - groups
+      summary: Send my own health record, as holder
+      description: "Like a child's. Answers with `Cache-Control: no-store`."
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewHealthChange"
+      responses:
+        "200":
+          description: Change request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyHealthChange"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
           $ref: "#/components/responses/Problem"
         "426":
           $ref: "#/components/responses/UnsupportedVersion"
@@ -1912,6 +2118,90 @@ components:
             - acknowledge
             - yes-no
           description: "Only `read-and-sign` (package 06): sign that it was read, or a consent answered yes or no"
+    FamilyHealthChange:
+      x-public: family
+      type: object
+      required:
+        - id
+        - status
+        - submittedAt
+        - submitted
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/HealthChangeStatus"
+        submittedAt:
+          type: string
+          format: date-time
+        submitted:
+          $ref: "#/components/schemas/HealthContent"
+        result:
+          $ref: "#/components/schemas/HealthContent"
+        changes:
+          type: array
+          items:
+            type: string
+          description: "Adjusted: the fields the group changed, such as `medication.items[0].dose`"
+        familyMessage:
+          type: string
+        resolvedAt:
+          type: string
+          format: date-time
+    FamilyHealthRecord:
+      x-public: family
+      type: object
+      required:
+        - memberId
+        - form
+        - suggestedContacts
+        - declaration
+        - canSubmit
+      properties:
+        memberId:
+          type: string
+          format: uuid
+        approved:
+          $ref: "#/components/schemas/FamilyHealthVersion"
+        pendingChange:
+          $ref: "#/components/schemas/FamilyHealthChange"
+        lastResolution:
+          $ref: "#/components/schemas/FamilyHealthChange"
+        form:
+          $ref: "#/components/schemas/HealthForm"
+        suggestedContacts:
+          type: array
+          items:
+            $ref: "#/components/schemas/SuggestedContact"
+          description: The guardians
+          in order: null
+          to start the emergency contacts from: null
+        declaration:
+          $ref: "#/components/schemas/HealthDeclaration"
+        canSubmit:
+          type: boolean
+        unreadable:
+          type: boolean
+          description: "The earlier content cannot be read any more: its round key was destroyed"
+    FamilyHealthVersion:
+      x-public: family
+      type: object
+      required:
+        - content
+        - reviewedAt
+        - outcome
+      properties:
+        content:
+          $ref: "#/components/schemas/HealthContent"
+        reviewedAt:
+          type: string
+          format: date-time
+        outcome:
+          type: string
+          enum:
+            - approved
+            - adjusted
     FamilySignature:
       x-public: family
       type: object
@@ -2111,6 +2401,268 @@ components:
           type: string
           enum:
             - ok
+    HealthAccess:
+      x-public: family
+      type: object
+      required:
+        - at
+        - name
+        - surnames
+        - position
+      properties:
+        at:
+          type: string
+          format: date-time
+        name:
+          type: string
+        surnames:
+          type: string
+        position:
+          type: string
+          enum:
+            - section_coordinator
+            - group_coordinator
+    HealthAccesses:
+      x-public: family
+      type: object
+      required:
+        - accesses
+      properties:
+        accesses:
+          type: array
+          items:
+            $ref: "#/components/schemas/HealthAccess"
+    HealthAllergies:
+      x-public: common
+      type: object
+      required:
+        - answer
+        - items
+      additionalProperties: false
+      properties:
+        answer:
+          $ref: "#/components/schemas/HealthAnswer"
+        items:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/HealthAllergy"
+          description: Only with «yes»
+    HealthAllergy:
+      x-public: common
+      type: object
+      required:
+        - what
+      additionalProperties: false
+      properties:
+        what:
+          type: string
+          minLength: 1
+          maxLength: 500
+        reaction:
+          type: string
+          maxLength: 1000
+          description: What happens to them
+        action:
+          type: string
+          maxLength: 1000
+          description: What to do
+    HealthAnswer:
+      x-public: common
+      type: string
+      enum:
+        - yes
+        - no
+        - unanswered
+      description: «No» and «unanswered» are different answers and are never confused
+    HealthBlock:
+      x-public: common
+      type: object
+      required:
+        - answer
+      additionalProperties: false
+      properties:
+        answer:
+          $ref: "#/components/schemas/HealthAnswer"
+        details:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: Only with «yes»
+          and then required: null
+    HealthChangeStatus:
+      x-public: common
+      type: string
+      enum:
+        - submitted
+        - approved
+        - adjusted
+        - rejected
+        - withdrawn
+    HealthContact:
+      x-public: common
+      type: object
+      required:
+        - name
+        - phone
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        phone:
+          type: string
+          minLength: 3
+          maxLength: 40
+        relationship:
+          type: string
+          maxLength: 60
+    HealthContent:
+      x-public: common
+      type: object
+      required:
+        - allergies
+        - medication
+        - diet
+        - conditions
+        - observations
+        - emergencyContacts
+      additionalProperties: false
+      description: What the family writes, kept and shown as written. mikraal does not interpret or complete it.
+      properties:
+        allergies:
+          $ref: "#/components/schemas/HealthAllergies"
+        medication:
+          $ref: "#/components/schemas/HealthMedication"
+        diet:
+          $ref: "#/components/schemas/HealthBlock"
+        conditions:
+          $ref: "#/components/schemas/HealthBlock"
+        observations:
+          $ref: "#/components/schemas/HealthBlock"
+        emergencyContacts:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/HealthContact"
+          description: In order
+        extraFields:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/HealthExtraAnswer"
+    HealthDeclaration:
+      x-public: family
+      type: object
+      required:
+        - version
+        - language
+        - wording
+        - text
+        - sha256
+      properties:
+        version:
+          type: string
+        language:
+          type: string
+        wording:
+          type: string
+          enum:
+            - guardian
+            - adult
+            - on-behalf
+        text:
+          type: string
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+    HealthExtraAnswer:
+      x-public: common
+      type: object
+      required:
+        - fieldId
+      additionalProperties: false
+      properties:
+        fieldId:
+          type: string
+          format: uuid
+        answer:
+          $ref: "#/components/schemas/HealthAnswer"
+        text:
+          type: string
+          maxLength: 2000
+    HealthForm:
+      x-public: common
+      type: object
+      required:
+        - fields
+      additionalProperties: false
+      properties:
+        fields:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/HealthFormField"
+    HealthFormField:
+      x-public: common
+      type: object
+      required:
+        - id
+        - label
+        - kind
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+          minLength: 1
+          maxLength: 200
+        kind:
+          type: string
+          enum:
+            - text
+            - yes-no
+    HealthMedication:
+      x-public: common
+      type: object
+      required:
+        - answer
+        - items
+      additionalProperties: false
+      properties:
+        answer:
+          $ref: "#/components/schemas/HealthAnswer"
+        items:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/HealthMedicine"
+          description: Only with «yes»
+    HealthMedicine:
+      x-public: common
+      type: object
+      required:
+        - name
+        - carriesIt
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        dose:
+          type: string
+          maxLength: 500
+          description: As the family writes it
+        schedule:
+          type: string
+          maxLength: 1000
+          description: As the family writes it
+        carriesIt:
+          type: boolean
     InvitationResponse:
       x-public: common
       type: object
@@ -2315,6 +2867,22 @@ components:
         name:
           type: string
           maxLength: 255
+    NewHealthChange:
+      x-public: family
+      type: object
+      required:
+        - id
+        - content
+        - declaration
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        content:
+          $ref: "#/components/schemas/HealthContent"
+        declaration:
+          $ref: "#/components/schemas/SignedHealthDeclaration"
     NewSignatures:
       x-public: family
       type: object
@@ -2567,6 +3135,48 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/FamilySignature"
+    SignedHealthDeclaration:
+      x-public: family
+      type: object
+      required:
+        - version
+        - language
+        - wording
+        - sha256
+      additionalProperties: false
+      properties:
+        version:
+          type: string
+          maxLength: 40
+        language:
+          type: string
+          enum:
+            - es-ES
+            - ca-ES
+            - ca-ES-valencia
+            - eu-ES
+        wording:
+          type: string
+          enum:
+            - guardian
+            - adult
+            - on-behalf
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+    SuggestedContact:
+      x-public: family
+      type: object
+      required:
+        - name
+        - surnames
+      properties:
+        name:
+          type: string
+        surnames:
+          type: string
+        relationship:
+          type: string
     UnsupportedVersion:
       x-public: family
       allOf:
@@ -2763,3 +3373,6 @@ x-error-codes:
   answer-decided-by-holder:
     status: 409
     description: The adult member answered this document themselves in this round; a relative can no longer change the answer.
+  health-record-unreadable:
+    status: 410
+    description: The health record cannot be read because its round key was destroyed. Nothing can recover it; the family can send it again.

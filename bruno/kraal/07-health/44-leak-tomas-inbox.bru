@@ -1,0 +1,29 @@
+meta {
+  name: Drago's inbox has nothing of Brezo's
+  type: http
+  seq: 44
+}
+
+get {
+  url: {{url}}/v1/kraal/health-change-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("no Brezo member", function () {
+    expect(JSON.stringify(res.body)).to.not.contain(bru.getVar("id_lucia"));
+  });
+}
+
+docs {
+  Leak test. Package 07.
+}
