@@ -10,10 +10,15 @@
   transition: transform 120ms;
 }
 .button:active { transform: scale(.97); }
+.button[aria-busy="true"] { cursor: progress; }
 .button > .label { flex: 1 1 auto; padding: 18px 0; }
 .primary { background: var(--color-morado); color: var(--color-blanco); }
 .secondary { background: var(--color-lila); color: var(--color-tinta); justify-content: center; gap: 10px; }
-.secondary > .label, .disabled > .label { flex: none; text-align: center; }
+.secondary > .label, .disabled > .label { flex: 0 1 auto; min-width: 0; text-align: center; }
+.center { justify-content: center; }
+.center > .label { flex: 0 1 auto; min-width: 0; text-align: center; }
+.quiet { background: var(--color-gris); color: var(--color-tinta); justify-content: center; }
+.quiet > .label { flex: 0 1 auto; min-width: 0; text-align: center; }
 .text { background: transparent; color: var(--color-tinta); padding-left: 22px; }
 .disabled { background: var(--color-gris-medio); color: var(--color-tinta-suave); justify-content: center; cursor: default; }
 .disabled:active { transform: none; }
@@ -63,6 +68,10 @@
 }
 .option[aria-checked="true"] { background: var(--color-morado); color: var(--color-blanco); }
 
+/* Two columns; one when the text is large and they would not fit. */
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 8px; }
+.reveal { width: 48px; height: 48px; margin-right: -10px; background: transparent; }
+
 /* Checkbox and switch: whole row is the target, at least 48 high. */
 .check {
   display: flex; align-items: center; gap: 14px; min-height: 48px; width: 100%;
@@ -101,6 +110,7 @@
   transition: transform 120ms;
 }
 .square:active { transform: scale(.97); }
+.squareWhite { background: var(--color-blanco); }
 .squareSmall { width: 48px; height: 48px; background: var(--color-blanco); }
 
 /* Panel: white with 16 at the top corners. */

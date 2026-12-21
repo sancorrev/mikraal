@@ -7,8 +7,8 @@
   },
   "scripts": {
     "generate": "pnpm --filter @mikraal/common generate",
-    "dev": "pnpm generate && pnpm --filter @mikraal/family dev",
-    "build": "pnpm generate && pnpm --filter @mikraal/family build",
+    "dev": "pnpm generate && MIKRAAL_DEPLOYMENT=local pnpm --filter @mikraal/family dev",
+    "build": "pnpm generate && MIKRAAL_DEPLOYMENT=local pnpm --filter @mikraal/family build",
     "start": "pnpm --filter @mikraal/family start",
     "test": "pnpm generate && pnpm -r test",
     "e2e": "pnpm generate && pnpm --filter @mikraal/family e2e",

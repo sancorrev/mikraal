@@ -1,10 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Checkbox, Field, Option, PasswordField, Switch } from "@/components/controls";
+import { Checkbox, Field, OptionGroup, PasswordField, Switch } from "@/components/controls";
 import { Button, Feather, Headline, Panel, PersonRow, SquareButton, StepBar, Subtitle } from "@/components/ui";
 
-const LANGUAGES = ["Castellano", "Català", "Valencià", "Euskara"];
+const LANGUAGES = [
+  { value: "es-ES", label: "Castellano" },
+  { value: "ca-ES", label: "Català" },
+  { value: "ca-ES-valencia", label: "Valencià" },
+  { value: "eu-ES", label: "Euskara" },
+] as const;
 
 /** Example data is invented. */
 export function Gallery() {
@@ -13,7 +18,7 @@ export function Gallery() {
   const [adult, setAdult] = useState(true);
   const [terms, setTerms] = useState(false);
   const [siblings, setSiblings] = useState(false);
-  const [language, setLanguage] = useState(0);
+  const [language, setLanguage] = useState<(typeof LANGUAGES)[number]["value"]>("es-ES");
   const section = (title: string) => <h2 style={{ font: "500 0.875rem/1.25rem var(--font-inter)", color: "var(--color-tinta-suave)", marginTop: 18 }}>{title}</h2>;
   return (
     <main style={{ display: "flex", flexDirection: "column", gap: 10, padding: "calc(24px + env(safe-area-inset-top)) 24px 48px" }}>
@@ -23,6 +28,7 @@ export function Gallery() {
       <Button arrow>Seguir</Button>
       <Button block>Crear cuenta</Button>
       <Button kind="secondary" icon="plus">Añadir a otra persona</Button>
+      <Button kind="quiet">Crear una cuenta</Button>
       <Button kind="text">Ya tengo cuenta</Button>
       <Button kind="disabled">Marca las dos casillas</Button>
       {section("Campos")}
@@ -30,9 +36,8 @@ export function Gallery() {
       <PasswordField label="Contraseña" showLabel="Mostrar la contraseña" value={password} onChange={setPassword} />
       <Field label="Móvil" type="tel" defaultValue="600" error="Escribe los nueve números del móvil." />
       {section("Opciones")}
-      <div role="radiogroup" aria-label="Idioma de la app" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
-        {LANGUAGES.map((l, i) => <Option key={l} label={l} checked={language === i} onSelect={() => setLanguage(i)} />)}
-      </div>
+      <span id="galeria-idioma">Idioma de la app</span>
+      <OptionGroup labelledBy="galeria-idioma" options={LANGUAGES} value={language} onChange={setLanguage} />
       {section("Casillas e interruptor")}
       <Checkbox label="Tengo 18 años o más" checked={adult} onChange={setAdult} />
       <Checkbox label="Acepto las condiciones de uso" checked={terms} onChange={setTerms} />
@@ -40,14 +45,14 @@ export function Gallery() {
       {section("Barra de pasos y botones cuadrados")}
       <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
         <SquareButton label="Volver" icon="chevronLeft" />
-        <StepBar step={2} total={5} />
+        <StepBar step={2} total={5} label="Paso 2 de 5" />
       </div>
       {section("Fila de persona")}
       <PersonRow initials="CM" name="Carla Molina Ruiz" detail="Madre · Eres tú" main />
       <PersonRow initials="SV" name="Sergio Vidal Peña" detail="Padre" edit={<SquareButton small label="Editar a Sergio" icon="pencil" />} />
       {section("Panel y pluma")}
       <div style={{ position: "relative", height: 240, overflow: "hidden", background: "var(--color-morado)", borderRadius: 12 }}>
-        <Feather style={{ position: "absolute", left: 210, top: -60, width: 130, height: "auto", opacity: 1 }} />
+        <Feather style={{ position: "absolute", left: 210, top: -60, width: 130, height: 370 }} />
         <div style={{ position: "absolute", left: 0, right: 0, top: 120, bottom: 0 }}>
           <Panel style={{ height: "100%" }}><strong>Panel con 16 arriba</strong></Panel>
         </div>

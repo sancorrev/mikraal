@@ -28,7 +28,7 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   );
 }
 
-type Kind = "primary" | "secondary" | "text" | "disabled";
+type Kind = "primary" | "secondary" | "quiet" | "text" | "disabled";
 
 interface ButtonContent {
   children: ReactNode;
@@ -38,10 +38,12 @@ interface ButtonContent {
   /** Dark square with the arrow at the right, as on the welcome screen. */
   block?: boolean;
   icon?: IconName;
+  /** Text in the middle, without arrow (04). */
+  center?: boolean;
 }
 
-function classes({ kind = "primary", block }: ButtonContent) {
-  return [s.button, s[kind], block ? s.withBlock : ""].join(" ");
+function classes({ kind = "primary", block, center }: ButtonContent) {
+  return [s.button, s[kind], block ? s.withBlock : "", center ? s.center : ""].join(" ");
 }
 
 function Inner({ children, arrow, block, icon }: ButtonContent) {
@@ -56,9 +58,9 @@ function Inner({ children, arrow, block, icon }: ButtonContent) {
 }
 
 export function Button(props: ButtonContent & Omit<ComponentProps<"button">, "children">) {
-  const { children, kind = "primary", arrow, block, icon, ...rest } = props;
+  const { children, kind = "primary", arrow, block, icon, center, ...rest } = props;
   return (
-    <button type="button" className={classes({ children, kind, block })} disabled={kind === "disabled"} {...rest}>
+    <button type="button" className={classes({ children, kind, block, center })} disabled={kind === "disabled"} {...rest}>
       <Inner {...{ children, arrow, block, icon }} />
     </button>
   );
@@ -81,9 +83,10 @@ export function Subtitle({ children }: { children: ReactNode }) {
   return <p className={s.subtitle}>{children}</p>;
 }
 
-export function StepBar({ step, total }: { step: number; total: number }) {
+/** `label` is the catalogue's «Paso {step} de {total}». */
+export function StepBar({ step, total, label }: { step: number; total: number; label: string }) {
   return (
-    <div role="img" aria-label={`Paso ${step} de ${total}`} className={s.steps}>
+    <div role="img" aria-label={label} className={s.steps}>
       {Array.from({ length: total }, (_, i) => (
         <span key={i} className={[s.step, i < step ? s.stepDone : ""].join(" ")} />
       ))}
@@ -91,9 +94,10 @@ export function StepBar({ step, total }: { step: number; total: number }) {
   );
 }
 
-export function SquareLink({ href, label, icon = "chevronLeft" }: { href: string; label: string; icon?: IconName }) {
+export function SquareLink(props: { href: string; label: string; icon?: IconName; onLight?: boolean }) {
+  const { href, label, icon = "chevronLeft", onLight } = props;
   return (
-    <Link href={href} aria-label={label} className={s.square}>
+    <Link href={href} aria-label={label} className={[s.square, onLight ? s.squareWhite : ""].join(" ")}>
       <Icon name={icon} />
     </Link>
   );
@@ -124,10 +128,51 @@ export function PersonRow(props: { initials: string; name: string; detail: strin
   );
 }
 
-/** The big feather, cut by its container. Decorative. Never behind text under 24. */
-export function Feather({ style }: { style?: React.CSSProperties }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/brand/pluma.svg" alt="" aria-hidden="true" className={s.feather} style={style} />;
+const FEATHER_PATHS = [
+  "M50 6 C58 7 64.5 16 65 28 C65.6 44 61 62 51.3 77 L51.3 16 Z",
+  "M50 6 C42 7 36 17 36 32 C36 48 41 63 48.7 77 L48.7 16 Z",
+];
+
+function FeatherGroup({ color, stroke = 4, transform }: { color: string; stroke?: number; transform?: string }) {
+  return (
+    <g fill={color} transform={transform}>
+      {FEATHER_PATHS.map((d) => <path key={d} d={d} />)}
+      <path d="M50 74 V95" fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" />
+    </g>
+  );
+}
+
+/** The big feather of docs/diseno/app/pluma.svg, cut by its container. Decorative. Never behind text under 24. */
+export function Feather({ color = "var(--color-morado-claro)", className, style }: { color?: string; className?: string; style?: React.CSSProperties }) {
+  return (
+    <svg aria-hidden="true" viewBox="34 4 33 94" preserveAspectRatio="none" className={[s.feather, className].filter(Boolean).join(" ")} style={style}>
+      <FeatherGroup color={color} />
+    </svg>
+  );
+}
+
+/** Three feathers from one point, as in 02. */
+export function FeatherTrio({ className }: { className?: string }) {
+  const at = (angle: number, scale: number) => `translate(0 -8) translate(50 95) rotate(${angle}) scale(${scale}) translate(-50 -95)`;
+  const side = "var(--color-morado-claro)", middle = "var(--color-morado-suave)";
+  return (
+    <svg aria-hidden="true" viewBox="9 13 82 82" className={[s.feather, className].filter(Boolean).join(" ")}>
+      <FeatherGroup color={side} stroke={4.6} transform={at(-40, 0.64)} />
+      <FeatherGroup color={side} stroke={4.6} transform={at(40, 0.64)} />
+      <FeatherGroup color={middle} transform={at(0, 0.8)} />
+      <circle cx="50" cy="87" r="5" fill={middle} />
+    </svg>
+  );
+}
+
+/** A message for the person: an icon and text in `tinta`. Announced by screen readers when it appears. */
+export function Notice({ children, id, live = true }: { children: ReactNode; id?: string; live?: boolean }) {
+  return (
+    <p id={id} role={live ? "alert" : undefined} className={s.errorText}>
+      <Icon name="alert" size={20} />
+      <span>{children}</span>
+    </p>
+  );
 }
 
 export { s as uiStyles };

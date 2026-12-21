@@ -1,26 +1,30 @@
 import { t } from "@mikraal/common/i18n";
 import { Mosaic } from "@/components/Mosaic";
 import { MosaicButton } from "@/components/MosaicButton";
+import { Resume } from "@/components/Resume";
+import { getLocale } from "@/lib/locale-server";
 import { ButtonLink, Headline } from "@/components/ui";
 import s from "./welcome.module.css";
 
-export default function Welcome() {
+export default async function Welcome() {
+  const locale = await getLocale();
   return (
     <main className={s.welcome}>
       <div className={s.mosaicArea}>
         <div className={s.mosaicRows}>
-          <MosaicButton pauseLabel={t("mosaic.pause")} resumeLabel={t("mosaic.resume")}>
+          <MosaicButton pauseLabel={t("mosaic.pause", locale)} resumeLabel={t("mosaic.resume", locale)}>
             <Mosaic />
           </MosaicButton>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/logo-horizontal-morado.svg" alt={t("app.name")} className={s.logo} width={142} height={30} />
+        <img src="/brand/logo-horizontal-morado.svg" alt={t("app.name", locale)} className={s.logo} width={142} height={30} />
       </div>
+      <Resume />
       <div className={s.footer}>
-        <Headline className={s.title}>{t("welcome.title")}</Headline>
+        <Headline className={s.title}>{t("welcome.title", locale)}</Headline>
         <div>
-          <ButtonLink href="/crear-cuenta" block>{t("welcome.createAccount")}</ButtonLink>
-          <ButtonLink href="/entrar" kind="text">{t("welcome.haveAccount")}</ButtonLink>
+          <ButtonLink href="/crear-cuenta" block>{t("welcome.createAccount", locale)}</ButtonLink>
+          <ButtonLink href="/entrar" kind="text">{t("welcome.haveAccount", locale)}</ButtonLink>
         </div>
       </div>
     </main>

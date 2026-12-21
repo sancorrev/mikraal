@@ -1,8 +1,10 @@
-import { t } from "@mikraal/common/i18n";
+import { t, type MessageKey } from "@mikraal/common/i18n";
+import { getLocale } from "@/lib/locale-server";
 import { Headline, SquareLink, Subtitle } from "./ui";
 
 /** A plain screen in the app's style that says what will go here and lets the person go back. */
-export function Provisional({ message }: { message: string }) {
+export async function Provisional({ message, back = "/" }: { message: MessageKey; back?: string }) {
+  const locale = await getLocale();
   return (
     <main
       style={{
@@ -10,9 +12,9 @@ export function Provisional({ message }: { message: string }) {
         padding: "calc(24px + env(safe-area-inset-top)) var(--espacio-margen) 24px",
       }}
     >
-      <SquareLink href="/" label={t("common.back")} />
-      <Headline>{t("provisional.title")}</Headline>
-      <Subtitle>{message}</Subtitle>
+      <SquareLink href={back} label={t("common.back", locale)} />
+      <Headline>{t("provisional.title", locale)}</Headline>
+      <Subtitle>{t(message, locale)}</Subtitle>
     </main>
   );
 }

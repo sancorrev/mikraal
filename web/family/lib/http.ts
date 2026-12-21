@@ -1,0 +1,36 @@
+/**
+ * Calls to our servers. Errors come as `application/problem+json` with a stable `code`; the text is the app's.
+ * Never logs bodies: they can carry personal data.
+ */
+export class ApiError extends Error {
+  constructor(readonly code: string, readonly status: number) {
+    super(code);
+  }
+}
+
+export async function request<T>(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) throw new ApiError("offline", 0);
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method,
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError("offline", 0);
+  }
+  if (!response.ok) {
+    let code = "server";
+    try {
+      const problem = (await response.json()) as { code?: unknown };
+      if (typeof problem.code === "string") code = problem.code;
+    } catch {
+      // Not a problem document: keep the generic code.
+    }
+    throw new ApiError(code, response.status);
+  }
+  return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
+}

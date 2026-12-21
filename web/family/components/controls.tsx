@@ -1,24 +1,32 @@
 "use client";
 
-import { useId, useState, type InputHTMLAttributes } from "react";
+import { useId, useRef, useState, type InputHTMLAttributes, type KeyboardEvent } from "react";
 import { Icon } from "./ui";
 import s from "./ui.module.css";
 
-export function Field(
-  props: { label: string; error?: string; trailing?: React.ReactNode } & InputHTMLAttributes<HTMLInputElement>,
-) {
-  const { label, error, trailing, ...input } = props;
+type FieldProps = {
+  label: string;
+  /** Message under the field, with the 2 ring in `tinta`. */
+  error?: string;
+  /** Ring without its own message, when one message below covers several fields (sign-in). */
+  invalid?: boolean;
+  trailing?: React.ReactNode;
+} & InputHTMLAttributes<HTMLInputElement>;
+
+export function Field(props: FieldProps) {
+  const { label, error, invalid, trailing, "aria-describedby": describedBy, ...input } = props;
   const id = useId();
+  const bad = Boolean(error) || invalid;
   return (
     <div>
-      <div className={[s.field, error ? s.fieldError : ""].join(" ")}>
+      <div className={[s.field, bad ? s.fieldError : ""].join(" ")}>
         <span className={s.fieldBody}>
           <label htmlFor={id} className={s.fieldLabel}>{label}</label>
           <input
             id={id}
             className={s.fieldInput}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? `${id}-error` : undefined}
+            aria-invalid={bad ? true : undefined}
+            aria-describedby={[error ? `${id}-error` : "", describedBy ?? ""].filter(Boolean).join(" ") || undefined}
             {...input}
           />
         </span>
@@ -27,30 +35,36 @@ export function Field(
       {error && (
         <p id={`${id}-error`} role="alert" className={s.errorText}>
           <Icon name="alert" size={20} />
-          {error}
+          <span>{error}</span>
         </p>
       )}
     </div>
   );
 }
 
-export function PasswordField(props: { label: string; showLabel: string; value: string; onChange: (v: string) => void }) {
+export function PasswordField(
+  props: { label: string; showLabel: string; value: string; onChange: (v: string) => void } & Omit<FieldProps, "onChange" | "value" | "label" | "type" | "trailing">,
+) {
+  const { label, showLabel, value, onChange, ...rest } = props;
   const [visible, setVisible] = useState(false);
   return (
     <Field
-      label={props.label}
-      type={visible ? "text" : "password"}
-      value={props.value}
       autoComplete="new-password"
-      onChange={(e) => props.onChange(e.target.value)}
+      {...rest}
+      label={label}
+      type={visible ? "text" : "password"}
+      value={value}
+      autoCapitalize="none"
+      autoCorrect="off"
+      spellCheck={false}
+      onChange={(e) => onChange(e.target.value)}
       trailing={
         <button
           type="button"
-          aria-label={props.showLabel}
+          aria-label={showLabel}
           aria-pressed={visible}
           onClick={() => setVisible(!visible)}
-          className={s.square}
-          style={{ width: 48, height: 48, background: "transparent" }}
+          className={[s.square, s.reveal].join(" ")}
         >
           <Icon name="eye" />
         </button>
@@ -59,11 +73,53 @@ export function PasswordField(props: { label: string; showLabel: string; value: 
   );
 }
 
-export function Option(props: { label: string; checked: boolean; onSelect: () => void }) {
+export function Option(props: { label: string; checked: boolean; onSelect: () => void; tabIndex?: number; lang?: string }) {
   return (
-    <button type="button" role="radio" aria-checked={props.checked} onClick={props.onSelect} className={s.option}>
+    <button
+      type="button"
+      role="radio"
+      aria-checked={props.checked}
+      tabIndex={props.tabIndex}
+      lang={props.lang}
+      onClick={props.onSelect}
+      className={s.option}
+    >
       {props.label}
     </button>
+  );
+}
+
+/** Options where one is chosen. Arrow keys move and choose; only the chosen one is in the tab order. */
+export function OptionGroup<T extends string>(props: {
+  labelledBy: string;
+  options: readonly { value: T; label: string; lang?: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const onKeyDown = (e: KeyboardEvent) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const i = props.options.findIndex((o) => o.value === props.value);
+    const j = (i + step + props.options.length) % props.options.length;
+    const next = props.options[j];
+    if (next) props.onChange(next.value);
+    ref.current?.querySelectorAll<HTMLElement>('[role="radio"]')[j]?.focus();
+  };
+  return (
+    <div ref={ref} role="radiogroup" aria-labelledby={props.labelledBy} className={s.options} onKeyDown={onKeyDown}>
+      {props.options.map((o) => (
+        <Option
+          key={o.value}
+          label={o.label}
+          lang={o.lang}
+          checked={o.value === props.value}
+          tabIndex={o.value === props.value ? 0 : -1}
+          onSelect={() => props.onChange(o.value)}
+        />
+      ))}
+    </div>
   );
 }
 

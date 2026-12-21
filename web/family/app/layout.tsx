@@ -3,7 +3,11 @@ import localFont from "next/font/local";
 import "@mikraal/common/tokens.css";
 import "@mikraal/common/mosaic.css";
 import "./globals.css";
+import { documentLanguage } from "@mikraal/common/i18n";
+import { KeyboardInset } from "@/components/KeyboardInset";
+import { LocaleProvider } from "@/components/Locale";
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { getLocale } from "@/lib/locale-server";
 
 const bricolage = localFont({
   src: "./fonts/BricolageGrotesque.woff2",
@@ -38,13 +42,19 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: "#FFFFFF",
   colorScheme: "light",
+  // Android: the keyboard shrinks the page, so the fixed action stays above it. iPhone: see KeyboardInset.
+  interactiveWidget: "resizes-content",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
   return (
-    <html lang="es" className={`${bricolage.variable} ${inter.variable}`}>
+    <html lang={documentLanguage(locale)} data-locale={locale} className={`${bricolage.variable} ${inter.variable}`}>
       <body>
-        <div className="app-column">{children}</div>
+        <LocaleProvider locale={locale}>
+          <div className="app-column">{children}</div>
+        </LocaleProvider>
+        <KeyboardInset />
         <ServiceWorker />
       </body>
     </html>

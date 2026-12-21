@@ -1,0 +1,41 @@
+/* The frame of every screen after the welcome. Measures from docs/diseno/app/fuente: margin 24, footer 28. */
+.screen {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  /* Feathers are cut by the screen. clip, not hidden, so the fixed action still sticks. */
+  overflow: clip;
+  background: var(--color-blanco);
+}
+.withHero { background: var(--color-morado); }
+.body { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; }
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: calc(24px + env(safe-area-inset-top)) var(--espacio-margen) 24px;
+}
+.panel {
+  border-radius: var(--radio-panel) var(--radio-panel) 0 0;
+  background: var(--color-blanco);
+}
+.panel > .content { padding-top: 28px; gap: var(--espacio-entre-campos); }
+.header { display: flex; align-items: center; gap: 20px; }
+.hero {
+  position: relative;
+  padding: calc(24px + env(safe-area-inset-top)) var(--espacio-margen) 34px;
+  color: var(--color-blanco);
+}
+.footer {
+  position: sticky;
+  bottom: var(--teclado, 0px);
+  z-index: 1;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-entre-campos);
+  padding: 10px var(--espacio-margen) max(var(--espacio-pie), calc(env(safe-area-inset-bottom) + 8px));
+}
+.covering { background: var(--color-blanco); }
+.decoration { position: absolute; pointer-events: none; }

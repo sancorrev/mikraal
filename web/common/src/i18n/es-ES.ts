@@ -1,4 +1,4 @@
-/** es-ES catalogue, copied from docs/diseno/app/fuente. */
+/** es-ES catalogue. Texts copied from docs/diseno/app/fuente; those of states not drawn there are marked. */
 export const esES = {
   "app.name": "mikraal",
   "welcome.title": "Tu grupo scout, en el bolsillo",
@@ -8,7 +8,72 @@ export const esES = {
   "mosaic.resume": "Reanudar la animación",
   "common.back": "Volver",
   "common.stepOf": "Paso {step} de {total}",
+  // Not drawn: loading, errors and no connection.
+  "common.busy": "Un momento…",
+  "common.offline": "Sin conexión. Puedes seguir escribiendo, pero para continuar hace falta internet.",
+  "errors.offline": "No hay conexión. Cuando vuelva, inténtalo otra vez.",
+  "errors.server": "Algo ha fallado por nuestra parte. Inténtalo otra vez en un momento.",
+  "errors.tooManyAttempts": "Demasiados intentos. Espera unos minutos y vuelve a probar.",
+  "errors.unavailable": "Todavía no se puede crear una cuenta ni entrar desde la app.",
+  "errors.required": "Falta este dato.",
+  "errors.email": "Escribe un correo completo, como nombre@example.com.",
+
+  "field.email": "Correo",
+  "field.password": "Contraseña",
+  "field.showPassword": "Mostrar la contraseña",
+  "field.name": "Nombre",
+  "field.surnames": "Apellidos",
+  "field.phone": "Móvil",
+
+  "signIn.title": "Hola\nde nuevo",
+  "signIn.forgot": "He olvidado la contraseña",
+  "signIn.submit": "Entrar",
+  "signIn.createAccount": "Crear una cuenta",
+  "signIn.invalid": "El correo o la contraseña no son correctos.",
+
+  "signUp.title": "Crea tu cuenta",
+  "signUp.subtitle": "Una sola te sirve para todos tus hijos y todos tus grupos.",
+  "signUp.passwordHelp": "Al menos 12 caracteres. Una frase es buena idea.",
+  "signUp.passwordShort": "Tiene que tener al menos 12 caracteres.",
+  "signUp.adult": "Tengo 18 años o más",
+  "signUp.terms": "Acepto las condiciones de uso",
+  "signUp.legalBefore": "Lee las ",
+  "signUp.legalTerms": "condiciones",
+  "signUp.legalAnd": " y ",
+  "signUp.legalPrivacy": "cómo cuidamos tus datos",
+  "signUp.legalAfter": ".",
+  "signUp.submit": "Crear cuenta",
+  "signUp.checkBoth": "Marca las dos casillas",
+
+  "code.title": "Te hemos escrito",
+  "code.subtitle": "Copia aquí el código que ha llegado a",
+  "code.label": "Código de seis cifras",
+  "code.resendIn": "Otro código en {time}",
+  "code.resend": "Enviar otro código",
+  "code.resent": "Te hemos enviado otro código.",
+  "code.changeEmail": "Cambiar correo",
+  "code.paste": "Pegar el código",
+  "code.invalid": "Ese código no es el correcto. Revisa el último correo que te hemos enviado.",
+  "code.pasteFailed": "No hemos podido pegarlo. Mantén pulsadas las casillas y elige «Pegar».",
+
+  "details.title": "¿Cómo te llamas?",
+  "details.subtitle": "Tu grupo usará estos datos para hablar contigo.",
+  "details.language": "Idioma de la app",
+  "details.phoneInvalid": "Escribe el móvil con al menos 9 cifras.",
+  "details.submit": "Seguir",
+
   "provisional.title": "Pronto, aquí",
-  "provisional.createAccount": "Aquí irá crear tu cuenta (pantallas 03 a 05).",
-  "provisional.signIn": "Aquí irá iniciar sesión (pantalla 02).",
+  "provisional.home": "Aquí irá el inicio de la app.",
+  "provisional.findGroup": "Aquí irá buscar tu grupo (pantalla 06).",
+  "provisional.recover": "Aquí irá recuperar la contraseña. Aún no está diseñado.",
+  "provisional.terms": "Aquí irán las condiciones de uso. Mientras las revisa un profesional, son un borrador.",
+  "provisional.privacy": "Aquí irá cómo cuidamos tus datos.",
+} as const;
+
+/** Language names, each in its own language: they are not translated. */
+export const LANGUAGE_NAMES = {
+  "es-ES": "Castellano",
+  "ca-ES": "Català",
+  "ca-ES-valencia": "Valencià",
+  "eu-ES": "Euskara",
 } as const;
