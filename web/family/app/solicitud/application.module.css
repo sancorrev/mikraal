@@ -1,0 +1,178 @@
+/* 08 to 14. Measures from docs/diseno/app/fuente, margins at 24 (guide). */
+
+.display {
+  font-family: var(--texto-titular-fuente); font-weight: 700; letter-spacing: -0.035em;
+  font-variation-settings: "opsz" var(--texto-titular-opsz); text-wrap: balance;
+}
+.footNote { margin-bottom: 8px; color: var(--color-tinta-suave); font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.note { color: var(--color-tinta-suave); font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.titleBlock { display: flex; flex-direction: column; gap: 10px; }
+.stack { display: flex; flex-direction: column; gap: var(--espacio-entre-campos); }
+
+/* 08 · two big choices, 172 high (they grow with large text). */
+.choices { display: flex; flex-direction: column; gap: 12px; }
+.choice {
+  position: relative; overflow: hidden; width: 100%; min-height: 172px; border: 0; padding: 24px 24px 24px;
+  display: flex; flex-direction: column; justify-content: flex-end; text-align: left; cursor: pointer;
+  border-radius: var(--radio-tarjeta) var(--radio-tarjeta) 0 var(--radio-tarjeta);
+  background: var(--color-gris); color: var(--color-tinta);
+  transition: background 120ms, color 120ms, transform 120ms;
+}
+.choice:active { transform: scale(.97); }
+.choice[aria-checked="true"] { background: var(--color-morado); color: var(--color-blanco); }
+.choice .choiceFeather { position: absolute; width: 106px; height: 301px; right: 2px; top: -96px; transform: rotate(-24deg); display: none; }
+.choice[aria-checked="true"] .choiceFeather { display: block; }
+.dot {
+  position: absolute; left: 24px; top: 24px; width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--color-gris-medio); color: var(--color-gris-medio); transition: background 120ms, color 120ms;
+}
+.choice[aria-checked="true"] .dot { background: var(--color-blanco); color: var(--color-morado); }
+/* Room above the dot when the text is large and the card grows. */
+.choiceTitle { position: relative; margin-top: 48px; font-size: 1.875rem; line-height: 2.125rem; }
+/* The feather never passes behind this line (guide): it keeps clear of the right side. */
+.choiceHelp { position: relative; margin-top: 4px; padding-right: 36px; font: 500 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+
+/* 09 */
+.feather09 { position: absolute; width: 210px; height: 598px; right: -84px; bottom: -230px; transform: rotate(28deg); }
+
+/* 10 · the wheel, 252 high, with the chosen row in a lila band at 96.
+   With big text it grows at half the pace of the rest, as the platforms' wheels do: rows of 54 at 100 %,
+   81 at 200 % (with the browser's zoom it grows like everything else). */
+/* 28 from the panel, as in the source: the screen adds 52 after the last block. */
+.wheel {
+  --row: calc(1.6875rem + 27px);
+  --wheel: calc(var(--row) * 14 / 3);
+  position: relative; height: var(--wheel); margin-top: 20px; margin-bottom: -24px;
+}
+.band {
+  position: absolute; left: 0; right: 0; top: calc((var(--wheel) - var(--row) - 6px) / 2); height: calc(var(--row) + 6px);
+  border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control); background: var(--color-lila);
+}
+.columns { position: relative; height: var(--wheel); display: grid; grid-template-columns: minmax(62px, auto) 1fr minmax(92px, auto); gap: 8px; padding: 0 20px; }
+.column { position: relative; height: var(--wheel); min-width: 0; }
+.column:has(.adjust:focus-visible) { outline: 3px solid var(--color-tinta); outline-offset: 3px; border-radius: var(--radio-control); }
+/* What screen readers and the keyboard use: a native slider over the column, adjusted with the
+   usual gestures (swipe up or down with VoiceOver and TalkBack) and the arrow keys. Touches go through. */
+.adjust {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none;
+  -webkit-appearance: none; appearance: none;
+}
+.scroller {
+  height: var(--wheel); box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory;
+  scrollbar-width: none; touch-action: pan-y; cursor: grab;
+  /* So the first and the last value can sit in the band. */
+  padding: calc((var(--wheel) - var(--row)) / 2) 0;
+}
+.scroller::-webkit-scrollbar { display: none; }
+.dragging { cursor: grabbing; scroll-snap-type: none; }
+.row {
+  height: var(--row); scroll-snap-align: center; display: flex; align-items: center; white-space: nowrap;
+  /* --fit: how much the chosen size must shrink to fit; smaller rows shrink only what they need (17/30, 20/30). */
+  font: 500 calc((0.53125rem + 8.5px) * min(1, var(--fit, 1) * 30 / 17))/1 var(--font-inter), system-ui, sans-serif; color: var(--color-tinta-suave);
+  font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; cursor: pointer;
+}
+.row[data-distance="1"] { font-size: calc((0.625rem + 10px) * min(1, var(--fit, 1) * 30 / 20)); }
+/* The outer rows a little closer, as on a wheel (the source puts them 48 apart, not 54). */
+.row[data-distance="2"][data-side="above"] { transform: translateY(calc(var(--row) / 9)); }
+.row[data-distance="2"][data-side="below"] { transform: translateY(calc(var(--row) / -9)); }
+.row[data-distance="0"] {
+  font: 700 calc((0.9375rem + 15px) * var(--fit, 1))/1 var(--font-bricolage), sans-serif; letter-spacing: -0.02em; color: var(--color-tinta);
+  font-variation-settings: "opsz" var(--texto-titular-opsz);
+}
+/* Measures the month names at the size of the chosen one. */
+.probe { position: absolute; top: 0; left: 0; width: max-content; visibility: hidden; pointer-events: none; }
+.alignStart { justify-content: flex-start; }
+.alignCenter { justify-content: center; }
+.alignEnd { justify-content: flex-end; }
+
+/* 10 · the purple panel at the bottom, with the section and the action. */
+.sectionPanel[class] {
+  min-height: clamp(240px, 40dvh, 326px); padding-top: 34px; overflow: clip;
+  border-radius: var(--radio-panel) var(--radio-panel) 0 0; background: var(--color-morado); color: var(--color-blanco);
+  justify-content: space-between; gap: 24px;
+}
+.sectionPanel [role="alert"] { color: var(--color-blanco); }
+.feather10 { position: absolute; width: 128px; height: 364px; right: 0; top: -92px; transform: rotate(-24deg); }
+.due { position: relative; display: flex; flex-direction: column; }
+.dueKicker, .dueAges { font: 500 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.dueName { font-size: 3.5rem; line-height: 4rem; animation: fade-in 200ms ease-out; }
+.panelAction { position: relative; display: flex; flex-direction: column; gap: var(--espacio-entre-campos); }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* 11 */
+.missing { outline: 2px solid var(--color-tinta); }
+
+/* 12 · purple top with the question, white panel with the form. */
+.closeTitle { position: relative; margin-top: 22px; margin-bottom: -6px; margin-right: 66px; color: var(--color-blanco); font-size: 2.5rem; line-height: 2.75rem; }
+.feather12 { position: absolute; width: 128px; height: 364px; right: 0; top: calc(-172px + env(safe-area-inset-top)); transform: rotate(-24deg); }
+.relationship { margin-top: 12px; }
+.relationLabel { display: block; margin-bottom: 10px; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.relations { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr)); gap: 8px; }
+.relation {
+  min-height: 52px; border: 0; padding: 8px 6px; cursor: pointer;
+  border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control);
+  background: var(--color-gris); color: var(--color-tinta); font: 600 1rem/1.25rem var(--font-inter), system-ui, sans-serif;
+  transition: background 120ms, color 120ms;
+}
+.relation[aria-checked="true"] { background: var(--color-morado); color: var(--color-blanco); }
+.relationsBad { outline: 2px solid var(--color-tinta); border-radius: var(--radio-control); }
+.personNote { margin-top: 12px; }
+
+/* 13 */
+.reviewStack { display: flex; flex-direction: column; gap: 10px; }
+.memberCard { position: relative; overflow: hidden; padding: 24px; border-radius: var(--radio-tarjeta); background: var(--color-morado); color: var(--color-blanco); }
+.cardEdit { position: absolute; right: 14px; top: 14px; }
+.memberName { padding-right: 56px; font-size: 2rem; line-height: 2.1875rem; overflow-wrap: anywhere; }
+.memberFacts { margin-top: 14px; font: 500 1rem/1.5rem var(--font-inter), system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.guardiansCard { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 24px; border-radius: var(--radio-tarjeta); background: var(--color-gris); }
+.guardiansTitle { margin: 0 0 10px; padding-right: 56px; font: 600 1.0625rem/1.75rem var(--font-inter), system-ui, sans-serif; }
+.guardianRow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font: 400 1rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.guardianRole { color: var(--color-tinta-suave); }
+.guardianName { font-weight: 600; text-align: right; margin-left: auto; }
+.privacy { color: var(--color-tinta-suave); font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.privacy a { font-weight: 600; color: var(--color-tinta); }
+
+/* 14 · purple top with the still mosaic, then the state as a line of steps. */
+.sentTop {
+  position: relative; min-height: calc(293px + env(safe-area-inset-top)); overflow: hidden;
+  display: flex; flex-direction: column; padding: calc(36px + env(safe-area-inset-top)) 0 22px 24px;
+  background: var(--color-morado); color: var(--color-blanco);
+  container-type: inline-size; font-size: 1rem;
+}
+.sentMosaic { position: absolute; display: block; right: 0; top: env(safe-area-inset-top); width: 195px; height: 292.5px; }
+.sentGroup { position: relative; width: calc(100% - 195px - 8px); font: 600 0.9375rem/1.25rem var(--font-inter), system-ui, sans-serif; }
+.sentWho { position: relative; margin-top: auto; padding-top: 12px; width: 190px; }
+/* Big text: the name goes under the mosaic, across the whole width, and the top grows. */
+@container (max-width: 18em) {
+  .sentGroup { min-height: calc(292.5px - 36px); }
+  .sentWho { width: auto; padding-right: 24px; }
+}
+.sentName { display: block; font-size: 2.625rem; line-height: 2.6875rem; overflow-wrap: anywhere; }
+.sentSection { display: block; margin-top: 6px; font: 500 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.sentTitle { margin-top: 5px; font-size: 2.125rem; line-height: 2.3125rem; }
+.timeline { list-style: none; margin: 18px 0 0; padding: 0; }
+.stage { display: flex; gap: 16px; min-height: 82px; }
+.stage:last-child { min-height: 0; }
+.marker { display: flex; flex-direction: column; align-items: center; flex: none; }
+.markerDone, .markerNow, .markerLater { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.markerDone { background: var(--color-morado); color: var(--color-blanco); }
+.markerNow { background: var(--color-lila); }
+.markerNow::after { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--color-morado); }
+.markerLater::after { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--color-gris-punto); }
+.line { flex-grow: 1; width: 3px; margin: 4px 0; border-radius: 3px; background: var(--color-gris-medio); }
+.lineDone { background: var(--color-morado); }
+.stageText { padding-top: 3px; padding-bottom: 12px; }
+.stageTitle { display: block; font: 600 1.0625rem/1.625rem var(--font-inter), system-ui, sans-serif; }
+.stage[aria-current="step"] .stageTitle { font-size: 1.25rem; }
+.stageLater .stageTitle { color: var(--color-tinta-suave); }
+.stageDetail { display: block; margin-top: 2px; color: var(--color-tinta-suave); font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.install { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: var(--radio-tarjeta); background: var(--color-gris); }
+.installTitle { font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+
+@media (prefers-reduced-motion: reduce) {
+  .choice, .dot, .relation { transition: none; }
+  .choice:active { transform: none; }
+  .dueName { animation: none; }
+}
+.subtitleText { color: var(--color-tinta-suave); font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }

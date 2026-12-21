@@ -36,6 +36,8 @@ export function Screen(props: {
   /** A full-width block above the content, as the search of 06. */
   top?: ReactNode;
   onSubmit?: () => void;
+  /** Another look for the bottom, as the purple panel of 10. */
+  footerClassName?: string;
 }) {
   const t = useT();
   const online = useOnline();
@@ -68,7 +70,7 @@ export function Screen(props: {
         {props.children}
         <div ref={end} aria-hidden="true" />
       </div>
-      <div ref={footer} className={[s.footer, covering ? s.covering : ""].join(" ")}>
+      <div ref={footer} className={[s.footer, covering ? s.covering : "", props.footerClassName ?? ""].join(" ")}>
         {!online && <Notice>{t("common.offline")}</Notice>}
         {props.actions}
       </div>

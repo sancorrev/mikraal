@@ -73,6 +73,8 @@ test("with the tab hidden every animation stops, and resumes where it was", asyn
   await setHidden(true);
   const states = await page.evaluate(() => document.getAnimations().map((a) => a.playState));
   expect(states.every((s) => s === "paused")).toBe(true);
+  // A pause takes effect on the next frame (each animation's `ready`): from there on nothing may move.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.ready)));
   const before = await loopTimes(page);
   await page.waitForTimeout(600);
   expect(await loopTimes(page)).toEqual(before);

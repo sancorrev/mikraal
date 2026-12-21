@@ -13,6 +13,8 @@
 .button[aria-busy="true"] { cursor: progress; }
 .button > .label { flex: 1 1 auto; padding: 18px 0; }
 .primary { background: var(--color-morado); color: var(--color-blanco); }
+/* On a purple panel (10). */
+.white { background: var(--color-blanco); color: var(--color-tinta); }
 .secondary { background: var(--color-lila); color: var(--color-tinta); justify-content: center; gap: 10px; }
 .secondary > .label, .disabled > .label { flex: 0 1 auto; min-width: 0; text-align: center; }
 .center { justify-content: center; }
@@ -125,7 +127,8 @@
   border-radius: var(--radio-tarjeta); background: var(--color-gris);
 }
 .initials {
-  width: 52px; height: 52px; flex: none; display: flex; align-items: center; justify-content: center;
+  /* Grows with big text, so the initials stay inside. */
+  width: max(52px, 2.2em); height: max(52px, 2.2em); flex: none; display: flex; align-items: center; justify-content: center;
   border-radius: var(--radio-control); background: var(--color-lila); color: var(--color-tinta);
   font: 700 1.1875rem/1 var(--font-bricolage), sans-serif; letter-spacing: -.035em;
   font-variation-settings: "opsz" var(--texto-titular-opsz);
@@ -136,9 +139,13 @@
 
 .headline {
   font-family: var(--texto-titular-fuente); font-weight: var(--texto-titular-peso);
-  font-size: var(--texto-titular-tamano); line-height: var(--texto-titular-linea);
+  /* With big text it grows at half the pace of the rest, as large titles do on Android and iOS: 44 px at
+     100 %, 66 at 200 % (with the browser's zoom it grows like everything else). */
+  font-size: calc(var(--texto-titular-tamano) / 2 + 22px); line-height: calc(var(--texto-titular-linea) / 2 + 21.5px);
   letter-spacing: var(--texto-titular-interletrado); text-wrap: balance;
   font-variation-settings: "opsz" var(--texto-titular-opsz);
+  /* A word longer than the line (big text, a long name) breaks instead of going off the screen. */
+  overflow-wrap: break-word;
 }
 .subtitle {
   color: var(--color-tinta-suave);

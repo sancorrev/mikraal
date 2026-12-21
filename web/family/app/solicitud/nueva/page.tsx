@@ -1,5 +1,10 @@
-import { Provisional } from "@/components/Provisional";
+import { Suspense } from "react";
+import { Start } from "./Start";
 
 export default function Page() {
-  return <Provisional message="provisional.application" back="/buscar-grupo" />;
+  return (
+    <Suspense>
+      <Start />
+    </Suspense>
+  );
 }

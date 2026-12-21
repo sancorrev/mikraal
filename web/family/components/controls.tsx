@@ -132,9 +132,9 @@ export function Checkbox(props: { label: string; checked: boolean; onChange: (v:
   );
 }
 
-export function Switch(props: { title: string; subtitle?: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function Switch(props: { title: string; subtitle?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
-    <button type="button" role="switch" aria-checked={props.checked} onClick={() => props.onChange(!props.checked)} className={s.switch}>
+    <button type="button" role="switch" aria-checked={props.checked} disabled={props.disabled} onClick={() => props.onChange(!props.checked)} className={s.switch}>
       <span>
         <span className={s.switchTitle}>{props.title}</span>
         {props.subtitle && <span className={s.help}>{props.subtitle}</span>}

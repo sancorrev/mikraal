@@ -1,0 +1,62 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useMemo } from "react";
+
+/**
+ * Moving between the steps of the application: a sideways slide of 280 ms (guia-app.md), done with the
+ * browser's View Transitions. With «reduce motion», or a browser without them, the change is direct.
+ */
+
+let arrived: (() => void) | undefined;
+/** Paths visited in this tab, to know whether «back» is the previous page or a new one. */
+const visited: string[] = [];
+
+/** Called by RouteWatch each time the page changes. */
+export function routeChanged(pathname: string) {
+  if (visited[visited.length - 2] === pathname) visited.pop();
+  else if (visited[visited.length - 1] !== pathname) visited.push(pathname);
+  arrived?.();
+  arrived = undefined;
+}
+
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (update: () => Promise<void>) => { finished: Promise<void> };
+};
+
+function slide(direction: "forward" | "back", navigate: () => void) {
+  const doc = document as ViewTransitionDocument;
+  if (!doc.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    navigate();
+    return;
+  }
+  const root = document.documentElement;
+  root.dataset.step = direction;
+  const transition = doc.startViewTransition(
+    () =>
+      new Promise<void>((resolve) => {
+        arrived = resolve;
+        navigate();
+        // Never keep the screen frozen if the page takes long to come.
+        setTimeout(resolve, 600);
+      }),
+  );
+  transition.finished.finally(() => delete root.dataset.step).catch(() => undefined);
+}
+
+const pathOf = (href: string) => href.split(/[?#]/)[0];
+
+export function useStepNav() {
+  const router = useRouter();
+  return useMemo(
+    () => ({
+      forward: (href: string) => slide("forward", () => router.push(href)),
+      /** To the previous step: the browser's own «back» if that is where it leads, so history does not grow. */
+      back: (href: string) =>
+        slide("back", () => (visited[visited.length - 2] === pathOf(href) ? router.back() : router.push(href))),
+      /** Without leaving the page in history (14: there is no going back to the form). */
+      replace: (href: string, direction: "forward" | "back" = "forward") => slide(direction, () => router.replace(href)),
+    }),
+    [router],
+  );
+}

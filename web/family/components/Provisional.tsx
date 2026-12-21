@@ -3,7 +3,7 @@ import { getLocale } from "@/lib/locale-server";
 import { Headline, SquareLink, Subtitle } from "./ui";
 
 /** A plain screen in the app's style that says what will go here and lets the person go back. */
-export async function Provisional({ message, back = "/" }: { message: MessageKey; back?: string }) {
+export async function Provisional({ message, back = "/", children }: { message: MessageKey; back?: string; children?: React.ReactNode }) {
   const locale = await getLocale();
   return (
     <main
@@ -15,6 +15,7 @@ export async function Provisional({ message, back = "/" }: { message: MessageKey
       <SquareLink href={back} label={t("common.back", locale)} />
       <Headline>{t("provisional.title", locale)}</Headline>
       <Subtitle>{t(message, locale)}</Subtitle>
+      {children}
     </main>
   );
 }

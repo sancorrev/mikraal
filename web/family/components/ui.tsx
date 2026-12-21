@@ -7,6 +7,7 @@ const ICONS = {
   arrowRight: ["M5 12h14", "m12 5 7 7-7 7"],
   chevronLeft: ["m15 18-6-6 6-6"],
   check: ["M20 6 9 17l-5-5"],
+  close: ["M18 6 6 18", "m6 6 12 12"],
   plus: ["M5 12h14", "M12 5v14"],
   pencil: [
     "M12 20h9",
@@ -36,7 +37,7 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   );
 }
 
-type Kind = "primary" | "secondary" | "quiet" | "text" | "disabled";
+type Kind = "primary" | "secondary" | "quiet" | "text" | "disabled" | "white";
 
 interface ButtonContent {
   children: ReactNode;

@@ -8,7 +8,7 @@ Lo lleva quien ejecuta [docs/prompts/app-entrada.md](prompts/app-entrada.md). Si
 | 2 | Bienvenida con su animación, e instalable | Hecho, con visto bueno |
 | 3 | Cuenta: 02 a 05 | Hecho |
 | 4 | Grupo: 06 y 07 | Hecho |
-| 5 | Solicitud: 08 a 14 | Sin empezar |
+| 5 | Solicitud: 08 a 14 | Hecho, a la espera del visto bueno |
 
 ## Cómo se arranca
 
@@ -83,6 +83,49 @@ logotipo, pluma e iconos. Lo generado no se sube: se cambia el JSON o el SVG y s
 - Lo buscado no va en la dirección de la página. La dirección de la ficha lleva el id del grupo, que es público.
 - «Escanear QR» y «Ya estoy dentro» llevan a pantallas provisionales (sin diseñar). «Pedir plaza» lleva a la solicitud.
 
+### Solicitud (08 a 14)
+
+- **Datos**: `saveEnrollmentDraft`, `submitEnrollment`, `viewEnrollment` y `listMyEnrollments` ya están en el contrato, así
+  que `lib/enrollment` tiene el cliente de la API y, en local, el mismo contra el servidor de mentira, que guarda,
+  valida, limita a cinco abiertas, calcula sección y lista de espera, y sabe fallar, tardar y quedarse sin conexión.
+- **Borrador en el dispositivo** (`IndexedDB` «mikraal», almacén «drafts»): uno por dispositivo; empezar la solicitud de
+  otro grupo lo sustituye. Se borra al enviar y al cerrar sesión. En la solicitud no hay datos de salud. Se guarda en el
+  servidor en cada «Seguir»; sin conexión se sigue igual (el borrador está en el móvil) y otros errores se dicen.
+- **El id lo crea la app** (UUIDv7), así que pulsar «Enviar» dos veces, o volver a enviar tras perder la respuesta, deja
+  una sola solicitud.
+- **Nada en la dirección**: los pasos son `/solicitud/para-quien`, `/nombre`, `/fecha`, `/tutores`, `/persona?n=…`,
+  `/revisar` y `/enviada`. Sin borrador, un paso lleva a Inicio. 14 toma los datos de la memoria o, al recargar, de la
+  lista de solicitudes del servidor.
+- **Entre pasos se desliza** a los lados (View Transitions, 280 ms), hacia atrás al volver; con «reducir movimiento», sin
+  movimiento. Un navegador sin View Transitions cambia de paso sin más.
+- **12 pide nombre y apellidos por separado**, no «Nombre y apellidos» como la imagen: el contrato (`EnrollmentGuardian`)
+  los exige separados. El correo también es obligatorio, porque a esa persona se le invitará.
+- **Lo que soy de la niña o el niño**: la imagen de 11 dice «Madre · Eres tú», pero ninguna pantalla lo pregunta. Mi
+  tarjeta en 11 lleva lápiz, como las demás, y abre 12 solo con «¿Qué eres de Nora?». «Seguir» no avanza hasta decirlo y
+  lo explica.
+- **Hermanos en el grupo**: el interruptor abre un campo «Quién y en qué sección», obligatorio si está encendido, porque
+  el contrato lo guarda como texto (`siblingsInGroup`).
+- **«Quién cuida de Nora»** en 13 en vez de «Quién la cuida», para no suponer el género.
+- **Lista de espera**: si ninguna sección encaja con el año de nacimiento, 10 dice «La solicitud irá a la lista de espera»
+  y 14 «En lista de espera». Textos míos, marcados en el catálogo.
+- **La rueda** empieza el 1 de enero de diez años antes del inicio de la ronda y va de 21 años a este año. Los valores
+  lejanos en `tinta-suave`, como pide la guía. Para el lector de pantalla y el teclado, cada columna es un deslizador
+  nativo encima de la columna (gestos de ajuste y flechas).
+- **Letra grande**: la rueda y los titulares crecen a la mitad de ritmo que el resto del texto (44 px al 100 %, 66 al
+  200 %), como los titulares grandes y las ruedas de Android e iOS; con el zoom del navegador crecen como todo. En 14,
+  el nombre baja bajo el mosaico.
+- **Meses largos**: en la columna del mes de la imagen no cabe «septiembre» (163 px en 132), ni siquiera al 100 %. Como
+  en las ruedas de iOS, el mes que no cabe encoge lo justo; si tuviera que quedar más pequeño que sus vecinos, se
+  abrevia («sept»). El lector de pantalla siempre dice el nombre entero.
+- **Lápices de 13**: el de la niña o el niño va a 09 → 10 → 13; el de quién la cuida, a 11 → 13.
+- **Ofrecer la instalación** va en 14 («Ten mikraal a mano»): botón en Chromium y Android, instrucciones en el iPhone,
+  nada si ya está instalada. Textos míos.
+- **Si un paso no puede cargar** (no se confirma la sesión), lo dice y la acción pasa a ser «Intentarlo otra vez».
+- **«Para mí»** lleva a una pantalla provisional: no está diseñada.
+- El Inicio provisional ofrece «Seguir con la solicitud» si hay un borrador, y el simulador tiene «Cerrar sesión».
+- **No pido** el correo ni el código de vínculo de la persona inscrita (`memberEmail`, `linkCode`): no están dibujados.
+- Márgenes a 24 donde la fuente dice 20, como en el resto.
+
 ### Bienvenida
 
 - **Nombres en inglés**: `web/family` y `web/common`, no `web/familia` ni `web/comun` como dice el kit. Es lo que pide
@@ -135,6 +178,24 @@ logotipo, pluma e iconos. Lo generado no se sube: se cambia el JSON o el SVG y s
   al paso pendiente.
 - axe, solo teclado, y capturas a 390, 360, 430, letra al 200 %, escritorio y los estados.
 
+### Solicitud (08 a 14), en Chromium y WebKit
+
+- Recorrido entero desde «Pedir plaza» hasta 14, con cada petición validada contra `EnrollmentDraft` y cada respuesta
+  contra `Enrollment` y `MyEnrollments`; al enviar, el borrador desaparece del dispositivo y nada personal queda en
+  `localStorage`, `sessionStorage`, cookies legibles ni direcciones.
+- Volver con el navegador y con el botón de la app; recargar a mitad (10 y 11); retomar desde Inicio y desde «Pedir
+  plaza»; sin borrador, a Inicio; cerrar sesión borra el borrador; grupo con plazo cerrado.
+- «Enviar» dos veces: una solicitud y un solo envío. Respuesta perdida por el camino y reintento: una sola solicitud.
+- Lo que falta en 09, 11 y 12; editar y quitar personas, y como mucho cuatro; los lápices de 13 de ida y vuelta.
+- La rueda: arrastrar con el ratón, tocar un valor, flechas, el día que se ajusta al mes, desplazarla como un dedo y
+  el color de los valores lejanos. Lista de espera en 10, 13 y 14.
+- Lento, error, sin conexión del adaptador (sigue con el borrador) y del navegador (lo dice); un paso que no carga y su
+  «Intentarlo otra vez».
+- Solo teclado de 08 a 14, axe en cada pantalla, el deslizamiento entre pasos y sin él con «reducir movimiento».
+- Capturas: 390, 360, 430, letra al 200 % (arriba y al final, sin texto cortado), escritorio, y los estados: no carga,
+  guardando, faltan datos, lista de espera, error al guardar y al enviar, solo yo, sin conexión, «Qué eres de…» y
+  cargando 14.
+
 ## Pendiente o sin comprobar
 
 - Todo lo probado en WebKit es en Linux, no en un iPhone. El teclado real del iPhone tapando el campo o la acción no se
@@ -142,5 +203,8 @@ logotipo, pluma e iconos. Lo generado no se sube: se cambia el JSON o el SVG y s
 - «Pegar el código» y el autocompletado del código desde el correo en un iPhone real.
 - Sin conexión la bienvenida abre, pero aún no dice que no hay conexión: el aviso llega con las pantallas que lo necesitan.
 - Aviso de versión nueva del *service worker* (paquete 01): sin hacer.
-- Ofrecer la instalación (tras enviar una solicitud): llega con la pantalla 14.
+- La rueda con el dedo, con VoiceOver y con TalkBack en un móvil real: probada con ratón, teclado y desplazamiento
+  simulado, no con gestos de verdad.
+- El botón «Instalar la app» de 14 solo aparece cuando Chrome ofrece instalar; en las pruebas no lo ofrece.
+- El deslizamiento entre pasos en Safari de un iPhone: probado que se pone en marcha, no cómo se ve en el móvil.
 - La pantalla de arranque del iPhone (`apple-touch-startup-image`) no está: iOS muestra el fondo blanco.

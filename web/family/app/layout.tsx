@@ -6,6 +6,7 @@ import "./globals.css";
 import { documentLanguage } from "@mikraal/common/i18n";
 import { KeyboardInset } from "@/components/KeyboardInset";
 import { LocaleProvider } from "@/components/Locale";
+import { RouteWatch } from "@/components/RouteWatch";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { getLocale } from "@/lib/locale-server";
 
@@ -55,6 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="app-column">{children}</div>
         </LocaleProvider>
         <KeyboardInset />
+        <RouteWatch />
         <ServiceWorker />
       </body>
     </html>
