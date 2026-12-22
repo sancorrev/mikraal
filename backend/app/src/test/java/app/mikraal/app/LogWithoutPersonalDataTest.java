@@ -19,6 +19,9 @@ import org.springframework.test.context.TestPropertySource;
 @TestPropertySource(properties = "mikraal.test.own-context=log")
 class LogWithoutPersonalDataTest extends IntegrationTest {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    app.mikraal.app.testing.TestSetup.TestPendingProvider pendingTest;
+
     @Test
     void the_log_contains_no_personal_data(CapturedOutput output) throws Exception {
         String token = Tokens.of(SeedData.subject("ana"), sid());
@@ -134,7 +137,19 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
                 + "{\"field\":\"phone\",\"decision\":\"reject\",\"reason\":\"Datosprueba motivo\"}]}").statusCode())
                 .isEqualTo(200);
 
+        // Package 09: Ana's home, once whole and once with a provider failing with personal data in its message.
+        assertThat(familyApp("GET", "/v1/family/home", ana, null).statusCode()).isEqualTo(200);
+        pendingTest.fail = true;
+        try {
+            java.net.http.HttpResponse<String> partial = familyApp("GET", "/v1/family/home", ana, null);
+            assertThat(partial.statusCode()).isEqualTo(200);
+            assertThat(partial.body()).doesNotContain("forced failure");
+        } finally {
+            pendingTest.reset();
+        }
+
         String log = output.getAll();
+        assertThat(log).contains("Pending provider test failed: IllegalStateException");
         assertThat(log).doesNotContain("Datosprueba").doesNotContain("600 987 654");
         assertThat(log).doesNotContain("Saludprueba").doesNotContain("600111222")
                 .doesNotContain(d.path("text").asString().lines().skip(2).findFirst().orElseThrow());

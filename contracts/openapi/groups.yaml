@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: mikraal · groups module
-  version: 0.8.0
+  version: 0.9.0
   description: |
     People, guardians, sections and rounds (package 03 onwards). The group being worked on is always the
     session's active group (`PUT /v1/session/context`): no parameter changes it.
@@ -1556,6 +1556,41 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+  /v1/family/home:
+    get:
+      operationId: viewFamilyHome
+      x-public: family
+      x-package: "09"
+      tags: [groups]
+      summary: Home of the family app — what is pending and what is in the group's hands
+      description: |
+        Computed from the real state each time: nothing is created or ticked off by hand. Each area of the backend
+        (a «pending provider») gives its own; this operation joins them, sorts and groups them.
+
+        - `pending`: what the family has to do. Each provider shows an item only to whoever can act on it (the
+          `documents` right to deliver, `sign` to sign, the account that started an enrollment draft); the whole
+          list goes through that check again before it is answered. Order: overdue, then nearest deadline, then
+          mandatory, then the oldest. Items of several people with the same kind and the same document are grouped
+          in one (`members` with more than one).
+        - `inGroupHands`: what the family sent and the group has not resolved yet. It never counts as pending.
+        - `unavailable`: the providers that failed. Then `complete` is false and `upToDate` is false: the app never
+          says «you are up to date» when it does not know.
+        - `memberId` filters by one person of the selector (404 `not-found` if it is not one of them); enrollment
+          drafts and applications, which are not of a member yet, only appear without the filter.
+
+        The text of each row is composed by the app from `kind`, `members` and `reference`, in its language. A new
+        `kind` can appear in later packages (renewal, activity authorization, payment): an app that does not know it
+        shows a generic row that opens the home again. Health items carry no detail. Works without an active group:
+        then only the account's enrollments are shown.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: memberId, in: query, required: false, schema: { type: string, format: uuid }, description: One person of `people` }
+      responses:
+        "200": { description: Home, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyHome" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
 components:
   schemas:
     Right:
@@ -2999,3 +3034,89 @@ components:
       additionalProperties: false
       properties:
         decisions: { type: array, minItems: 1, maxItems: 6, items: { $ref: "#/components/schemas/FieldDecision" } }
+    FamilyHome:
+      x-public: family
+      type: object
+      required: [greetingName, people, showSelector, pending, inGroupHands, complete, unavailable, upToDate, generatedAt]
+      properties:
+        greetingName: { type: [string, "null"], description: The account's name, for «Hola, Ana» }
+        group: { oneOf: [{ $ref: "#/components/schemas/HomeGroup" }, { type: "null" }], description: The active group; null without one }
+        people: { type: array, items: { $ref: "#/components/schemas/HomePerson" }, description: The children the account manages in the active group and, if holder, the account's own person (isMe) }
+        showSelector: { type: boolean, description: More than one person to choose from; the app then offers «All» as the first value }
+        selectedMemberId: { type: [string, "null"], format: uuid, description: The filter applied, if any }
+        pending: { $ref: "#/components/schemas/HomePending" }
+        inGroupHands: { type: array, items: { $ref: "#/components/schemas/HomeInReview" }, description: Sent and not resolved, oldest first }
+        complete: { type: boolean, description: Every provider answered }
+        unavailable: { type: array, items: { type: string }, description: "Providers that failed: documents, enrollments, health, data-changes (more with later packages)" }
+        upToDate: { type: boolean, description: Nothing pending and every provider answered }
+        generatedAt: { type: string, format: date-time, description: Server time of this answer, for the offline copy }
+    HomeGroup:
+      x-public: family
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    HomePerson:
+      x-public: family
+      type: object
+      required: [id, name, isMe]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        isMe: { type: boolean }
+    HomePending:
+      x-public: family
+      type: object
+      required: [total, items]
+      properties:
+        total: { type: integer, description: Number of rows (a grouped row counts once) }
+        items: { type: array, items: { $ref: "#/components/schemas/HomePendingItem" } }
+    HomeMember:
+      x-public: family
+      type: object
+      required: [name, isMe]
+      properties:
+        id: { type: [string, "null"], format: uuid, description: Null for the child of an enrollment, who is not a member yet }
+        name: { type: string }
+        isMe: { type: boolean }
+    HomeReference:
+      x-public: family
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid, description: "The document type, or the enrollment application" }
+        name: { type: string, description: "The document's name, or the group's name for an enrollment" }
+    HomeTarget:
+      x-public: family
+      type: object
+      required: [screen, memberIds, forMe]
+      description: Where the row leads, with the person already chosen
+      properties:
+        screen: { type: string, description: "document, signature, enrollment, health or data-change (more with later packages)" }
+        memberIds: { type: array, items: { type: string, format: uuid } }
+        referenceId: { type: [string, "null"], format: uuid, description: "The document type (document, signature) or the enrollment application" }
+        forMe: { type: boolean, description: "The account's own record (holder), so the app uses the /me routes" }
+    HomePendingItem:
+      x-public: family
+      type: object
+      required: [kind, members, overdue, mandatory, target]
+      properties:
+        kind: { type: string, description: "document-missing, document-expired, document-rejected, signature-pending or enrollment-draft; later packages add more" }
+        members: { type: array, items: { $ref: "#/components/schemas/HomeMember" } }
+        reference: { oneOf: [{ $ref: "#/components/schemas/HomeReference" }, { type: "null" }] }
+        deadline: { type: [string, "null"], format: date, description: In the group's time zone }
+        overdue: { type: boolean }
+        mandatory: { type: boolean }
+        since: { type: [string, "null"], format: date-time, description: Since when it is pending, if known }
+        target: { $ref: "#/components/schemas/HomeTarget" }
+    HomeInReview:
+      x-public: family
+      type: object
+      required: [kind, members, since, target]
+      properties:
+        kind: { type: string, description: "document-in-review, health-in-review, data-change-in-review or enrollment-in-review" }
+        members: { type: array, items: { $ref: "#/components/schemas/HomeMember" } }
+        reference: { oneOf: [{ $ref: "#/components/schemas/HomeReference" }, { type: "null" }], description: Never for health }
+        since: { type: string, format: date-time, description: When it was sent }
+        target: { $ref: "#/components/schemas/HomeTarget" }

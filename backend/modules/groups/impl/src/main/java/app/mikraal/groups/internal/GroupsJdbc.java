@@ -71,6 +71,12 @@ class GroupsJdbc implements Groups, GroupSource {
     }
 
     @Override
+    public Optional<String> name(UUID groupId) {
+        return db.tx().withoutGroup(() -> db.jdbc().sql("select name from scout_group where id = ?").param(groupId)
+                .query(String.class).optional());
+    }
+
+    @Override
     public Optional<ZoneId> timeZone(UUID groupId) {
         return db.tx().withoutGroup(() -> db.jdbc().sql("select time_zone from scout_group where id = ?").param(groupId)
                 .query(String.class).optional().map(ZoneId::of));

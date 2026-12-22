@@ -30,6 +30,16 @@ public interface Families {
                  MemberDataChanges.Current data, long version) {
     }
 
+    /**
+     * Package 09. A person the account manages in the active group: a child (current guardian, with that guardian's
+     * rights) or, if holder, the account's own person ({@code isMe}, every right).
+     */
+    record Managed(UUID id, String name, String surnames, boolean isMe, Set<String> rights) {
+    }
+
+    /** Package 09. The children and, if holder, the account's own person; empty without an active group. */
+    List<Managed> managedPeople();
+
     /** The account's children in the active group (current guardian). Without "view", name and section are visible. */
     List<Child> myChildren();
 

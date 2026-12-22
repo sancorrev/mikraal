@@ -90,6 +90,46 @@ public class TestSetup {
         return new FakeProvider();
     }
 
+    /**
+     * Package 09. A pending provider for tests: by default it has nothing. It can fail on purpose (with personal data
+     * in the message, which must never reach the log or the answer) or stand in for a later package's provider
+     * (payments, package 13) that, by mistake, does not filter by the {@code pay} right itself.
+     */
+    public static final class TestPendingProvider implements app.mikraal.platform.pending.PendingProvider {
+        public volatile boolean fail;
+        /** Members to report a payment for, with no check of the pay right. */
+        public final java.util.List<Member> payments = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        @Override
+        public String key() {
+            return "test";
+        }
+
+        @Override
+        public Snapshot snapshot() {
+            if (fail) {
+                throw new IllegalStateException("forced failure for Lucía Herrero Campos");
+            }
+            java.util.List<Pending> pending = new java.util.ArrayList<>();
+            int n = 0;
+            for (Member m : payments) {
+                pending.add(new Pending("payment", m, new Reference(new java.util.UUID(9, n++), "Cuota inventada"), null, false,
+                        true, null, PAY, new Target("payment", null)));
+            }
+            return new Snapshot(pending, java.util.List.of());
+        }
+
+        public void reset() {
+            fail = false;
+            payments.clear();
+        }
+    }
+
+    @Bean
+    TestPendingProvider testPendingProvider() {
+        return new TestPendingProvider();
+    }
+
     /** Returns the context the request is served with, and fails on purpose. Tests only. */
     @RestController
     static class TestController {

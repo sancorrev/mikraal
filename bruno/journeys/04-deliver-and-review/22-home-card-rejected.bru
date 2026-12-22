@@ -1,0 +1,44 @@
+meta {
+  name: Home: the rejected card is pending again
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{url}}/v1/family/home
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.complete: eq true
+}
+
+tests {
+  const pending = res.body.pending.items;
+  const hands = res.body.inGroupHands;
+  const find = (list, kind, ref) => list.find((i) => i.kind === kind && i.reference && i.reference.id === ref);
+  test("rejected, to deliver again, without the reason", function () {
+    const card = find(pending, "document-rejected", bru.getVar("health_type"));
+    expect(card).to.exist;
+    expect(find(hands, "document-in-review", bru.getVar("health_type"))).to.not.exist;
+    expect(JSON.stringify(res.body)).to.not.contain("No se lee");
+  });
+  test("in the group's hands never counts as pending", function () {
+    expect(res.body.pending.total).to.equal(pending.length);
+    pending.forEach((i) => expect(i.kind).to.not.contain("in-review"));
+  });
+}
+
+docs {
+  Journey 04: the reason is read in the document, not in the home. Package 09.
+}

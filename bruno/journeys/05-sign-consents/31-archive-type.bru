@@ -1,0 +1,29 @@
+meta {
+  name: Clean-up: archive the camp rules
+  type: http
+  seq: 31
+}
+
+patch {
+  url: {{url}}/v1/kraal/document-types/{{journey_type}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "archived": true
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Clean-up. Journey 05 (package 06).
+}

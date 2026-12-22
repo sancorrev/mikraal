@@ -1,0 +1,31 @@
+meta {
+  name: The change shows at once
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{child_id}}/documents
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("no, and still up to date", function () {
+    const d = res.body.documents.find((x) => x.documentType.id === bru.getVar("image_type"));
+    expect(d.signature.answer).to.eql("no");
+    expect(d.status).to.eql("up-to-date");
+  });
+}
+
+docs {
+  Journey 05 (package 06).
+}

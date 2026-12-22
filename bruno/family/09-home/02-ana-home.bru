@@ -1,0 +1,61 @@
+meta {
+  name: Ana's home
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{url}}/v1/family/home
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.greetingName: eq Ana
+  res.body.group.id: eq {{group_brezo}}
+  res.body.showSelector: eq true
+  res.body.complete: eq true
+}
+
+tests {
+  const body = res.body;
+  const people = body.people.map((p) => p.id);
+  test("the selector: Lucía and Mario", function () {
+    expect(people).to.include(bru.getVar("id_lucia"));
+    expect(people).to.include(bru.getVar("id_mario"));
+    expect(body.unavailable).to.eql([]);
+  });
+  test("every row is about her children, with where it leads", function () {
+    body.pending.items.concat(body.inGroupHands).forEach((i) => {
+      expect(i.kind).to.be.a("string");
+      expect(i.target.memberIds.length).to.equal(i.members.length);
+      i.target.memberIds.forEach((m) => expect(people).to.include(m));
+    });
+  });
+  test("in the group's hands never counts as pending; up to date only with nothing pending", function () {
+    expect(body.pending.total).to.equal(body.pending.items.length);
+    body.pending.items.forEach((i) => expect(i.kind).to.not.contain("in-review"));
+    expect(body.upToDate).to.equal(body.pending.total === 0);
+  });
+  test("one row per document: children with the same one are grouped", function () {
+    const keys = body.pending.items.filter((i) => i.reference).map((i) => i.kind + "/" + i.reference.id);
+    expect(new Set(keys).size).to.equal(keys.length);
+  });
+  test("no content: no messages, notes or health data", function () {
+    const s = JSON.stringify(body);
+    ["familyMessage", "internalNote", "submittedBy", "content", "allergies", "medication"].forEach((w) => expect(s).to.not.contain(w));
+  });
+}
+
+docs {
+  Everything pending for her children, sorted (overdue, deadline, mandatory, oldest) and grouped, and what the group has. Any account of the family. Package 09.
+}

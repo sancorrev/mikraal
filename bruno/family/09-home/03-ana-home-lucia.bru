@@ -1,0 +1,37 @@
+meta {
+  name: Ana's home filtered by Lucía
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{url}}/v1/family/home?memberId={{id_lucia}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.selectedMemberId: eq {{id_lucia}}
+}
+
+tests {
+  test("only rows about Lucía, and no enrollments", function () {
+    res.body.pending.items.concat(res.body.inGroupHands).forEach((i) => {
+      expect(i.target.memberIds).to.eql([bru.getVar("id_lucia")]);
+      expect(i.kind).to.not.contain("enrollment");
+    });
+  });
+}
+
+docs {
+  Choosing a child filters the screen. Package 09.
+}

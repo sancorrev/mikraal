@@ -26,6 +26,9 @@ public interface Groups {
      */
     LinkSummary linkSummary(UUID tenantId, UUID personId);
 
+    /** Package 09. The group's name, for the header of the family app. */
+    Optional<String> name(UUID groupId);
+
     /** The group's time zone (there are groups in the Canary Islands). */
     Optional<ZoneId> timeZone(UUID groupId);
 }

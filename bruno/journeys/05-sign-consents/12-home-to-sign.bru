@@ -1,0 +1,45 @@
+meta {
+  name: Home: the image rights are to sign
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{url}}/v1/family/home
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.complete: eq true
+}
+
+tests {
+  const pending = res.body.pending.items;
+  const hands = res.body.inGroupHands;
+  const find = (list, kind, ref) => list.find((i) => i.kind === kind && i.reference && i.reference.id === ref);
+  test("the image rights are pending, to sign", function () {
+    const sign = find(pending, "signature-pending", bru.getVar("image_type"));
+    expect(sign).to.exist;
+    expect(sign.target.screen).to.equal("signature");
+    expect(sign.target.referenceId).to.equal(bru.getVar("image_type"));
+    expect(sign.target.memberIds).to.eql([bru.getVar("child_id")]);
+  });
+  test("in the group's hands never counts as pending", function () {
+    expect(res.body.pending.total).to.equal(pending.length);
+    pending.forEach((i) => expect(i.kind).to.not.contain("in-review"));
+  });
+}
+
+docs {
+  Journey 05. Package 09.
+}

@@ -1,0 +1,41 @@
+meta {
+  name: Home: once signed, the image rights are gone
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{url}}/v1/family/home
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.complete: eq true
+}
+
+tests {
+  const pending = res.body.pending.items;
+  const hands = res.body.inGroupHands;
+  const find = (list, kind, ref) => list.find((i) => i.kind === kind && i.reference && i.reference.id === ref);
+  test("signing removed it, with no manual refresh", function () {
+    expect(find(pending, "signature-pending", bru.getVar("image_type"))).to.not.exist;
+  });
+  test("in the group's hands never counts as pending", function () {
+    expect(res.body.pending.total).to.equal(pending.length);
+    pending.forEach((i) => expect(i.kind).to.not.contain("in-review"));
+  });
+}
+
+docs {
+  Journey 05: the next read already reflects the signature. Package 09.
+}

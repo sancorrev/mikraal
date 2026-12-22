@@ -32,8 +32,8 @@ Cada petición lleva un bloque `docs` con qué hace, quién puede usarla y qué 
 | 01 | Una familia nueva se registra, busca su grupo, pide plaza, la coordinación la admite y la familia ve a su hija |
 | 02 | Sección llena: lista de espera, admisión con confirmación expresa y rechazo |
 | 03 | «Ya estoy en este grupo»: petición de vínculo, invitación y aceptación |
-| 04 | Entregar la tarjeta sanitaria, rechazo con motivo, nueva entrega y aprobación |
-| 05 | Firmar los consentimientos, cambiar la respuesta de imagen y descargar la copia |
+| 04 | Entregar la tarjeta sanitaria, rechazo con motivo, nueva entrega y aprobación; el inicio la muestra pendiente, en manos del grupo, rechazada y, al aprobarla, desaparece (09) |
+| 05 | Firmar los consentimientos, cambiar la respuesta de imagen y descargar la copia; firmar quita el pendiente del inicio (09) |
 | 06 | Ficha de salud: envío con la declaración, la coordinación corrige una dosis y la familia ve qué cambió, registro de consultas, cambio sin revisar con aviso y aprobación; la secretaría no puede abrirla |
 | 07 | Periodo de actualización con «Todo sigue igual» y con cambios |
 | 08 | Renovación de dos hijos, empezada por un tutor y terminada por el otro |

@@ -1,0 +1,249 @@
+package app.mikraal.groups.internal;
+
+import app.mikraal.access.api.Forbidden;
+import app.mikraal.access.api.Permissions;
+import app.mikraal.access.api.Relations;
+import app.mikraal.groups.api.Enrollments;
+import app.mikraal.platform.context.CurrentContext;
+import app.mikraal.platform.db.ModuleDb;
+import app.mikraal.platform.pending.PendingProvider;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Package 09. The family's pending items of the groups module, by area, so that one area failing does not hide the
+ * others. Everything is computed from the real state each time; permissions are checked here (S99).
+ */
+final class PendingProviders {
+
+    static final String DOCUMENT = "document";
+    static final String SIGNATURE = "signature";
+    static final String ENROLLMENT = "enrollment";
+    static final String HEALTH = "health";
+    static final String DATA_CHANGE = "data-change";
+
+    private PendingProviders() {
+    }
+
+    static UUID account() {
+        return CurrentContext.accountId().orElseThrow(Forbidden::new);
+    }
+
+    /**
+     * Documents to deliver (missing, expired or rejected: the {@code documents} right), texts to sign (the {@code sign}
+     * right) and deliveries under review (seen with {@code view} or {@code documents}).
+     */
+    static final class DocumentsProvider implements PendingProvider {
+
+        private final ModuleDb db;
+        private final Reads reads;
+        private final DocumentData data;
+        private final DocumentAccess access;
+        private final Permissions permissions;
+
+        DocumentsProvider(ModuleDb db, Reads reads, DocumentData data, DocumentAccess access, Permissions permissions) {
+            this.db = db;
+            this.reads = reads;
+            this.data = data;
+            this.access = access;
+            this.permissions = permissions;
+        }
+
+        @Override
+        public String key() {
+            return "documents";
+        }
+
+        @Override
+        public Snapshot snapshot() {
+            UUID account = account();
+            if (CurrentContext.tenantId().isEmpty()) {
+                return Snapshot.empty();
+            }
+            Set<UUID> me = access.myPeople();
+            return db.tx().readOnly(() -> {
+                PendingScope scope = PendingScope.of(account, me, reads, permissions);
+                List<Pending> pending = new ArrayList<>();
+                List<InReview> inReview = new ArrayList<>();
+                Map<UUID, List<DocumentData.Item>> items = data.items(data.memberships(scope.people().keySet()));
+                for (Map.Entry<UUID, List<DocumentData.Item>> e : items.entrySet()) {
+                    UUID member = e.getKey();
+                    Member who = scope.people().get(member);
+                    for (DocumentData.Item i : e.getValue()) {
+                        Reference ref = new Reference(i.type().id(), i.type().name());
+                        if (DocumentData.READ_AND_SIGN.equals(i.type().documentClass())) {
+                            if (i.counts() && i.signature() == null && scope.can(member, Relations.CAN_SIGN)) {
+                                pending.add(new Pending("signature-pending", who, ref, null, false, i.type().mandatory(), null,
+                                        SIGN, new Target(SIGNATURE, i.type().id())));
+                            }
+                            continue;
+                        }
+                        if (i.open() != null) {
+                            String right = scope.seeRight(member);
+                            if (right != null) {
+                                inReview.add(new InReview("document-in-review", who, ref, i.open().submittedAt(), right,
+                                        new Target(DOCUMENT, i.type().id())));
+                            }
+                            continue;
+                        }
+                        if (!DocumentStates.actionNeeded(i.status(), i.counts()) || !scope.can(member, Relations.CAN_SUBMIT_DOCUMENTS)) {
+                            continue;
+                        }
+                        boolean expired = app.mikraal.groups.api.Documents.EXPIRED.equals(i.status());
+                        LocalDate deadline = expired && i.current() != null ? i.current().expiresOn() : null;
+                        boolean rejected = i.last() != null && ChangeRequestStateMachine.REJECTED.equals(i.last().status());
+                        String kind = rejected ? "document-rejected" : expired ? "document-expired" : "document-missing";
+                        Instant since = rejected ? i.last().resolvedAt()
+                                : deadline != null ? deadline.atStartOfDay(reads.zone()).toInstant() : null;
+                        pending.add(new Pending(kind, who, ref, deadline, expired, i.type().mandatory(), since, DOCUMENTS,
+                                new Target(DOCUMENT, i.type().id())));
+                    }
+                }
+                return new Snapshot(pending, inReview);
+            });
+        }
+    }
+
+    /** Health record changes sent and not reviewed. Never any content: only who and since when (view_health). */
+    static final class HealthProvider implements PendingProvider {
+
+        private final ModuleDb db;
+        private final Reads reads;
+        private final DocumentAccess access;
+        private final Permissions permissions;
+
+        HealthProvider(ModuleDb db, Reads reads, DocumentAccess access, Permissions permissions) {
+            this.db = db;
+            this.reads = reads;
+            this.access = access;
+            this.permissions = permissions;
+        }
+
+        @Override
+        public String key() {
+            return "health";
+        }
+
+        @Override
+        public Snapshot snapshot() {
+            UUID account = account();
+            if (CurrentContext.tenantId().isEmpty()) {
+                return Snapshot.empty();
+            }
+            Set<UUID> me = access.myPeople();
+            return db.tx().readOnly(() -> {
+                PendingScope scope = PendingScope.of(account, me, reads, permissions);
+                List<InReview> inReview = new ArrayList<>();
+                if (scope.people().isEmpty()) {
+                    return Snapshot.empty();
+                }
+                db.jdbc().sql("select member_id, submitted_at from health_change_request where status = 'submitted' and member_id = any(?)")
+                        .param(scope.people().keySet().toArray(UUID[]::new))
+                        .query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getTimestamp(2).toInstant()}).list()
+                        .forEach(r -> {
+                            UUID member = (UUID) r[0];
+                            if (scope.can(member, Relations.VIEW_HEALTH)) {
+                                inReview.add(new InReview("health-in-review", scope.people().get(member), null, (Instant) r[1],
+                                        VIEW, new Target(HEALTH, null)));
+                            }
+                        });
+                return new Snapshot(List.of(), inReview);
+            });
+        }
+    }
+
+    /** Member data change requests sent and not resolved (package 08), seen with view or documents. */
+    static final class DataChangesProvider implements PendingProvider {
+
+        private final ModuleDb db;
+        private final Reads reads;
+        private final DocumentAccess access;
+        private final Permissions permissions;
+
+        DataChangesProvider(ModuleDb db, Reads reads, DocumentAccess access, Permissions permissions) {
+            this.db = db;
+            this.reads = reads;
+            this.access = access;
+            this.permissions = permissions;
+        }
+
+        @Override
+        public String key() {
+            return "data-changes";
+        }
+
+        @Override
+        public Snapshot snapshot() {
+            UUID account = account();
+            if (CurrentContext.tenantId().isEmpty()) {
+                return Snapshot.empty();
+            }
+            Set<UUID> me = access.myPeople();
+            return db.tx().readOnly(() -> {
+                PendingScope scope = PendingScope.of(account, me, reads, permissions);
+                if (scope.people().isEmpty()) {
+                    return Snapshot.empty();
+                }
+                List<InReview> inReview = new ArrayList<>();
+                db.jdbc().sql("""
+                                select id, member_id, submitted_at from member_data_change_request
+                                where status = 'submitted' and member_id = any(?)""")
+                        .param(scope.people().keySet().toArray(UUID[]::new))
+                        .query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+                                rs.getTimestamp(3).toInstant()}).list()
+                        .forEach(r -> {
+                            UUID member = (UUID) r[1];
+                            String right = scope.seeRight(member);
+                            if (right != null) {
+                                inReview.add(new InReview("data-change-in-review", scope.people().get(member), null, (Instant) r[2],
+                                        right, new Target(DATA_CHANGE, (UUID) r[0])));
+                            }
+                        });
+                return new Snapshot(List.of(), inReview);
+            });
+        }
+    }
+
+    /**
+     * The account's enrollment applications, in any group (the family may not belong to one yet): a draft is pending
+     * only for the account that started it; one submitted or on the waiting list is in the group's hands.
+     */
+    static final class EnrollmentsProvider implements PendingProvider {
+
+        private final Enrollments enrollments;
+
+        EnrollmentsProvider(Enrollments enrollments) {
+            this.enrollments = enrollments;
+        }
+
+        @Override
+        public String key() {
+            return "enrollments";
+        }
+
+        @Override
+        public Snapshot snapshot() {
+            List<Pending> pending = new ArrayList<>();
+            List<InReview> inReview = new ArrayList<>();
+            for (Enrollments.Application a : enrollments.mine()) {
+                Member who = new Member(null, a.member() == null ? null : a.member().name(), "self".equals(a.forWhom()));
+                Reference ref = new Reference(a.id(), a.groupName());
+                Target target = new Target(ENROLLMENT, a.id());
+                switch (a.status()) {
+                    case "draft" -> pending.add(new Pending("enrollment-draft", who, ref, null, false, false,
+                            null, OWNER, target));
+                    case "submitted", "waitlisted" -> inReview.add(new InReview(
+                            "enrollment-in-review", who, ref, a.submittedAt(), OWNER, target));
+                    default -> {
+                    }
+                }
+            }
+            return new Snapshot(pending, inReview);
+        }
+    }
+}

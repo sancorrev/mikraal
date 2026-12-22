@@ -1,0 +1,36 @@
+meta {
+  name: Iván's home (Drago) has nothing of Brezo
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{url}}/v1/family/home
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.group.id: eq {{group_drago}}
+}
+
+tests {
+  test("no person nor row of Brezo", function () {
+    const s = JSON.stringify(res.body);
+    [bru.getVar("id_lucia"), bru.getVar("id_mario"), bru.getVar("id_hugo"), bru.getVar("group_brezo")]
+      .forEach((id) => expect(s).to.not.contain(id));
+  });
+}
+
+docs {
+  Leak test. Package 09.
+}

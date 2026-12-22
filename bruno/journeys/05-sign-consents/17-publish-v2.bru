@@ -1,0 +1,50 @@
+meta {
+  name: Meanwhile, the secretary publishes version 2
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{url}}/v1/kraal/document-types/{{journey_type}}/versions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "id": "{{journey_v2}}",
+    "requiresNewSignature": true,
+    "texts": [
+      {
+        "language": "es-ES",
+        "guardian": "Normas inventadas del campamento, versión 2, para el tutor.",
+        "adult": "Versión 2 para la persona adulta.",
+        "onBehalf": "Versión 2 en su nombre."
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.version: eq 2
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("journey_v2", uuid7());
+}
+
+docs {
+  Journey 05 (package 06).
+}

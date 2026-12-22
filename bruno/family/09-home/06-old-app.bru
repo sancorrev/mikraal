@@ -1,0 +1,34 @@
+meta {
+  name: An old app asks for the home, app-version-unsupported
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{url}}/v1/family/home
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/0.1.0
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 426
+  res.body.code: eq app-version-unsupported
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Installed apps that do not update get 426 before anything else. Package 01 and 09.
+}

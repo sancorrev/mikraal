@@ -206,4 +206,29 @@ class GroupsConfiguration {
             @Qualifier("groupsOutbox") Outbox outbox, Reads reads, DocumentAccess access, Permissions permissions, JsonMapper json) {
         return new MemberDataChangesJdbc(db, outbox, reads, access, permissions, json);
     }
+
+    // --- Package 09: the family's pending items, one provider per area ---
+
+    @Bean
+    app.mikraal.platform.pending.PendingProvider groupsDocumentsPending(@Qualifier("groupsDb") ModuleDb db, Reads reads,
+            DocumentData data, DocumentAccess access, Permissions permissions) {
+        return new PendingProviders.DocumentsProvider(db, reads, data, access, permissions);
+    }
+
+    @Bean
+    app.mikraal.platform.pending.PendingProvider groupsHealthPending(@Qualifier("groupsDb") ModuleDb db, Reads reads,
+            DocumentAccess access, Permissions permissions) {
+        return new PendingProviders.HealthProvider(db, reads, access, permissions);
+    }
+
+    @Bean
+    app.mikraal.platform.pending.PendingProvider groupsDataChangesPending(@Qualifier("groupsDb") ModuleDb db, Reads reads,
+            DocumentAccess access, Permissions permissions) {
+        return new PendingProviders.DataChangesProvider(db, reads, access, permissions);
+    }
+
+    @Bean
+    app.mikraal.platform.pending.PendingProvider groupsEnrollmentsPending(app.mikraal.groups.api.Enrollments enrollments) {
+        return new PendingProviders.EnrollmentsProvider(enrollments);
+    }
 }

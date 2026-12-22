@@ -1,0 +1,30 @@
+meta {
+  name: And in the roster, among those who refused
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{url}}/v1/kraal/members?q={{suffix}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("refused image rights", function () {
+    const m = res.body.members.find((x) => x.id === bru.getVar("child_id"));
+    expect(m.refusedConsents.map((c) => c.documentTypeId)).to.include(bru.getVar("image_type"));
+  });
+}
+
+docs {
+  Journey 05 (package 06).
+}

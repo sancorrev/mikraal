@@ -1,0 +1,39 @@
+meta {
+  name: Sofía (holder) sees her own
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}/v1/family/home
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.people[0].isMe: eq true
+  res.body.showSelector: eq false
+}
+
+tests {
+  test("every row is hers and leads to the /me routes", function () {
+    const rows = res.body.pending.items.concat(res.body.inGroupHands);
+    rows.forEach((i) => {
+      expect(i.target.forMe).to.equal(true);
+      expect(i.members[0].isMe).to.equal(true);
+    });
+  });
+}
+
+docs {
+  The adult holder of her own record manages herself: no selector. Package 09.
+}

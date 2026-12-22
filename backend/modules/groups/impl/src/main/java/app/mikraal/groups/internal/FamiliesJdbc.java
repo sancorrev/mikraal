@@ -55,6 +55,26 @@ class FamiliesJdbc implements Families {
     }
 
     @Override
+    public List<Managed> managedPeople() {
+        UUID account = CurrentContext.accountId().orElseThrow(Forbidden::new);
+        if (CurrentContext.tenantId().isEmpty()) {
+            return List.of();
+        }
+        List<Managed> r = new ArrayList<>();
+        UUID holder = db.tx().inGroup(() -> reads.holderRecord(account).flatMap(reads::person).map(Reads.Person::id).orElse(null));
+        if (holder != null && permissions.can(account, Relations.HOLDER, FgaObject.member(holder))) {
+            Reads.Person p = db.tx().inGroup(() -> reads.personOrError(holder));
+            r.add(new Managed(p.id(), p.name(), p.surnames(), true, Families.RIGHTS));
+        }
+        for (Child c : myChildren()) {
+            if (r.stream().noneMatch(m -> m.id().equals(c.id()))) {
+                r.add(new Managed(c.id(), c.name(), c.surnames(), false, c.myRights()));
+            }
+        }
+        return r;
+    }
+
+    @Override
     public Details childRecord(UUID memberId) {
         UUID tenant = CurrentContext.tenantRequired();
         UUID account = CurrentContext.accountId().orElseThrow(Forbidden::new);

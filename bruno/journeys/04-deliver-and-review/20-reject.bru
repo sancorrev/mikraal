@@ -1,0 +1,30 @@
+meta {
+  name: Irene rejects it with a reason
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{url}}/v1/kraal/change-requests/{{cr_1}}/reject
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+body:json {
+  {
+    "familyMessage": "No se lee el número de la tarjeta. ¿Puedes subir otra foto?"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.request.status: eq rejected
+}
+
+docs {
+  Journey 04 (package 05).
+}

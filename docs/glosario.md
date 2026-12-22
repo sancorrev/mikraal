@@ -101,6 +101,13 @@ aquí antes de usarlo.
 | decisión por campo | field decision | `approve` o `reject`, con `reason` si se rechaza |
 | periodo de actualización | update period | Parte 2 del paquete 08 |
 | «Todo sigue igual» | unchanged | Parte 2 del paquete 08 |
+| inicio (de la app de familias) | home | `/v1/family/home` (paquete 09) |
+| pendiente | pending item | Calculado, nunca guardado: `pending.items` |
+| en manos del grupo | in group's hands | `inGroupHands`: enviado y sin resolver; nunca cuenta como pendiente |
+| proveedor de pendientes | pending provider | Interfaz `PendingProvider` en `platform/pending` |
+| destino (de una fila) | target | `screen`, `memberIds`, `referenceId`, `forMe` |
+| al día («Estás al día») | up to date | `upToDate`: nada pendiente y todos los proveedores respondieron |
+| resumen (web del kraal) | summary | `/v1/kraal/summary` (parte 2 del paquete 09) |
 | tesorería / pago / justificante / recibo | treasury / payment / proof of payment / receipt | |
 | aviso / tablón | notice / board | |
 | actividad | activity | |
