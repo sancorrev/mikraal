@@ -1,0 +1,34 @@
+meta {
+  name: Pablo names a member outside the period (Noa, from Drago), invalid-request
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{url}}/v1/kraal/update-periods/{{period_troop}}/remind
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  { "memberIds": ["{{id_noa}}"] }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Only members within the period. Package 08.
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.update-period-opened.v1",
+  "description": "The group asked the families, all or those of some sections, to review their data before a day (package 08). Identifiers and the deadline only: never the group's message. The notice to the families comes with package 11 from this event.",
+  "type": "object",
+  "required": ["updatePeriodId", "sectionIds", "deadline"],
+  "additionalProperties": false,
+  "properties": {
+    "updatePeriodId": { "type": "string", "format": "uuid" },
+    "sectionIds": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Empty for every section",
+      "items": { "type": "string", "format": "uuid" }
+    },
+    "deadline": { "type": "string", "format": "date" }
+  }
+}

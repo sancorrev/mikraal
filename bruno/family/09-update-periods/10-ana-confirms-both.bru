@@ -1,0 +1,47 @@
+meta {
+  name: Ana says everything stays the same for Lucía and Mario
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{url}}/v1/family/update-periods/{{period_all}}/confirm
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "id": "{{confirm_ana}}", "confirmations": [
+    { "memberId": "{{id_lucia}}", "blocks": { "data": "unchanged", "guardians": "unchanged", "documents": "unchanged", "health": "unchanged" } },
+    { "memberId": "{{id_mario}}", "blocks": { "data": "unchanged", "guardians": "unchanged", "documents": "unchanged", "health": "unchanged" } }
+  ] }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{period_all}}
+}
+
+tests {
+  test("both answered by her, with the time", function () {
+    for (const id of [bru.getVar("id_lucia"), bru.getVar("id_mario")]) {
+      const m = res.body.members.find((x) => x.member.id === id);
+      expect(m.confirmation.confirmedBy.isMe).to.equal(true);
+      expect(m.confirmation.blocks.health).to.equal("unchanged");
+      expect(m.confirmation.confirmedAt).to.be.a("string");
+      expect(m.canConfirm).to.equal(false);
+    }
+  });
+}
+
+docs {
+  «Todo sigue igual» is a complete answer. Several children at once, all or nothing, idempotent by id. Requires `documents` and the right to view the health record. Package 08.
+}

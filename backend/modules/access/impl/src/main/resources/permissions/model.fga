@@ -20,6 +20,8 @@ type group
     # Add the group's extra fields of the health record (package 07): only the group coordination. Field labels,
     # never health data.
     define manage_health_form: coordinator
+    # Open, follow, remind and close the update periods (package 08): the secretary and the group coordination.
+    define manage_update_periods: secretary or coordinator
 
 type section
   relations

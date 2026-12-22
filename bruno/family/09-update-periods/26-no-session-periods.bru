@@ -1,0 +1,30 @@
+meta {
+  name: Without a session, the periods
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{url}}/v1/family/update-periods
+  body: none
+  auth: none
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq unauthenticated
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 08.
+}

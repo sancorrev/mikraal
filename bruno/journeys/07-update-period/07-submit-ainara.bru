@@ -1,0 +1,28 @@
+meta {
+  name: She submits Ainara's application
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{url}}/v1/family/enrollments/{{enrollment_ainara}}/submit
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq submitted
+}
+
+docs {
+  Package 04. Journey 07 (package 08).
+}

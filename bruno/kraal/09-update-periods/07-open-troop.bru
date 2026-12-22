@@ -1,0 +1,32 @@
+meta {
+  name: Pablo asks the troop's families to review their data
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{url}}/v1/kraal/update-periods
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  { "id": "{{period_troop}}", "sectionIds": ["{{section_troop}}"], "deadline": "{{period_deadline}}", "message": "Antes de la acampada de la tropa, revisad los datos (Bruno)" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{period_troop}}
+  res.body.open: eq true
+  res.body.sections[0].id: eq {{section_troop}}
+  res.body.openedBy.name: eq Pablo
+  res.body.responded: eq 0
+}
+
+docs {
+  Sections (empty for all), deadline in the group's time zone and message. Idempotent by id. The secretary and the group coordination. Event `groups.update-period-opened.v1` without the message. Package 08.
+}

@@ -1,0 +1,24 @@
+meta {
+  name: Pablo closes the second period
+  type: http
+  seq: 32
+}
+
+post {
+  url: {{url}}/v1/kraal/update-periods/{{period_course}}/close
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.open: eq false
+}
+
+docs {
+  Clean-up. Package 08.
+}

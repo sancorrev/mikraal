@@ -1,0 +1,41 @@
+meta {
+  name: Sofía, holder, sees her own record in the period
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{url}}/v1/family/update-periods
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const p = res.body.updatePeriods.find((x) => x.id === bru.getVar("period_all"));
+  bru.setVar("id_sofia", p.members.find((m) => m.isMe).member.id);
+}
+
+tests {
+  test("her own record, marked as hers", function () {
+    const p = res.body.updatePeriods.find((x) => x.id === bru.getVar("period_all"));
+    const mine = p.members.filter((m) => m.isMe);
+    expect(mine).to.have.length(1);
+    expect(mine[0].canConfirm).to.equal(true);
+  });
+}
+
+docs {
+  The adult holder reviews their own data. Package 08.
+}

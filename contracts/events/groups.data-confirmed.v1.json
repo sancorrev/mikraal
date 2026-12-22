@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.data-confirmed.v1",
+  "description": "A family (or the adult holder) answered the review of a member's data in an update period (package 08). Identifiers only: neither the answers of each block nor who answered.",
+  "type": "object",
+  "required": ["updatePeriodId", "memberId"],
+  "additionalProperties": false,
+  "properties": {
+    "updatePeriodId": { "type": "string", "format": "uuid" },
+    "memberId": { "type": "string", "format": "uuid" }
+  }
+}

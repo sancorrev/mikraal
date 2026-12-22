@@ -25,3 +25,6 @@ other type without a group goes to `platform.event_errors`.
 | `groups.enrollment-waitlisted.v1` | 04 | group |
 | `groups.enrollment-admitted.v1` | 04 | group |
 | `groups.enrollment-rejected.v1` | 04 | group |
+| `groups.member-data-changed.v1` | 08 | group |
+| `groups.update-period-opened.v1` | 08 | group |
+| `groups.data-confirmed.v1` | 08 | group |

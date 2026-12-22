@@ -1,0 +1,34 @@
+meta {
+  name: Marta sees Javier's answer for Mario, with the health block
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{url}}/v1/kraal/update-periods/019af232-b2b1-7a61-8b51-1a2b3c4d5e81/tracking
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("who answered, and the health block for whoever can view the health record", function () {
+    const mario = res.body.responded.find((m) => m.member.name === "Mario");
+    expect(mario.confirmedBy.name).to.equal("Javier");
+    expect(mario.capacity).to.equal("guardian");
+    expect(mario.blocks.health).to.equal("unchanged");
+    const hugo = res.body.pending.find((m) => m.member.name === "Hugo");
+    expect(hugo.lastRemindedAt).to.be.a("string");
+  });
+}
+
+docs {
+  The seeded period of Brezo's cubs. Package 08.
+}

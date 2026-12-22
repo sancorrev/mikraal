@@ -1,0 +1,39 @@
+meta {
+  name: Ana sends a block without an answer, invalid-request
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{url}}/v1/family/update-periods/{{period_all}}/confirm
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "id": "{{confirm_ana}}", "confirmations": [ { "memberId": "{{id_lucia}}", "blocks": { "data": "maybe", "guardians": "unchanged", "documents": "unchanged" } } ] }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+tests {
+  test("it names the wrong blocks", function () {
+    expect(res.body.fields).to.include("blocks.data");
+    expect(res.body.fields).to.include("blocks.health");
+  });
+}
+
+docs {
+  Each of the four blocks is `unchanged` or `changed`. Package 08.
+}

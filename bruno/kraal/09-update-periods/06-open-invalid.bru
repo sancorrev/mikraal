@@ -1,0 +1,49 @@
+meta {
+  name: Pablo opens a period with a past deadline, an empty message and another group's section, invalid-request
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{url}}/v1/kraal/update-periods
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  { "id": "{{period_troop}}", "sectionIds": ["{{section_drago}}"], "deadline": "2020-01-01", "message": " " }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("period_troop", uuid7());
+  bru.setVar("section_drago", "019af232-b229-7d33-8c38-275d90ee4d7f");
+  bru.setVar("period_deadline", new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10));
+}
+
+tests {
+  test("it names the three fields", function () {
+    expect(res.body.fields).to.include("deadline");
+    expect(res.body.fields).to.include("message");
+    expect(res.body.fields).to.include("sectionIds");
+  });
+}
+
+docs {
+  A deadline from today to a year ahead, a message of 1 to 1000 characters, sections of the group. Package 08.
+}

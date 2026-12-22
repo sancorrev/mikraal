@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: mikraal · groups module
-  version: 0.8.0
+  version: 0.8.1
   description: |
     People, guardians, sections and rounds (package 03 onwards). The group being worked on is always the
     session's active group (`PUT /v1/session/context`): no parameter changes it.
@@ -1556,6 +1556,147 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+  /v1/family/update-periods:
+    get:
+      operationId: listMyUpdatePeriods
+      x-public: family
+      x-package: "08"
+      tags: [groups]
+      summary: Open update periods that touch my children (or me), with the answer of each one
+      description: |
+        The group asks the families to review their data before a date. Each open period lists the account's members
+        within its sections at the moment of asking (so a family that joined during the period also sees it), with
+        who confirmed and when, and whether this account opened the health record since the period opened (the
+        health block is confirmed only after opening it). Members the account cannot see (`view` or `documents`)
+        are left out. Not answering blocks nothing.
+      parameters: [{ $ref: "#/components/parameters/AppVersion" }]
+      responses:
+        "200": { description: Periods, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyUpdatePeriods" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/update-periods/{id}/confirm:
+    post:
+      operationId: confirmUpdatePeriod
+      x-public: family
+      x-package: "08"
+      tags: [groups]
+      summary: Answer the review of one or several children, block by block
+      description: |
+        For each member, the four blocks (`data`, `guardians`, `documents`, `health`), each `unchanged` or `changed`:
+        «Todo sigue igual» is a valid and complete answer. The changes themselves go through their own path (data
+        change request, guardians, documents, health record). All or nothing, idempotent by id. Requires the
+        `documents` right (or being the holder) and, for the health block, the right to view the health record;
+        `unchanged` health needs this account to have opened the record since the period opened (409
+        `health-record-not-opened`). If another guardian already answered: 409 `update-already-confirmed` and the
+        period shows who and when. A period past its deadline or closed: 409 `update-period-closed`. Event
+        `groups.data-confirmed.v1` per member (ids only).
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/UpdateConfirmation" } } }
+      responses:
+        "200": { description: The period with the answers, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyUpdatePeriod" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/kraal/update-periods:
+    get:
+      operationId: listUpdatePeriods
+      x-public: kraal
+      x-package: "08"
+      tags: [groups]
+      summary: The group's update periods, newest first, with how many answered
+      description: The last 50. The secretary and the group coordination (`manage_update_periods`).
+      responses:
+        "200": { description: Periods, content: { application/json: { schema: { $ref: "#/components/schemas/KraalUpdatePeriods" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: openUpdatePeriod
+      x-public: kraal
+      x-package: "08"
+      tags: [groups]
+      summary: Open an update period
+      description: |
+        Asks every family, or those of some sections (`sectionIds`, empty for all), to review their data before
+        `deadline` (a day in the group's time zone, included) with a message. Open until the deadline passes or it is
+        closed. Idempotent by id. The secretary and the group coordination. Event `groups.update-period-opened.v1`
+        (id, sections and deadline; never the message).
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewUpdatePeriod" } } }
+      responses:
+        "200": { description: Period, content: { application/json: { schema: { $ref: "#/components/schemas/KraalUpdatePeriod" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/update-periods/{id}/tracking:
+    get:
+      operationId: getUpdatePeriodTracking
+      x-public: kraal
+      x-package: "08"
+      tags: [groups]
+      summary: Who answered and who is pending
+      description: |
+        Members within the period's sections now: those answered, with who and when and the blocks marked as
+        changed, and those pending, with their last reminder. The health block is shown only to whoever can view
+        that member's health record. `remindableFamilies` is how many accounts a reminder would reach today.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Tracking, content: { application/json: { schema: { $ref: "#/components/schemas/UpdateTracking" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/update-periods/{id}/remind:
+    post:
+      operationId: remindUpdatePeriod
+      x-public: kraal
+      x-package: "08"
+      tags: [groups]
+      summary: Remind the families that have not answered
+      description: |
+        An email to the accounts of the guardians with the `notices` right (and to the holder) of the pending members,
+        or only of those in `memberIds`. At most one a day per account and period: the rest are counted in
+        `alreadyRemindedToday`. Generic text, without names or the group's message. Not answering blocks nothing.
+        409 `update-period-closed` once it is over.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/UpdateReminder" } } }
+      responses:
+        "200": { description: Result, content: { application/json: { schema: { $ref: "#/components/schemas/UpdateReminderResult" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/update-periods/{id}/close:
+    post:
+      operationId: closeUpdatePeriod
+      x-public: kraal
+      x-package: "08"
+      tags: [groups]
+      summary: Close an update period before its deadline
+      description: The answers given are kept. Closing a closed period returns it unchanged. The secretary and the group coordination.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Period, content: { application/json: { schema: { $ref: "#/components/schemas/KraalUpdatePeriod" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
 components:
   schemas:
     Right:
@@ -2999,3 +3140,158 @@ components:
       additionalProperties: false
       properties:
         decisions: { type: array, minItems: 1, maxItems: 6, items: { $ref: "#/components/schemas/FieldDecision" } }
+    BlockAnswer:
+      x-public: common
+      type: string
+      enum: [unchanged, changed]
+    UpdateBlocks:
+      x-public: common
+      type: object
+      required: [data, guardians, documents, health]
+      additionalProperties: false
+      properties:
+        data: { $ref: "#/components/schemas/BlockAnswer" }
+        guardians: { $ref: "#/components/schemas/BlockAnswer" }
+        documents: { $ref: "#/components/schemas/BlockAnswer" }
+        health: { $ref: "#/components/schemas/BlockAnswer" }
+    UpdateConfirmation:
+      x-public: family
+      type: object
+      required: [id, confirmations]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        confirmations:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: object
+            required: [memberId, blocks]
+            additionalProperties: false
+            properties:
+              memberId: { type: string, format: uuid }
+              blocks: { $ref: "#/components/schemas/UpdateBlocks" }
+    UpdatePeriodMember:
+      x-public: family
+      type: object
+      required: [id, name, surnames]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        surnames: { type: string }
+        section: { $ref: "#/components/schemas/SectionSummary" }
+    FamilyConfirmation:
+      x-public: family
+      type: object
+      required: [blocks, confirmedAt, confirmedBy]
+      properties:
+        blocks: { $ref: "#/components/schemas/AnsweredBlocks" }
+        confirmedAt: { type: string, format: date-time }
+        confirmedBy: { $ref: "#/components/schemas/FamilySubmitter" }
+    FamilyUpdateMember:
+      x-public: family
+      type: object
+      required: [member, isMe, canConfirm, healthOpened]
+      properties:
+        member: { $ref: "#/components/schemas/UpdatePeriodMember" }
+        isMe: { type: boolean, description: The adult holder's own record }
+        canConfirm: { type: boolean, description: This account can answer (the `documents` right and the right to view the health record, or holder) }
+        healthOpened: { type: boolean, description: This account opened the health record since the period opened }
+        confirmation: { $ref: "#/components/schemas/FamilyConfirmation" }
+    FamilyUpdatePeriod:
+      x-public: family
+      type: object
+      required: [id, message, deadline, openedAt, members]
+      properties:
+        id: { type: string, format: uuid }
+        message: { type: string }
+        deadline: { type: string, format: date, description: Last day, in the group's time zone }
+        openedAt: { type: string, format: date-time }
+        members: { type: array, items: { $ref: "#/components/schemas/FamilyUpdateMember" } }
+    FamilyUpdatePeriods:
+      x-public: family
+      type: object
+      required: [updatePeriods]
+      properties:
+        updatePeriods: { type: array, items: { $ref: "#/components/schemas/FamilyUpdatePeriod" } }
+    NewUpdatePeriod:
+      x-public: kraal
+      type: object
+      required: [id, sectionIds, deadline, message]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        sectionIds: { type: array, maxItems: 20, uniqueItems: true, items: { type: string, format: uuid }, description: Empty for every section }
+        deadline: { type: string, format: date, description: Last day, in the group's time zone; from today to a year ahead }
+        message: { type: string, minLength: 1, maxLength: 1000 }
+    KraalUpdatePeriod:
+      x-public: kraal
+      type: object
+      required: [id, sections, deadline, message, openedAt, open, responded, pending]
+      properties:
+        id: { type: string, format: uuid }
+        sections: { type: array, items: { $ref: "#/components/schemas/SectionSummary" }, description: Empty for every section }
+        deadline: { type: string, format: date }
+        message: { type: string }
+        openedAt: { type: string, format: date-time }
+        openedBy: { $ref: "#/components/schemas/PersonName" }
+        open: { type: boolean }
+        closedAt: { type: string, format: date-time }
+        responded: { type: integer, minimum: 0 }
+        pending: { type: integer, minimum: 0 }
+    KraalUpdatePeriods:
+      x-public: kraal
+      type: object
+      required: [updatePeriods]
+      properties:
+        updatePeriods: { type: array, items: { $ref: "#/components/schemas/KraalUpdatePeriod" } }
+    AnsweredBlocks:
+      x-public: common
+      description: The answer given, block by block. The health block only for whoever can view the member's health record.
+      type: object
+      required: [data, guardians, documents]
+      properties:
+        data: { $ref: "#/components/schemas/BlockAnswer" }
+        guardians: { $ref: "#/components/schemas/BlockAnswer" }
+        documents: { $ref: "#/components/schemas/BlockAnswer" }
+        health: { $ref: "#/components/schemas/BlockAnswer", description: Only for whoever can view the member's health record }
+    TrackedConfirmation:
+      x-public: kraal
+      type: object
+      required: [member, blocks, confirmedAt, confirmedBy, capacity]
+      properties:
+        member: { $ref: "#/components/schemas/HealthMember" }
+        blocks: { $ref: "#/components/schemas/AnsweredBlocks" }
+        confirmedAt: { type: string, format: date-time }
+        confirmedBy: { $ref: "#/components/schemas/PersonName" }
+        capacity: { type: string, enum: [guardian, holder] }
+    PendingMember:
+      x-public: kraal
+      type: object
+      required: [member]
+      properties:
+        member: { $ref: "#/components/schemas/HealthMember" }
+        lastRemindedAt: { type: string, format: date-time }
+    UpdateTracking:
+      x-public: kraal
+      type: object
+      required: [updatePeriod, responded, pending, remindableFamilies]
+      properties:
+        updatePeriod: { $ref: "#/components/schemas/KraalUpdatePeriod" }
+        responded: { type: array, items: { $ref: "#/components/schemas/TrackedConfirmation" } }
+        pending: { type: array, items: { $ref: "#/components/schemas/PendingMember" } }
+        remindableFamilies: { type: integer, minimum: 0, description: Accounts a reminder would reach today }
+    UpdateReminder:
+      x-public: kraal
+      type: object
+      additionalProperties: false
+      properties:
+        memberIds: { type: array, maxItems: 500, uniqueItems: true, items: { type: string, format: uuid }, description: Only these pending members; absent for all }
+    UpdateReminderResult:
+      x-public: kraal
+      type: object
+      required: [reminded, alreadyRemindedToday]
+      properties:
+        reminded: { type: integer, minimum: 0, description: Accounts emailed now }
+        alreadyRemindedToday: { type: integer, minimum: 0 }

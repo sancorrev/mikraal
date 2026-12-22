@@ -1,0 +1,51 @@
+meta {
+  name: Ana sees the open periods with Lucía and Mario
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{url}}/v1/family/update-periods
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const period = (id) => res.body.updatePeriods.find((p) => p.id === id);
+  const member = (p, id) => p.members.find((m) => m.member.id === id);
+  test("this run's period asks about both children, nothing answered yet", function () {
+    const p = period(bru.getVar("period_all"));
+    expect(p.message).to.contain("campamento");
+    expect(member(p, bru.getVar("id_lucia")).canConfirm).to.equal(true);
+    expect(member(p, bru.getVar("id_lucia")).healthOpened).to.equal(false);
+    expect(member(p, bru.getVar("id_mario"))).to.not.have.property("confirmation");
+  });
+  test("in the seeded period Javier already answered for Mario, and Ana sees it", function () {
+    const p = period("019af232-b2b1-7a61-8b51-1a2b3c4d5e81");
+    const mario = member(p, bru.getVar("id_mario"));
+    expect(mario.confirmation.confirmedBy.name).to.equal("Javier");
+    expect(mario.confirmation.confirmedBy.isMe).to.equal(false);
+    expect(mario.canConfirm).to.equal(false);
+  });
+  test("nothing of the kraal: who opened it, the counters", function () {
+    const p = period(bru.getVar("period_all"));
+    expect(p).to.not.have.property("openedBy");
+    expect(p).to.not.have.property("pending");
+  });
+}
+
+docs {
+  Open periods that touch the account's children, with the answer of each one and whether this account opened the health record during the period. Package 08.
+}

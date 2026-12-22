@@ -300,3 +300,18 @@ codes:
     audience: common
     package: "07"
     description: The health record cannot be read because its round key was destroyed. Nothing can recover it; the family can send it again.
+  update-period-closed:
+    status: 409
+    audience: common
+    package: "08"
+    description: The update period is over (its deadline passed or the group closed it). The answers given are kept.
+  update-already-confirmed:
+    status: 409
+    audience: family
+    package: "08"
+    description: Another guardian (or the holder) already answered the review of that member in this period (detail `memberId`). The period shows who and when.
+  health-record-not-opened:
+    status: 409
+    audience: family
+    package: "08"
+    description: To say the health record is unchanged, this account has to open it first during the period (detail `memberId`).

@@ -1,0 +1,31 @@
+meta {
+  name: Pablo sees the group's periods
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{url}}/v1/kraal/update-periods
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("this run's and the seeded one, newest first", function () {
+    const ids = res.body.updatePeriods.map((p) => p.id);
+    expect(ids[0]).to.equal(bru.getVar("period_troop"));
+    expect(ids).to.include("019af232-b2b1-7a61-8b51-1a2b3c4d5e81");
+  });
+}
+
+docs {
+  The last 50, newest first, with how many answered and how many are pending. Package 08.
+}

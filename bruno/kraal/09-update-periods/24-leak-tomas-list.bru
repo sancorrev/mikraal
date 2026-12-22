@@ -1,0 +1,31 @@
+meta {
+  name: Tomás (Drago) sees only Drago's periods
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{url}}/v1/kraal/update-periods
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Brezo's periods do not exist for him", function () {
+    const ids = res.body.updatePeriods.map((p) => p.id);
+    expect(ids).to.not.include(bru.getVar("period_troop"));
+    expect(ids).to.not.include("019af232-b2b1-7a61-8b51-1a2b3c4d5e81");
+  });
+}
+
+docs {
+  Leak test. Package 08.
+}

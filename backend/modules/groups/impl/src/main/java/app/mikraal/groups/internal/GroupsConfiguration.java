@@ -206,4 +206,12 @@ class GroupsConfiguration {
             @Qualifier("groupsOutbox") Outbox outbox, Reads reads, DocumentAccess access, Permissions permissions, JsonMapper json) {
         return new MemberDataChangesJdbc(db, outbox, reads, access, permissions, json);
     }
+
+    @Bean
+    app.mikraal.groups.api.UpdatePeriods updatePeriods(@Qualifier("groupsDb") ModuleDb db,
+            @Qualifier("groupsOutbox") Outbox outbox, Reads reads, DocumentAccess access, Accounts accounts,
+            Permissions permissions, app.mikraal.platform.audit.Audit audit, EmailChannel email,
+            app.mikraal.platform.language.TextCatalog texts, JsonMapper json) {
+        return new UpdatePeriodsJdbc(db, outbox, reads, access, accounts, permissions, audit, email, texts, json);
+    }
 }

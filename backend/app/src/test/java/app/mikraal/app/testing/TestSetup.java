@@ -90,6 +90,26 @@ public class TestSetup {
         return new FakeProvider();
     }
 
+    /** Records the emails instead of sending them (package 08 checks the reminders and their generic text). */
+    public static final class RecordingEmail implements app.mikraal.platform.email.EmailChannel {
+        public final java.util.List<Email> sent = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        @Override
+        public void send(Email email) {
+            sent.add(email);
+        }
+
+        public java.util.List<Email> to(String address) {
+            return sent.stream().filter(e -> e.forWhom().equals(address)).toList();
+        }
+    }
+
+    @Bean
+    @org.springframework.context.annotation.Primary
+    RecordingEmail recordingEmail() {
+        return new RecordingEmail();
+    }
+
     /** Returns the context the request is served with, and fails on purpose. Tests only. */
     @RestController
     static class TestController {

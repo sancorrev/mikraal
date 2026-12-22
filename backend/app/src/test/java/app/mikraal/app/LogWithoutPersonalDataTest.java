@@ -134,7 +134,26 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
                 + "{\"field\":\"phone\",\"decision\":\"reject\",\"reason\":\"Datosprueba motivo\"}]}").statusCode())
                 .isEqualTo(200);
 
+        // Package 08, second part: the secretary opens a period with a message, fails once, Ana answers for Lucía after
+        // opening her health record and the secretary reminds the rest (an email per account). Neither the message nor
+        // the recipients in the log.
+        String deadline = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Madrid")).plusDays(3).toString();
+        java.util.UUID period = app.mikraal.platform.id.Ids.newId();
+        assertThat(submit("POST", "/v1/kraal/update-periods", pablo, "{\"id\":\"" + period + "\",\"sectionIds\":[],"
+                + "\"deadline\":\"2020-01-01\",\"message\":\"Periodoprueba mensaje\"}").statusCode()).isEqualTo(400);
+        assertThat(submit("POST", "/v1/kraal/update-periods", pablo, "{\"id\":\"" + period + "\",\"sectionIds\":[],"
+                + "\"deadline\":\"" + deadline + "\",\"message\":\"Periodoprueba mensaje\"}").statusCode()).isEqualTo(200);
+        assertThat(familyApp("GET", "/v1/family/children/" + lucia + "/health", ana, null).statusCode()).isEqualTo(200);
+        assertThat(familyApp("POST", "/v1/family/update-periods/" + period + "/confirm", ana, "{\"id\":\""
+                + app.mikraal.platform.id.Ids.newId() + "\",\"confirmations\":[{\"memberId\":\"" + lucia + "\",\"blocks\":"
+                + "{\"data\":\"unchanged\",\"guardians\":\"unchanged\",\"documents\":\"unchanged\",\"health\":\"changed\"}}]}")
+                .statusCode()).isEqualTo(200);
+        assertThat(submit("POST", "/v1/kraal/update-periods/" + period + "/remind", pablo, "{}").statusCode()).isEqualTo(200);
+        assertThat(get("/v1/kraal/update-periods/" + period + "/tracking", pablo).statusCode()).isEqualTo(200);
+
         String log = output.getAll();
+        assertThat(log).doesNotContain("Periodoprueba").doesNotContain("javier.herrero@example.com")
+                .doesNotContain("carmen.vidal@example.com");
         assertThat(log).doesNotContain("Datosprueba").doesNotContain("600 987 654");
         assertThat(log).doesNotContain("Saludprueba").doesNotContain("600111222")
                 .doesNotContain(d.path("text").asString().lines().skip(2).findFirst().orElseThrow());

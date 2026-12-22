@@ -1,0 +1,31 @@
+meta {
+  name: Pablo, secretary, sees the answer without the health block
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{url}}/v1/kraal/update-periods/019af232-b2b1-7a61-8b51-1a2b3c4d5e81/tracking
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the secretary does not see the health block", function () {
+    const mario = res.body.responded.find((m) => m.member.name === "Mario");
+    expect(mario.blocks.data).to.equal("unchanged");
+    expect(mario.blocks).to.not.have.property("health");
+  });
+}
+
+docs {
+  Not health data, but about it: only for whoever can view the member's health record. Package 08.
+}
