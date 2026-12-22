@@ -1,0 +1,41 @@
+meta {
+  name: Pablo opens an update period for every section
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{url}}/v1/kraal/update-periods
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_period_secretary}}
+}
+
+body:json {
+  { "id": "{{period_all}}", "sectionIds": [], "deadline": "{{period_deadline}}", "message": "Revisad los datos antes del campamento (Bruno)" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{period_all}}
+  res.body.open: eq true
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("period_all", uuid7());
+  bru.setVar("period_deadline", new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10));
+}
+
+docs {
+  Setup: a period of this run for the whole group (the kraal collection tests the operation). Package 08.
+}

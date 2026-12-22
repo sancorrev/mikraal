@@ -13,18 +13,16 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 05 | Entrega y revisión de documentos | Terminado | `feat(05): entrega y revisión de documentos` |
 | 06 | Firma y consentimientos | Terminado | `feat(06): firma y consentimientos` |
 | 07 | Ficha de salud | Terminado y aprobado | `feat(07): ficha de salud` |
-| 08 | Cambios de datos y periodo de actualización | En curso: parte 1 de 2 hecha (solicitudes de datos) | `feat(08): solicitudes de cambio de datos (parte 1 de 2)` |
+| 08 | Cambios de datos y periodo de actualización | Terminado (en dos partes) | `feat(08): solicitudes de cambio de datos (parte 1 de 2)` y `feat(08): periodos de actualización (parte 2 de 2)` |
 | 09 | Inicio y pendientes | En curso: parte 1 de 2 hecha (inicio de la app de familias) | `feat(09): inicio de la app de familias y proveedores de pendientes (parte 1 de 2)` |
 | 10–14 | | Sin empezar | |
 
-**Para continuar:** quedan dos partes a medias, cada una en su propia sesión y en este orden recomendado:
+**Para continuar:** abre una sesión nueva para la **parte 2 del 09 (resumen del kraal y pendiente «Datos por
+confirmar»)**. El diseño está decidido abajo, en «09 · parte 2: lo que falta». El 08 parte 2 se hizo en otra sesión a
+la vez que la parte 1 del 09 y se fusionó en esta rama antes de subirla.
 
-1. **Parte 2 del 09 (resumen del kraal)**: diseño decidido abajo, en «09 · parte 2: lo que falta».
-2. **Parte 2 del 08 (periodos de actualización)**: diseño decidido en «08 · parte 2: lo que falta». Al terminarla se
-   añade al inicio el pendiente «Datos por confirmar» como un proveedor más (S105).
-
-Para cualquiera de las dos: lee este fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y el
-paquete; después `make up && make seed && make test && make bruno`. La siguiente parada obligatoria es tras el 14.
+Lee este fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y
+`docs/paquetes/09-inicio-y-pendientes.md`; después `make up && make seed && make test && make bruno`. La siguiente parada obligatoria es tras el 14.
 
 **Entorno de la nube (22 dic 2026):** Maven Central respondió 429 a Gradle. Se usó, solo en la máquina de la sesión y
 fuera del repositorio, un `~/.gradle/init.d/mirror.gradle` que antepone el espejo de Google
@@ -103,11 +101,11 @@ de pagos del 13 que no filtra.
 | Firmar un documento lo quita de la lista al volver, sin recargar a mano | `signing_a_document_removes_it_from_the_list_also_in_the_other_guardians_app`; Bruno `journeys/05-sign-consents/12-home-to-sign` y `23-home-signed` |
 | Si lo firma Javier, desaparece también en la app de Ana | La misma prueba: firma el padre y desaparece para la madre, fila agrupada de dos hijos que pasa a uno |
 | Un tutor sin derecho de pagar no ve pagos pendientes | `a_guardian_without_the_pay_right_sees_no_payments_and_each_right_shows_its_own` (proveedor de prueba de pagos que no filtra; también sin `sign` ni `documents`). Con pagos reales, en el 13 |
-| «En revisión» nunca cuenta como pendiente | `under_review_never_counts_as_pending_and_a_rejection_comes_back_as_pending` (documento y datos; el rechazo vuelve como `document-rejected` sin el motivo); Bruno `journeys/04-deliver-and-review/12`, `17`, `22`, `28` y `family/09-home/02-ana-home` |
+| «En revisión» nunca cuenta como pendiente | `under_review_never_counts_as_pending_and_a_rejection_comes_back_as_pending` (documento y datos; el rechazo vuelve como `document-rejected` sin el motivo); Bruno `journeys/04-deliver-and-review/12`, `17`, `22`, `28` y `family/10-home/02-ana-home` |
 | Con un proveedor caído, la pantalla carga el resto y no dice «Estás al día» | `with_a_provider_down_the_rest_loads_and_it_never_says_up_to_date`; `LogWithoutPersonalDataTest` (el mensaje de la excepción, con un nombre, no llega ni al registro ni a la respuesta). Bruno no puede tumbar un proveedor: solo en pruebas |
 | p95 por debajo de 500 ms con 3 hijos y 20 pendientes | `p95_is_below_500_ms_with_3_children_and_20_pending` (12 pendientes reales de 3 hijos y 8 pagos del proveedor de prueba; 40 lecturas tras 5 de calentamiento, en el contenedor de pruebas con PostgreSQL y OpenFGA reales) |
 | Cada fila abre la gestión correcta, con el hijo ya elegido | `each_row_leads_to_the_right_place_with_the_person_already_chosen` (sigue cada `target` hasta su ruta y espera 200; las del titular, a `/me`); `an_enrollment_draft_…` (destino de la inscripción) |
-| Selector: «Todos» y filtro por hijo; sin selector con uno solo | `the_selector_filters_by_one_person_and_only_appears_with_more_than_one`; Bruno `03-ana-home-lucia`, `04-ana-home-other-child`, `08-sofia-home` |
+| Selector: «Todos» y filtro por hijo; sin selector con uno solo | `the_selector_filters_by_one_person_and_only_appears_with_more_than_one`; Bruno `family/10-home/03-ana-home-lucia`, `04-ana-home-other-child`, `08-sofia-home` |
 | Orden: vencidos, fecha límite, obligatorios, antigüedad | `the_order_is_overdue_then_deadline_then_mandatory_then_age` (tarjeta caducada con el reloj local) |
 | Borrador de inscripción solo para quien lo empezó | `an_enrollment_draft_is_pending_only_for_who_started_it_and_shows_without_a_group` |
 | Pendientes de salud sin detalle | `health_changes_under_review_carry_no_detail`; Bruno `02-ana-home` (sin contenido, mensajes ni notas) |
@@ -118,14 +116,15 @@ de pagos del 13 que no filtra.
 Fuera del servidor (app): actualizar al volver, al deslizar y tras cada gestión; guardar la última copia con su hora;
 el texto de cada fila. Sin pantallas en esta tarea.
 
-Resultados (22 dic 2026): `make test`: 254 pruebas del backend, 0 fallos (13 en `FamilyHomeTest`), contratos 7/7,
-herramientas 4/4. `make bruno`, dos ejecuciones completas seguidas en verde tras el último cambio: familia 265
-peticiones y 595 asserts, kraal 342 y 686, recorridos 235 y 431. `make bruno-coverage`: 104/104 operaciones, 842
-peticiones.
+Resultados (22 dic 2026), ya fusionado con el 08 parte 2 y con el entorno recreado desde cero (`make clean`, `make up`,
+`make seed`): `make test`: 268 pruebas del backend, 0 fallos (13 en `FamilyHomeTest`), contratos 7/7, herramientas
+4/4. `make bruno`, dos ejecuciones completas seguidas en verde: familia 292 peticiones y 635 asserts, kraal 376 y 749,
+recorridos 268 y 480. `make bruno-coverage`: 111/111 operaciones, 936 peticiones. (Antes de fusionar: 254 pruebas y
+104/104 operaciones, también en verde.)
 
 Supuestos S98 a S106. Cambios fuera del 09 que conviene saber:
 
-- Recorridos 04 y 05 renumerados al insertar las lecturas del inicio (04: 12, 17, 22 y 28; 05: 12 y 23).
+- La carpeta de familias es `family/10-home` (el 08 parte 2 ocupó `09-update-periods`). Recorridos 04 y 05 renumerados al insertar las lecturas del inicio (04: 12, 17, 22 y 28; 05: 12 y 23).
 - `Families` gana `managedPeople()` y `Groups` gana `name()`: quien implemente esas interfaces en pruebas tiene que
   añadirlos.
 - El criterio de pagos no se puede probar con datos reales hasta el 13; el proveedor de tesorería tendrá que filtrar
@@ -152,14 +151,21 @@ Supuestos S98 a S106. Cambios fuera del 09 que conviene saber:
   tesorería sin áreas); p95 con 100 solicitudes abiertas.
 - **Bruno**: `kraal/09-summary` (una petición por cargo, la secretaría sin salud, Drago, sin segundo paso, sin
   sesión) y comprobaciones del resumen en `journeys/04-deliver-and-review` (sube al entregar, baja al decidir).
-- **Pendiente «Datos por confirmar»** del 08 parte 2 (S105): si el 08 parte 2 ya está hecho, proveedor
-  `update-periods` en `groups` (periodo abierto que incluye al educando y sin confirmación, con `documents`, fecha
-  límite del periodo, destino `update-period`); si no, se añade con el 08 parte 2.
+- **Pendiente «Datos por confirmar»** (S105): el 08 parte 2 ya está en la rama. Proveedor `update-periods` en
+  `groups`, desde `UpdatePeriods`: un pendiente `update-confirmation` por educando de un periodo abierto sin
+  respuesta, solo si la cuenta puede responder (S92: `documents` y `view_health`, o titular), `requiredRight:
+  documents`, fecha límite del periodo (vencido si pasó), obligatorio, `reference` el periodo y destino
+  `update-period`; agrupado por periodo («Revisar los datos · Lucía y Mario»). Una respuesta de otro tutor lo quita
+  para los dos (S93). Pruebas en `FamilyHomeTest` y Bruno en `journeys/07-update-period`.
 - Al terminar: columna Backend del 09 a «Terminado» en `docs/paquetes/README.md`.
 
 ---
 
-## 08 · Cambios de datos (parte 1 de 2: solicitudes de datos)
+## 08 · Cambios de datos y periodo de actualización
+
+Terminado en dos partes: solicitudes de datos (parte 1) y periodos de actualización (parte 2).
+
+### 08 · parte 1: solicitudes de datos
 
 Módulo `groups`: los datos del educando (nombre, apellidos, fecha de nacimiento, domicilio, teléfono propio y colegio
 si el grupo lo pide) cambian por solicitud (`MemberDataChangesJdbc`, interfaz pública `MemberDataChanges`) con reglas
@@ -202,34 +208,57 @@ Supuestos S84 a S90. Cambios fuera del 08 que conviene saber:
 - `Families.Details` y `Roster.Details` llevan `MemberDataChanges.Current`; `EnrollmentSettings.change` recibe
   `askSchool` (nulo = sin cambio).
 
-### 08 · parte 2: lo que falta (diseño decidido, sin programar)
+### 08 · parte 2: periodos de actualización (hecha)
 
-- **Periodo** (`update_period`): secciones (vacío = todas), fecha límite en la zona del grupo, mensaje (hasta 1000),
-  quién y cuándo lo abrió. Abierto mientras la fecha límite no haya pasado. Lo abren la secretaría y la coordinación
-  de grupo: relación nueva de OpenFGA `manage_update_periods: secretary or coordinator`. Evento
-  `groups.update-period-opened.v1` (id, secciones, fecha límite).
-- **Alcance dinámico**: entra cualquier educando con pertenencia vigente en esas secciones en el momento de consultar,
-  así una familia incorporada durante el periodo también recibe la petición (criterio del paquete).
-- **Confirmación** (`update_confirmation`, clave periodo + educando): por educando, con cuatro bloques (`data`,
-  `guardians`, `documents`, `health`), cada uno `unchanged` o `changed`; los cambios van por su propio camino (08, 07,
-  05). Varios hijos a la vez, todo o nada, idempotente por id. Requiere `documents`; el bloque de salud requiere
-  `view_health` y, si es `unchanged`, que esa cuenta haya abierto la ficha de salud desde que se abrió el periodo
-  (entrada `read` en la auditoría): 409 `health-record-not-opened`. Si otro tutor ya confirmó: 409
-  `update-already-confirmed`; los dos ven quién y cuándo. Periodo vencido: 409 `update-period-closed`. Evento
-  `groups.data-confirmed.v1` (periodo y educando).
-- **Rutas**: familia `GET /v1/family/update-periods` (periodos abiertos que tocan a sus educandos, con el estado de
-  cada uno) y `POST /v1/family/update-periods/{id}/confirm`; kraal `POST /v1/kraal/update-periods`,
-  `GET /v1/kraal/update-periods`, `GET …/{id}/tracking` (respondidos y pendientes, con quién y cuándo) y
-  `POST …/{id}/remind`.
-- **Recordatorios**: a las cuentas de los tutores con el derecho `notices` (y al titular) de los educandos pendientes,
-  como mucho uno al día por cuenta y periodo (`update_reminder` con clave periodo + cuenta + día). Por correo, con texto
-  genérico sin nombres ni el mensaje del grupo; hace falta un `emailsOf` nuevo en `Accounts`. Los recordatorios
-  automáticos y el aviso al abrir el periodo llegan con el 11 a partir de los eventos.
-- **Bruno**: carpetas `family/09-update-periods`, `kraal/09-update-periods` y el recorrido `journeys/07-update-period`
-  («Todo sigue igual» para dos hijos con la ficha de salud abierta, y con cambios). La carpeta
-  `journeys/09-rover-aged-19` pasa a la posición 10.
+Módulo `groups`: el grupo pide a todas las familias, o a las de unas secciones, que revisen sus datos antes de un día
+(`UpdatePeriodsJdbc`, interfaz pública `UpdatePeriods`). Qué educandos toca se calcula al consultar (pertenencias vigentes
+en esas secciones), así que una familia incorporada durante el periodo también recibe la petición. La familia responde
+por educando con cuatro bloques (`data`, `guardians`, `documents`, `health`), cada uno `unchanged` o `changed`; los
+cambios van por su propio camino (08, 07, 05). Una respuesta por educando y periodo: la primera cuenta y el otro tutor ve
+quién y cuándo. «Health: unchanged» exige que esa cuenta haya abierto la ficha durante el periodo (entrada `read` de la
+auditoría, `Audit.done`). El kraal abre, sigue, recuerda y cierra (`manage_update_periods`, relación nueva de OpenFGA:
+secretaría y coordinación de grupo). Recordatorios por correo, uno al día por cuenta y periodo, con texto genérico del
+catálogo `update-reminder` y direcciones de `Accounts.emailsOf` (nuevo, solo cuentas vinculadas al grupo activo). BFF:
+`bff/family/UpdatePeriodsController` y `bff/kraal/UpdatePeriodsController`, cada uno con sus tipos (la familia no ve
+quién del kraal abrió el periodo ni los contadores). Contrato `contracts/openapi/groups.yaml` 0.8.1 (7 operaciones
+nuevas: 2 de familia y 5 del kraal, una de ellas `close`, añadida, S91); errores `update-period-closed`,
+`update-already-confirmed` y `health-record-not-opened`; eventos `groups.update-period-opened.v1` (id, secciones y fecha
+límite, nunca el mensaje) y `groups.data-confirmed.v1` (periodo y educando); migración `V9__update_periods.sql` (tablas
+`update_period`, `update_confirmation` y `update_reminder`, con `tenant_id` y RLS forzado; sin `DELETE` para el rol de la
+aplicación y sin `UPDATE` en respuestas y recordatorios). La semilla trae un periodo abierto en cada grupo: en Brezo, la
+manada, con la respuesta de Javier por Mario y un recordatorio a Carmen; en Drago, todo el grupo, con la respuesta de
+Iván por Noa y un recordatorio a Aday.
 
----
+| Criterio | Prueba (`UpdatePeriodTest` salvo otra indicación) |
+|---|---|
+| Confirmar que nada ha cambiado para dos hijos, con la ficha de salud incluida (el tiempo es de la app; aquí, que basta una petición y que la ficha se abre aparte) | `everything_stays_the_same_for_two_children_with_the_health_record_opened_is_a_complete_answer` (sin abrir la ficha, 409 y nada guardado; abierta, una petición para los dos, reintento idéntico, seguimiento y eventos sin respuestas); Bruno `family/09-update-periods/ana-*`, `journeys/07-update-period/everything-unchanged` |
+| «Todo sigue igual» es una respuesta válida y completa, y guarda quién y cuándo | La misma prueba (`confirmedBy`, `confirmedAt`, `capacity`); `with_changes_each_block_says_so_and_the_changes_go_their_own_way`; Bruno `kraal/09-update-periods/seeded-tracking-*` |
+| Una familia incorporada durante el periodo también recibe la petición | `a_family_that_joins_during_the_period_is_asked_too_and_other_sections_are_not`; Bruno `journeys/07-update-period/family-sees-period` (familia admitida antes, periodo abierto después, y la inversa en la prueba) |
+| Con dos tutores, responde uno y el otro ve quién lo hizo | `with_two_guardians_one_answers_and_the_other_sees_who_did_it` (y el periodo de la semilla); `of_two_guardians_answering_at_once_only_the_first_counts` (4 a la vez: una fila, ningún 500); Bruno `family/09-update-periods/javier-*` |
+| No responder genera recordatorios, pero no bloquea nada; como máximo uno al día por familia | `reminders_reach_the_pending_families_at_most_once_a_day_and_without_names` (solo pendientes con `notices`, texto sin nombres ni mensaje, segundo intento el mismo día sin correo, al día siguiente otro, la familia sigue pidiendo cambios); Bruno `kraal/09-update-periods/remind-*`, `journeys/07-update-period/read-reminder` |
+| Periodo con fecha límite y mensaje; vencido o cerrado no admite respuestas | `a_period_past_its_deadline_or_closed_takes_no_answers_and_keeps_those_given` (reloj movido; el reintento de una respuesta dada sigue valiendo); `opening_a_period_checks_its_fields_and_is_idempotent`; Bruno `kraal/09-update-periods/open-*`, `close`, `remind-closed`, `family/09-update-periods/ana-confirm-closed` |
+| La ficha de salud se confirma aparte, abriéndola | `everything_stays_…`, `the_adult_holder_answers_about_themselves`; Bruno `journeys/07-update-period/health-not-opened` (abierta en el periodo anterior: no cuenta) |
+| El titular mayor de edad responde sobre sí mismo | `the_adult_holder_answers_about_themselves`; Bruno `family/09-update-periods/sofia-*` |
+| Fuga entre grupos de cada endpoint | `another_group_never_sees_or_touches_an_update_period` (las 7 operaciones, id de otro grupo al abrir, consulta directa con `groups_app` en las tres tablas, un recordatorio de Brezo no llega a Drago); `IsolationAndSeedTest` con las tablas llenas en los dos grupos; Bruno `leak-*` |
+| Permisos de cada operación (puede, no puede, sin sesión) | `only_the_secretary_and_the_group_coordination_manage_update_periods`, `a_guardian_needs_the_documents_right_and_the_right_to_view_to_answer`, `without_a_session_nothing_is_served`; modelo de OpenFGA (`model.fga.yaml`, prueba nueva); Bruno, un rechazo y una petición sin sesión por operación |
+| Ningún dato personal en el log | `LogWithoutPersonalDataTest` (apertura fallida y correcta con mensaje, respuesta y recordatorios: ni el mensaje ni las direcciones) |
+
+Resultados (22 dic 2026), con el entorno recreado desde un Docker vacío (`make up`, `make seed`): `make test`: 255
+pruebas del backend, 0 fallos (14 en `UpdatePeriodTest`), contratos 7/7, herramientas 4/4; modelo de OpenFGA con su CLI,
+10 pruebas y 93 comprobaciones. `make bruno`, dos ejecuciones completas seguidas en verde tras el último cambio: familia
+280 peticiones y 610 asserts, kraal 376 y 749, recorridos 262 y 468. `make bruno-coverage`: 110/110 operaciones, 918
+peticiones.
+
+Supuestos S91 a S97. Cambios fuera del 08 que conviene saber:
+
+- `TestSetup` registra los correos en memoria (`RecordingEmail`, `@Primary`) en lugar de intentar SMTP: las pruebas
+  comprueban los recordatorios y su texto. Mailpit sigue probándose en `EmailChannelTest` y en Bruno.
+- La carpeta `journeys/09-rover-aged-19` pasa a `journeys/10-rover-aged-19` (posición 10).
+- `contracts/events/README.md` lista ya los eventos del 08.
+
+Pendiente, sin esconder nada en el código: el aviso a las familias al abrir el periodo y los recordatorios automáticos
+llegarán con el 11 a partir de `groups.update-period-opened.v1` (y del seguimiento); la «vista previa» del kraal es el
+propio mensaje, que la web enseña tal cual; los textos del recordatorio solo están en castellano.
 
 ## 07 · Ficha de salud
 

@@ -128,6 +128,18 @@ groups:
     # Package 08: a data change waiting for the secretary (a made-up phone).
     data_changes:
       - { id: 019af232-b2a1-7a51-8b41-1a2b3c4d5e71, member: mario, account: ana, submitter: ana, phone: "600 000 001" }
+    # Package 08 (second part): an update period for the cubs. Javier already said everything stays the same for Mario,
+    # so Ana sees who answered; Hugo is pending and Carmen got a reminder.
+    update_periods:
+      - id: 019af232-b2b1-7a61-8b51-1a2b3c4d5e81
+        sections: [cubs]
+        deadline: "2027-06-30"
+        message: "Antes del campamento de Semana Santa, revisad los datos de vuestros hijos (texto de muestra)."
+        opener: pablo
+        account: pablo
+        confirmations:
+          - { member: mario, submission: 019af232-b2b2-7b62-8c52-2b3c4d5e6f82, confirmer: javier, account: javier }
+        reminders: [carmen]
   - key: drago
     id: 019af232-b225-70da-92cb-9038314e15ad
     name: "Grupo Scout Drago 77"
@@ -210,6 +222,16 @@ groups:
           signer: ivan, account: ivan, status: approved, reviewer: tomas, allergy: "Frutos secos (dato inventado)" }
     data_changes:
       - { id: 019af232-b2a2-7b52-8c42-2b3c4d5e6f72, member: noa, account: ivan, submitter: ivan, phone: "600 000 002" }
+    update_periods:
+      - id: 019af232-b2b3-7c63-8d53-3c4d5e6f7a83
+        sections: []
+        deadline: "2027-06-30"
+        message: "Revisad los datos antes de la acampada (texto de muestra)."
+        opener: tomas
+        account: tomas
+        confirmations:
+          - { member: noa, submission: 019af232-b2b4-7d64-8e54-4d5e6f7a8b84, confirmer: ivan, account: ivan }
+        reminders: [aday]
 
 # Accounts: one per person across the platform. idp_subject is the user id in the local Keycloak.
 # Those with a position also have the second factor (TOTP) with the seed's test secret.

@@ -37,6 +37,9 @@ public final class Relations {
     public static final String REVIEW_AS_SECRETARY = "review_as_secretary";
     public static final String REVIEW_AS_GROUP_COORDINATOR = "review_as_group_coordinator";
 
+    // Package 08
+    public static final String MANAGE_UPDATE_PERIODS = "manage_update_periods";
+
     /** The six rights of a guardian, with their API name, and their relation in the model. */
     public static final java.util.Map<String, String> OF_RIGHT = java.util.Map.of(
             "view", CAN_VIEW, "documents", CAN_SUBMIT_DOCUMENTS, "sign", CAN_SIGN,

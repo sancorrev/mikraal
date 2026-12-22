@@ -1448,6 +1448,87 @@ paths:
           $ref: "#/components/responses/Problem"
         "426":
           $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/update-periods:
+    get:
+      operationId: listMyUpdatePeriods
+      x-public: family
+      x-package: "08"
+      tags:
+        - groups
+      summary: Open update periods that touch my children (or me), with the answer of each one
+      description: |
+        The group asks the families to review their data before a date. Each open period lists the account's members
+        within its sections at the moment of asking (so a family that joined during the period also sees it), with
+        who confirmed and when, and whether this account opened the health record since the period opened (the
+        health block is confirmed only after opening it). Members the account cannot see (`view` or `documents`)
+        are left out. Not answering blocks nothing.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+      responses:
+        "200":
+          description: Periods
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyUpdatePeriods"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/update-periods/{id}/confirm:
+    post:
+      operationId: confirmUpdatePeriod
+      x-public: family
+      x-package: "08"
+      tags:
+        - groups
+      summary: Answer the review of one or several children, block by block
+      description: |
+        For each member, the four blocks (`data`, `guardians`, `documents`, `health`), each `unchanged` or `changed`:
+        «Todo sigue igual» is a valid and complete answer. The changes themselves go through their own path (data
+        change request, guardians, documents, health record). All or nothing, idempotent by id. Requires the
+        `documents` right (or being the holder) and, for the health block, the right to view the health record;
+        `unchanged` health needs this account to have opened the record since the period opened (409
+        `health-record-not-opened`). If another guardian already answered: 409 `update-already-confirmed` and the
+        period shows who and when. A period past its deadline or closed: 409 `update-period-closed`. Event
+        `groups.data-confirmed.v1` per member (ids only).
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateConfirmation"
+      responses:
+        "200":
+          description: The period with the answers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyUpdatePeriod"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
   /v1/files/content:
     get:
       operationId: openFile
@@ -1739,6 +1820,24 @@ components:
         province:
           type: string
           maxLength: 100
+    AnsweredBlocks:
+      x-public: common
+      description: The answer given, block by block. The health block only for whoever can view the member's health record.
+      type: object
+      required:
+        - data
+        - guardians
+        - documents
+      properties:
+        data:
+          $ref: "#/components/schemas/BlockAnswer"
+        guardians:
+          $ref: "#/components/schemas/BlockAnswer"
+        documents:
+          $ref: "#/components/schemas/BlockAnswer"
+        health:
+          $ref: "#/components/schemas/BlockAnswer"
+          description: Only for whoever can view the member's health record
     Authorization:
       x-public: family
       type: object
@@ -1777,6 +1876,12 @@ components:
           uniqueItems: true
           items:
             $ref: "#/components/schemas/Right"
+    BlockAnswer:
+      x-public: common
+      type: string
+      enum:
+        - unchanged
+        - changed
     Child:
       x-public: family
       type: object
@@ -2229,6 +2334,21 @@ components:
         resolvedAt:
           type: string
           format: date-time
+    FamilyConfirmation:
+      x-public: family
+      type: object
+      required:
+        - blocks
+        - confirmedAt
+        - confirmedBy
+      properties:
+        blocks:
+          $ref: "#/components/schemas/AnsweredBlocks"
+        confirmedAt:
+          type: string
+          format: date-time
+        confirmedBy:
+          $ref: "#/components/schemas/FamilySubmitter"
     FamilyDataChange:
       x-public: family
       type: object
@@ -2639,6 +2759,66 @@ components:
           type: string
         isMe:
           type: boolean
+    FamilyUpdateMember:
+      x-public: family
+      type: object
+      required:
+        - member
+        - isMe
+        - canConfirm
+        - healthOpened
+      properties:
+        member:
+          $ref: "#/components/schemas/UpdatePeriodMember"
+        isMe:
+          type: boolean
+          description: The adult holder's own record
+        canConfirm:
+          type: boolean
+          description: This account can answer (the `documents` right and the right to view the health record
+          or holder): null
+        healthOpened:
+          type: boolean
+          description: This account opened the health record since the period opened
+        confirmation:
+          $ref: "#/components/schemas/FamilyConfirmation"
+    FamilyUpdatePeriod:
+      x-public: family
+      type: object
+      required:
+        - id
+        - message
+        - deadline
+        - openedAt
+        - members
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+        deadline:
+          type: string
+          format: date
+          description: Last day
+          in the group's time zone: null
+        openedAt:
+          type: string
+          format: date-time
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyUpdateMember"
+    FamilyUpdatePeriods:
+      x-public: family
+      type: object
+      required:
+        - updatePeriods
+      properties:
+        updatePeriods:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyUpdatePeriod"
     FieldDecision:
       x-public: common
       type: object
@@ -3831,6 +4011,68 @@ components:
             minVersion:
               type: string
               example: 1.0.0
+    UpdateBlocks:
+      x-public: common
+      type: object
+      required:
+        - data
+        - guardians
+        - documents
+        - health
+      additionalProperties: false
+      properties:
+        data:
+          $ref: "#/components/schemas/BlockAnswer"
+        guardians:
+          $ref: "#/components/schemas/BlockAnswer"
+        documents:
+          $ref: "#/components/schemas/BlockAnswer"
+        health:
+          $ref: "#/components/schemas/BlockAnswer"
+    UpdateConfirmation:
+      x-public: family
+      type: object
+      required:
+        - id
+        - confirmations
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        confirmations:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: object
+            required:
+              - memberId
+              - blocks
+            additionalProperties: false
+            properties:
+              memberId:
+                type: string
+                format: uuid
+              blocks:
+                $ref: "#/components/schemas/UpdateBlocks"
+    UpdatePeriodMember:
+      x-public: family
+      type: object
+      required:
+        - id
+        - name
+        - surnames
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        surnames:
+          type: string
+        section:
+          $ref: "#/components/schemas/SectionSummary"
   responses:
     Problem:
       description: Error with a stable `code`. The client writes the text in the person's language.
@@ -4013,3 +4255,12 @@ x-error-codes:
   health-record-unreadable:
     status: 410
     description: The health record cannot be read because its round key was destroyed. Nothing can recover it; the family can send it again.
+  update-period-closed:
+    status: 409
+    description: The update period is over (its deadline passed or the group closed it). The answers given are kept.
+  update-already-confirmed:
+    status: 409
+    description: Another guardian (or the holder) already answered the review of that member in this period (detail `memberId`). The period shows who and when.
+  health-record-not-opened:
+    status: 409
+    description: To say the health record is unchanged, this account has to open it first during the period (detail `memberId`).

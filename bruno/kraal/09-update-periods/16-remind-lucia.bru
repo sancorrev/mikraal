@@ -1,0 +1,29 @@
+meta {
+  name: Pablo reminds Lucía's family
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{url}}/v1/kraal/update-periods/{{period_troop}}/remind
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  { "memberIds": ["{{id_lucia}}"] }
+}
+
+assert {
+  res.status: eq 200
+  res.body.reminded: eq 2
+  res.body.alreadyRemindedToday: eq 0
+}
+
+docs {
+  An email to the accounts of the guardians with `notices` (Ana and Javier). Generic text, without names or the group's message. Package 08.
+}

@@ -1,0 +1,25 @@
+meta {
+  name: Pablo closes the period before its deadline
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{url}}/v1/kraal/update-periods/{{period_troop}}/close
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.open: eq false
+  res.body.closedAt: isString
+}
+
+docs {
+  The answers given are kept; closing a closed period returns it unchanged. Package 08.
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Lucía's last reminder shows in the tracking
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{url}}/v1/kraal/update-periods/{{period_troop}}/tracking
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("pending, with the time of the reminder", function () {
+    const lucia = res.body.pending.find((m) => m.member.id === bru.getVar("id_lucia"));
+    expect(lucia.lastRemindedAt).to.be.a("string");
+  });
+}
+
+docs {
+  Package 08.
+}

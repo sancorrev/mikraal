@@ -1,0 +1,35 @@
+meta {
+  name: His mother reads the image rights on his behalf
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{url}}/v1/family/documents/{{image_type}}/text?memberId={{rover_id}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_mother}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.wording: eq on-behalf
+}
+
+script:post-response {
+  bru.setVar("mom_version", res.body.versionId);
+  bru.setVar("mom_language", res.body.language);
+  bru.setVar("mom_wording", res.body.wording);
+  bru.setVar("mom_sha", res.body.sha256);
+}
+
+docs {
+  The wording for a relative acting for an adult. Journey 10 (package 06).
+}

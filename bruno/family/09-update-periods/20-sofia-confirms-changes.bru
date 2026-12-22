@@ -1,0 +1,50 @@
+meta {
+  name: Sofía answers that her data and her health record changed
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{url}}/v1/family/update-periods/{{period_all}}/confirm
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+body:json {
+  { "id": "{{confirm_sofia}}", "confirmations": [ { "memberId": "{{id_sofia}}", "blocks": { "data": "changed", "guardians": "unchanged", "documents": "unchanged", "health": "changed" } } ] }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("confirm_sofia", uuid7());
+}
+
+tests {
+  test("her answer, block by block", function () {
+    const me = res.body.members.find((m) => m.isMe);
+    expect(me.confirmation.blocks.data).to.equal("changed");
+    expect(me.confirmation.blocks.guardians).to.equal("unchanged");
+  });
+}
+
+docs {
+  The changes themselves go through their own path (data change request, health record). Package 08.
+}

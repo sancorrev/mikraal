@@ -99,8 +99,13 @@ aquí antes de usarlo.
 | domicilio | address | `line`, `postalCode`, `municipality`, `province` |
 | colegio | school | Solo si el grupo lo pide (`askSchool`) |
 | decisión por campo | field decision | `approve` o `reject`, con `reason` si se rechaza |
-| periodo de actualización | update period | Parte 2 del paquete 08 |
-| «Todo sigue igual» | unchanged | Parte 2 del paquete 08 |
+| periodo de actualización | update period | `groups.update_period`; `/v1/family/update-periods`, `/v1/kraal/update-periods`. Fecha límite (`deadline`), secciones (`sectionIds`, vacío = todas) y mensaje |
+| respuesta del periodo (confirmación) | update confirmation | `groups.update_confirmation`: una por educando y periodo; `POST /v1/family/update-periods/{id}/confirm` |
+| bloques de la revisión: datos, tutores, documentos, salud | blocks: `data`, `guardians`, `documents`, `health` | |
+| «Todo sigue igual» / «Cambiar» | unchanged / changed | Respuesta de cada bloque |
+| seguimiento (respondidas y pendientes) | tracking | `/v1/kraal/update-periods/{id}/tracking` |
+| recordatorio | reminder | `groups.update_reminder`; `/v1/kraal/update-periods/{id}/remind`, uno al día por cuenta |
+| cerrar el periodo | close | `/v1/kraal/update-periods/{id}/close` |
 | inicio (de la app de familias) | home | `/v1/family/home` (paquete 09) |
 | pendiente | pending item | Calculado, nunca guardado: `pending.items` |
 | en manos del grupo | in group's hands | `inGroupHands`: enviado y sin resolver; nunca cuenta como pendiente |
@@ -156,6 +161,7 @@ aquí antes de usarlo.
 | `gestionar_inscripciones` | `manage_enrollments` |
 | `gestionar_tipos_documento` | `manage_document_types` |
 | `gestionar_campos_ficha_salud` | `manage_health_form` |
+| `gestionar_periodos_actualizacion` | `manage_update_periods` |
 | `revisar_como_coordinacion_seccion`, `…_secretaria`, `…_coordinacion_grupo` | `review_as_section_coordinator`, `review_as_secretary`, `review_as_group_coordinator` |
 
 ## Makefile
@@ -243,6 +249,9 @@ aquí antes de usarlo.
 | texto-en-borrador | draft-text-not-allowed |
 | no-es-de-leer-y-firmar | not-read-and-sign |
 | ficha-de-salud-ilegible | health-record-unreadable |
+| periodo-cerrado | update-period-closed |
+| ya-confirmado | update-already-confirmed |
+| ficha-de-salud-sin-abrir | health-record-not-opened |
 
 ## Eventos
 
@@ -267,5 +276,5 @@ aquí antes de usarlo.
 | `grupo.cambio-ficha-salud-enviado.v1` | `groups.health-change-submitted.v1` |
 | `grupo.ficha-salud-actualizada.v1` | `groups.health-record-updated.v1` |
 | `grupo.datos-educando-cambiados.v1` | `groups.member-data-changed.v1` |
-| `grupo.periodo-actualizacion-abierto.v1` | `groups.update-period-opened.v1` (parte 2) |
-| `grupo.datos-confirmados.v1` | `groups.data-confirmed.v1` (parte 2) |
+| `grupo.periodo-actualizacion-abierto.v1` | `groups.update-period-opened.v1` |
+| `grupo.datos-confirmados.v1` | `groups.data-confirmed.v1` |

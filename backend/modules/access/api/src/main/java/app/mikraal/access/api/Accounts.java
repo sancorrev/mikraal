@@ -64,4 +64,11 @@ public interface Accounts {
      * an account do not appear. Requires an active group, and only sees that group.
      */
     java.util.Map<UUID, UUID> accountsOfPeople(java.util.Collection<UUID> people);
+
+    /**
+     * Query (package 08): the verified email of each account that has a current link to a person of the active group,
+     * to send a reminder from the group. Accounts without a link in the active group do not appear, so a group
+     * never reaches another group's families. Never logged.
+     */
+    java.util.Map<UUID, String> emailsOf(java.util.Collection<UUID> accounts);
 }

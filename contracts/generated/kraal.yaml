@@ -1697,6 +1697,167 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/update-periods:
+    get:
+      operationId: listUpdatePeriods
+      x-public: kraal
+      x-package: "08"
+      tags:
+        - groups
+      summary: The group's update periods, newest first, with how many answered
+      description: The last 50. The secretary and the group coordination (`manage_update_periods`).
+      responses:
+        "200":
+          description: Periods
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalUpdatePeriods"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: openUpdatePeriod
+      x-public: kraal
+      x-package: "08"
+      tags:
+        - groups
+      summary: Open an update period
+      description: |
+        Asks every family, or those of some sections (`sectionIds`, empty for all), to review their data before
+        `deadline` (a day in the group's time zone, included) with a message. Open until the deadline passes or it is
+        closed. Idempotent by id. The secretary and the group coordination. Event `groups.update-period-opened.v1`
+        (id, sections and deadline; never the message).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewUpdatePeriod"
+      responses:
+        "200":
+          description: Period
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalUpdatePeriod"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/update-periods/{id}/close:
+    post:
+      operationId: closeUpdatePeriod
+      x-public: kraal
+      x-package: "08"
+      tags:
+        - groups
+      summary: Close an update period before its deadline
+      description: The answers given are kept. Closing a closed period returns it unchanged. The secretary and the group coordination.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Period
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalUpdatePeriod"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/update-periods/{id}/remind:
+    post:
+      operationId: remindUpdatePeriod
+      x-public: kraal
+      x-package: "08"
+      tags:
+        - groups
+      summary: Remind the families that have not answered
+      description: |
+        An email to the accounts of the guardians with the `notices` right (and to the holder) of the pending members,
+        or only of those in `memberIds`. At most one a day per account and period: the rest are counted in
+        `alreadyRemindedToday`. Generic text, without names or the group's message. Not answering blocks nothing.
+        409 `update-period-closed` once it is over.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateReminder"
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateReminderResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/update-periods/{id}/tracking:
+    get:
+      operationId: getUpdatePeriodTracking
+      x-public: kraal
+      x-package: "08"
+      tags:
+        - groups
+      summary: Who answered and who is pending
+      description: |
+        Members within the period's sections now: those answered, with who and when and the blocks marked as
+        changed, and those pending, with their last reminder. The health block is shown only to whoever can view
+        that member's health record. `remindableFamilies` is how many accounts a reminder would reach today.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Tracking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateTracking"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /v1/session/context:
     put:
       operationId: setActiveGroup
@@ -1888,6 +2049,24 @@ components:
                 uniqueItems: true
                 items:
                   $ref: "#/components/schemas/Right"
+    AnsweredBlocks:
+      x-public: common
+      description: The answer given, block by block. The health block only for whoever can view the member's health record.
+      type: object
+      required:
+        - data
+        - guardians
+        - documents
+      properties:
+        data:
+          $ref: "#/components/schemas/BlockAnswer"
+        guardians:
+          $ref: "#/components/schemas/BlockAnswer"
+        documents:
+          $ref: "#/components/schemas/BlockAnswer"
+        health:
+          $ref: "#/components/schemas/BlockAnswer"
+          description: Only for whoever can view the member's health record
     AppState:
       x-public: kraal
       type: string
@@ -1911,6 +2090,12 @@ components:
             type: string
             format: uuid
           description: Only with allSections false
+    BlockAnswer:
+      x-public: common
+      type: string
+      enum:
+        - unchanged
+        - changed
     ChangeRequestAdjustment:
       x-public: kraal
       type: object
@@ -3325,6 +3510,58 @@ components:
         authorizationConfirmed:
           type: boolean
           description: "On behalf of an adult: whether the member had confirmed their family's rights (D2)"
+    KraalUpdatePeriod:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - sections
+        - deadline
+        - message
+        - openedAt
+        - open
+        - responded
+        - pending
+      properties:
+        id:
+          type: string
+          format: uuid
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/SectionSummary"
+          description: Empty for every section
+        deadline:
+          type: string
+          format: date
+        message:
+          type: string
+        openedAt:
+          type: string
+          format: date-time
+        openedBy:
+          $ref: "#/components/schemas/PersonName"
+        open:
+          type: boolean
+        closedAt:
+          type: string
+          format: date-time
+        responded:
+          type: integer
+          minimum: 0
+        pending:
+          type: integer
+          minimum: 0
+    KraalUpdatePeriods:
+      x-public: kraal
+      type: object
+      required:
+        - updatePeriods
+      properties:
+        updatePeriods:
+          type: array
+          items:
+            $ref: "#/components/schemas/KraalUpdatePeriod"
     Language:
       x-public: common
       type: string
@@ -3720,6 +3957,36 @@ components:
           maxItems: 4
           items:
             $ref: "#/components/schemas/TextWordings"
+    NewUpdatePeriod:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - sectionIds
+        - deadline
+        - message
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        sectionIds:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+          description: Empty for every section
+        deadline:
+          type: string
+          format: date
+          description: Last day
+          in the group's time zone; from today to a year ahead: null
+        message:
+          type: string
+          minLength: 1
+          maxLength: 1000
     PendingHealthChange:
       x-public: kraal
       type: object
@@ -3765,6 +4032,17 @@ components:
           items:
             $ref: "#/components/schemas/NamedPerson"
         expiresIn:
+          type: string
+          format: date-time
+    PendingMember:
+      x-public: kraal
+      type: object
+      required:
+        - member
+      properties:
+        member:
+          $ref: "#/components/schemas/HealthMember"
+        lastRemindedAt:
           type: string
           format: date-time
     PersonName:
@@ -4118,6 +4396,80 @@ components:
           minLength: 1
           maxLength: 50000
           description: "Relative on behalf of an adult member: «En nombre de…»"
+    TrackedConfirmation:
+      x-public: kraal
+      type: object
+      required:
+        - member
+        - blocks
+        - confirmedAt
+        - confirmedBy
+        - capacity
+      properties:
+        member:
+          $ref: "#/components/schemas/HealthMember"
+        blocks:
+          $ref: "#/components/schemas/AnsweredBlocks"
+        confirmedAt:
+          type: string
+          format: date-time
+        confirmedBy:
+          $ref: "#/components/schemas/PersonName"
+        capacity:
+          type: string
+          enum:
+            - guardian
+            - holder
+    UpdateReminder:
+      x-public: kraal
+      type: object
+      additionalProperties: false
+      properties:
+        memberIds:
+          type: array
+          maxItems: 500
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+          description: Only these pending members; absent for all
+    UpdateReminderResult:
+      x-public: kraal
+      type: object
+      required:
+        - reminded
+        - alreadyRemindedToday
+      properties:
+        reminded:
+          type: integer
+          minimum: 0
+          description: Accounts emailed now
+        alreadyRemindedToday:
+          type: integer
+          minimum: 0
+    UpdateTracking:
+      x-public: kraal
+      type: object
+      required:
+        - updatePeriod
+        - responded
+        - pending
+        - remindableFamilies
+      properties:
+        updatePeriod:
+          $ref: "#/components/schemas/KraalUpdatePeriod"
+        responded:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrackedConfirmation"
+        pending:
+          type: array
+          items:
+            $ref: "#/components/schemas/PendingMember"
+        remindableFamilies:
+          type: integer
+          minimum: 0
+          description: Accounts a reminder would reach today
   responses:
     Problem:
       description: Error with a stable `code`. The client writes the text in the person's language.
@@ -4264,3 +4616,6 @@ x-error-codes:
   health-record-unreadable:
     status: 410
     description: The health record cannot be read because its round key was destroyed. Nothing can recover it; the family can send it again.
+  update-period-closed:
+    status: 409
+    description: The update period is over (its deadline passed or the group closed it). The answers given are kept.

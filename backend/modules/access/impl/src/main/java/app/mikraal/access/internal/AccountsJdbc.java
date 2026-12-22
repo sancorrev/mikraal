@@ -216,4 +216,25 @@ class AccountsJdbc implements Accounts {
                 .query((rs, n) -> r.put(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class))).list());
         return r;
     }
+
+    @Override
+    public java.util.Map<UUID, String> emailsOf(java.util.Collection<UUID> accounts) {
+        java.util.Map<UUID, String> r = new java.util.HashMap<>();
+        if (accounts.isEmpty()) {
+            return r;
+        }
+        Timestamp now = Timestamp.from(clock.instant());
+        List<UUID> linked = db.tx().inGroup(() -> db.jdbc().sql("""
+                select distinct account_id from account_person
+                where tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid and account_id = any(?)
+                  and valid_from <= ? and (valid_to is null or valid_to > ?)""")
+                .params(accounts.toArray(UUID[]::new), now, now).query(UUID.class).list());
+        // Contact details are protected per account: each one is read as that account, outside any group.
+        for (UUID account : linked) {
+            CurrentContext.with(Context.ofAccount(account, null), () -> db.tx().withoutGroupNew(() -> db.jdbc()
+                    .sql("select email from account_data where account_id = ?").param(account).query(String.class).optional()))
+                    .ifPresent(e -> r.put(account, e));
+        }
+        return r;
+    }
 }

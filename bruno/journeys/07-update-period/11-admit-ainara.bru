@@ -1,0 +1,32 @@
+meta {
+  name: The coordination admits Ainara, with every right for the mother
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{url}}/v1/kraal/enrollments/{{enrollment_ainara}}/admit
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "confirmOverCapacity": true, "rights": [ { "index": 0, "rights": ["view", "documents", "sign", "pay", "notices", "pickup"] } ] }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq admitted
+}
+
+script:post-response {
+  bru.setVar("child_ainara", res.body.memberId);
+}
+
+docs {
+  Package 04. Journey 07 (package 08).
+}

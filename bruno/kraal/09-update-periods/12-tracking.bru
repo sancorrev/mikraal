@@ -1,0 +1,32 @@
+meta {
+  name: Marta follows who answered
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{url}}/v1/kraal/update-periods/{{period_troop}}/tracking
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Lucía is pending and there are families to remind", function () {
+    expect(res.body.pending.map((m) => m.member.id)).to.include(bru.getVar("id_lucia"));
+    expect(res.body.responded.map((m) => m.member.id)).to.not.include(bru.getVar("id_lucia"));
+    expect(res.body.remindableFamilies).to.be.above(0);
+    expect(res.body.updatePeriod.id).to.equal(bru.getVar("period_troop"));
+  });
+}
+
+docs {
+  Members within the period's sections now: answered (who, when, blocks) and pending (last reminder). Package 08.
+}

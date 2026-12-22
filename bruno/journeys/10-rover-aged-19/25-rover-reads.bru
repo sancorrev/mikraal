@@ -1,0 +1,35 @@
+meta {
+  name: He reads it himself
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{url}}/v1/family/documents/{{image_type}}/text?memberId={{rover_id}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_rover}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.wording: eq adult
+}
+
+script:post-response {
+  bru.setVar("own_version", res.body.versionId);
+  bru.setVar("own_language", res.body.language);
+  bru.setVar("own_wording", res.body.wording);
+  bru.setVar("own_sha", res.body.sha256);
+}
+
+docs {
+  Journey 10 (package 06).
+}

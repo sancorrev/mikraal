@@ -1,0 +1,34 @@
+meta {
+  name: Marta repeats the same id: the period as it was
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{url}}/v1/kraal/update-periods
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "id": "{{period_troop}}", "sectionIds": [], "deadline": "{{period_deadline}}", "message": "Otro mensaje" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.sections[0].id: eq {{section_troop}}
+}
+
+tests {
+  test("the first one stays", function () {
+    expect(res.body.message).to.contain("acampada de la tropa");
+  });
+}
+
+docs {
+  Idempotent by id. Package 08.
+}

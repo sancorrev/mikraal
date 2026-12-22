@@ -273,6 +273,7 @@ class GroupsSeeder implements Seeder {
         seedSignatures(seed, g, round);
         seedHealth(seed, g, tenant, round);
         seedDataChanges(seed, g, tenant);
+        seedUpdatePeriods(seed, g, tenant);
     }
 
     /**
@@ -295,6 +296,43 @@ class GroupsSeeder implements Seeder {
                             json.writeValueAsString(Map.of("phone", c.text("phone"))), account, people.get(c.text("submitter")),
                             now())
                     .update();
+        }
+    }
+
+    /** Package 08: update periods, with an answer and a reminder. Answers given from Bruno or the app are kept. */
+    private void seedUpdatePeriods(Seed seed, Seed.Node g, UUID tenant) {
+        Map<String, UUID> people = new HashMap<>();
+        g.list("people").forEach(p -> people.put(p.text("key"), p.id("id")));
+        Map<String, UUID> sections = new HashMap<>();
+        g.list("sections").forEach(p -> sections.put(p.text("key"), p.id("id")));
+        Map<String, UUID> accounts = new HashMap<>();
+        seed.list("accounts").forEach(a -> accounts.put(a.text("key"), a.id("id")));
+        for (Seed.Node u : g.list("update_periods")) {
+            db.jdbc().sql("""
+                          insert into update_period (id, tenant_id, section_ids, deadline, message, opened_by, opener_person_id, opened_at)
+                          values (?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing""")
+                    .params(u.id("id"), tenant, u.texts("sections").stream().map(sections::get).toArray(UUID[]::new),
+                            u.date("deadline"), u.text("message"), accounts.get(u.text("account")), people.get(u.text("opener")),
+                            now())
+                    .update();
+            for (Seed.Node c : u.list("confirmations")) {
+                db.jdbc().sql("""
+                              insert into update_confirmation (tenant_id, period_id, member_id, submission_id, blocks, account_id,
+                                confirmer_person_id, capacity, confirmed_at)
+                              values (?, ?, ?, ?, ?::jsonb, ?, ?, 'guardian', ?) on conflict do nothing""")
+                        .params(tenant, u.id("id"), people.get(c.text("member")), c.id("submission"),
+                                "{\"data\":\"unchanged\",\"guardians\":\"unchanged\",\"documents\":\"unchanged\",\"health\":\"unchanged\"}",
+                                accounts.get(c.text("account")), people.get(c.text("confirmer")), now())
+                        .update();
+            }
+            for (String r : u.texts("reminders")) {
+                db.jdbc().sql("""
+                              insert into update_reminder (tenant_id, period_id, account_id, day, sent_at)
+                              values (?, ?, ?, ?, ?) on conflict do nothing""")
+                        .params(tenant, u.id("id"), accounts.get(r), java.time.LocalDate.of(2026, 12, 1),
+                                Timestamp.from(java.time.Instant.parse("2026-12-01T10:00:00Z")))
+                        .update();
+            }
         }
     }
 

@@ -35,7 +35,7 @@ Cada petición lleva un bloque `docs` con qué hace, quién puede usarla y qué 
 | 04 | Entregar la tarjeta sanitaria, rechazo con motivo, nueva entrega y aprobación; el inicio la muestra pendiente, en manos del grupo, rechazada y, al aprobarla, desaparece (09) |
 | 05 | Firmar los consentimientos, cambiar la respuesta de imagen y descargar la copia; firmar quita el pendiente del inicio (09) |
 | 06 | Ficha de salud: envío con la declaración, la coordinación corrige una dosis y la familia ve qué cambió, registro de consultas, cambio sin revisar con aviso y aprobación; la secretaría no puede abrirla |
-| 07 | Periodo de actualización con «Todo sigue igual» y con cambios |
+| 07 | Periodo de actualización: recordatorio genérico, «Todo sigue igual» para dos hijos con las fichas de salud abiertas y, en otro periodo, con cambios (la ficha abierta antes del periodo no cuenta) |
 | 08 | Renovación de dos hijos, empezada por un tutor y terminada por el otro |
 | 09 | Rover de 19 años: se gestiona solo, su familia también actúa por él, responde él mismo a sus derechos de imagen y le retira la firma |
 | 10 | Actividad de pago: inscripción, firma, justificante, verificación y recibo |
@@ -62,6 +62,9 @@ Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un re
 - Repetibles: ejecutar una colección dos veces seguidas da el mismo resultado. Cada ejecución crea sus propias familias con un sufijo único; `make bruno` no depende de borrar la base de datos.
 - Las comprobaciones van en `assert` y `tests`. Una petición sin comprobación no cuenta.
 - Lo que se actualiza mediante un evento se espera con reintentos y un límite, no con pausas fijas.
+- Cada ejecución abre sus propios periodos de actualización y los cierra al final (`family/09-update-periods`,
+  `kraal/09-update-periods`, `journeys/07-update-period`): las respuestas de una ejecución no estorban a la siguiente. La
+  semilla trae un periodo abierto en cada grupo, con una respuesta y un recordatorio.
 - Los archivos de muestra están en `bruno/samples/` y son inventados (ver su README): una foto de tarjeta sanitaria con
   un EXIF de posición inventado que el servidor debe quitar, un PDF de una página y un «PDF» que empieza como un
   ejecutable. Se suben a la URL firmada con `body:file` y la ruta es relativa a la colección (`../samples/…`).

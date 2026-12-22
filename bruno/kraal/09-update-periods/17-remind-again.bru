@@ -1,0 +1,29 @@
+meta {
+  name: Pablo reminds again the same day: nobody gets a second one
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{url}}/v1/kraal/update-periods/{{period_troop}}/remind
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  { "memberIds": ["{{id_lucia}}"] }
+}
+
+assert {
+  res.status: eq 200
+  res.body.reminded: eq 0
+  res.body.alreadyRemindedToday: eq 2
+}
+
+docs {
+  At most one a day per account and period. Package 08.
+}

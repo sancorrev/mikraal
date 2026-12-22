@@ -1,0 +1,27 @@
+meta {
+  name: Ana opens Lucía's health record
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}/v1/family/children/{{id_lucia}}/health
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Setup: the opening is audited, and that is what lets her say the record is unchanged. Package 07.
+}

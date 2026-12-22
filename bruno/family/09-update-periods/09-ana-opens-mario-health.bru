@@ -1,0 +1,27 @@
+meta {
+  name: Ana opens Mario's health record
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{url}}/v1/family/children/{{id_mario}}/health
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Setup. Package 07.
+}

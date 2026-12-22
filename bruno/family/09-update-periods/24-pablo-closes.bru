@@ -1,0 +1,24 @@
+meta {
+  name: Pablo closes this run's period
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{url}}/v1/kraal/update-periods/{{period_all}}/close
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_period_secretary}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.open: eq false
+}
+
+docs {
+  Cleanup: each run leaves its period closed. Package 08.
+}

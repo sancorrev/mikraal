@@ -64,4 +64,18 @@ public class Audit {
                         rs.getString(4), rs.getTimestamp(5).toInstant()))
                 .list());
     }
+
+    /**
+     * Whether an account did that action on some data about a person of the active group since a moment: so that a
+     * family says the health record is unchanged only after opening it (package 08).
+     */
+    public boolean done(UUID accountId, UUID subjectId, String data, String action, Instant since) {
+        CurrentContext.tenantRequired();
+        return platform.tx().inGroup(() -> platform.jdbc()
+                .sql("""
+                     select exists (select 1 from audit where account_id = ? and subject_id = ? and data = ? and action = ?
+                                    and occurred_at >= ?)""")
+                .params(accountId, subjectId, data, action, Timestamp.from(since))
+                .query(Boolean.class).single());
+    }
 }

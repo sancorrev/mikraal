@@ -232,3 +232,23 @@ tests:
       - user: "account:tomas"
         object: "group:brezo"
         assertions: { manage_health_form: false }
+  - name: update periods are managed by the secretary and the group coordinator (package 08)
+    check:
+      - user: "account:pablo"
+        object: "group:brezo"
+        assertions: { manage_update_periods: true }
+      - user: "account:marta"
+        object: "group:brezo"
+        assertions: { manage_update_periods: true }
+      - user: "account:irene"
+        object: "group:brezo"
+        assertions: { manage_update_periods: false }
+      - user: "account:elena"
+        object: "group:brezo"
+        assertions: { manage_update_periods: false }
+      - user: "account:ana"
+        object: "group:brezo"
+        assertions: { manage_update_periods: false }
+      - user: "account:tomas"
+        object: "group:brezo"
+        assertions: { manage_update_periods: false }
