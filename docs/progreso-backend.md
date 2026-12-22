@@ -107,7 +107,7 @@ de pagos del 13 que no filtra.
 | Cada fila abre la gestión correcta, con el hijo ya elegido | `each_row_leads_to_the_right_place_with_the_person_already_chosen` (sigue cada `target` hasta su ruta y espera 200; las del titular, a `/me`); `an_enrollment_draft_…` (destino de la inscripción) |
 | Selector: «Todos» y filtro por hijo; sin selector con uno solo | `the_selector_filters_by_one_person_and_only_appears_with_more_than_one`; Bruno `family/10-home/03-ana-home-lucia`, `04-ana-home-other-child`, `08-sofia-home` |
 | Orden: vencidos, fecha límite, obligatorios, antigüedad | `the_order_is_overdue_then_deadline_then_mandatory_then_age` (tarjeta caducada con el reloj local) |
-| Borrador de inscripción solo para quien lo empezó | `an_enrollment_draft_is_pending_only_for_who_started_it_and_shows_without_a_group` |
+| Borrador de inscripción solo para quien lo empezó | `an_enrollment_draft_is_pending_only_for_who_started_it_and_shows_without_a_group`; sin nombre todavía, `a_draft_without_a_name_yet_is_shown_without_it` |
 | Pendientes de salud sin detalle | `health_changes_under_review_carry_no_detail`; Bruno `02-ana-home` (sin contenido, mensajes ni notas) |
 | Fuga entre grupos | `another_group_never_sees_anything_of_a_family` (Iván en Drago y Ana en Brezo); Bruno `10-leak-ivan-home`, `11-leak-ivan-lucia` |
 | Permisos (puede, no puede, sin sesión) | `who_can_use_the_home_and_who_cannot` (401, 426, 400 sin versión, persona del kraal sin hijos: vacío), `without_any_right_on_a_child_…`; Bruno `06-old-app`, `12-no-session-home` |
@@ -117,7 +117,7 @@ Fuera del servidor (app): actualizar al volver, al deslizar y tras cada gestión
 el texto de cada fila. Sin pantallas en esta tarea.
 
 Resultados (22 dic 2026), ya fusionado con el 08 parte 2 y con el entorno recreado desde cero (`make clean`, `make up`,
-`make seed`): `make test`: 268 pruebas del backend, 0 fallos (13 en `FamilyHomeTest`), contratos 7/7, herramientas
+`make seed`): `make test`: 269 pruebas del backend, 0 fallos (14 en `FamilyHomeTest`), contratos 7/7, herramientas
 4/4. `make bruno`, dos ejecuciones completas seguidas en verde: familia 292 peticiones y 635 asserts, kraal 376 y 749,
 recorridos 268 y 480. `make bruno-coverage`: 111/111 operaciones, 936 peticiones. (Antes de fusionar: 254 pruebas y
 104/104 operaciones, también en verde.)

@@ -3371,10 +3371,10 @@ components:
     HomeMember:
       x-public: family
       type: object
-      required: [name, isMe]
+      required: [isMe]
       properties:
         id: { type: [string, "null"], format: uuid, description: Null for the child of an enrollment, who is not a member yet }
-        name: { type: string }
+        name: { type: [string, "null"], description: Null in an enrollment draft whose name is not written yet }
         isMe: { type: boolean }
     HomeReference:
       x-public: family
