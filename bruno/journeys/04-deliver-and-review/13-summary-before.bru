@@ -1,0 +1,32 @@
+meta {
+  name: Irene's summary before the delivery
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{url}}/v1/kraal/summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.complete: eq true
+}
+
+tests {
+  test("documents is one of her areas, linked to the filtered inbox", function () {
+    const docs = res.body.areas.find((a) => a.key === "documents");
+    expect(docs.inbox).to.eql({ name: "documents", filter: { status: "submitted" } });
+    bru.setVar("summary_documents", docs.count);
+  });
+}
+
+docs {
+  The documents waiting for Irene's review, before the family delivers. Journey 04 (package 09).
+}

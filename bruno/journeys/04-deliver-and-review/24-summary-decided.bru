@@ -1,0 +1,31 @@
+meta {
+  name: Irene's summary after deciding
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{url}}/v1/kraal/summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.complete: eq true
+}
+
+tests {
+  test("back to the number before the delivery", function () {
+    const docs = res.body.areas.find((a) => a.key === "documents");
+    expect(docs.count).to.eql(bru.getVar("summary_documents"));
+  });
+}
+
+docs {
+  Rejecting it takes it out of the count at once. Journey 04 (package 09).
+}

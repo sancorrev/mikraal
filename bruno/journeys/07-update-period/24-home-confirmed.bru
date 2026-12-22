@@ -1,0 +1,34 @@
+meta {
+  name: Home: nothing to confirm once answered
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{url}}/v1/family/home
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const rows = res.body.pending.items.filter((i) => i.kind === "update-confirmation" && i.target.referenceId === bru.getVar("period_camp"));
+  test("the period is no longer pending", function () {
+    expect(rows).to.have.length(0);
+  });
+}
+
+docs {
+  «Everything stays the same» for both children removes the pending, with no manual refresh. Journey 07 (package 09).
+}

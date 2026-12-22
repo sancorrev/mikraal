@@ -1,0 +1,33 @@
+meta {
+  name: Marta sees which blocks changed, health included
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{url}}/v1/kraal/update-periods/{{period_course}}/tracking
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Ainara's data and health changed; Iker's, nothing", function () {
+    const a = res.body.responded.find((m) => m.member.id === bru.getVar("child_ainara"));
+    expect(a.blocks.data).to.equal("changed");
+    expect(a.blocks.health).to.equal("changed");
+    const i = res.body.responded.find((m) => m.member.id === bru.getVar("child_iker"));
+    expect(i.blocks.health).to.equal("unchanged");
+  });
+}
+
+docs {
+  The group coordination can view the health records: it sees the health block. Package 08. Journey 07.
+}

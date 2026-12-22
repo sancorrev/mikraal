@@ -130,6 +130,41 @@ public class TestSetup {
         return new TestPendingProvider();
     }
 
+    /**
+     * Package 09. A review queue for the kraal summary, for tests: by default the account decides nothing here (the
+     * area does not appear). It can fail on purpose, with personal data in the message.
+     */
+    public static final class TestReviewQueue implements app.mikraal.platform.pending.ReviewQueueProvider {
+        public volatile boolean fail;
+
+        @Override
+        public String key() {
+            return "test";
+        }
+
+        @Override
+        public int order() {
+            return 1000;
+        }
+
+        @Override
+        public java.util.Optional<Queue> queue() {
+            if (fail) {
+                throw new IllegalStateException("forced failure for Lucía Herrero Campos");
+            }
+            return java.util.Optional.empty();
+        }
+
+        public void reset() {
+            fail = false;
+        }
+    }
+
+    @Bean
+    TestReviewQueue testReviewQueue() {
+        return new TestReviewQueue();
+    }
+
     /** Records the emails instead of sending them (package 08 checks the reminders and their generic text). */
     public static final class RecordingEmail implements app.mikraal.platform.email.EmailChannel {
         public final java.util.List<Email> sent = new java.util.concurrent.CopyOnWriteArrayList<>();

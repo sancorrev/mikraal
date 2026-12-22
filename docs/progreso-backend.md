@@ -14,15 +14,14 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 06 | Firma y consentimientos | Terminado | `feat(06): firma y consentimientos` |
 | 07 | Ficha de salud | Terminado y aprobado | `feat(07): ficha de salud` |
 | 08 | Cambios de datos y periodo de actualización | Terminado (en dos partes) | `feat(08): solicitudes de cambio de datos (parte 1 de 2)` y `feat(08): periodos de actualización (parte 2 de 2)` |
-| 09 | Inicio y pendientes | En curso: parte 1 de 2 hecha (inicio de la app de familias) | `feat(09): inicio de la app de familias y proveedores de pendientes (parte 1 de 2)` |
+| 09 | Inicio y pendientes | Terminado (en dos partes) | `feat(09): inicio de la app de familias y proveedores de pendientes (parte 1 de 2)` y `feat(09): resumen del kraal y datos por confirmar (parte 2 de 2)` |
 | 10–14 | | Sin empezar | |
 
-**Para continuar:** abre una sesión nueva para la **parte 2 del 09 (resumen del kraal y pendiente «Datos por
-confirmar»)**. El diseño está decidido abajo, en «09 · parte 2: lo que falta». El 08 parte 2 se hizo en otra sesión a
-la vez que la parte 1 del 09 y se fusionó en esta rama antes de subirla.
+**Para continuar:** abre una sesión nueva para el **10 (renovación de ronda)**. El 09 está terminado: abajo, «09 ·
+Inicio y pendientes», con sus dos partes.
 
 Lee este fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y
-`docs/paquetes/09-inicio-y-pendientes.md`; después `make up && make seed && make test && make bruno`. La siguiente parada obligatoria es tras el 14.
+`docs/paquetes/10-renovacion-de-ronda.md`; después `make up && make seed && make test && make bruno`. La siguiente parada obligatoria es tras el 14.
 
 **Entorno de la nube (22 dic 2026):** Maven Central respondió 429 a Gradle. Se usó, solo en la máquina de la sesión y
 fuera del repositorio, un `~/.gradle/init.d/mirror.gradle` que antepone el espejo de Google
@@ -77,7 +76,9 @@ nombres en español con los que se escribieron; al programar se traducen con el 
 
 ---
 
-## 09 · Inicio y pendientes (parte 1 de 2: inicio de la app de familias)
+## 09 · Inicio y pendientes
+
+### 09 · parte 1: inicio de la app de familias (hecha)
 
 `GET /v1/family/home` (`bff/family/HomeController`) une los pendientes de todos los `PendingProvider` (interfaz común
 en `platform/pending`, S98) y responde: saludo (`greetingName`), grupo, `people` y `showSelector` (S104), `pending`
@@ -130,34 +131,56 @@ Supuestos S98 a S106. Cambios fuera del 09 que conviene saber:
 - El criterio de pagos no se puede probar con datos reales hasta el 13; el proveedor de tesorería tendrá que filtrar
   por `can_pay` en su módulo y declarar `requiredRight: pay`.
 
-### 09 · parte 2: lo que falta (diseño decidido, sin programar)
+### 09 · parte 2: resumen del kraal y «Datos por confirmar» (hecha)
 
-- **Resumen del kraal**, `GET /v1/kraal/summary` (segundo paso obligatorio, como todo `/v1/kraal`): lo que espera una
-  decisión **de esta persona**, por área, cada una con `count`, `oldestSince` (envío más antiguo) y `inbox` (la bandeja
-  y su filtro: `{"inbox": "documents", "status": "submitted"}`), para que la web abra la bandeja ya filtrada:
-  - `enrollments`: solicitudes `submitted` y `waitlisted` que decide (`EnrollmentManagement`, S50) y peticiones de
-    vínculo si atiende las de vínculo (secretaría y coordinación de grupo);
-  - `documents`: solicitudes `submitted` que revisa (`DocumentReview.inbox`, S55; lo médico solo con `view_health`);
-  - `health`: cambios de ficha en revisión que revisa (`HealthRecords.inbox`, S76);
-  - `data-changes`: solicitudes de datos (`MemberDataChanges.inbox`, S86).
-  Un área que la persona no puede decidir no aparece (no es un cero); un scouter sin cargo recibe una lista vacía.
-- **Interfaz común** `ReviewQueueProvider` en `platform/pending` (clave, `count`, `oldestSince`, filtro de bandeja),
-  con un proveedor por área en `groups` que cuenta con una consulta (`count(*)` y `min(submitted_at)`) filtrando con
-  los mismos ListObjects que las bandejas, sin cargar las filas. Mismas reglas de fallo que el inicio: `unavailable`,
-  `complete` y nunca «nada pendiente» cuando no se sabe. Tipos propios del kraal en `bff/kraal/SummaryController`.
-- **Pruebas** (`KraalSummaryTest`): coinciden con el número de filas de cada bandeja para coordinación de sección,
-  de grupo y secretaría; la secretaría no cuenta lo médico ni la salud; decidir una solicitud baja el número al
-  momento; proveedor caído; fuga (Drago no cuenta nada de Brezo); permisos (sin segundo paso 403, sin sesión 401,
-  tesorería sin áreas); p95 con 100 solicitudes abiertas.
-- **Bruno**: `kraal/09-summary` (una petición por cargo, la secretaría sin salud, Drago, sin segundo paso, sin
-  sesión) y comprobaciones del resumen en `journeys/04-deliver-and-review` (sube al entregar, baja al decidir).
-- **Pendiente «Datos por confirmar»** (S105): el 08 parte 2 ya está en la rama. Proveedor `update-periods` en
-  `groups`, desde `UpdatePeriods`: un pendiente `update-confirmation` por educando de un periodo abierto sin
-  respuesta, solo si la cuenta puede responder (S92: `documents` y `view_health`, o titular), `requiredRight:
-  documents`, fecha límite del periodo (vencido si pasó), obligatorio, `reference` el periodo y destino
-  `update-period`; agrupado por periodo («Revisar los datos · Lucía y Mario»). Una respuesta de otro tutor lo quita
-  para los dos (S93). Pruebas en `FamilyHomeTest` y Bruno en `journeys/07-update-period`.
-- Al terminar: columna Backend del 09 a «Terminado» en `docs/paquetes/README.md`.
+**Resumen del kraal**, `GET /v1/kraal/summary` (`bff/kraal/SummaryController`, segundo paso obligatorio como todo
+`/v1/kraal`): lo que espera una decisión de **esta persona**, por área, cada una con `count`, `oldestSince` (el envío
+más antiguo) e `inbox` (`name` de la bandeja y `filter` con sus parámetros, p. ej. `{"name": "documents", "filter":
+{"status": "submitted"}}`), para que la web abra la bandeja ya filtrada. Áreas, siempre en este orden: `enrollments`,
+`waitlist`, `link-requests` (S107), `documents`, `health` y `data-changes`. Un área que la persona no decide no aparece;
+la tesorería y un scouter reciben una lista vacía (S108). Un área que falla va a `unavailable` y `complete` pasa a falso.
+
+Interfaz común `ReviewQueueProvider` en `platform/pending` (clave, orden y `queue()`), un proveedor por bandeja en
+`groups` (`ReviewQueues`): mismas relaciones de OpenFGA que la bandeja (ListObjects una vez por relación) y una sola
+consulta `count(*)` con la fecha más antigua, sin cargar filas, sobre los índices de bandeja que ya había (sin
+migración nueva).
+
+**Pendiente «Datos por confirmar»** (S105, S109): proveedor `update-periods` en `groups`
+(`PendingProviders.UpdatePeriodsProvider`) sobre `UpdatePeriods.myPeriods()`: un `update-confirmation` por educando de
+un periodo abierto sin respuesta, solo si la cuenta puede responder (S92), `requiredRight: documents`, obligatorio,
+fecha límite del periodo, sin `reference`, destino `update-period` con el periodo en `target.referenceId`. El BFF
+agrupa ahora por `reference` o, sin ella, por `target.referenceId`: los hijos del mismo periodo son una fila y dos
+periodos son dos filas.
+
+Contrato `contracts/openapi/groups.yaml` 0.10.0: una operación (`viewKraalSummary`) y 3 tipos (`KraalSummary`,
+`SummaryArea`, `SummaryInbox`); descripciones del inicio con el tipo y el destino nuevos. Sin migraciones, eventos ni
+cambios en OpenFGA. Pruebas: `TestSetup.TestReviewQueue` (clave `test`, solo en pruebas) puede fallar a propósito.
+
+| Criterio | Prueba |
+|---|---|
+| Resumen con lo que espera una decisión de esta persona, con número, antigüedad y enlace a la bandeja filtrada | `KraalSummaryTest.each_area_is_what_its_inbox_shows_for_each_position` (coordinación de grupo, secretaría, coordinación de tropa y Drago: cada número y fecha más antigua igual a la bandeja que enlaza, con su filtro); Bruno `kraal/10-summary/07` a `18` |
+| La secretaría no cuenta lo médico ni la salud; decidir baja el número al momento | `the_secretary_does_not_count_medical_documents_nor_health_and_deciding_lowers_the_number_at_once` (tarjeta sanitaria y DNI, aprobar, rechazar y resolver datos); Bruno `journeys/04-deliver-and-review/13`, `20` y `24` (sube al entregar, baja al decidir) |
+| Con un área caída se muestra el resto y nunca «nada pendiente» | `with_an_area_down_the_rest_loads_and_it_never_says_complete`; `LogWithoutPersonalDataTest` (el mensaje con un nombre no llega al registro ni a la respuesta) |
+| p95 | `p95_is_below_500_ms_with_100_open_requests` (100 solicitudes de datos abiertas, 40 lecturas tras 5 de calentamiento) |
+| Fuga entre grupos | `another_group_never_counts_anything_of_brezo` (lo que entrega una familia de Brezo no mueve nada en Drago); Bruno `kraal/10-summary/21-leak-tomas`, `22` |
+| Permisos (puede, no puede, sin sesión) | `who_can_read_the_summary_and_who_cannot` (401 sin sesión, 403 `second-factor-required` sin segundo paso, tesorería y scouter sin áreas); Bruno `19-elena`, `20-raul`, `23-ana-on-kraal`, `24-no-session` |
+| Datos por confirmar: pendiente para quien puede responder hasta que responde cualquiera | `FamilyHomeTest.data_to_confirm_is_pending_for_who_can_answer_until_any_guardian_answers` (una fila para dos hijos, fecha límite, el padre sin `documents` no lo ve, filtro por hijo, dos periodos, cerrar) y `an_answer_by_the_other_guardian_removes_it_for_both` (y Drago no lo ve); Bruno `journeys/07-update-period/17-home-data-to-confirm` y `24-home-confirmed` |
+| Ningún dato personal en el log | `LogWithoutPersonalDataTest` (inicio con periodo abierto y resumen de tres cargos, uno con un área que falla) |
+
+Resultados (22 dic 2026), con el entorno recreado (`make up`, `make seed`): `make test`: 276 pruebas del backend, 0
+fallos (6 en `KraalSummaryTest` y 15 en `FamilyHomeTest`), contratos 7/7, herramientas 4/4. `make bruno`, dos
+ejecuciones completas seguidas en verde: familia 292 peticiones y 635 asserts, kraal 400 y 783, recorridos 274 y 489.
+`make bruno-coverage`: 112/112 operaciones, 966 peticiones.
+
+Supuestos S107 a S110. Cambios fuera del 09 que conviene saber:
+
+- `FamilyHomeTest` cierra antes de cada prueba los periodos abiertos de Brezo salvo el de la semilla (S110).
+- Recorridos 04 y 07 renumerados al insertar las lecturas del resumen y del inicio (04: 12, 13, 20 y 24; 07: 17 y 24).
+- El proveedor de tesorería del 13 tendrá que añadir su área al resumen con otro `ReviewQueueProvider` si el kraal
+  decide algo (justificantes), y su pendiente de pago con `requiredRight: pay`.
+
+Fuera del servidor (web): el texto de cada área y juntar `enrollments`, `waitlist` y `link-requests` bajo
+«Inscripciones» si se quiere.
 
 ---
 

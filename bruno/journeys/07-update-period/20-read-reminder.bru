@@ -1,0 +1,29 @@
+meta {
+  name: The reminder has a generic text
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{mailbox}}/api/v1/message/{{reminder_message}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("neither the children's names nor the group's message", function () {
+    expect(res.body.Subject).to.contain("mikraal");
+    expect(res.body.Text).to.not.contain("Ainara");
+    expect(res.body.Text).to.not.contain("Iker");
+    expect(res.body.Text).to.not.contain(bru.getVar("suffix"));
+    expect(res.body.Text).to.not.contain("campamento");
+  });
+}
+
+docs {
+  Package 08. Journey 07.
+}

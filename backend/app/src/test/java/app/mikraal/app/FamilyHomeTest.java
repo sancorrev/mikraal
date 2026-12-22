@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
@@ -45,12 +46,31 @@ class FamilyHomeTest extends IntegrationTest {
     static final UUID IDENTITY = type("identity-document");
     static final UUID IMAGE = type("image-rights");
     static final UUID RULES = type("group-rules");
+    static final UUID SEED_PERIOD = SeedData.groupNode("brezo").list("update_periods").get(0).id("id");
+    static final String UNCHANGED = "{\"data\":\"unchanged\",\"guardians\":\"unchanged\",\"documents\":\"unchanged\",\"health\":\"changed\"}";
 
     @Autowired
     Clock clock;
 
     @Autowired
     TestSetup.TestPendingProvider testProvider;
+
+    /**
+     * Each test starts with no update period open in Brezo besides the seed's (cubs): other test classes open periods
+     * for every section, which would add «data to confirm» items to the new families of these tests.
+     */
+    @BeforeEach
+    void closeOpenPeriods() throws Exception {
+        String pablo = session("pablo", BREZO);
+        HttpResponse<String> r = submit("GET", "/v1/kraal/update-periods", pablo, null);
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
+        for (JsonNode p : read(r).path("updatePeriods")) {
+            if (p.path("open").asBoolean() && !p.path("id").asString().equals(SEED_PERIOD.toString())) {
+                assertThat(submit("POST", "/v1/kraal/update-periods/" + p.path("id").asString() + "/close", pablo, null)
+                        .statusCode()).isEqualTo(200);
+            }
+        }
+    }
 
     @AfterEach
     void reset() {
@@ -456,6 +476,7 @@ class FamilyHomeTest extends IntegrationTest {
             case "signature" -> "/v1/family/documents/" + ref + "/text?memberId=" + member;
             case "health" -> "/v1/family/children/" + member + "/health";
             case "data-change" -> "/v1/family/children/" + member + "/data-change-requests";
+            case "update-period" -> "/v1/family/update-periods";
             default -> throw new AssertionError("Unknown screen " + t);
         };
     }
@@ -468,6 +489,7 @@ class FamilyHomeTest extends IntegrationTest {
             case "signature" -> "/v1/family/documents/" + ref + "/text?memberId=" + me;
             case "health" -> "/v1/family/me/health";
             case "data-change" -> "/v1/family/me/data-change-requests";
+            case "update-period" -> "/v1/family/update-periods";
             default -> throw new AssertionError("Unknown screen " + t);
         };
     }
@@ -587,5 +609,82 @@ class FamilyHomeTest extends IntegrationTest {
         ms.sort(Long::compare);
         long p95 = ms.get((int) Math.ceil(ms.size() * 0.95) - 1);
         assertThat(p95).as("p95 in ms, all: %s", ms).isLessThan(500);
+    }
+
+    // --- Second part: data to confirm in an update period (package 08) -------------------------------------------
+
+    UUID openPeriod(String sections, LocalDate deadline) throws Exception {
+        UUID id = Ids.newId();
+        HttpResponse<String> r = submit("POST", "/v1/kraal/update-periods", session("pablo", BREZO), "{\"id\":\"" + id
+                + "\",\"sectionIds\":" + sections + ",\"deadline\":\"" + deadline + "\",\"message\":\"Revisad los datos\"}");
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
+        return id;
+    }
+
+    HttpResponse<String> confirm(String token, UUID period, UUID member) throws Exception {
+        return app("POST", "/v1/family/update-periods/" + period + "/confirm", token, "{\"id\":\"" + Ids.newId()
+                + "\",\"confirmations\":[{\"memberId\":\"" + member + "\",\"blocks\":" + UNCHANGED + "}]}");
+    }
+
+    @Test
+    void data_to_confirm_is_pending_for_who_can_answer_until_any_guardian_answers() throws Exception {
+        // The father has view and sign but not documents: he cannot answer for them (S92), so it is not his pending.
+        Family f = family(2, "[\"view\",\"sign\"]");
+        LocalDate deadline = today().plusDays(10);
+        UUID period = openPeriod("[\"" + TROOP + "\"]", deadline);
+
+        JsonNode home = home(f.mother());
+        JsonNode row = items(home).stream().filter(i -> i.path("kind").asString().equals("update-confirmation")).findFirst()
+                .orElse(null);
+        assertThat(row).as(kinds(home)).isNotNull();
+        // One row for both children of the same period, with its deadline; mandatory, not overdue, no reference.
+        assertThat(memberIds(row)).containsExactly(f.children().get(0).toString(), f.children().get(1).toString());
+        assertThat(row.path("deadline").asString()).isEqualTo(deadline.toString());
+        assertThat(row.path("mandatory").asBoolean()).isTrue();
+        assertThat(row.path("overdue").asBoolean()).isFalse();
+        assertThat(row.hasNonNull("reference")).isFalse();
+        assertThat(row.path("target").path("screen").asString()).isEqualTo("update-period");
+        assertThat(row.path("target").path("referenceId").asString()).isEqualTo(period.toString());
+        assertThat(app("GET", path(row.path("target"), f.children().get(0).toString()), f.mother(), null).statusCode())
+                .isEqualTo(200);
+        // The deadline comes before items without one (overdue first, then the nearest deadline).
+        assertThat(items(home).get(0).path("kind").asString()).isEqualTo("update-confirmation");
+        assertThat(home.path("unavailable").size()).isZero();
+        assertThat(items(home(f.father())).stream().map(i -> i.path("kind").asString())).doesNotContain("update-confirmation");
+
+        // The mother answers for the first child: only the second one is left.
+        HttpResponse<String> first = confirm(f.mother(), period, f.children().get(0));
+        assertThat(first.statusCode()).as(first.body()).isEqualTo(200);
+        JsonNode after = home(f.mother());
+        JsonNode left = items(after).stream().filter(i -> i.path("kind").asString().equals("update-confirmation")).findFirst()
+                .orElseThrow();
+        assertThat(memberIds(left)).containsExactly(f.children().get(1).toString());
+        // Filtered by the first child, nothing of the period.
+        assertThat(items(home(f.mother(), f.children().get(0))).stream().map(i -> i.path("kind").asString()))
+                .doesNotContain("update-confirmation");
+
+        // A second period of every section is a row of its own; closing it removes it for everyone.
+        UUID other = openPeriod("[]", today().plusDays(20));
+        assertThat(items(home(f.mother())).stream().filter(i -> i.path("kind").asString().equals("update-confirmation")))
+                .hasSize(2);
+        assertThat(submit("POST", "/v1/kraal/update-periods/" + other + "/close", session("pablo", BREZO), null).statusCode())
+                .isEqualTo(200);
+        assertThat(confirm(f.mother(), period, f.children().get(1)).statusCode()).isEqualTo(200);
+        assertThat(items(home(f.mother())).stream().map(i -> i.path("kind").asString())).doesNotContain("update-confirmation");
+    }
+
+    @Test
+    void an_answer_by_the_other_guardian_removes_it_for_both() throws Exception {
+        Family f = family(1, ALL_RIGHTS);
+        UUID child = f.children().get(0);
+        UUID period = openPeriod("[\"" + TROOP + "\"]", today().plusDays(5));
+        assertThat(kinds(home(f.mother()))).contains("update-confirmation");
+        assertThat(kinds(home(f.father()))).contains("update-confirmation");
+        HttpResponse<String> r = confirm(f.father(), period, child);
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
+        assertThat(kinds(home(f.mother()))).doesNotContain("update-confirmation");
+        assertThat(kinds(home(f.father()))).doesNotContain("update-confirmation");
+        // Another group's family never sees Brezo's period.
+        assertThat(home(familySession("ivan", DRAGO)).toString()).doesNotContain(period.toString());
     }
 }

@@ -1,0 +1,25 @@
+meta {
+  name: Raul's summary is empty
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{url}}/v1/kraal/summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.complete: eq true
+  res.body.areas: length 0
+}
+
+docs {
+  A scouter without a position that decides gets no area. Package 09.
+}

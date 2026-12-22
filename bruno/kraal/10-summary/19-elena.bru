@@ -1,0 +1,25 @@
+meta {
+  name: Elena's summary is empty
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{url}}/v1/kraal/summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.complete: eq true
+  res.body.areas: length 0
+}
+
+docs {
+  The treasurer decides nothing of the families: no area, which is not «nothing pending». Package 09.
+}

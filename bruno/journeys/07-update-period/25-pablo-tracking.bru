@@ -1,0 +1,34 @@
+meta {
+  name: Pablo sees the family answered
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{url}}/v1/kraal/update-periods/{{period_camp}}/tracking
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("both children answered by their mother, and nobody else from this family pending", function () {
+    for (const id of [bru.getVar("child_ainara"), bru.getVar("child_iker")]) {
+      const r = res.body.responded.find((m) => m.member.id === id);
+      expect(r.confirmedBy.surnames).to.equal("Prueba " + bru.getVar("suffix"));
+      expect(r.blocks.data).to.equal("unchanged");
+      expect(res.body.pending.map((m) => m.member.id)).to.not.include(id);
+    }
+  });
+}
+
+docs {
+  Package 08. Journey 07.
+}

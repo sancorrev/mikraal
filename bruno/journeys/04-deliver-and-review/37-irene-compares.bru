@@ -1,0 +1,26 @@
+meta {
+  name: Irene sees the current version next to the new one
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{url}}/v1/kraal/change-requests/{{cr_3}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.summary.replacesCurrent: eq true
+  res.body.current.content.files[0].id: eq {{file_2}}
+  res.body.request.submitted.files[0].id: eq {{file_3}}
+}
+
+docs {
+  Journey 04 (package 05).
+}

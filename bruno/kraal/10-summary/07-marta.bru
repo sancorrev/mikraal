@@ -1,0 +1,41 @@
+meta {
+  name: The group coordinator's summary
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/kraal/summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.complete: eq true
+}
+
+tests {
+  test("only the areas this person decides, in order", function () {
+    expect(res.body.areas.map((a) => a.key)).to.eql(["enrollments", "waitlist", "link-requests", "documents", "health", "data-changes"]);
+  });
+  test("saves each area for its inbox", function () {
+    res.body.areas.forEach((a) => bru.setVar("marta_" + a.key.replace("-", "_"), a.count));
+    res.body.areas.forEach((a) => expect(a.count).to.be.a("number"));
+  });
+  test("each area links to its inbox, already filtered", function () {
+    const by = Object.fromEntries(res.body.areas.map((a) => [a.key, a.inbox]));
+    expect(by.enrollments).to.eql({ name: "enrollments", filter: { status: "submitted" } });
+    expect(by.waitlist).to.eql({ name: "enrollments", filter: { status: "waitlisted" } });
+    expect(by.documents).to.eql({ name: "documents", filter: { status: "submitted" } });
+    expect(by.health).to.eql({ name: "health", filter: {} });
+  });
+}
+
+docs {
+  What waits for a decision of the group coordination: every area. Package 09.
+}

@@ -22,6 +22,9 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
     @org.springframework.beans.factory.annotation.Autowired
     app.mikraal.app.testing.TestSetup.TestPendingProvider pendingTest;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    app.mikraal.app.testing.TestSetup.TestReviewQueue queueTest;
+
     @Test
     void the_log_contains_no_personal_data(CapturedOutput output) throws Exception {
         String token = Tokens.of(SeedData.subject("ana"), sid());
@@ -165,10 +168,26 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
         assertThat(submit("POST", "/v1/kraal/update-periods/" + period + "/remind", pablo, "{}").statusCode()).isEqualTo(200);
         assertThat(get("/v1/kraal/update-periods/" + period + "/tracking", pablo).statusCode()).isEqualTo(200);
 
+        // Package 09, second part: Ana's home with the period open (data to confirm for Mario's period of the seed), and
+        // the kraal summary of each position, once with an area failing with personal data in its message.
+        assertThat(familyApp("GET", "/v1/family/home", ana, null).statusCode()).isEqualTo(200);
+        for (String who : java.util.List.of(marta, pablo, irene)) {
+            assertThat(get("/v1/kraal/summary", who).statusCode()).isEqualTo(200);
+        }
+        queueTest.fail = true;
+        try {
+            java.net.http.HttpResponse<String> partial = get("/v1/kraal/summary", marta);
+            assertThat(partial.statusCode()).isEqualTo(200);
+            assertThat(partial.body()).doesNotContain("forced failure");
+        } finally {
+            queueTest.reset();
+        }
+
         String log = output.getAll();
         assertThat(log).doesNotContain("Periodoprueba").doesNotContain("javier.herrero@example.com")
                 .doesNotContain("carmen.vidal@example.com");
         assertThat(log).contains("Pending provider test failed: IllegalStateException");
+        assertThat(log).contains("Review queue test failed: IllegalStateException").doesNotContain("forced failure");
         assertThat(log).doesNotContain("Datosprueba").doesNotContain("600 987 654");
         assertThat(log).doesNotContain("Saludprueba").doesNotContain("600111222")
                 .doesNotContain(d.path("text").asString().lines().skip(2).findFirst().orElseThrow());

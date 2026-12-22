@@ -1,0 +1,31 @@
+meta {
+  name: Drago's coordinator: only Drago's
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{url}}/v1/kraal/summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.complete: eq true
+}
+
+tests {
+  test("saves each area for its inbox", function () {
+    res.body.areas.forEach((a) => bru.setVar("tomas_" + a.key.replace("-", "_"), a.count));
+    res.body.areas.forEach((a) => expect(a.count).to.be.a("number"));
+  });
+}
+
+docs {
+  The group is the session's: Brezo's open requests never count for Drago. Package 09.
+}

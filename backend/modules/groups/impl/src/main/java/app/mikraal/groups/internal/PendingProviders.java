@@ -4,6 +4,7 @@ import app.mikraal.access.api.Forbidden;
 import app.mikraal.access.api.Permissions;
 import app.mikraal.access.api.Relations;
 import app.mikraal.groups.api.Enrollments;
+import app.mikraal.groups.api.UpdatePeriods;
 import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.pending.PendingProvider;
@@ -26,6 +27,7 @@ final class PendingProviders {
     static final String ENROLLMENT = "enrollment";
     static final String HEALTH = "health";
     static final String DATA_CHANGE = "data-change";
+    static final String UPDATE_PERIOD = "update-period";
 
     private PendingProviders() {
     }
@@ -244,6 +246,45 @@ final class PendingProviders {
                 }
             }
             return new Snapshot(pending, inReview);
+        }
+    }
+
+    /**
+     * Data to confirm in an open update period (package 08): one item per member the account can answer for and nobody
+     * has answered yet (S92: the {@code documents} right and the right to see the health record, or the holder). Its
+     * deadline is the period's; an answer by any guardian removes it for all of them (S93).
+     */
+    static final class UpdatePeriodsProvider implements PendingProvider {
+
+        private final UpdatePeriods periods;
+
+        UpdatePeriodsProvider(UpdatePeriods periods) {
+            this.periods = periods;
+        }
+
+        @Override
+        public String key() {
+            return "update-periods";
+        }
+
+        @Override
+        public Snapshot snapshot() {
+            account();
+            if (CurrentContext.tenantId().isEmpty()) {
+                return Snapshot.empty();
+            }
+            List<Pending> pending = new ArrayList<>();
+            for (UpdatePeriods.FamilyPeriod p : periods.myPeriods()) {
+                for (UpdatePeriods.FamilyMember m : p.members()) {
+                    if (!m.canConfirm()) {
+                        continue;
+                    }
+                    // A period whose deadline has passed is closed and no longer listed: never overdue here.
+                    pending.add(new Pending("update-confirmation", new Member(m.member().id(), m.member().name(), m.isMe()),
+                            null, p.deadline(), false, true, p.openedAt(), DOCUMENTS, new Target(UPDATE_PERIOD, p.id())));
+                }
+            }
+            return new Snapshot(pending, List.of());
         }
     }
 }

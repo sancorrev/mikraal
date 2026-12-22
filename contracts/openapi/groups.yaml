@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: mikraal · groups module
-  version: 0.9.0
+  version: 0.10.0
   description: |
     People, guardians, sections and rounds (package 03 onwards). The group being worked on is always the
     session's active group (`PUT /v1/session/context`): no parameter changes it.
@@ -1732,6 +1732,30 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/kraal/summary:
+    get:
+      operationId: viewKraalSummary
+      x-public: kraal
+      x-package: "09"
+      tags: [groups]
+      summary: What is waiting for a decision of this person, by area
+      description: |
+        Computed from the real state each time, with the same permissions as each inbox: a number here is the number of
+        rows that inbox shows this person. Each area carries `count`, `oldestSince` (when the oldest one was sent)
+        and `inbox`: the inbox and its filter, so the web opens it already filtered.
+
+        Areas: `enrollments` (submitted applications the person decides), `waitlist` (applications on the waiting
+        list), `link-requests` («I'm already in this group», the secretary and the group coordination), `documents`
+        (delivered documents the person reviews; medical ones only with the right to see health), `health` (health
+        record changes) and `data-changes` (member data changes). An area the person cannot decide does not appear
+        (it is not a zero): a scouter without a position or the treasurer get an empty list.
+
+        `unavailable` names the areas that failed; then `complete` is false and the web never says «nothing pending».
+        Names only, never any content: no area says anything about anybody's health.
+      responses:
+        "200": { description: Summary, content: { application/json: { schema: { $ref: "#/components/schemas/KraalSummary" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
 components:
   schemas:
     Right:
@@ -3343,7 +3367,7 @@ components:
         pending: { $ref: "#/components/schemas/HomePending" }
         inGroupHands: { type: array, items: { $ref: "#/components/schemas/HomeInReview" }, description: Sent and not resolved, oldest first }
         complete: { type: boolean, description: Every provider answered }
-        unavailable: { type: array, items: { type: string }, description: "Providers that failed: documents, enrollments, health, data-changes (more with later packages)" }
+        unavailable: { type: array, items: { type: string }, description: "Providers that failed: documents, enrollments, health, data-changes, update-periods (more with later packages)" }
         upToDate: { type: boolean, description: Nothing pending and every provider answered }
         generatedAt: { type: string, format: date-time, description: Server time of this answer, for the offline copy }
     HomeGroup:
@@ -3389,16 +3413,16 @@ components:
       required: [screen, memberIds, forMe]
       description: Where the row leads, with the person already chosen
       properties:
-        screen: { type: string, description: "document, signature, enrollment, health or data-change (more with later packages)" }
+        screen: { type: string, description: "document, signature, enrollment, health, data-change or update-period (more with later packages)" }
         memberIds: { type: array, items: { type: string, format: uuid } }
-        referenceId: { type: [string, "null"], format: uuid, description: "The document type (document, signature) or the enrollment application" }
+        referenceId: { type: [string, "null"], format: uuid, description: "The document type (document, signature), the enrollment application or the update period" }
         forMe: { type: boolean, description: "The account's own record (holder), so the app uses the /me routes" }
     HomePendingItem:
       x-public: family
       type: object
       required: [kind, members, overdue, mandatory, target]
       properties:
-        kind: { type: string, description: "document-missing, document-expired, document-rejected, signature-pending or enrollment-draft; later packages add more" }
+        kind: { type: string, description: "document-missing, document-expired, document-rejected, signature-pending, update-confirmation (review the data in an update period; no reference, the period in target.referenceId, its deadline in deadline) or enrollment-draft; later packages add more" }
         members: { type: array, items: { $ref: "#/components/schemas/HomeMember" } }
         reference: { oneOf: [{ $ref: "#/components/schemas/HomeReference" }, { type: "null" }] }
         deadline: { type: [string, "null"], format: date, description: In the group's time zone }
@@ -3416,3 +3440,29 @@ components:
         reference: { oneOf: [{ $ref: "#/components/schemas/HomeReference" }, { type: "null" }], description: Never for health }
         since: { type: string, format: date-time, description: When it was sent }
         target: { $ref: "#/components/schemas/HomeTarget" }
+    KraalSummary:
+      x-public: kraal
+      type: object
+      required: [areas, complete, unavailable, generatedAt]
+      properties:
+        areas: { type: array, items: { $ref: "#/components/schemas/SummaryArea" }, description: "Only the areas the person decides, in a fixed order: enrollments, waitlist, link-requests, documents, health, data-changes" }
+        complete: { type: boolean, description: Every area answered }
+        unavailable: { type: array, items: { type: string }, description: Areas that failed }
+        generatedAt: { type: string, format: date-time }
+    SummaryArea:
+      x-public: kraal
+      type: object
+      required: [key, count, inbox]
+      properties:
+        key: { type: string, description: "enrollments, waitlist, link-requests, documents, health or data-changes (more with later packages)" }
+        count: { type: integer, minimum: 0 }
+        oldestSince: { type: [string, "null"], format: date-time, description: When the oldest one was sent; null with nothing }
+        inbox: { $ref: "#/components/schemas/SummaryInbox" }
+    SummaryInbox:
+      x-public: kraal
+      type: object
+      required: [name, filter]
+      description: The inbox that lists them, and the query parameters that filter it
+      properties:
+        name: { type: string, description: "enrollments (GET /v1/kraal/enrollments), link-requests, documents (GET /v1/kraal/change-requests), health (GET /v1/kraal/health-change-requests) or data-changes (GET /v1/kraal/data-change-requests)" }
+        filter: { type: object, additionalProperties: { type: string }, description: "For example {\"status\": \"submitted\"}" }

@@ -1,0 +1,34 @@
+meta {
+  name: The troop coordinator's summary
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{url}}/v1/kraal/summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.complete: eq true
+}
+
+tests {
+  test("only the areas this person decides, in order", function () {
+    expect(res.body.areas.map((a) => a.key)).to.eql(["enrollments", "waitlist", "documents", "health"]);
+  });
+  test("saves each area for its inbox", function () {
+    res.body.areas.forEach((a) => bru.setVar("irene_" + a.key.replace("-", "_"), a.count));
+    res.body.areas.forEach((a) => expect(a.count).to.be.a("number"));
+  });
+}
+
+docs {
+  Her section's applications, the documents she reviews and its health changes; no link requests nor data changes. Package 09.
+}

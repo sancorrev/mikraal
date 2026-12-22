@@ -146,11 +146,11 @@ class HomeController {
         return m.rights().contains(right);
     }
 
-    /** Items of several people with the same kind and the same document make one row. */
+    /** Items of several people with the same kind and the same document (or period) make one row. */
     private static List<HomePendingItem> group(List<PendingProvider.Pending> pending) {
         Map<String, List<PendingProvider.Pending>> groups = new LinkedHashMap<>();
         pending.stream().sorted(ORDER).forEach(p -> groups.computeIfAbsent(p.member().id() == null ? "enrollment/" + p.reference().id()
-                        : p.kind() + "/" + (p.reference() == null ? "" : p.reference().id()) + "/" + p.member().isMe(),
+                        : p.kind() + "/" + (p.reference() == null ? p.target().referenceId() : p.reference().id()) + "/" + p.member().isMe(),
                 k -> new ArrayList<>()).add(p));
         List<HomePendingItem> r = new ArrayList<>();
         for (List<PendingProvider.Pending> g : groups.values()) {

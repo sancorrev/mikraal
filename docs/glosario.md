@@ -112,7 +112,10 @@ aquí antes de usarlo.
 | proveedor de pendientes | pending provider | Interfaz `PendingProvider` en `platform/pending` |
 | destino (de una fila) | target | `screen`, `memberIds`, `referenceId`, `forMe` |
 | al día («Estás al día») | up to date | `upToDate`: nada pendiente y todos los proveedores respondieron |
+| datos por confirmar (en un periodo) | update confirmation | Pendiente `update-confirmation`, proveedor `update-periods`; destino `update-period` |
 | resumen (web del kraal) | summary | `/v1/kraal/summary` (parte 2 del paquete 09) |
+| área del resumen / lista de espera / peticiones de vínculo | summary area / waitlist / link requests | `areas[].key`: `enrollments`, `waitlist`, `link-requests`, `documents`, `health`, `data-changes` |
+| cola de revisión (lo que espera una decisión) | review queue | Interfaz `ReviewQueueProvider` en `platform/pending`; `count`, `oldestSince`, `inbox` (bandeja y filtro) |
 | tesorería / pago / justificante / recibo | treasury / payment / proof of payment / receipt | |
 | aviso / tablón | notice / board | |
 | actividad | activity | |

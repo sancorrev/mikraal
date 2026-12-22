@@ -1,0 +1,29 @@
+meta {
+  name: Health changes: as many as the summary says
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{url}}/v1/kraal/health-change-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("as many rows as the summary says", function () {
+    expect(res.body.changeRequests.length).to.equal(bru.getVar("marta_health"));
+  });
+}
+
+docs {
+  The summary's number is the inbox's rows for the same person. Package 09.
+}

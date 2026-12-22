@@ -1,0 +1,29 @@
+meta {
+  name: The troop coordinator's health changes: as many as the summary says
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{url}}/v1/kraal/health-change-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("as many rows as the summary says", function () {
+    expect(res.body.changeRequests.length).to.equal(bru.getVar("irene_health"));
+  });
+}
+
+docs {
+  Package 09.
+}

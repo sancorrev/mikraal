@@ -1697,6 +1697,38 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/summary:
+    get:
+      operationId: viewKraalSummary
+      x-public: kraal
+      x-package: "09"
+      tags:
+        - groups
+      summary: What is waiting for a decision of this person, by area
+      description: |
+        Computed from the real state each time, with the same permissions as each inbox: a number here is the number of
+        rows that inbox shows this person. Each area carries `count`, `oldestSince` (when the oldest one was sent)
+        and `inbox`: the inbox and its filter, so the web opens it already filtered.
+
+        Areas: `enrollments` (submitted applications the person decides), `waitlist` (applications on the waiting
+        list), `link-requests` («I'm already in this group», the secretary and the group coordination), `documents`
+        (delivered documents the person reviews; medical ones only with the right to see health), `health` (health
+        record changes) and `data-changes` (member data changes). An area the person cannot decide does not appear
+        (it is not a zero): a scouter without a position or the treasurer get an empty list.
+
+        `unavailable` names the areas that failed; then `complete` is false and the web never says «nothing pending».
+        Names only, never any content: no area says anything about anybody's health.
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalSummary"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
   /v1/kraal/update-periods:
     get:
       operationId: listUpdatePeriods
@@ -3510,6 +3542,31 @@ components:
         authorizationConfirmed:
           type: boolean
           description: "On behalf of an adult: whether the member had confirmed their family's rights (D2)"
+    KraalSummary:
+      x-public: kraal
+      type: object
+      required:
+        - areas
+        - complete
+        - unavailable
+        - generatedAt
+      properties:
+        areas:
+          type: array
+          items:
+            $ref: "#/components/schemas/SummaryArea"
+          description: "Only the areas the person decides, in a fixed order: enrollments, waitlist, link-requests, documents, health, data-changes"
+        complete:
+          type: boolean
+          description: Every area answered
+        unavailable:
+          type: array
+          items:
+            type: string
+          description: Areas that failed
+        generatedAt:
+          type: string
+          format: date-time
     KraalUpdatePeriod:
       x-public: kraal
       type: object
@@ -4329,6 +4386,44 @@ components:
                 minimum: 0
                 maximum: 500
                 description: Without a value the section has no cap
+    SummaryArea:
+      x-public: kraal
+      type: object
+      required:
+        - key
+        - count
+        - inbox
+      properties:
+        key:
+          type: string
+          description: enrollments, waitlist, link-requests, documents, health or data-changes (more with later packages)
+        count:
+          type: integer
+          minimum: 0
+        oldestSince:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: When the oldest one was sent; null with nothing
+        inbox:
+          $ref: "#/components/schemas/SummaryInbox"
+    SummaryInbox:
+      x-public: kraal
+      type: object
+      required:
+        - name
+        - filter
+      description: The inbox that lists them, and the query parameters that filter it
+      properties:
+        name:
+          type: string
+          description: enrollments (GET /v1/kraal/enrollments), link-requests, documents (GET /v1/kraal/change-requests), health (GET /v1/kraal/health-change-requests) or data-changes (GET /v1/kraal/data-change-requests)
+        filter:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'For example {"status": "submitted"}'
     TextVersion:
       x-public: kraal
       type: object

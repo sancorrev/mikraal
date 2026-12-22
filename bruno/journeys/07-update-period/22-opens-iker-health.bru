@@ -1,0 +1,27 @@
+meta {
+  name: The mother opens Iker's health record
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{url}}/v1/family/children/{{child_iker}}/health
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  The opening is audited: that is what lets her say it is unchanged. Package 07. Journey 07 (package 08).
+}

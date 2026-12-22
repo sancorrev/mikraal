@@ -1,0 +1,32 @@
+meta {
+  name: Irene's summary counts the delivery
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{url}}/v1/kraal/summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.complete: eq true
+}
+
+tests {
+  test("one more document to review", function () {
+    const docs = res.body.areas.find((a) => a.key === "documents");
+    expect(docs.count).to.eql(bru.getVar("summary_documents") + 1);
+    expect(docs.oldestSince).to.be.a("string");
+  });
+}
+
+docs {
+  Delivering the health card adds one to the documents waiting for Irene. Journey 04 (package 09).
+}

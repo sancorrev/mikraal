@@ -1,0 +1,29 @@
+meta {
+  name: Drago's documents: as many as Drago's summary says
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{url}}/v1/kraal/change-requests?status=submitted
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("as many rows as the summary says", function () {
+    expect(res.body.changeRequests.length).to.equal(bru.getVar("tomas_documents"));
+  });
+}
+
+docs {
+  Package 09.
+}

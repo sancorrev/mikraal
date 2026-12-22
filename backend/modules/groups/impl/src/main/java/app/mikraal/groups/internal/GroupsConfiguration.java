@@ -239,4 +239,47 @@ class GroupsConfiguration {
     app.mikraal.platform.pending.PendingProvider groupsEnrollmentsPending(app.mikraal.groups.api.Enrollments enrollments) {
         return new PendingProviders.EnrollmentsProvider(enrollments);
     }
+
+    @Bean
+    app.mikraal.platform.pending.PendingProvider groupsUpdatePeriodsPending(app.mikraal.groups.api.UpdatePeriods periods) {
+        return new PendingProviders.UpdatePeriodsProvider(periods);
+    }
+
+    // --- Package 09: what waits for a decision of a kraal person, one provider per inbox ---
+
+    @Bean
+    app.mikraal.platform.pending.ReviewQueueProvider groupsEnrollmentsQueue(@Qualifier("groupsDb") ModuleDb db,
+            Permissions permissions) {
+        return new ReviewQueues.EnrollmentsQueue(db, permissions, ReviewQueues.EnrollmentsQueue.SUBMITTED);
+    }
+
+    @Bean
+    app.mikraal.platform.pending.ReviewQueueProvider groupsWaitlistQueue(@Qualifier("groupsDb") ModuleDb db,
+            Permissions permissions) {
+        return new ReviewQueues.EnrollmentsQueue(db, permissions, ReviewQueues.EnrollmentsQueue.WAITLISTED);
+    }
+
+    @Bean
+    app.mikraal.platform.pending.ReviewQueueProvider groupsLinkRequestsQueue(@Qualifier("groupsDb") ModuleDb db,
+            Permissions permissions) {
+        return new ReviewQueues.LinkRequestsQueue(db, permissions);
+    }
+
+    @Bean
+    app.mikraal.platform.pending.ReviewQueueProvider groupsDocumentsQueue(@Qualifier("groupsDb") ModuleDb db,
+            Permissions permissions) {
+        return new ReviewQueues.DocumentsQueue(db, permissions);
+    }
+
+    @Bean
+    app.mikraal.platform.pending.ReviewQueueProvider groupsHealthQueue(@Qualifier("groupsDb") ModuleDb db,
+            Permissions permissions) {
+        return new ReviewQueues.HealthQueue(db, permissions);
+    }
+
+    @Bean
+    app.mikraal.platform.pending.ReviewQueueProvider groupsDataChangesQueue(@Qualifier("groupsDb") ModuleDb db,
+            Permissions permissions) {
+        return new ReviewQueues.DataChangesQueue(db, permissions);
+    }
 }

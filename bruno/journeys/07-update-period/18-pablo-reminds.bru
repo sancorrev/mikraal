@@ -1,0 +1,28 @@
+meta {
+  name: Pablo reminds the family before it answers
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{url}}/v1/kraal/update-periods/{{period_camp}}/remind
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  { "memberIds": ["{{child_ainara}}", "{{child_iker}}"] }
+}
+
+assert {
+  res.status: eq 200
+  res.body.reminded: eq 1
+}
+
+docs {
+  One email per account, however many children. Package 08. Journey 07.
+}
