@@ -1,6 +1,7 @@
 package app.mikraal.groups.internal;
 
 import app.mikraal.groups.api.Families;
+import app.mikraal.groups.api.MemberDataChanges;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.errors.BusinessError;
 import java.sql.Array;
@@ -18,6 +19,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -97,6 +99,61 @@ class Reads {
                 .params(member, now, now)
                 .query((rs, n) -> new Families.Section(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)))
                 .optional();
+    }
+
+    /** Package 08: the member's data that change by request, as the record has them now. */
+    MemberDataChanges.MemberData memberData(UUID member) {
+        return db.jdbc().sql("""
+                select name, surnames, birth_date, address_line, postal_code, municipality, province, phone, school
+                from person where id = ? and deleted_at is null""")
+                .param(member)
+                .query((rs, n) -> new MemberDataChanges.MemberData(rs.getString(1), rs.getString(2),
+                        rs.getObject(3, LocalDate.class),
+                        rs.getString(4) == null ? null
+                                : new MemberDataChanges.Address(rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7)),
+                        rs.getString(8), rs.getString(9)))
+                .optional().orElseThrow(Reads::notFound);
+    }
+
+    /** Package 08: whether the group asks the families for the school. */
+    boolean askSchool() {
+        return db.jdbc().sql("select ask_school from scout_group where id = nullif(current_setting('app.tenant_id', true), '')::uuid")
+                .query(Boolean.class).optional().orElse(false);
+    }
+
+    /**
+     * Package 08: whether that birth date leaves the member outside the ages of their current section, with the round
+     * age of package 04 (round start year minus birth year). Only tells: nobody is moved automatically.
+     */
+    boolean outsideSectionAge(UUID member, LocalDate birth) {
+        if (birth == null) {
+            return false;
+        }
+        Timestamp now = now();
+        return db.jdbc().sql("""
+                select extract(year from r.valid_from)::int - ?, s.min_age, s.max_age
+                from membership pe join section s on s.id = pe.section_id join round r on r.id = pe.round_id
+                where pe.person_id = ? and pe.role = 'member' and pe.valid_from <= ? and (pe.valid_to is null or pe.valid_to > ?)
+                order by pe.valid_from desc limit 1""")
+                .params(birth.getYear(), member, now, now)
+                .query((rs, n) -> rs.getInt(1) < rs.getInt(2) || rs.getInt(1) > rs.getInt(3))
+                .optional().orElse(false);
+    }
+
+    /** Package 08: the open data change request of a member and its fields, if any. */
+    Optional<Map.Entry<UUID, Set<String>>> openDataChange(UUID member) {
+        return db.jdbc().sql("select id, fields from member_data_change_request where member_id = ? and status = 'submitted'")
+                .param(member)
+                .query((rs, n) -> Map.entry(rs.getObject(1, UUID.class),
+                        (Set<String>) new java.util.LinkedHashSet<>(List.of((String[]) rs.getArray(2).getArray()))))
+                .optional();
+    }
+
+    MemberDataChanges.Current currentData(UUID member) {
+        MemberDataChanges.MemberData d = memberData(member);
+        Optional<Map.Entry<UUID, Set<String>>> open = openDataChange(member);
+        return new MemberDataChanges.Current(d, open.map(Map.Entry::getValue).orElse(Set.of()),
+                open.map(Map.Entry::getKey).orElse(null), outsideSectionAge(member, d.birthDate()));
     }
 
     boolean isMember(UUID person) {

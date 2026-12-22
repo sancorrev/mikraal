@@ -1,0 +1,33 @@
+meta {
+  name: Lucía's record shows the fields with a change pending
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{url}}/v1/family/children/{{id_lucia}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("address and phone are pending", function () {
+    expect(res.body.pendingDataFields).to.eql(["address", "phone"]);
+  });
+}
+
+docs {
+  Packages 03 and 08: the record carries the address, the phone, the school and what is pending. Package 08.
+}

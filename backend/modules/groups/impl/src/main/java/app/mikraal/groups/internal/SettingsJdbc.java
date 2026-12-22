@@ -39,7 +39,7 @@ class SettingsJdbc implements EnrollmentSettings {
     }
 
     @Override
-    public Settings change(String visibility, boolean enrollmentOpen, List<Capacity> capacities) {
+    public Settings change(String visibility, boolean enrollmentOpen, Boolean askSchool, List<Capacity> capacities) {
         require();
         if (visibility == null || !Set.of("link_only", "searchable").contains(visibility)
                 || (capacities != null && capacities.stream().anyMatch(t -> t.sectionId() == null || (t.capacity() != null && (t.capacity() < 0 || t.capacity() > 500))))) {
@@ -51,7 +51,8 @@ class SettingsJdbc implements EnrollmentSettings {
             if (!verified && ("searchable".equals(visibility) || enrollmentOpen)) {
                 throw new BusinessError("group-not-verified", 409);
             }
-            db.jdbc().sql("update scout_group set visibility = ?, enrollment_open = ? where id = ?").params(visibility, enrollmentOpen, tenant).update();
+            db.jdbc().sql("update scout_group set visibility = ?, enrollment_open = ?, ask_school = coalesce(?, ask_school) where id = ?")
+                    .params(visibility, enrollmentOpen, askSchool, tenant).update();
             for (Capacity t : capacities == null ? List.<Capacity>of() : capacities) {
                 if (db.jdbc().sql("update section set capacity = ? where id = ?").params(t.capacity(), t.sectionId()).update() == 0) {
                     throw Reads.notFound();
@@ -70,8 +71,8 @@ class SettingsJdbc implements EnrollmentSettings {
 
     private Settings read(String code) {
         UUID tenant = CurrentContext.tenantRequired();
-        Object[] g = db.jdbc().sql("select verified, visibility, enrollment_open from scout_group where id = ?").param(tenant)
-                .query((rs, n) -> new Object[] {rs.getBoolean(1), rs.getString(2), rs.getBoolean(3)}).single();
+        Object[] g = db.jdbc().sql("select verified, visibility, enrollment_open, ask_school from scout_group where id = ?").param(tenant)
+                .query((rs, n) -> new Object[] {rs.getBoolean(1), rs.getString(2), rs.getBoolean(3), rs.getBoolean(4)}).single();
         Timestamp created = db.jdbc().sql("select created_at from group_link where code = ?").param(code).query(Timestamp.class).single();
         Timestamp now = reads.now();
         List<EnrollmentManagement.Occupancy> sections = db.jdbc().sql("""
@@ -83,7 +84,7 @@ class SettingsJdbc implements EnrollmentSettings {
                 .query((rs, n) -> new EnrollmentManagement.Occupancy(
                         new Families.Section(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), rs.getInt(5),
                         (Integer) rs.getObject(4))).list();
-        return new Settings((Boolean) g[0], (String) g[1], (Boolean) g[2], new GroupLink(code, LINK_PREFIX + code, created.toInstant()),
+        return new Settings((Boolean) g[0], (String) g[1], (Boolean) g[2], (Boolean) g[3], new GroupLink(code, LINK_PREFIX + code, created.toInstant()),
                 sections, records.build());
     }
 

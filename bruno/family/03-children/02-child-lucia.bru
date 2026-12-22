@@ -24,7 +24,9 @@ assert {
 
 tests {
   test("never the other guardian's contact details", function () {
-    expect(JSON.stringify(res.body)).to.not.match(/email|phone|@example/);
+    // The member's own phone and address are in the record (package 08); the guardians never carry contact details.
+    expect(JSON.stringify(res.body.guardians)).to.not.match(/email|phone|@example/);
+    expect(JSON.stringify(res.body)).to.not.match(/email|@example/);
     expect(res.body.guardians.filter((t) => t.isMe).length).to.equal(1);
   });
 }

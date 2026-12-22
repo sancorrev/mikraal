@@ -1,0 +1,32 @@
+meta {
+  name: The group coordinator asks for it again
+  type: http
+  seq: 36
+}
+
+put {
+  url: {{url}}/v1/kraal/settings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "visibility": "{{visibility}}",
+    "enrollmentOpen": {{enrollment_open}},
+    "askSchool": true
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.askSchool: eq true
+}
+
+docs {
+  Leaves the seed as it was. Package 08.
+}

@@ -1,0 +1,37 @@
+meta {
+  name: Reject without a reason, invalid-request
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{url}}/v1/kraal/data-change-requests/{{data_1}}/resolve
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "decisions": [{ "field": "address", "decision": "approve" }, { "field": "phone", "decision": "reject" }]
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+  res.body.fields[0]: eq decisions[1].reason
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  The family reads why each field was rejected. Package 08.
+}

@@ -1,0 +1,24 @@
+meta {
+  name: The birth date is the one it was
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{id_lucia}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.birthDate: eq {{lucia_birth}}
+}
+
+docs {
+  Package 08.
+}

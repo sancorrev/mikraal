@@ -1,0 +1,31 @@
+meta {
+  name: The secretary's data changes to review
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{url}}/v1/kraal/data-change-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("who and which fields", function () {
+    const mine = res.body.changeRequests.find((c) => c.id === bru.getVar("data_1"));
+    expect(mine.member.id).to.eql(bru.getVar("id_lucia"));
+    expect(mine.fields).to.eql(["address", "phone"]);
+  });
+}
+
+docs {
+  Oldest first. The secretary and the group coordination. Package 08.
+}

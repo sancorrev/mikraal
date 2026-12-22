@@ -12,13 +12,15 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 04 | Inscripción nueva | Terminado | `feat(04): inscripción nueva` |
 | 05 | Entrega y revisión de documentos | Terminado | `feat(05): entrega y revisión de documentos` |
 | 06 | Firma y consentimientos | Terminado | `feat(06): firma y consentimientos` |
-| 07 | Ficha de salud | Terminado, pendiente de revisión | `feat(07): ficha de salud` |
-| 08–14 | | Sin empezar | |
+| 07 | Ficha de salud | Terminado y aprobado | `feat(07): ficha de salud` |
+| 08 | Cambios de datos y periodo de actualización | En curso: parte 1 de 2 hecha (solicitudes de datos) | `feat(08): solicitudes de cambio de datos (parte 1 de 2)` |
+| 09–14 | | Sin empezar | |
 
-**Para continuar:** el 07 espera revisión (parada obligatoria). Con el visto bueno, abre una sesión nueva, lee este
-fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y el paquete siguiente (el 08: cambios de
-datos y periodo de actualización). Después: `make up && make seed && make test && make bruno`. La siguiente parada
-obligatoria es tras el 14.
+**Para continuar:** abre una sesión nueva para la **parte 2 del 08 (periodos de actualización)**. Lee este fichero,
+`CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y `docs/paquetes/08-cambios-de-datos.md`. Después:
+`make up && make seed && make test && make bruno`. El diseño de la parte 2 ya está decidido abajo, en «08 · parte 2:
+lo que falta». Al terminarla, el 08 queda completo (columna Backend del README a «Terminado») y se sigue con el 09
+sin parar; la siguiente parada obligatoria es tras el 14.
 
 ---
 
@@ -66,6 +68,78 @@ nombres en español con los que se escribieron; al programar se traducen con el 
 | 7 | Bruno y sus herramientas | Pendiente |
 | 8 | Comentarios, nombres de pruebas y mensajes de registro | Pendiente |
 | 9 | `make test`, `make bruno` (dos veces) y `make bruno-coverage` desde cero; CLAUDE.md y docs con los nombres nuevos | Pendiente |
+
+---
+
+## 08 · Cambios de datos (parte 1 de 2: solicitudes de datos)
+
+Módulo `groups`: los datos del educando (nombre, apellidos, fecha de nacimiento, domicilio, teléfono propio y colegio
+si el grupo lo pide) cambian por solicitud (`MemberDataChangesJdbc`, interfaz pública `MemberDataChanges`) con reglas
+sin base de datos (`MemberDataRules`). La familia manda solo los campos que cambian con el valor que tenía delante; la
+secretaría (o la coordinación de grupo) decide cada campo y ve los tres valores. Las fichas del 03 (familia y kraal)
+llevan ahora domicilio, teléfono, colegio y los campos pendientes; la del kraal, además, si la fecha de nacimiento deja
+al educando fuera de las edades de su sección. Los ajustes del 04 ganan `askSchool`. BFF:
+`bff/family/DataChangesController` y `bff/kraal/DataChangesController`, cada uno con sus tipos (la familia no ve quién
+del kraal decidió ni el valor actual al lado). Contrato `contracts/openapi/groups.yaml` 0.8.0 (7 operaciones nuevas y
+campos nuevos en fichas y ajustes); evento `groups.member-data-changed.v1` (nombres de campos y `outsideSectionAge`,
+nunca valores); migración `V8__member_data_changes.sql` (columnas en `person` con sus comprobaciones, `ask_school` en
+`scout_group` y la tabla de solicitudes con `tenant_id`, RLS forzado y sin `DELETE` para el rol de la aplicación).
+Sin cambios en OpenFGA: decide `review_as_secretary`. La semilla trae domicilio para Lucía y Mario, colegio para Lucía y
+una solicitud abierta en cada grupo (Mario y Noa).
+
+| Criterio | Prueba (`MemberDataChangeTest` salvo otra indicación) |
+|---|---|
+| La solicitud lleva solo los campos que cambian, con el valor que la familia tenía delante | `an_invalid_change_answers_the_wrong_fields_and_never_their_values` (igual al de delante, campo desconocido o repetido); `MemberDataRulesTest`; Bruno `family/08-data-changes/send-*` |
+| Si la secretaría cambió el domicilio después de que la familia abriera el formulario, se ven los tres valores | `if_the_address_changed_after_the_family_opened_the_form_the_review_shows_the_three_values` (`before`, `current`, `value` y `currentChanged`; tras decidir, se conserva el valor que había) |
+| Aprobar el domicilio y rechazar el teléfono deja cada uno en su sitio, y la familia ve el motivo | `approving_the_address_and_rejecting_the_phone_…` (ficha de familia y del kraal, lista de la familia con el motivo, evento sin valores); Bruno `kraal/08-data-changes/resolve-pablo`, `member-pablo`, `family-sees-reason` |
+| Un cambio rechazado no altera nada y conserva lo que envió la familia | `a_rejected_change_alters_nothing_and_keeps_what_the_family_sent` (ni la versión de la persona cambia; sin evento); Bruno `reject-marta`, `member-unchanged` |
+| Una fecha de nacimiento que altere la sección se avisa y no mueve a nadie | `a_birth_date_that_leaves_the_section_is_told_to_the_coordination_and_moves_nobody` (solicitud, ficha del kraal y evento); Bruno `change-outside-age` |
+| La familia y el titular pueden pedir un cambio cuando lo necesiten | `the_adult_holder_asks_about_themselves_and_others_are_not_holders`; Bruno `family/08-data-changes/sofia-*`, `ana-my-*` |
+| Colegio solo si el grupo lo pide | `the_school_only_if_the_group_asks_for_it`; Bruno `kraal/08-data-changes/school-*`, `family/08-data-changes/ivan-noa-school` |
+| Reintentos, una abierta por educando y decisiones a la vez | `a_new_request_replaces_the_open_one_and_a_retry_is_the_same` (5 reintentos a la vez: una fila); `of_two_decisions_at_once_only_the_first_counts` |
+| Fuga entre grupos de cada endpoint | `another_group_never_sees_or_touches_a_data_change` (Tomás e Iván; consulta directa con `groups_app` en cada grupo); `IsolationAndSeedTest` con la tabla llena en los dos grupos; Bruno `leak-*` |
+| Permisos de cada operación (puede, no puede, sin sesión) | `only_the_secretary_and_the_group_coordination_review_data_changes`, `a_guardian_needs_the_documents_right_…`, `without_a_session_nothing_is_served` (las 7 operaciones); Bruno, un rechazo y una petición sin sesión por operación |
+| Ningún dato personal en el log | `LogWithoutPersonalDataTest` (envío fallido, envío, apertura y rechazo con motivo: ni la calle, ni el teléfono, ni el motivo) |
+
+Resultados (22 dic 2026): `make test`: 241 pruebas del backend, 0 fallos (14 en `MemberDataChangeTest`, 3 en
+`MemberDataRulesTest`), contratos 7/7, herramientas 4/4. `make bruno`, dos ejecuciones completas seguidas en verde tras
+el último cambio: familia 253 peticiones y 570 asserts, kraal 342 y 686, recorridos 229 y 419. `make bruno-coverage`:
+103/103 operaciones, 824 peticiones.
+
+Supuestos S84 a S90. Cambios fuera del 08 que conviene saber:
+
+- Bruno `family/03-children/02-child-lucia` comprobaba que la ficha no contuviera la palabra «phone». Ahora la ficha
+  lleva el teléfono propio del educando, así que la segunda ejecución falló. La comprobación se limita a lo que
+  protege: los tutores nunca llevan teléfono ni correo, y la ficha entera sigue sin correos.
+- `Families.Details` y `Roster.Details` llevan `MemberDataChanges.Current`; `EnrollmentSettings.change` recibe
+  `askSchool` (nulo = sin cambio).
+
+### 08 · parte 2: lo que falta (diseño decidido, sin programar)
+
+- **Periodo** (`update_period`): secciones (vacío = todas), fecha límite en la zona del grupo, mensaje (hasta 1000),
+  quién y cuándo lo abrió. Abierto mientras la fecha límite no haya pasado. Lo abren la secretaría y la coordinación
+  de grupo: relación nueva de OpenFGA `manage_update_periods: secretary or coordinator`. Evento
+  `groups.update-period-opened.v1` (id, secciones, fecha límite).
+- **Alcance dinámico**: entra cualquier educando con pertenencia vigente en esas secciones en el momento de consultar,
+  así una familia incorporada durante el periodo también recibe la petición (criterio del paquete).
+- **Confirmación** (`update_confirmation`, clave periodo + educando): por educando, con cuatro bloques (`data`,
+  `guardians`, `documents`, `health`), cada uno `unchanged` o `changed`; los cambios van por su propio camino (08, 07,
+  05). Varios hijos a la vez, todo o nada, idempotente por id. Requiere `documents`; el bloque de salud requiere
+  `view_health` y, si es `unchanged`, que esa cuenta haya abierto la ficha de salud desde que se abrió el periodo
+  (entrada `read` en la auditoría): 409 `health-record-not-opened`. Si otro tutor ya confirmó: 409
+  `update-already-confirmed`; los dos ven quién y cuándo. Periodo vencido: 409 `update-period-closed`. Evento
+  `groups.data-confirmed.v1` (periodo y educando).
+- **Rutas**: familia `GET /v1/family/update-periods` (periodos abiertos que tocan a sus educandos, con el estado de
+  cada uno) y `POST /v1/family/update-periods/{id}/confirm`; kraal `POST /v1/kraal/update-periods`,
+  `GET /v1/kraal/update-periods`, `GET …/{id}/tracking` (respondidos y pendientes, con quién y cuándo) y
+  `POST …/{id}/remind`.
+- **Recordatorios**: a las cuentas de los tutores con el derecho `notices` (y al titular) de los educandos pendientes,
+  como mucho uno al día por cuenta y periodo (`update_reminder` con clave periodo + cuenta + día). Por correo, con texto
+  genérico sin nombres ni el mensaje del grupo; hace falta un `emailsOf` nuevo en `Accounts`. Los recordatorios
+  automáticos y el aviso al abrir el periodo llegan con el 11 a partir de los eventos.
+- **Bruno**: carpetas `family/09-update-periods`, `kraal/09-update-periods` y el recorrido `journeys/07-update-period`
+  («Todo sigue igual» para dos hijos con la ficha de salud abierta, y con cambios). La carpeta
+  `journeys/09-rover-aged-19` pasa a la posición 10.
 
 ---
 

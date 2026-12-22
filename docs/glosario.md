@@ -94,6 +94,13 @@ aquí antes de usarlo.
 | campos propios del grupo | extra fields / health form | `groups.health_form_field`; `/v1/kraal/health-form` |
 | declaración (los datos son correctos) | declaration | Se firma al enviar la ficha |
 | consultas (quién la abrió) | accesses | `/v1/family/children/{id}/health/accesses` |
+| solicitud de cambio de datos | data change request | `groups.member_data_change_request`; `/v1/family/children/{id}/data-change-requests`, `/v1/kraal/data-change-requests` |
+| datos del educando | member data | `name`, `surnames`, `birthDate`, `address`, `phone`, `school` |
+| domicilio | address | `line`, `postalCode`, `municipality`, `province` |
+| colegio | school | Solo si el grupo lo pide (`askSchool`) |
+| decisión por campo | field decision | `approve` o `reject`, con `reason` si se rechaza |
+| periodo de actualización | update period | Parte 2 del paquete 08 |
+| «Todo sigue igual» | unchanged | Parte 2 del paquete 08 |
 | tesorería / pago / justificante / recibo | treasury / payment / proof of payment / receipt | |
 | aviso / tablón | notice / board | |
 | actividad | activity | |
@@ -252,3 +259,6 @@ aquí antes de usarlo.
 | `grupo.consentimiento-cambiado.v1` | `groups.consent-changed.v1` |
 | `grupo.cambio-ficha-salud-enviado.v1` | `groups.health-change-submitted.v1` |
 | `grupo.ficha-salud-actualizada.v1` | `groups.health-record-updated.v1` |
+| `grupo.datos-educando-cambiados.v1` | `groups.member-data-changed.v1` |
+| `grupo.periodo-actualizacion-abierto.v1` | `groups.update-period-opened.v1` (parte 2) |
+| `grupo.datos-confirmados.v1` | `groups.data-confirmed.v1` (parte 2) |

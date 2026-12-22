@@ -1,0 +1,36 @@
+meta {
+  name: Lucía's data change requests and her current data
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{url}}/v1/family/children/{{id_lucia}}/data-change-requests
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.schoolAsked: eq true
+  res.body.changeRequests: isArray
+  res.body.current.name: eq Lucía
+}
+
+script:post-response {
+  const c = res.body.current || {};
+  bru.setVar("lucia_before", JSON.stringify({ phone: c.phone, address: c.address, birthDate: c.birthDate, school: c.school }));
+  bru.setVar("lucia_birth", c.birthDate || "");
+}
+
+docs {
+  The open request first (its fields show as «change pending» in the record), then the last ones resolved with the decision and the reason of each field. Guardian with `view` or `documents`. Package 08.
+}

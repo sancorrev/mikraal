@@ -1,0 +1,32 @@
+meta {
+  name: The group coordinator stops asking for the school
+  type: http
+  seq: 33
+}
+
+put {
+  url: {{url}}/v1/kraal/settings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "visibility": "{{visibility}}",
+    "enrollmentOpen": {{enrollment_open}},
+    "askSchool": false
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.askSchool: eq false
+}
+
+docs {
+  Off, families cannot send the school. Package 08.
+}

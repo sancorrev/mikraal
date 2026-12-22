@@ -198,4 +198,12 @@ class GroupsConfiguration {
             ConsentTexts texts, JsonMapper json) {
         return new HealthRecordsJdbc(db, outbox, reads, data, access, accounts, permissions, encryption, audit, texts, json);
     }
+
+    // --- Package 08 ---
+
+    @Bean
+    app.mikraal.groups.api.MemberDataChanges memberDataChanges(@Qualifier("groupsDb") ModuleDb db,
+            @Qualifier("groupsOutbox") Outbox outbox, Reads reads, DocumentAccess access, Permissions permissions, JsonMapper json) {
+        return new MemberDataChangesJdbc(db, outbox, reads, access, permissions, json);
+    }
 }

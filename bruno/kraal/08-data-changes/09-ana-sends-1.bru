@@ -1,0 +1,51 @@
+meta {
+  name: Setup: Ana asks to change Lucía's address and phone
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{url}}/v1/family/children/{{id_lucia}}/data-change-requests
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  {
+    "id": "{{data_1}}",
+    "fields": ["address", "phone"],
+    "before": {{lucia_before}},
+    "value": { "address": { "line": "{{new_line}}", "postalCode": "28801", "municipality": "Alcalá de Henares", "province": "Madrid" }, "phone": "{{new_phone}}" }
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq submitted
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("data_1", uuid7());
+  const n = String(Date.now());
+  bru.setVar("new_phone", "600 " + n.slice(-6, -3) + " " + n.slice(-3));
+  bru.setVar("new_line", "Calle Bruno " + n.slice(-5));
+}
+
+docs {
+  From the family API, so that the kraal has something to review. Package 08.
+}

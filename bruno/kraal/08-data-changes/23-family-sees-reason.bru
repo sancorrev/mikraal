@@ -1,0 +1,31 @@
+meta {
+  name: The family sees each decision and the reason
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{url}}/v1/family/children/{{id_lucia}}/data-change-requests
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.changeRequests[0].id: eq {{data_1}}
+  res.body.changeRequests[0].status: eq adjusted
+  res.body.changeRequests[0].decisions[1].decision: eq reject
+  res.body.changeRequests[0].value.phone: eq {{new_phone}}
+}
+
+docs {
+  What it sent stays, also the rejected field. Package 08.
+}

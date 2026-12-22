@@ -1,0 +1,31 @@
+meta {
+  name: Iván's children in Drago
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{url}}/v1/family/children
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("id_noa", res.body.children[0].id);
+}
+
+docs {
+  Setup. Package 03.
+}

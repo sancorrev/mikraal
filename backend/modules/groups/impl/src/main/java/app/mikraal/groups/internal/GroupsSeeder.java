@@ -61,12 +61,14 @@ class GroupsSeeder implements Seeder {
             ZoneId zone = ZoneId.of(g.text("time_zone"));
             db.tx().withoutGroup(() -> db.jdbc()
                     .sql("insert into scout_group (id, name, time_zone, province, created_at, town, verified, visibility,"
-                         + " enrollment_open) values (?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do update set"
+                         + " enrollment_open, ask_school) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do update set"
                          + " town = excluded.town, verified = excluded.verified,"
-                         + " visibility = excluded.visibility, enrollment_open = excluded.enrollment_open")
+                         + " visibility = excluded.visibility, enrollment_open = excluded.enrollment_open,"
+                         + " ask_school = excluded.ask_school")
                     .params(tenant, g.text("name"), zone.getId(), g.textOr("province", null), now(),
                             g.textOr("town", null), Boolean.parseBoolean(g.textOr("verified", "false")),
-                            g.textOr("visibility", "link_only"), Boolean.parseBoolean(g.textOr("enrollment_open", "false")))
+                            g.textOr("visibility", "link_only"), Boolean.parseBoolean(g.textOr("enrollment_open", "false")),
+                            Boolean.parseBoolean(g.textOr("ask_school", "false")))
                     .update());
             CurrentContext.with(Context.system(tenant), () -> db.tx().inGroup(() -> {
                 seedGroup(g, tenant, zone);
@@ -105,6 +107,21 @@ class GroupsSeeder implements Seeder {
                     .params(p.id("id"), tenant, p.text("name"), p.text("surnames"), p.date("birth_date"),
                             now(), now())
                     .update();
+            // Package 08: address, own phone and school, only where the seed has them and the person has none yet.
+            if (p.has("address_line")) {
+                db.jdbc().sql("""
+                              update person set address_line = ?, postal_code = ?, municipality = ?, province = ?
+                              where id = ? and address_line is null""")
+                        .params(p.text("address_line"), p.text("postal_code"), p.text("municipality"),
+                                p.textOr("province", null), p.id("id"))
+                        .update();
+            }
+            if (p.has("phone")) {
+                db.jdbc().sql("update person set phone = ? where id = ? and phone is null").params(p.text("phone"), p.id("id")).update();
+            }
+            if (p.has("school")) {
+                db.jdbc().sql("update person set school = ? where id = ? and school is null").params(p.text("school"), p.id("id")).update();
+            }
         }
         for (Seed.Node p : g.list("memberships")) {
             db.jdbc().sql("""
@@ -255,12 +272,32 @@ class GroupsSeeder implements Seeder {
         seedDocuments(seed, g, tenant, round);
         seedSignatures(seed, g, round);
         seedHealth(seed, g, tenant, round);
+        seedDataChanges(seed, g, tenant);
     }
 
     /**
      * Package 07: the group's extra fields and health records with made-up content, stored encrypted with the group
      * and round key, signed with the shipped declaration. Idempotent: what the web or Bruno changed is kept.
      */
+    /** Package 08: data change requests waiting for the secretary. Only new values, never real data. */
+    private void seedDataChanges(Seed seed, Seed.Node g, UUID tenant) {
+        Map<String, UUID> people = new HashMap<>();
+        g.list("people").forEach(p -> people.put(p.text("key"), p.id("id")));
+        for (Seed.Node c : g.list("data_changes")) {
+            UUID account = seed.list("accounts").stream().filter(a -> a.text("key").equals(c.text("account"))).findFirst()
+                    .orElseThrow().id("id");
+            db.jdbc().sql("""
+                          insert into member_data_change_request (id, tenant_id, member_id, status, fields, before, proposed,
+                            account_id, submitter_person_id, capacity, submitted_at)
+                          values (?, ?, ?, 'submitted', ?, '{}'::jsonb, ?::jsonb, ?, ?, 'guardian', ?)
+                          on conflict (id) do nothing""")
+                    .params(c.id("id"), tenant, people.get(c.text("member")), new String[] {"phone"},
+                            json.writeValueAsString(Map.of("phone", c.text("phone"))), account, people.get(c.text("submitter")),
+                            now())
+                    .update();
+        }
+    }
+
     private void seedHealth(Seed seed, Seed.Node g, UUID tenant, UUID round) {
         if (round == null) {
             return;

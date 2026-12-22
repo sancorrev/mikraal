@@ -1,0 +1,36 @@
+meta {
+  name: Nor decide it, not-found
+  type: http
+  seq: 39
+}
+
+post {
+  url: {{url}}/v1/kraal/data-change-requests/{{data_2}}/resolve
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  {
+    "decisions": [{ "field": "phone", "decision": "approve" }]
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Leak test. Package 08.
+}

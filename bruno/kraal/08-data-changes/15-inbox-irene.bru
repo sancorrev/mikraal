@@ -1,0 +1,29 @@
+meta {
+  name: The section coordinator's inbox does not show it
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{url}}/v1/kraal/data-change-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("not hers to review", function () {
+    expect(res.body.changeRequests.map((c) => c.id)).to.not.include(bru.getVar("data_1"));
+  });
+}
+
+docs {
+  Whoever sees a roster but does not review gets an empty list. Package 08.
+}

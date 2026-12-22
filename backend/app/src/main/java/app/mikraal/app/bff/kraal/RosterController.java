@@ -59,7 +59,11 @@ class RosterController {
 
     record MemberRecord(UUID id, String name, String surnames, LocalDate birthDate, Section section,
                            String inGroupSince, boolean adult, HolderStatus holder, List<RecordGuardian> guardians,
-                           List<KraalInvitation> invitations, List<RightsChangeDone> rightsHistory, long version) {
+                           List<KraalInvitation> invitations, List<RightsChangeDone> rightsHistory, Address address,
+                           String phone, String school, boolean outsideSectionAge, UUID pendingDataChangeId, long version) {
+    }
+
+    record Address(String line, String postalCode, String municipality, String province) {
     }
 
     record RightsChange(Set<String> rights, String reason) {
@@ -158,7 +162,8 @@ class RosterController {
                 f.invitations().stream().map(RosterController::invitation).toList(),
                 f.history().stream().map(h -> new RightsChangeDone(h.guardianId(), h.before(), h.after(), h.origin(),
                         h.reason(), h.byAccountId(), h.in())).toList(),
-                f.version());
+                address(f.data().data().address()), f.data().data().phone(), f.data().data().school(),
+                f.data().outsideSectionAge(), f.data().pendingChangeId(), f.version());
     }
 
     private static KraalInvitation invitation(Invitations.View v) {
@@ -167,6 +172,10 @@ class RosterController {
 
     private static HolderStatus holder(Roster.HolderStatus t) {
         return t == null ? null : new HolderStatus(t.appState(), t.confirmed());
+    }
+
+    static Address address(app.mikraal.groups.api.MemberDataChanges.Address a) {
+        return a == null ? null : new Address(a.line(), a.postalCode(), a.municipality(), a.province());
     }
 
     private static Section section(Families.Section s) {

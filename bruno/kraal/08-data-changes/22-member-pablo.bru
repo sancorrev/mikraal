@@ -1,0 +1,32 @@
+meta {
+  name: The record has the new address and the phone as it was
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{id_lucia}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.address.line: eq {{new_line}}
+  res.body.phone: neq {{new_phone}}
+  res.body.outsideSectionAge: eq false
+}
+
+tests {
+  test("nothing pending", function () {
+    expect(res.body).to.not.have.property("pendingDataChangeId");
+  });
+}
+
+docs {
+  Package 03's record with the data of package 08. Package 08.
+}

@@ -1,0 +1,23 @@
+meta {
+  name: A family session on the kraal's route, refused
+  type: http
+  seq: 40
+}
+
+get {
+  url: {{url}}/v1/kraal/data-change-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 403
+}
+
+docs {
+  The kraal web requires a position and the second factor. Package 08.
+}

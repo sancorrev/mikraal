@@ -32,14 +32,14 @@ class GroupSettingsController {
                               List<PublicSection> sections) {
     }
 
-    record GroupSettings(boolean verified, String visibility, boolean enrollmentOpen, GroupLink link,
+    record GroupSettings(boolean verified, String visibility, boolean enrollmentOpen, boolean askSchool, GroupLink link,
                          List<EnrollmentInboxController.SectionOccupancy> sections, KraalPublicProfile preview) {
     }
 
     record SectionCapacity(UUID sectionId, Integer capacity) {
     }
 
-    record SettingsChange(String visibility, Boolean enrollmentOpen, List<SectionCapacity> capacities) {
+    record SettingsChange(String visibility, Boolean enrollmentOpen, Boolean askSchool, List<SectionCapacity> capacities) {
     }
 
     private final EnrollmentSettings settings;
@@ -65,7 +65,7 @@ class GroupSettingsController {
                     }
                     return new EnrollmentSettings.Capacity(x.sectionId(), x.capacity());
                 }).toList();
-        return view(settings.change(c.visibility(), c.enrollmentOpen(), capacities));
+        return view(settings.change(c.visibility(), c.enrollmentOpen(), c.askSchool(), capacities));
     }
 
     @PostMapping(path = "/v1/kraal/settings/link", produces = "application/json")
@@ -75,7 +75,7 @@ class GroupSettingsController {
 
     private static GroupSettings view(EnrollmentSettings.Settings s) {
         PublicGroups.PublicProfile p = s.preview();
-        return new GroupSettings(s.verified(), s.visibility(), s.enrollmentOpen(),
+        return new GroupSettings(s.verified(), s.visibility(), s.enrollmentOpen(), s.askSchool(),
                 new GroupLink(s.link().code(), s.link().url(), s.link().createdAt()),
                 s.sections().stream().map(EnrollmentInboxController::occupancy).toList(),
                 new KraalPublicProfile(p.id(), p.name(), p.town(), p.enrollmentOpen(), p.roundName(),

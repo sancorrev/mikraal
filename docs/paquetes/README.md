@@ -18,7 +18,7 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 | 05 | [Entrega y revisión de documentos](05-entrega-de-documentos.md) | 03 | Terminado | Pendiente | Pendiente |
 | 06 | [Firma y consentimientos](06-firma-y-consentimientos.md) | 05 | Terminado | Pendiente | Pendiente |
 | 07 | [Ficha de salud](07-ficha-de-salud.md) | 05, 06 | Terminado | Pendiente | Pendiente |
-| 08 | [Cambios de datos y periodo de actualización](08-cambios-de-datos.md) | 05, 07 | Pendiente | Pendiente | Pendiente |
+| 08 | [Cambios de datos y periodo de actualización](08-cambios-de-datos.md) | 05, 07 | En curso (parte 1 de 2) | Pendiente | Pendiente |
 | 09 | [Inicio y pendientes](09-inicio-y-pendientes.md) | 04, 05, 06 | Pendiente | Pendiente | Pendiente |
 | 10 | [Renovación de ronda](10-renovacion-de-ronda.md) | 06, 07, 08, 09 | Pendiente | Pendiente | Pendiente |
 | **Después** | | | | | |

@@ -1,0 +1,24 @@
+meta {
+  name: A birth date that leaves her section's ages is told
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{url}}/v1/kraal/data-change-requests/{{data_2}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.outsideSectionAge: eq true
+}
+
+docs {
+  Nobody is moved automatically: the coordination decides. Package 08.
+}

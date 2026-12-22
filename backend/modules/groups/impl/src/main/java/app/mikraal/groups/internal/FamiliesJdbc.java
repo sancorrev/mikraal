@@ -108,7 +108,7 @@ class FamiliesJdbc implements Families {
         boolean holder = reads.holderOf(p.id()).isPresent();
         return new Details(p.id(), p.name(), p.surnames(), p.birthDate(), reads.section(p.id()).orElse(null),
                 reads.inGroupSince(p.id()), reads.adult(p.birthDate()), holder, myRights, seen,
-                p.version());
+                reads.currentData(p.id()), p.version());
     }
 
     private Set<UUID> myPeople(UUID tenant) {

@@ -1,0 +1,32 @@
+meta {
+  name: The secretary approves the address and rejects the phone
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{url}}/v1/kraal/data-change-requests/{{data_1}}/resolve
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "decisions": [{ "field": "address", "decision": "approve" }, { "field": "phone", "decision": "reject", "reason": "Es el teléfono de la madre (prueba)" }]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq adjusted
+  res.body.resolvedBy.name: eq Pablo
+  res.body.decisions[1].reason: eq Es el teléfono de la madre (prueba)
+}
+
+docs {
+  A part approved counts as «adjust and approve». The approved fields go to the record; event `groups.member-data-changed.v1` with the field names, never their values. Package 08.
+}

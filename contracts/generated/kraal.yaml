@@ -467,6 +467,107 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/data-change-requests:
+    get:
+      operationId: listDataChanges
+      x-public: kraal
+      x-package: "08"
+      tags:
+        - groups
+      summary: Data changes to review
+      description: |
+        Open requests of the members the account reviews as secretary (the secretary and the group coordination),
+        oldest first, with the names of the fields that change. 403 if the account sees no roster.
+      responses:
+        "200":
+          description: Inbox
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataChangeInbox"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/data-change-requests/{id}:
+    get:
+      operationId: getDataChange
+      x-public: kraal
+      x-package: "08"
+      tags:
+        - groups
+      summary: A data change, with the three values of each field
+      description: |
+        For each field: what the family had in front (`before`), what there is now (`current`) and what it proposes
+        (`value`); `currentChanged` lists the fields that changed in between. If the birth date would leave the
+        member outside their section's ages, `outsideSectionAge` says so: nobody is moved automatically. The secretary
+        and the group coordination.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalDataChange"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/data-change-requests/{id}/resolve:
+    post:
+      operationId: resolveDataChange
+      x-public: kraal
+      x-package: "08"
+      tags:
+        - groups
+      summary: Approve or reject each field
+      description: |
+        One decision per field of the request; a rejected field needs a reason for the family. All approved:
+        `approved`; all rejected: `rejected` (nothing changes and what the family sent is kept); a part:
+        `adjusted` («adjust and approve»). The approved fields are written to the record. Of two decisions at once
+        only the first counts (409 `change-request-already-resolved`). Event `groups.member-data-changed.v1` with the
+        names of the fields, never their values.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DataChangeResolution"
+      responses:
+        "200":
+          description: Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalDataChange"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /v1/kraal/document-requests:
     post:
       operationId: requestDocument
@@ -1730,6 +1831,32 @@ components:
           type: string
         language:
           $ref: "#/components/schemas/Language"
+    Address:
+      x-public: common
+      type: object
+      required:
+        - line
+        - postalCode
+        - municipality
+      additionalProperties: false
+      properties:
+        line:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Street
+          number: null
+          floor: null
+        postalCode:
+          type: string
+          pattern: ^[0-9]{5}$
+        municipality:
+          type: string
+          minLength: 1
+          maxLength: 100
+        province:
+          type: string
+          maxLength: 100
     Admission:
       x-public: kraal
       type: object
@@ -1992,6 +2119,69 @@ components:
           pattern: ^\+?[0-9 ]{9,20}$
         language:
           $ref: "#/components/schemas/Language"
+    DataChangeInbox:
+      x-public: kraal
+      type: object
+      required:
+        - changeRequests
+      properties:
+        changeRequests:
+          type: array
+          items:
+            $ref: "#/components/schemas/DataChangeSummary"
+    DataChangeResolution:
+      x-public: kraal
+      type: object
+      required:
+        - decisions
+      additionalProperties: false
+      properties:
+        decisions:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            $ref: "#/components/schemas/FieldDecision"
+    DataChangeStatus:
+      x-public: common
+      type: string
+      enum:
+        - submitted
+        - approved
+        - adjusted
+        - rejected
+        - withdrawn
+    DataChangeSummary:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - member
+        - fields
+        - submittedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        member:
+          $ref: "#/components/schemas/HealthMember"
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/DataField"
+        submittedAt:
+          type: string
+          format: date-time
+    DataField:
+      x-public: common
+      type: string
+      enum:
+        - name
+        - surnames
+        - birthDate
+        - address
+        - phone
+        - school
     DocumentContent:
       x-public: common
       type: object
@@ -2224,6 +2414,26 @@ components:
         - admitted
         - rejected
         - withdrawn
+    FieldDecision:
+      x-public: common
+      type: object
+      required:
+        - field
+        - decision
+      additionalProperties: false
+      properties:
+        field:
+          $ref: "#/components/schemas/DataField"
+        decision:
+          type: string
+          enum:
+            - approve
+            - reject
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Required when rejected; the family reads it
     FileLink:
       x-public: common
       type: object
@@ -2273,6 +2483,7 @@ components:
         - verified
         - visibility
         - enrollmentOpen
+        - askSchool
         - link
         - sections
         - preview
@@ -2280,6 +2491,9 @@ components:
         verified:
           type: boolean
           description: Checked by mikraal (by hand with the pilots)
+        askSchool:
+          type: boolean
+          description: The family gives the member's school (package 08)
         visibility:
           type: string
           enum:
@@ -2739,6 +2953,74 @@ components:
           type: string
           format: uuid
           description: Account that resolved it
+    KraalDataChange:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - status
+        - member
+        - fields
+        - before
+        - current
+        - value
+        - currentChanged
+        - decisions
+        - submittedAt
+        - submittedBy
+        - capacity
+        - outsideSectionAge
+        - canResolve
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/DataChangeStatus"
+        member:
+          $ref: "#/components/schemas/HealthMember"
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/DataField"
+        before:
+          $ref: "#/components/schemas/MemberData"
+          description: What the family had in front
+        current:
+          $ref: "#/components/schemas/MemberData"
+          description: What the record has now (or had when it was resolved)
+        value:
+          $ref: "#/components/schemas/MemberData"
+          description: What the family proposes
+        currentChanged:
+          type: array
+          items:
+            $ref: "#/components/schemas/DataField"
+          description: Fields whose value changed after the family opened the form
+        decisions:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldDecision"
+        submittedAt:
+          type: string
+          format: date-time
+        submittedBy:
+          $ref: "#/components/schemas/PersonName"
+        capacity:
+          type: string
+          enum:
+            - guardian
+            - holder
+        outsideSectionAge:
+          type: boolean
+          description: The proposed (or approved) birth date leaves the member outside their section's ages
+        resolvedAt:
+          type: string
+          format: date-time
+        resolvedBy:
+          $ref: "#/components/schemas/PersonName"
+        canResolve:
+          type: boolean
     KraalEnrollment:
       x-public: kraal
       type: object
@@ -3089,6 +3371,34 @@ components:
                 description: Group member with the same name
                 surnames and date: null
                 if any: null
+    MemberData:
+      x-public: common
+      type: object
+      additionalProperties: false
+      description: The member's data that change by request. In a change, only the listed fields count; one listed without a value is cleared.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        surnames:
+          type: string
+          minLength: 1
+          maxLength: 100
+        birthDate:
+          type: string
+          format: date
+        address:
+          $ref: "#/components/schemas/Address"
+        phone:
+          type: string
+          pattern: ^[+0-9 ()-]{3,40}$
+          description: The member's own phone
+        school:
+          type: string
+          minLength: 1
+          maxLength: 150
+          description: Only if the group asks for it
     MemberDocument:
       x-public: kraal
       type: object
@@ -3202,6 +3512,19 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/RightsChangeDone"
+        address:
+          $ref: "#/components/schemas/Address"
+        phone:
+          type: string
+        school:
+          type: string
+        outsideSectionAge:
+          type: boolean
+          description: The birth date leaves the member outside their section's ages (package 08); nobody is moved automatically
+        pendingDataChangeId:
+          type: string
+          format: uuid
+          description: Open data change request (package 08)
         version:
           type: integer
           format: int64
@@ -3708,6 +4031,9 @@ components:
             - searchable
         enrollmentOpen:
           type: boolean
+        askSchool:
+          type: boolean
+          description: Without a value it stays as it was (package 08)
         capacities:
           type: array
           items:

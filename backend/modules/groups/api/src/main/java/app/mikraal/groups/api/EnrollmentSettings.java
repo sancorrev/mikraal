@@ -10,7 +10,7 @@ public interface EnrollmentSettings {
     record GroupLink(String code, String url, Instant createdAt) {
     }
 
-    record Settings(boolean verified, String visibility, boolean enrollmentOpen, GroupLink link,
+    record Settings(boolean verified, String visibility, boolean enrollmentOpen, boolean askSchool, GroupLink link,
                    List<EnrollmentManagement.Occupancy> sections, PublicGroups.PublicProfile preview) {
     }
 
@@ -19,7 +19,8 @@ public interface EnrollmentSettings {
 
     Settings view();
 
-    Settings change(String visibility, boolean enrollmentOpen, List<Capacity> capacities);
+    /** {@code askSchool} null keeps it as it was (package 08). */
+    Settings change(String visibility, boolean enrollmentOpen, Boolean askSchool, List<Capacity> capacities);
 
     Settings renewLink();
 }

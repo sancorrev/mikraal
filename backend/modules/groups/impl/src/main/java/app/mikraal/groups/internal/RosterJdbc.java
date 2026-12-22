@@ -180,7 +180,7 @@ class RosterJdbc implements Roster {
         guardians.forEach(t -> people.add(t.guardianId()));
         Member e = member(p, accountsOf(people), documentData.membership(p.id()).map(documentData::items).orElse(List.of()));
         return new Details(e, p.birthDate(), reads.inGroupSince(memberId), invitations.ofPeople(people),
-                history(memberId), p.version());
+                history(memberId), reads.currentData(memberId), p.version());
     }
 
     private Member member(Reads.Person p, Map<UUID, UUID> withAccount, List<DocumentData.Item> documents) {

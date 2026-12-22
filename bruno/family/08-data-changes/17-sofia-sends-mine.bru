@@ -1,0 +1,52 @@
+meta {
+  name: Sofía asks to change her own phone
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{url}}/v1/family/me/data-change-requests
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+body:json {
+  {
+    "id": "{{data_sofia}}",
+    "fields": ["phone"],
+    "before": {{sofia_before}},
+    "value": { "phone": "{{new_phone}}" }
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq submitted
+  res.body.id: eq {{data_sofia}}
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("data_sofia", uuid7());
+  const n = String(Date.now());
+  bru.setVar("new_phone", "600 " + n.slice(-6, -3) + " " + n.slice(-3));
+  bru.setVar("new_line", "Calle Bruno " + n.slice(-5));
+}
+
+docs {
+  Package 08.
+}

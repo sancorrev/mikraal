@@ -1,0 +1,31 @@
+meta {
+  name: The group coordinator approves it
+  type: http
+  seq: 31
+}
+
+post {
+  url: {{url}}/v1/kraal/data-change-requests/{{data_3}}/resolve
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "decisions": [{ "field": "phone", "decision": "approve" }]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq approved
+  res.body.resolvedBy.name: eq Marta
+}
+
+docs {
+  Package 08.
+}

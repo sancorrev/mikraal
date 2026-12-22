@@ -1,0 +1,36 @@
+meta {
+  name: Decide it again, change-request-already-resolved
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{url}}/v1/kraal/data-change-requests/{{data_1}}/resolve
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "decisions": [{ "field": "address", "decision": "approve" }, { "field": "phone", "decision": "reject", "reason": "Es el teléfono de la madre (prueba)" }]
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq change-request-already-resolved
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Of two decisions at once only the first counts. Package 08.
+}

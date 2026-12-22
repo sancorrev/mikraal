@@ -1,0 +1,36 @@
+meta {
+  name: The secretary opens it: the three values of each field
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}/v1/kraal/data-change-requests/{{data_1}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.canResolve: eq true
+  res.body.capacity: eq guardian
+  res.body.value.phone: eq {{new_phone}}
+  res.body.value.address.line: eq {{new_line}}
+  res.body.submittedBy.name: eq Ana
+}
+
+tests {
+  test("before, current and value", function () {
+    expect(res.body).to.have.property("before");
+    expect(res.body).to.have.property("current");
+    expect(res.body.currentChanged).to.eql([]);
+  });
+}
+
+docs {
+  What the family had in front, what the record has now and what it proposes; `currentChanged` lists the fields that changed in between. Package 08.
+}

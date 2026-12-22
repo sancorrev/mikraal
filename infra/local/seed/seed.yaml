@@ -15,6 +15,8 @@ groups:
     verified: "true"
     visibility: searchable
     enrollment_open: "true"
+    # Package 08: the group asks the families for the school.
+    ask_school: "true"
     sections:
       - { key: squirrels, id: 019af232-b202-7a41-8c97-3ad86a33c211, name: Ardillas, min_age: 4, max_age: 5 }
       - { key: beavers, id: 019af232-b203-770f-85fa-369e8a35a0c0, name: Castores, min_age: 6, max_age: 7 }
@@ -27,8 +29,11 @@ groups:
     people:
       - { key: ana, id: 019af232-b209-7ce6-9685-a3bd8ca39a6a, name: "Ana", surnames: "Campos Rey", birth_date: "1982-04-11" }
       - { key: javier, id: 019af232-b20a-7ecb-8b5d-deaaaa843096, name: "Javier", surnames: "Herrero Gil", birth_date: "1980-10-02" }
-      - { key: lucia, id: 019af232-b20b-7fd7-80d3-50eb0cd61f92, name: "Lucía", surnames: "Herrero Campos", birth_date: "2014-05-12" }
-      - { key: mario, id: 019af232-b20c-7d9f-8feb-e3603a2593bd, name: "Mario", surnames: "Herrero Campos", birth_date: "2017-03-03" }
+      - { key: lucia, id: 019af232-b20b-7fd7-80d3-50eb0cd61f92, name: "Lucía", surnames: "Herrero Campos", birth_date: "2014-05-12",
+          address_line: "Calle Inventada 1, 2.º B", postal_code: "28801", municipality: "Alcalá de Henares", province: Madrid,
+          school: "Colegio Inventado" }
+      - { key: mario, id: 019af232-b20c-7d9f-8feb-e3603a2593bd, name: "Mario", surnames: "Herrero Campos", birth_date: "2017-03-03",
+          address_line: "Calle Inventada 1, 2.º B", postal_code: "28801", municipality: "Alcalá de Henares", province: Madrid }
       - { key: sofia, id: 019af232-b20d-7dc2-92e3-a2999be59486, name: "Sofía", surnames: "Navarro Pinto", birth_date: "2008-06-15" }
       - { key: daniel, id: 019af232-b20e-7c08-8eed-8d9bb29d4b06, name: "Daniel", surnames: "Ortega Salas", birth_date: "2009-08-20" }
       - { key: carmen, id: 019af232-b20f-7abb-a6b7-5480258b73f1, name: "Carmen", surnames: "Vidal Roca", birth_date: "1984-02-27" }
@@ -120,6 +125,9 @@ groups:
       - { id: 019af232-b291-7f41-8b31-2b3c4d5e6f61, version: 019af232-b292-7a42-8c32-3c4d5e6f7a62, member: lucia,
           signer: ana, account: ana, status: approved, reviewer: irene, allergy: "Polen de gramíneas (dato inventado)" }
       - { id: 019af232-b293-7b43-8d33-4d5e6f7a8b63, member: mario, signer: ana, account: ana, status: submitted }
+    # Package 08: a data change waiting for the secretary (a made-up phone).
+    data_changes:
+      - { id: 019af232-b2a1-7a51-8b41-1a2b3c4d5e71, member: mario, account: ana, submitter: ana, phone: "600 000 001" }
   - key: drago
     id: 019af232-b225-70da-92cb-9038314e15ad
     name: "Grupo Scout Drago 77"
@@ -200,6 +208,8 @@ groups:
     health_records:
       - { id: 019af232-b295-7d45-8f35-6f7a8b9c0d65, version: 019af232-b296-7e46-8a36-7a8b9c0d1e66, member: noa,
           signer: ivan, account: ivan, status: approved, reviewer: tomas, allergy: "Frutos secos (dato inventado)" }
+    data_changes:
+      - { id: 019af232-b2a2-7b52-8c42-2b3c4d5e6f72, member: noa, account: ivan, submitter: ivan, phone: "600 000 002" }
 
 # Accounts: one per person across the platform. idp_subject is the user id in the local Keycloak.
 # Those with a position also have the second factor (TOTP) with the seed's test secret.

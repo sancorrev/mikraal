@@ -36,7 +36,11 @@ class ChildrenController {
 
     record ChildRecord(UUID id, String name, String surnames, LocalDate birthDate, Section section,
                        String inGroupSince, boolean adult, boolean managedByHolder, Set<String> myRights,
-                       List<SeenGuardian> guardians, List<NamedPerson> authorizedToPickUp, long version) {
+                       List<SeenGuardian> guardians, List<NamedPerson> authorizedToPickUp, Address address, String phone,
+                       String school, List<String> pendingDataFields, long version) {
+    }
+
+    record Address(String line, String postalCode, String municipality, String province) {
     }
 
     record Authorization(UUID personId, String name, String surnames, String relationship, Set<String> rights,
@@ -44,7 +48,8 @@ class ChildrenController {
     }
 
     record MyRecord(UUID id, String name, String surnames, LocalDate birthDate, Section section, String inGroupSince,
-                   List<Authorization> authorizations, long version) {
+                   List<Authorization> authorizations, Address address, String phone, String school,
+                   List<String> pendingDataFields, long version) {
     }
 
     record AuthorizationChange(Set<String> rights) {
@@ -71,7 +76,8 @@ class ChildrenController {
                         t.rights(), t.isMe())).toList(),
                 f.guardians().stream().filter(t -> t.rights().contains("pickup"))
                         .map(t -> new NamedPerson(t.personId(), t.name(), t.surnames())).toList(),
-                f.version());
+                address(f.data().data().address()), f.data().data().phone(), f.data().data().school(),
+                List.copyOf(f.data().pendingFields()), f.version());
     }
 
     @GetMapping(path = "/v1/family/me/record", produces = "application/json")
@@ -88,7 +94,12 @@ class ChildrenController {
         return new MyRecord(f.id(), f.name(), f.surnames(), f.birthDate(), section(f.section()), f.inGroupSince(),
                 f.guardians().stream().map(t -> new Authorization(t.personId(), t.name(), t.surnames(), t.relationship(),
                         t.rights(), t.confirmedAt())).toList(),
-                f.version());
+                address(f.data().data().address()), f.data().data().phone(), f.data().data().school(),
+                List.copyOf(f.data().pendingFields()), f.version());
+    }
+
+    static Address address(app.mikraal.groups.api.MemberDataChanges.Address a) {
+        return a == null ? null : new Address(a.line(), a.postalCode(), a.municipality(), a.province());
     }
 
     private static Section section(Families.Section s) {

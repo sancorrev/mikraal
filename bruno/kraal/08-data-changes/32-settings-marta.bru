@@ -1,0 +1,29 @@
+meta {
+  name: Setup: the group's settings
+  type: http
+  seq: 32
+}
+
+get {
+  url: {{url}}/v1/kraal/settings
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.askSchool: eq true
+}
+
+script:post-response {
+  bru.setVar("visibility", res.body.visibility);
+  bru.setVar("enrollment_open", String(res.body.enrollmentOpen));
+}
+
+docs {
+  Package 04's settings, with whether the group asks for the school (package 08). Package 08.
+}

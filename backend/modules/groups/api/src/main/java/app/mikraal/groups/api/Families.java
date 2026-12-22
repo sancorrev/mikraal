@@ -26,7 +26,8 @@ public interface Families {
     }
 
     record Details(UUID id, String name, String surnames, LocalDate birthDate, Section section, String inGroupSince,
-                 boolean adult, boolean managedByHolder, Set<String> myRights, List<Guardian> guardians, long version) {
+                 boolean adult, boolean managedByHolder, Set<String> myRights, List<Guardian> guardians,
+                 MemberDataChanges.Current data, long version) {
     }
 
     /** The account's children in the active group (current guardian). Without "view", name and section are visible. */

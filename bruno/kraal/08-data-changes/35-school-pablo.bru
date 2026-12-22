@@ -1,0 +1,38 @@
+meta {
+  name: The secretary changes it, forbidden
+  type: http
+  seq: 35
+}
+
+put {
+  url: {{url}}/v1/kraal/settings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "visibility": "{{visibility}}",
+    "enrollmentOpen": {{enrollment_open}},
+    "askSchool": true
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Only the group coordination. Package 08.
+}

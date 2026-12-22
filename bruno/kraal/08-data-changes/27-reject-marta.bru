@@ -1,0 +1,30 @@
+meta {
+  name: The group coordinator rejects it
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{url}}/v1/kraal/data-change-requests/{{data_2}}/resolve
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {
+    "decisions": [{ "field": "birthDate", "decision": "reject", "reason": "Falta el libro de familia (prueba)" }]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq rejected
+}
+
+docs {
+  A rejected change alters nothing and keeps what the family sent. Package 08.
+}

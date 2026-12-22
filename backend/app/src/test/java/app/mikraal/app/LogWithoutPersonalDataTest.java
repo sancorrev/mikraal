@@ -118,7 +118,24 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
         assertThat(get("/v1/kraal/members/" + lucia + "/health", pablo).statusCode()).isEqualTo(403);
         assertThat(familyApp("GET", "/v1/family/children/" + lucia + "/health/accesses", ana, null).statusCode()).isEqualTo(200);
 
+        // Package 08: Ana asks to change Lucía's address and phone, fails once with an invalid value, the secretary opens
+        // it and rejects both fields with a reason (the seed stays as it was). No values in the log.
+        String dataChange = "{\"id\":\"%s\",\"fields\":[\"address\",\"phone\"],\"before\":{},\"value\":{\"address\":"
+                + "{\"line\":\"Calle Datosprueba 5\",\"postalCode\":\"%s\",\"municipality\":\"Datosprueba pueblo\"},"
+                + "\"phone\":\"600 987 654\"}}";
+        assertThat(familyApp("POST", "/v1/family/children/" + lucia + "/data-change-requests", ana,
+                dataChange.formatted(app.mikraal.platform.id.Ids.newId(), "288")).statusCode()).isEqualTo(400);
+        java.util.UUID dataRequest = app.mikraal.platform.id.Ids.newId();
+        assertThat(familyApp("POST", "/v1/family/children/" + lucia + "/data-change-requests", ana,
+                dataChange.formatted(dataRequest, "28801")).statusCode()).isEqualTo(200);
+        assertThat(get("/v1/kraal/data-change-requests/" + dataRequest, pablo).statusCode()).isEqualTo(200);
+        assertThat(submit("POST", "/v1/kraal/data-change-requests/" + dataRequest + "/resolve", pablo, "{\"decisions\":["
+                + "{\"field\":\"address\",\"decision\":\"reject\",\"reason\":\"Datosprueba motivo\"},"
+                + "{\"field\":\"phone\",\"decision\":\"reject\",\"reason\":\"Datosprueba motivo\"}]}").statusCode())
+                .isEqualTo(200);
+
         String log = output.getAll();
+        assertThat(log).doesNotContain("Datosprueba").doesNotContain("600 987 654");
         assertThat(log).doesNotContain("Saludprueba").doesNotContain("600111222")
                 .doesNotContain(d.path("text").asString().lines().skip(2).findFirst().orElseThrow());
         assertThat(log).contains("Seed loaded").contains("Internal error id=");

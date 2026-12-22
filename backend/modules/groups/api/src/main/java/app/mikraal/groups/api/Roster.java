@@ -37,7 +37,7 @@ public interface Roster {
     }
 
     record Details(Member member, LocalDate birthDate, String inGroupSince, List<Invitations.View> invitations,
-                 List<ChangeDone> history, long version) {
+                 List<ChangeDone> history, MemberDataChanges.Current data, long version) {
     }
 
     record NewGuardian(UUID id, String name, String surnames, String relationship, Set<String> rights) {
