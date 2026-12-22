@@ -3292,7 +3292,6 @@ components:
       x-public: family
       type: object
       required:
-        - name
         - isMe
       properties:
         id:
@@ -3303,7 +3302,10 @@ components:
           description: Null for the child of an enrollment
           who is not a member yet: null
         name:
-          type: string
+          type:
+            - string
+            - "null"
+          description: Null in an enrollment draft whose name is not written yet
         isMe:
           type: boolean
     HomePending:

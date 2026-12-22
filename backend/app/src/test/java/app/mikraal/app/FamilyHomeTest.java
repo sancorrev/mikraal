@@ -342,20 +342,43 @@ class FamilyHomeTest extends IntegrationTest {
 
     @Test
     void health_changes_under_review_carry_no_detail() throws Exception {
-        // Seed: a change to Mario's health record is waiting in the inbox (package 07).
-        String ana = familySession("ana", BREZO);
-        JsonNode home = home(ana);
+        Family f = family(1, "[\"documents\"]");
+        UUID child = f.children().get(0);
+        String path = "/v1/family/children/" + child + "/health";
+        JsonNode d = read(app("GET", path, f.mother(), null)).path("declaration");
+        HttpResponse<String> sent = app("POST", path + "/change-requests", f.mother(), "{\"id\":\"" + Ids.newId() + "\",\"content\":"
+                + "{\"allergies\":{\"answer\":\"yes\",\"items\":[{\"what\":\"Saludinicio\",\"reaction\":\"Ronchas\",\"action\":\"Avisar\"}]},"
+                + "\"medication\":{\"answer\":\"no\",\"items\":[]},\"diet\":{\"answer\":\"no\"},\"conditions\":{\"answer\":\"unanswered\"},"
+                + "\"observations\":{\"answer\":\"no\"},\"emergencyContacts\":[]},\"declaration\":{\"version\":\""
+                + d.path("version").asString() + "\",\"language\":\"" + d.path("language").asString() + "\",\"wording\":\""
+                + d.path("wording").asString() + "\",\"sha256\":\"" + d.path("sha256").asString() + "\"}}");
+        assertThat(sent.statusCode()).as(sent.body()).isEqualTo(200);
+
+        JsonNode home = home(f.mother());
         JsonNode health = hands(home).stream().filter(h -> h.path("kind").asString().equals("health-in-review")).findFirst()
-                .orElse(null);
-        if (health != null) {
-            assertThat(health.path("reference").isNull() || health.path("reference").isMissingNode()).isTrue();
-            assertThat(health.path("target").path("screen").asString()).isEqualTo("health");
-            assertThat(health.path("members").get(0).path("id").asString()).isEqualTo(SeedData.person("brezo", "mario").toString());
-        }
+                .orElseThrow();
+        assertThat(health.has("reference")).isFalse();
+        assertThat(health.path("target").path("screen").asString()).isEqualTo("health");
+        assertThat(health.path("members").get(0).path("id").asString()).isEqualTo(child.toString());
         String body = home.toString().toLowerCase();
-        for (String word : List.of("allerg", "medic", "dose", "diet", "condition", "content", "declaration")) {
+        for (String word : List.of("saludinicio", "ronchas", "allerg", "medic", "diet", "condition", "content", "declaration")) {
             assertThat(body).doesNotContain(word);
         }
+        // The father cannot see the health record: he is not even told that there is a change.
+        assertThat(hands(home(f.father()))).extracting(h -> h.path("kind").asString()).doesNotContain("health-in-review");
+    }
+
+    @Test
+    void a_draft_without_a_name_yet_is_shown_without_it() throws Exception {
+        Account a = newAccount();
+        UUID id = Ids.newId();
+        HttpResponse<String> r = app("POST", "/v1/family/enrollments", a.token(),
+                "{\"id\":\"" + id + "\",\"groupId\":\"" + BREZO + "\",\"forWhom\":\"child\"}");
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
+        JsonNode row = item(home(a.token()), "enrollment-draft", id);
+        assertThat(row).isNotNull();
+        assertThat(row.path("members").size()).isEqualTo(1);
+        assertThat(row.path("members").get(0).has("name")).isFalse();
     }
 
     @Test
