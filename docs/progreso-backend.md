@@ -167,8 +167,8 @@ cambios en OpenFGA. Pruebas: `TestSetup.TestReviewQueue` (clave `test`, solo en 
 | Datos por confirmar: pendiente para quien puede responder hasta que responde cualquiera | `FamilyHomeTest.data_to_confirm_is_pending_for_who_can_answer_until_any_guardian_answers` (una fila para dos hijos, fecha límite, el padre sin `documents` no lo ve, filtro por hijo, dos periodos, cerrar) y `an_answer_by_the_other_guardian_removes_it_for_both` (y Drago no lo ve); Bruno `journeys/07-update-period/17-home-data-to-confirm` y `24-home-confirmed` |
 | Ningún dato personal en el log | `LogWithoutPersonalDataTest` (inicio con periodo abierto y resumen de tres cargos, uno con un área que falla) |
 
-Resultados (22 dic 2026), con el entorno recreado (`make up`, `make seed`): `make test`: 276 pruebas del backend, 0
-fallos (6 en `KraalSummaryTest` y 15 en `FamilyHomeTest`), contratos 7/7, herramientas 4/4. `make bruno`, dos
+Resultados (22 dic 2026), ya fusionado con `fix(09)` de la rama y con el entorno recreado (`make up`, `make seed`):
+`make test`: 277 pruebas del backend, 0 fallos (6 en `KraalSummaryTest` y 16 en `FamilyHomeTest`), contratos 7/7, herramientas 4/4. `make bruno`, dos
 ejecuciones completas seguidas en verde: familia 292 peticiones y 635 asserts, kraal 400 y 783, recorridos 274 y 489.
 `make bruno-coverage`: 112/112 operaciones, 966 peticiones.
 
