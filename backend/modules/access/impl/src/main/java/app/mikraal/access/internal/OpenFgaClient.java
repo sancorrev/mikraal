@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
@@ -26,6 +27,8 @@ class OpenFgaClient {
 
     record Key(String user, String relation, String object) {
     }
+
+    static final int WRITE_ATTEMPTS = 5;
 
     private final URI base;
     private final String storeName;
@@ -126,8 +129,41 @@ class OpenFgaClient {
                 withdrawals.forEach(c -> a.add(key(c)));
             }
             if (body.has("writes") || body.has("deletes")) {
-                post("stores/" + store + "/write", body);
+                writeChunk(body);
             }
+        }
+    }
+
+    /**
+     * Two writes of the same tuple at once: OpenFGA aborts one with a 409. It is not an outage and the write is
+     * idempotent (duplicates and missing ones are ignored), so it is repeated after a short, random pause.
+     */
+    private void writeChunk(ObjectNode body) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                post("stores/" + store + "/write", body);
+                return;
+            } catch (WriteConflict e) {
+                if (attempt == WRITE_ATTEMPTS) {
+                    throw e;
+                }
+                pause(ThreadLocalRandom.current().nextLong(5, 20L * attempt));
+            }
+        }
+    }
+
+    private static void pause(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new PermissionsUnavailable("Interrupted");
+        }
+    }
+
+    private static final class WriteConflict extends PermissionsUnavailable {
+        WriteConflict() {
+            super("OpenFGA aborted a write because of a conflict");
         }
     }
 
@@ -154,6 +190,9 @@ class OpenFgaClient {
         try {
             HttpResponse<String> r = http.send(request.timeout(Duration.ofSeconds(5)).build(),
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (r.statusCode() == 409) {
+                throw new WriteConflict();
+            }
             if (r.statusCode() / 100 != 2) {
                 throw new PermissionsUnavailable("OpenFGA responded " + r.statusCode() + ": " + r.body());
             }

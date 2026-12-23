@@ -309,6 +309,16 @@ Supuestos S107 a S110. Cambios fuera del 09 que conviene saber:
 Fuera del servidor (web): el texto de cada área y juntar `enrollments`, `waitlist` y `link-requests` bajo
 «Inscripciones» si se quiere.
 
+**Corregido en la revisión posterior (23 dic 2026).** `make bruno` falló una vez en `journeys/07-update-period`: la
+madre recibía 403 `missing-right` sobre el segundo hijo recién admitido. No era de Bruno ni del resumen:
+
+- El hilo de la petición y el repartidor periódico escribían a la vez la misma tupla en OpenFGA, que aborta una de las
+  dos con un 409. Se trataba como OpenFGA caído y el evento esperaba al reintento (unos 2 s). Ahora `OpenFgaClient`
+  repite la escritura, que es idempotente, hasta 5 veces con una pausa corta (`OpenFgaClientTest`).
+- Al admitir, la espera solo miraba que la cuenta estuviera vinculada, cierto desde el primer hijo. Ahora espera
+  también a los derechos sobre ese educando
+  (`EnrollmentTest.admitting_a_second_child_answers_only_when_the_family_already_has_its_rights`).
+
 ---
 
 ## 08 · Cambios de datos y periodo de actualización
