@@ -1,0 +1,27 @@
+meta {
+  name: The father accepts
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{url}}/v1/invitations/accept
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_father}}
+}
+
+body:json {
+  { "invitationId": "{{father_inv}}" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Package 03.
+}

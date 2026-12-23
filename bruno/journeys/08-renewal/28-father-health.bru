@@ -1,0 +1,37 @@
+meta {
+  name: The father: the health record stays the same
+  type: http
+  seq: 28
+}
+
+put {
+  url: {{url}}/v1/family/renewal/members/{{cub_id}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_father}}
+}
+
+body:json {
+  { "version": {{father_version}}, "step": "health", "answer": "unchanged" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.healthOpened: eq true
+  res.body.currentStep: eq documents
+}
+
+script:post-response {
+  bru.setVar("father_version", res.body.version);
+}
+
+docs {
+  Nothing of the record travels in the answer. Package 10.
+}

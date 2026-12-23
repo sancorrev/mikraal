@@ -36,7 +36,7 @@ Cada petición lleva un bloque `docs` con qué hace, quién puede usarla y qué 
 | 05 | Firmar los consentimientos, cambiar la respuesta de imagen y descargar la copia; firmar quita el pendiente del inicio (09) |
 | 06 | Ficha de salud: envío con la declaración, la coordinación corrige una dosis y la familia ve qué cambió, registro de consultas, cambio sin revisar con aviso y aprobación; la secretaría no puede abrirla |
 | 07 | Periodo de actualización: recordatorio genérico, «Todo sigue igual» para dos hijos con las fichas de salud abiertas y, en otro periodo, con cambios (la ficha abierta antes del periodo no cuenta); el inicio muestra «datos por confirmar» hasta responder (09) |
-| 08 | Renovación de dos hijos, empezada por un tutor y terminada por el otro |
+| 08 | Renovación de una educanda con dos tutores: la madre la empieza, el padre recibe «cambió» con lo que tenía cargado, recarga y la termina (ficha abierta antes de confirmarla, firmas de la ronda nueva, también de la madre); el inicio se queda sin la fila y la coordinación la ve renovada |
 | 09 | Rover de 19 años: se gestiona solo, su familia también actúa por él, responde él mismo a sus derechos de imagen y le retira la firma |
 | 10 | Actividad de pago: inscripción, firma, justificante, verificación y recibo |
 | 11 | Lista de espera de una actividad y plaza ofrecida |
@@ -68,6 +68,9 @@ Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un re
 - Cada ejecución planifica su propia ronda 2028–29 en Brezo y la cancela al final (`kraal/11-rounds`). La renovación de
   la 2027–28 de la semilla se abre una vez y volver a abrirla devuelve lo mismo, así que la segunda ejecución da el mismo
   resultado. En Drago la semilla ya trae la renovación abierta.
+- `family/11-renewal` abre también la renovación de la 2027–28 de Brezo (idempotente) y no completa ninguna: la segunda
+  ejecución repite las mismas respuestas y el servidor las toma como ya guardadas. Completar va en
+  `journeys/08-renewal`, con familias nuevas en cada ejecución.
 - Los archivos de muestra están en `bruno/samples/` y son inventados (ver su README): una foto de tarjeta sanitaria con
   un EXIF de posición inventado que el servidor debe quitar, un PDF de una página y un «PDF» que empieza como un
   ejecutable. Se suben a la URL firmada con `body:file` y la ruta es relativa a la colección (`../samples/…`).

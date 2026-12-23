@@ -48,7 +48,8 @@ class KraalSummaryTest extends IntegrationTest {
             "link-requests", new String[] {"/v1/kraal/link-requests", "requests", "createdAt"},
             "documents", new String[] {"/v1/kraal/change-requests", "changeRequests", "submittedAt"},
             "health", new String[] {"/v1/kraal/health-change-requests", "changeRequests", "submittedAt"},
-            "data-changes", new String[] {"/v1/kraal/data-change-requests", "changeRequests", "submittedAt"});
+            "data-changes", new String[] {"/v1/kraal/data-change-requests", "changeRequests", "submittedAt"},
+            "renewal-tracking", new String[] {"/v1/kraal/rounds/{roundId}/tracking", "sections", "decidedAt"});
 
     @Autowired
     TestSetup.TestReviewQueue testQueue;
@@ -107,6 +108,22 @@ class KraalSummaryTest extends IntegrationTest {
     List<JsonNode> inbox(String token, JsonNode area) throws Exception {
         String[] where = INBOXES.get(area.path("inbox").path("name").asString());
         assertThat(where).as(area.toString()).isNotNull();
+        if (where[0].contains("{roundId}")) {
+            // Package 10: the tracking of the round with the renewal open, those with the status of the filter.
+            JsonNode filter = area.path("inbox").path("filter");
+            List<JsonNode> rows = new ArrayList<>();
+            if (filter.path("roundId").isMissingNode()) {
+                return rows;
+            }
+            HttpResponse<String> r = call("GET", where[0].replace("{roundId}", filter.path("roundId").asString()), token, null);
+            assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
+            read(r).path("sections").forEach(sec -> sec.path("members").forEach(m -> {
+                if (m.path("status").asString().equals(filter.path("status").asString())) {
+                    rows.add(m);
+                }
+            }));
+            return rows;
+        }
         String query = area.path("inbox").path("filter").properties().stream()
                 .map(e -> e.getKey() + "=" + e.getValue().asString()).collect(Collectors.joining("&"));
         HttpResponse<String> r = call("GET", where[0] + (query.isEmpty() ? "" : "?" + query), token, null);
@@ -213,8 +230,10 @@ class KraalSummaryTest extends IntegrationTest {
         String irene = session("irene", BREZO);
         // Who decides what (S50, S55, S76, S86), always in the same order.
         assertThat(areas(summary(marta)).keySet())
-                .containsExactly("enrollments", "waitlist", "link-requests", "documents", "health", "data-changes");
-        assertThat(areas(summary(pablo)).keySet()).containsExactly("link-requests", "documents", "data-changes");
+                .containsExactly("enrollments", "waitlist", "link-requests", "documents", "health", "data-changes",
+                        "renewal-not-continuing");
+        assertThat(areas(summary(pablo)).keySet())
+                .containsExactly("link-requests", "documents", "data-changes", "renewal-not-continuing");
         assertThat(areas(summary(irene)).keySet()).containsExactly("enrollments", "waitlist", "documents", "health");
         for (String token : List.of(marta, pablo, irene, session("tomas", DRAGO))) {
             matchesInboxes(token);

@@ -203,7 +203,23 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
         assertThat(submit("POST", "/v1/kraal/rounds/" + round + "/open-renewal", marta, "{}").statusCode()).isEqualTo(409);
         assertThat(submit("POST", "/v1/kraal/rounds/" + round + "/cancel", marta, null).statusCode()).isEqualTo(200);
 
+        // Package 10, second part: in Drago (renewal open in the seed), Iván reads Noa's renewal, sends a wrong step and a
+        // right one, fails to complete it, and Tomás reads the tracking with names. No name in the log.
+        String ivan = app.mikraal.app.testing.Tokens.of(SeedData.subject("ivan"), sid());
+        assertThat(submit("PUT", "/v1/session/context", ivan, "{\"groupId\":\"" + SeedData.group("drago") + "\"}").statusCode())
+                .isEqualTo(200);
+        java.util.UUID noa = SeedData.person("drago", "noa");
+        assertThat(familyApp("GET", "/v1/family/renewal", ivan, null).body()).contains("Noa");
+        assertThat(familyApp("PUT", "/v1/family/renewal/members/" + noa, ivan, "{\"version\":0,\"step\":\"documents\","
+                + "\"answer\":\"Renovacionprueba\"}").statusCode()).isEqualTo(400);
+        assertThat(familyApp("POST", "/v1/family/renewal/members/" + noa + "/complete", ivan, null).statusCode()).isEqualTo(409);
+        String tomas = app.mikraal.app.testing.Tokens.withSecondFactor(SeedData.subject("tomas"), sid());
+        assertThat(submit("PUT", "/v1/session/context", tomas, "{\"groupId\":\"" + SeedData.group("drago") + "\"}").statusCode())
+                .isEqualTo(200);
+        assertThat(get("/v1/kraal/rounds/019af232-b2c2-7b72-8d62-2b3c4d5e6fa2/tracking", tomas).body()).contains("Noa");
+
         String log = output.getAll();
+        assertThat(log).doesNotContain("Renovacionprueba").doesNotContain("Noa").doesNotContain("Hernández Afonso");
         assertThat(log).doesNotContain("Rondaprueba").doesNotContain("Vidal Roca");
         assertThat(log).doesNotContain("Periodoprueba").doesNotContain("javier.herrero@example.com")
                 .doesNotContain("carmen.vidal@example.com");

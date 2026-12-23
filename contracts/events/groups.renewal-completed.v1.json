@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.renewal-completed.v1",
+  "description": "A family (or the holder) completed the renewal of a member for a new round (package 10): the member has a membership in the new round, in the section shown to the family, from the start of the round. Identifiers only: never who completed it nor any answer. The fees come with package 13 from this event; whoever comes from the previous round does not go through a payment plan.",
+  "type": "object",
+  "required": ["roundId", "memberId", "sectionId"],
+  "additionalProperties": false,
+  "properties": {
+    "roundId": { "type": "string", "format": "uuid" },
+    "memberId": { "type": "string", "format": "uuid" },
+    "sectionId": { "type": "string", "format": "uuid" }
+  }
+}

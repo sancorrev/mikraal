@@ -1,0 +1,38 @@
+meta {
+  name: Ana answers that Mario goes on
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{url}}/v1/family/renewal/members/{{id_mario}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "version": {{renewal_version_mario}}, "step": "decision", "answer": "continues" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.steps.decision.answer: eq continues
+  res.body.steps.decision.by.isMe: eq true
+  res.body.status: eq in_progress
+}
+
+script:post-response {
+  bru.setVar("renewal_version_mario_now", res.body.version);
+}
+
+docs {
+  Saved with the version the app had. On the next runs the same answer from the same account is taken as already saved, whatever the version. Package 10.
+}

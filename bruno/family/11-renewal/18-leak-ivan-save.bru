@@ -1,0 +1,38 @@
+meta {
+  name: Iván answers for Mario (Brezo), not found
+  type: http
+  seq: 18
+}
+
+put {
+  url: {{url}}/v1/family/renewal/members/{{id_mario}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+body:json {
+  { "version": 0, "step": "decision", "answer": "not-continuing" }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Leak test. Package 10.
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Ana (a family) on the kraal API, forbidden
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{url}}/v1/kraal/rounds/{{round_seeded}}/tracking
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq second-factor-required
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  The kraal web requires the second factor. Package 10.
+}

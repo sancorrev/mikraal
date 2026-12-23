@@ -1367,6 +1367,139 @@ paths:
           $ref: "#/components/responses/Problem"
         "426":
           $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/renewal:
+    get:
+      operationId: getMyRenewal
+      x-public: family
+      x-package: "10"
+      tags:
+        - groups
+      summary: The renewal open in my group, with each child I can see and where it stands
+      description: |
+        The renewal the group opened for its next round, or `renewal` missing if there is none. For each member of
+        the account who renews (current members of the open round placed in a section of the new round; those the
+        coordination resolves are not listed), the section in the new round (the result, never how it was worked
+        out), the status (`pending` until someone starts, `in_progress`, `completed`, `not_continuing`), the step to
+        go back to, what each guardian or the holder did with their name, the consents of the new round and what is
+        missing to complete it, and what this account can do (`canAct`: the `documents` right or the holder;
+        `canSign`; `whoCanSign` otherwise). The data and guardians shared by siblings are confirmed once:
+        `sharedWith` lists the siblings in the renewal. `texts` carries each text to sign once, in the request's
+        language or the next in its chain, so that the same text is signed for several children at once. Consents
+        are never carried over: they are signed again for the new round.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+      responses:
+        "200":
+          description: The renewal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyRenewal"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/renewal/members/{id}:
+    put:
+      operationId: saveRenewalStep
+      x-public: family
+      x-package: "10"
+      tags:
+        - groups
+      summary: Save one step of a child's renewal, to go on another day
+      description: |
+        One step with the `version` the app had in front of it (0 before anyone started). If the other guardian (or
+        the holder) saved in between: 409 `renewal-changed` with the current version, so that nobody loses what they
+        wrote without notice; two guardians starting at once make one renewal. Repeating the same answer from the
+        same account returns the member unchanged. Steps: `decision` (`continues` or `not-continuing`: not
+        continuing is reversible and the secretary handles the withdrawal; the family never executes it); `data`
+        (`unchanged`, or `changed` with the id of a data change request already sent for the member); `health`
+        (`unchanged` needs this account to have opened the record since the renewal opened, 409
+        `health-record-not-opened`; `changed` with the id of a health record change already sent: never any health
+        data here) and the right to view it; `documents` (`reviewed` or `later`: they can be left for later); and
+        `consents` (`signatures` of the texts shown, saved as signatures of the new round, with the `sign` right or
+        as holder). The other steps need the `documents` right or being the holder. 409 `renewal-closed` after the
+        deadline and `renewal-already-completed` once completed. A member not in the renewal, or not the account's:
+        404.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenewalStepAnswer"
+      responses:
+        "200":
+          description: The member's renewal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RenewalMember"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/renewal/members/{id}/complete:
+    post:
+      operationId: completeRenewal
+      x-public: family
+      x-package: "10"
+      tags:
+        - groups
+      summary: Finish a child's renewal
+      description: |
+        With the decision `continues`, the data and the health record confirmed and the mandatory consents of the new
+        round answered (409 `renewal-incomplete` with `missing` otherwise; documents can be left for later). It does
+        not wait for the group to approve the changes sent. The member gets a membership in the new round, in the
+        section shown, from its start; the current one ends that same day (nothing is overwritten). Completing it
+        again returns it unchanged. The `documents` right or the holder. Event `groups.renewal-completed.v1` (ids
+        only). Whoever comes from the previous round does not go through a payment plan.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The member's renewal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RenewalMember"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
   /v1/family/signatures:
     post:
       operationId: signDocument
@@ -2697,6 +2830,48 @@ components:
           format: date-time
           description: Server time of this answer
           for the offline copy: null
+    FamilyRenewal:
+      x-public: family
+      type: object
+      required:
+        - roundId
+        - roundName
+        - validFrom
+        - validTo
+        - deadline
+        - open
+        - members
+        - texts
+      properties:
+        roundId:
+          type: string
+          format: uuid
+        roundName:
+          type: string
+          description: For example «2027–28»
+        validFrom:
+          type: string
+          format: date
+        validTo:
+          type: string
+          format: date
+        deadline:
+          type: string
+          format: date
+          description: A day in the group's time zone, included
+        open:
+          type: boolean
+          description: False once the deadline has passed (what was saved is kept)
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/RenewalMember"
+          description: The account's members who renew, in name order
+        texts:
+          type: array
+          items:
+            $ref: "#/components/schemas/RenewalText"
+          description: Each text to sign once
     FamilySignature:
       x-public: family
       type: object
@@ -3334,7 +3509,7 @@ components:
       properties:
         kind:
           type: string
-          description: document-missing, document-expired, document-rejected, signature-pending, update-confirmation (review the data in an update period; no reference, the period in target.referenceId, its deadline in deadline) or enrollment-draft; later packages add more
+          description: document-missing, document-expired, document-rejected, signature-pending, update-confirmation (review the data in an update period; no reference, the period in target.referenceId, its deadline in deadline), renewal (renew for the next round; no reference, the round in target.referenceId, the renewal deadline in deadline) or enrollment-draft; later packages add more
         members:
           type: array
           items:
@@ -3402,7 +3577,7 @@ components:
       properties:
         screen:
           type: string
-          description: document, signature, enrollment, health, data-change or update-period (more with later packages)
+          description: document, signature, enrollment, health, data-change, update-period or renewal (more with later packages)
         memberIds:
           type: array
           items:
@@ -3578,6 +3753,13 @@ components:
         version:
           type: integer
           format: int64
+    MyRenewal:
+      x-public: family
+      type: object
+      properties:
+        renewal:
+          $ref: "#/components/schemas/FamilyRenewal"
+          description: Missing when the group has no renewal open
     NamedPerson:
       x-public: common
       type: object
@@ -3815,6 +3997,310 @@ components:
           type: string
           description: Identifier to find an internal error in the log.
       additionalProperties: true
+    RenewalActor:
+      x-public: family
+      type: object
+      required:
+        - name
+        - isMe
+        - capacity
+        - at
+      description: Who did it, in what capacity and when
+      properties:
+        name:
+          type: string
+          description: First name of the guardian or of the holder
+        isMe:
+          type: boolean
+        capacity:
+          type: string
+          enum:
+            - guardian
+            - holder
+            - on-behalf
+          description: "on-behalf: a relative for a member aged 18 to 21"
+        at:
+          type: string
+          format: date-time
+    RenewalConsent:
+      x-public: family
+      type: object
+      required:
+        - documentTypeId
+        - name
+        - answerKind
+        - mandatory
+        - versionId
+        - wording
+      description: A text to read and sign for the new round
+      properties:
+        documentTypeId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        answerKind:
+          type: string
+          enum:
+            - acknowledge
+            - yes-no
+        mandatory:
+          type: boolean
+          description: Needed to complete the renewal
+        versionId:
+          type: string
+          format: uuid
+          description: The text version to sign; with wording
+          it points to an entry of `texts`: null
+        wording:
+          type: string
+          enum:
+            - guardian
+            - adult
+            - on-behalf
+        answer:
+          type: string
+          enum:
+            - signed
+            - yes
+            - no
+          description: The answer that counts in the new round; missing if not answered
+        by:
+          $ref: "#/components/schemas/RenewalActor"
+    RenewalMember:
+      x-public: family
+      type: object
+      required:
+        - member
+        - isMe
+        - to
+        - status
+        - currentStep
+        - version
+        - steps
+        - consents
+        - missing
+        - canAct
+        - canSign
+        - canAnswerHealth
+        - healthOpened
+        - whoCanSign
+        - sharedWith
+      properties:
+        member:
+          $ref: "#/components/schemas/RenewalPerson"
+        isMe:
+          type: boolean
+          description: The account's own record (holder)
+        from:
+          $ref: "#/components/schemas/SectionSummary"
+          description: The section now
+        to:
+          $ref: "#/components/schemas/SectionSummary"
+          description: "The section in the new round: «Mario sigue en Manada»"
+        status:
+          type: string
+          enum:
+            - pending
+            - in_progress
+            - completed
+            - not_continuing
+        currentStep:
+          type: string
+          enum:
+            - decision
+            - data
+            - health
+            - documents
+            - consents
+            - summary
+          description: The first step not done yet; summary when everything is done
+        version:
+          type: integer
+          minimum: 0
+          description: Sent back when saving a step; 0 before anyone started
+        steps:
+          $ref: "#/components/schemas/RenewalSteps"
+        consents:
+          type: array
+          items:
+            $ref: "#/components/schemas/RenewalConsent"
+        missing:
+          type: array
+          items:
+            type: string
+            enum:
+              - decision
+              - data
+              - health
+              - consents
+          description: What is left to complete it; empty once completed or when only completing is left
+        canAct:
+          type: boolean
+          description: "The `documents` right or the holder: decision, data, documents and completing"
+        canSign:
+          type: boolean
+          description: The consents step
+        canAnswerHealth:
+          type: boolean
+          description: The right to view the health record (and to act)
+        healthOpened:
+          type: boolean
+          description: This account opened the health record since the renewal opened
+        whoCanSign:
+          type: array
+          items:
+            type: string
+          description: Who can sign for the member
+          for a guardian who cannot: null
+        sharedWith:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Siblings in the renewal who share a guardian with the member (their common data is confirmed once)
+        completedAt:
+          type: string
+          format: date-time
+        completedBy:
+          $ref: "#/components/schemas/RenewalActor"
+    RenewalPerson:
+      x-public: family
+      type: object
+      required:
+        - id
+        - name
+        - surnames
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        surnames:
+          type: string
+    RenewalSignature:
+      x-public: family
+      type: object
+      required:
+        - id
+        - versionId
+        - language
+        - wording
+        - sha256
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: UUIDv7 of the signature; idempotent by it
+        versionId:
+          type: string
+          format: uuid
+        language:
+          type: string
+        wording:
+          type: string
+          enum:
+            - guardian
+            - adult
+            - on-behalf
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        answer:
+          type: string
+          enum:
+            - yes
+            - no
+          description: Only and always for yes-no consents
+    RenewalStep:
+      x-public: family
+      type: object
+      required:
+        - answer
+        - by
+      properties:
+        answer:
+          type: string
+          description: "decision: continues or not-continuing; data and health: unchanged or changed; documents: reviewed or later"
+        changeRequestId:
+          type: string
+          format: uuid
+          description: The change sent, for data or health «changed»
+        by:
+          $ref: "#/components/schemas/RenewalActor"
+    RenewalStepAnswer:
+      x-public: family
+      type: object
+      required:
+        - version
+        - step
+      properties:
+        version:
+          type: integer
+          minimum: 0
+          description: The version the app had in front of it
+        step:
+          type: string
+          enum:
+            - decision
+            - data
+            - health
+            - documents
+            - consents
+        answer:
+          type: string
+          description: "decision: continues or not-continuing; data and health: unchanged or changed; documents: reviewed or later; not for consents"
+        changeRequestId:
+          type: string
+          format: uuid
+          description: "For data or health «changed»: the change request already sent"
+        signatures:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/RenewalSignature"
+          description: Only for consents
+    RenewalSteps:
+      x-public: family
+      type: object
+      description: The steps saved; a missing one is not done yet. The consents step is in `consents`
+      properties:
+        decision:
+          $ref: "#/components/schemas/RenewalStep"
+        data:
+          $ref: "#/components/schemas/RenewalStep"
+        health:
+          $ref: "#/components/schemas/RenewalStep"
+        documents:
+          $ref: "#/components/schemas/RenewalStep"
+    RenewalText:
+      x-public: family
+      type: object
+      required:
+        - versionId
+        - wording
+        - language
+        - text
+        - sha256
+      properties:
+        versionId:
+          type: string
+          format: uuid
+        wording:
+          type: string
+          enum:
+            - guardian
+            - adult
+            - on-behalf
+        language:
+          type: string
+        text:
+          type: string
+        sha256:
+          type: string
+          description: Sent back when signing
     Right:
       x-public: common
       type: string
@@ -4266,3 +4752,15 @@ x-error-codes:
   health-record-not-opened:
     status: 409
     description: To say the health record is unchanged, this account has to open it first during the period (detail `memberId`).
+  renewal-closed:
+    status: 409
+    description: The renewal is over (its deadline passed), so nothing can be saved or completed. What was saved is kept.
+  renewal-changed:
+    status: 409
+    description: Someone else (the other guardian or the holder) saved this member's renewal since the app read it (detail `version`, the current one). The app reads it again and shows what changed before saving; nothing is lost without notice.
+  renewal-incomplete:
+    status: 409
+    description: The renewal of this member cannot be completed yet (detail `missing`, the steps left, such as `health` or `consents`).
+  renewal-already-completed:
+    status: 409
+    description: The renewal of this member is already completed, so its steps and «stays this year» no longer change (detail `memberId`).

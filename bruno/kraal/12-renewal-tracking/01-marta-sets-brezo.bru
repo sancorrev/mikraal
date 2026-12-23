@@ -1,0 +1,33 @@
+meta {
+  name: Marta sets Brezo and the rounds
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{url}}/v1/session/context
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "groupId": "{{group_brezo}}" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("round_seeded", "019af232-b2c1-7a71-8c61-1a2b3c4d5e91");
+  bru.setVar("round_drago", "019af232-b2c2-7b72-8d62-2b3c4d5e6fa2");
+  bru.setVar("member_sofia", "019af232-b20d-7dc2-92e3-a2999be59486");
+}
+
+docs {
+  Setup. Package 02.
+}

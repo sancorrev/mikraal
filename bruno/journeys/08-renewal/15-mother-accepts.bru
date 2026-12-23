@@ -1,0 +1,27 @@
+meta {
+  name: The mother accepts
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{url}}/v1/invitations/accept
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_mother}}
+}
+
+body:json {
+  { "invitationId": "{{mother_inv}}" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Package 03.
+}

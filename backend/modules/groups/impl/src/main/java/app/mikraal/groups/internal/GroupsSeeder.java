@@ -320,6 +320,24 @@ class GroupsSeeder implements Seeder {
                               values (?, ?, ?, true, ?, ?) on conflict do nothing""")
                         .params(tenant, round, people.get(member), creator, now()).update();
             }
+            // Package 10, part 2: renewals a family already started (decision and data), never consents nor health.
+            for (Seed.Node n : r.list("renewals")) {
+                UUID account = accounts.get(n.text("account"));
+                UUID person = people.get(n.text("person"));
+                StringBuilder steps = new StringBuilder("{");
+                n.node("steps").data().forEach((step, answer) -> steps.append(steps.length() > 1 ? "," : "")
+                        .append('"').append(step).append("\":{\"answer\":\"").append(answer).append("\",\"accountId\":\"")
+                        .append(account).append("\",\"personId\":\"").append(person).append("\",\"capacity\":\"")
+                        .append(n.text("capacity")).append("\",\"at\":\"").append(now().toInstant()).append("\"}"));
+                steps.append('}');
+                Object decision = n.node("steps").data().get("decision");
+                db.jdbc().sql("""
+                              insert into renewal (tenant_id, round_id, member_id, status, decision, current_step, steps, version,
+                                started_by, started_at, updated_at)
+                              values (?, ?, ?, 'in_progress', ?, 'health', ?::jsonb, 1, ?, ?, ?) on conflict do nothing""")
+                        .params(tenant, round, people.get(n.text("member")), decision == null ? null : decision.toString(),
+                                steps.toString(), account, now(), now()).update();
+            }
         }
     }
 

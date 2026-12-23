@@ -345,3 +345,28 @@ codes:
     audience: kraal
     package: "10"
     description: The renewal deadline of the round has already passed. Change it before opening the renewal.
+  renewal-closed:
+    status: 409
+    audience: family
+    package: "10"
+    description: The renewal is over (its deadline passed), so nothing can be saved or completed. What was saved is kept.
+  renewal-changed:
+    status: 409
+    audience: family
+    package: "10"
+    description: Someone else (the other guardian or the holder) saved this member's renewal since the app read it (detail `version`, the current one). The app reads it again and shows what changed before saving; nothing is lost without notice.
+  renewal-incomplete:
+    status: 409
+    audience: family
+    package: "10"
+    description: The renewal of this member cannot be completed yet (detail `missing`, the steps left, such as `health` or `consents`).
+  renewal-already-completed:
+    status: 409
+    audience: common
+    package: "10"
+    description: The renewal of this member is already completed, so its steps and «stays this year» no longer change (detail `memberId`).
+  renewal-not-open:
+    status: 409
+    audience: kraal
+    package: "10"
+    description: The renewal of this round is not open, so there is nothing to track.

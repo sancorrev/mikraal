@@ -1,0 +1,37 @@
+meta {
+  name: The mother's home has the renewal to do
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{url}}/v1/family/home
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_mother}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const items = res.body.pending.items.filter((i) => i.kind === "renewal");
+  test("one renewal row that leads to the renewal of the round", function () {
+    expect(items.length).to.equal(1);
+    expect(items[0].target.screen).to.equal("renewal");
+    expect(items[0].target.referenceId).to.equal(bru.getVar("round_seeded"));
+    expect(items[0].mandatory).to.equal(true);
+  });
+}
+
+docs {
+  Package 09 and 10.
+}

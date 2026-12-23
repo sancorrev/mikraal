@@ -113,7 +113,14 @@ aquí antes de usarlo.
 | destino (de una fila) | target | `screen`, `memberIds`, `referenceId`, `forMe` |
 | al día («Estás al día») | up to date | `upToDate`: nada pendiente y todos los proveedores respondieron |
 | datos por confirmar (en un periodo) | update confirmation | Pendiente `update-confirmation`, proveedor `update-periods`; destino `update-period` |
-| renovación de ronda | renewal | Paquete 10. Por educando y ronda; la familia renueva en la parte 2 |
+| renovación de ronda | renewal | Paquete 10. Por educando y ronda: `groups.renewal`; `GET /v1/family/renewal` |
+| paso (de la renovación) | step | `decision`, `data`, `health`, `documents`, `consents`, `summary`; `currentStep`, `steps` |
+| sigue / no continúa | continues / not-continuing | Respuesta del paso `decision`; estado `not_continuing` |
+| sin cambios / con cambios | unchanged / changed | Respuesta de los pasos `data` y `health` (`changed` con `changeRequestId`) |
+| revisados / después | reviewed / later | Respuesta del paso `documents` |
+| completar la renovación | complete | `POST /v1/family/renewal/members/{id}/complete`; estado `completed`, `completedBy` |
+| en calidad de | capacity | `guardian`, `holder`, `on-behalf` (quién hizo cada paso) |
+| seguimiento de la renovación | renewal tracking | `GET /v1/kraal/rounds/{id}/tracking`; `fullView`, `totals`, `sections` |
 | ronda planificada / nueva ronda | planned round | `groups.round` con `status = 'pending_setup'`; en la API `status: planned`. `/v1/kraal/rounds` |
 | abrir la renovación | open renewal | `POST /v1/kraal/rounds/{id}/open-renewal`; `renewalOpenedAt`, `renewalDeadline` (fecha límite) |
 | cancelar una ronda planificada | cancel | `POST /v1/kraal/rounds/{id}/cancel`; `status: cancelled` |
@@ -271,6 +278,11 @@ aquí antes de usarlo.
 | renovacion-ya-abierta | renewal-already-open |
 | renovacion-sobre-el-tope | renewal-over-capacity |
 | renovacion-fuera-de-plazo | renewal-deadline-passed |
+| renovacion-cerrada | renewal-closed |
+| renovacion-cambiada | renewal-changed |
+| renovacion-incompleta | renewal-incomplete |
+| renovacion-ya-completada | renewal-already-completed |
+| renovacion-no-abierta | renewal-not-open |
 
 ## Eventos
 
@@ -298,5 +310,5 @@ aquí antes de usarlo.
 | `grupo.periodo-actualizacion-abierto.v1` | `groups.update-period-opened.v1` |
 | `grupo.datos-confirmados.v1` | `groups.data-confirmed.v1` |
 | `grupo.ronda-abierta.v1` | `groups.round-opened.v1` |
-| `grupo.renovacion-completada.v1` | `groups.renewal-completed.v1` (parte 2 del 10) |
+| `grupo.renovacion-completada.v1` | `groups.renewal-completed.v1` (ronda, educando y sección) |
 | `grupo.persona-dada-de-baja.v1` | `groups.person-withdrawn.v1` (parte 3 del 10) |

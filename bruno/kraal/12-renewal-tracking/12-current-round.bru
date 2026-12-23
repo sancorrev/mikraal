@@ -1,0 +1,30 @@
+meta {
+  name: The current round has no renewal to follow, renewal-not-open
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{url}}/v1/kraal/rounds/019af232-b208-7a7d-85d7-b6852a69a0c3/tracking
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq renewal-not-open
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Only a planned round with its renewal open. Package 10.
+}

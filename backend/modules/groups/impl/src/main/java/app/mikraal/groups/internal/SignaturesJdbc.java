@@ -65,7 +65,7 @@ class SignaturesJdbc implements Signatures {
         UUID account = DocumentAccess.account();
         Set<UUID> me = access.myPeople();
         return db.tx().inGroup(() -> {
-            Context c = context(account, me, typeId, memberId);
+            Context c = context(account, me, typeId, memberId, null);
             if (!access.canSee(account, memberId) && !access.can(account, Relations.CAN_SIGN, memberId)) {
                 throw new BusinessError("missing-right", 403, Map.of("right", "view"));
             }
@@ -83,6 +83,18 @@ class SignaturesJdbc implements Signatures {
 
     @Override
     public List<Signature> sign(NewSignatures n) {
+        return sign(n, null);
+    }
+
+    /**
+     * Package 10: signatures for the new round of a renewal, with that round and the member's section in it instead of
+     * the current membership. Joins the caller's transaction; the caller checks that the member renews.
+     */
+    List<Signature> signInRound(NewSignatures n, UUID roundId, UUID sectionId) {
+        return sign(n, member -> new DocumentData.Membership(member, sectionId, roundId));
+    }
+
+    private List<Signature> sign(NewSignatures n, java.util.function.Function<UUID, DocumentData.Membership> inRound) {
         validate(n);
         UUID account = DocumentAccess.account();
         Set<UUID> me = access.myPeople();
@@ -97,7 +109,8 @@ class SignaturesJdbc implements Signatures {
                     r.add(signatures.view(retry(existing.get(), account, item, text), account));
                     continue;
                 }
-                Context c = context(account, me, text.typeId(), item.memberId());
+                Context c = context(account, me, text.typeId(), item.memberId(),
+                        inRound == null ? null : inRound.apply(item.memberId()));
                 if (c.type().archived()) {
                     throw new BusinessError("document-type-archived", 409);
                 }
@@ -175,12 +188,12 @@ class SignaturesJdbc implements Signatures {
      * Who acts for the member and in what capacity, by the server's clock in the group's time zone: whoever turns 18
      * while their mother reads is signed for on their behalf. A member who is not the account's answers 404.
      */
-    private Context context(UUID account, Set<UUID> me, UUID typeId, UUID memberId) {
+    private Context context(UUID account, Set<UUID> me, UUID typeId, UUID memberId, DocumentData.Membership inRound) {
         UUID person = access.requireFamily(account, me, memberId);
         Documents.TypeInfo t = data.type(typeId).filter(x -> DocumentData.READ_AND_SIGN.equals(x.documentClass()))
                 .orElseThrow(Reads::notFound);
         SignatureData.Head head = signatures.head(typeId).orElseThrow(Reads::notFound);
-        DocumentData.Membership m = data.membership(memberId).orElseThrow(Reads::notFound);
+        DocumentData.Membership m = inRound != null ? inRound : data.membership(memberId).orElseThrow(Reads::notFound);
         if (!DocumentData.applies(t, m.sectionId()) && !data.requested(memberId, typeId, m.roundId())) {
             throw Reads.notFound();
         }
@@ -209,7 +222,7 @@ class SignaturesJdbc implements Signatures {
     }
 
     /** The text in the language asked for, or the next one in its chain (Valencian, Catalan, Spanish). */
-    private Optional<SignatureData.WordingRow> served(UUID textId, Language language, String wording) {
+    Optional<SignatureData.WordingRow> served(UUID textId, Language language, String wording) {
         for (Language l : (language == null ? Language.ES_ES : language).chain()) {
             Optional<SignatureData.WordingRow> w = signatures.wording(textId, l.label(), wording);
             if (w.isPresent()) {
@@ -238,7 +251,7 @@ class SignaturesJdbc implements Signatures {
                 .anyMatch(g -> "holder".equals(g.origin()) && g.rights().contains("sign"));
     }
 
-    private List<String> whoCanSign(UUID memberId, Reads.Person member) {
+    List<String> whoCanSign(UUID memberId, Reads.Person member) {
         List<String> r = new ArrayList<>();
         if (reads.holderOf(memberId).isPresent()) {
             r.add(member.name() + " " + member.surnames());

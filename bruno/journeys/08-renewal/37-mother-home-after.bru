@@ -1,0 +1,33 @@
+meta {
+  name: The mother's home has no renewal left
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{url}}/v1/family/home
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_mother}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("no renewal row", function () {
+    expect(res.body.pending.items.filter((i) => i.kind === "renewal").length).to.equal(0);
+  });
+}
+
+docs {
+  Package 09 and 10.
+}

@@ -21,7 +21,7 @@ assert {
 
 tests {
   test("only the areas this person decides, in order", function () {
-    expect(res.body.areas.map((a) => a.key)).to.eql(["link-requests", "documents", "data-changes"]);
+    expect(res.body.areas.map((a) => a.key)).to.eql(["link-requests", "documents", "data-changes", "renewal-not-continuing"]);
   });
   test("saves each area for its inbox", function () {
     res.body.areas.forEach((a) => bru.setVar("pablo_" + a.key.replace("-", "_"), a.count));

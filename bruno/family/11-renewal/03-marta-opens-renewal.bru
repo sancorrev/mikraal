@@ -1,0 +1,28 @@
+meta {
+  name: Marta opens the renewal of the seeded 2027–28
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{url}}/v1/kraal/rounds/019af232-b2c1-7a71-8c61-1a2b3c4d5e91/open-renewal
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_renewal_coordinator}}
+}
+
+body:json {
+  { "acceptOverCapacity": true }
+}
+
+assert {
+  res.status: eq 200
+  res.body.renewalOpenedAt: isString
+}
+
+docs {
+  Setup, idempotent: the first run opens it, the next ones get it unchanged. Package 10.
+}

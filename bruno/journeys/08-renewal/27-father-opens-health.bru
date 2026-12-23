@@ -1,0 +1,27 @@
+meta {
+  name: The father opens the cub's health record
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{url}}/v1/family/children/{{cub_id}}/health
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_father}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  The opening is audited. Package 07.
+}

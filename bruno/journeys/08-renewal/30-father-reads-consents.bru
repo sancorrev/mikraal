@@ -1,0 +1,54 @@
+meta {
+  name: The father reads the consents of the new round
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{url}}/v1/family/renewal
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_father}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  const cub = res.body.renewal.members.find((m) => m.member.id === bru.getVar("cub_id"));
+  const text = (c) => res.body.renewal.texts.find((t) => t.versionId === c.versionId && t.wording === c.wording);
+  const signatures = cub.consents.map((c) => {
+    const t = text(c);
+    const s = { id: uuid7(), versionId: t.versionId, language: t.language, wording: t.wording, sha256: t.sha256 };
+    if (c.answerKind === "yes-no") s.answer = "yes";
+    return s;
+  });
+  bru.setVar("father_signatures", JSON.stringify({ version: cub.version, step: "consents", signatures }));
+}
+
+tests {
+  const cub = res.body.renewal.members.find((m) => m.member.id === bru.getVar("cub_id"));
+  test("the consents of the new section, with their texts", function () {
+    expect(cub.consents.length).to.be.greaterThan(0);
+    cub.consents.forEach((c) => expect(res.body.renewal.texts.some((t) => t.versionId === c.versionId)).to.equal(true));
+  });
+}
+
+docs {
+  Package 10.
+}

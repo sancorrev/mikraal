@@ -1,0 +1,31 @@
+meta {
+  name: Pablo sees only who does not continue
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}/v1/kraal/rounds/{{round_seeded}}/tracking
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.fullView: eq false
+}
+
+tests {
+  test("every member listed is one who does not continue; the totals are still there", function () {
+    res.body.sections.flatMap((s) => s.members).forEach((m) => expect(m.status).to.equal("not_continuing"));
+    expect(res.body.totals.renewed).to.be.a("number");
+  });
+}
+
+docs {
+  The secretary handles the ones who leave (the «no continúan» area of the summary leads here). Package 10.
+}

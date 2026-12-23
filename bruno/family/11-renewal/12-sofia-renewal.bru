@@ -1,0 +1,44 @@
+meta {
+  name: Sofía sees her own renewal, already started
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{url}}/v1/family/renewal
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const me = res.body.renewal.members.find((m) => m.isMe);
+  bru.setVar("id_sofia", me.member.id);
+  bru.setVar("renewal_version_sofia", me.version);
+}
+
+tests {
+  const me = res.body.renewal.members.find((m) => m.isMe);
+  test("she is the holder and finds the decision and the data she already answered", function () {
+    expect(me.to.type).to.equal("rovers");
+    expect(me.steps.decision.answer).to.equal("continues");
+    expect(me.steps.decision.by.capacity).to.equal("holder");
+    expect(me.steps.data.answer).to.equal("unchanged");
+    expect(me.canAct).to.equal(true);
+  });
+}
+
+docs {
+  The holder renews herself. Package 10.
+}

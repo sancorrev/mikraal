@@ -4,6 +4,7 @@ import app.mikraal.access.api.Forbidden;
 import app.mikraal.access.api.Permissions;
 import app.mikraal.access.api.Relations;
 import app.mikraal.groups.api.Enrollments;
+import app.mikraal.groups.api.Renewals;
 import app.mikraal.groups.api.UpdatePeriods;
 import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.db.ModuleDb;
@@ -28,6 +29,7 @@ final class PendingProviders {
     static final String HEALTH = "health";
     static final String DATA_CHANGE = "data-change";
     static final String UPDATE_PERIOD = "update-period";
+    static final String RENEWAL = "renewal";
 
     private PendingProviders() {
     }
@@ -283,6 +285,47 @@ final class PendingProviders {
                     pending.add(new Pending("update-confirmation", new Member(m.member().id(), m.member().name(), m.isMe()),
                             null, p.deadline(), false, true, p.openedAt(), DOCUMENTS, new Target(UPDATE_PERIOD, p.id())));
                 }
+            }
+            return new Snapshot(pending, List.of());
+        }
+    }
+
+    /**
+     * Renewing for the next round (package 10): one item per member the account can renew (the {@code documents} right
+     * or the holder) whose renewal is neither completed nor declined, while the renewal is open. Its deadline is the
+     * renewal's; several children of the same round make one row in the home. A guardian without the sign right still
+     * sees it: they go as far as they can and the renewal says who has to finish it.
+     */
+    static final class RenewalProvider implements PendingProvider {
+
+        private final Renewals renewals;
+
+        RenewalProvider(Renewals renewals) {
+            this.renewals = renewals;
+        }
+
+        @Override
+        public String key() {
+            return "renewal";
+        }
+
+        @Override
+        public Snapshot snapshot() {
+            account();
+            if (CurrentContext.tenantId().isEmpty()) {
+                return Snapshot.empty();
+            }
+            Renewals.Renewal r = renewals.mine(null);
+            if (r == null || !r.open()) {
+                return Snapshot.empty();
+            }
+            List<Pending> pending = new ArrayList<>();
+            for (Renewals.Member m : r.members()) {
+                if (!m.canAct() || Renewals.COMPLETED.equals(m.status()) || Renewals.NOT_CONTINUING.equals(m.status())) {
+                    continue;
+                }
+                pending.add(new Pending("renewal", new Member(m.member().id(), m.member().name(), m.isMe()), null, r.deadline(),
+                        false, true, r.openedAt(), DOCUMENTS, new Target(RENEWAL, r.roundId())));
             }
             return new Snapshot(pending, List.of());
         }

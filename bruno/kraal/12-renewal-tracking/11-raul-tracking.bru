@@ -1,0 +1,30 @@
+meta {
+  name: Raúl, troop scouter, cannot follow the renewal
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}/v1/kraal/rounds/{{round_seeded}}/tracking
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 10.
+}

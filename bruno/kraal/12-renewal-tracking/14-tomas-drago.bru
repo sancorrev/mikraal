@@ -1,0 +1,32 @@
+meta {
+  name: Tomás follows Drago's renewal, with Noa and nothing of Brezo
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{url}}/v1/kraal/rounds/{{round_drago}}/tracking
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.fullView: eq true
+}
+
+tests {
+  test("Noa is there; nobody of Brezo", function () {
+    const all = res.body.sections.flatMap((s) => s.members);
+    expect(all.some((m) => m.name === "Noa")).to.equal(true);
+    expect(all.some((m) => m.id === bru.getVar("member_sofia"))).to.equal(false);
+  });
+}
+
+docs {
+  Leak test, the other way round. Package 10.
+}

@@ -1,0 +1,33 @@
+meta {
+  name: Marta sees the cub renewed
+  type: http
+  seq: 38
+}
+
+get {
+  url: {{url}}/v1/kraal/rounds/{{round_seeded}}/tracking
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("renewed in the section of the new round, with the date", function () {
+    const s = res.body.sections.find((x) => x.members.some((m) => m.id === bru.getVar("cub_id")));
+    const cub = s.members.find((m) => m.id === bru.getVar("cub_id"));
+    expect(cub.status).to.equal("completed");
+    expect(cub.completedAt).to.be.a("string");
+    expect(s.counts.renewed).to.be.greaterThan(0);
+  });
+}
+
+docs {
+  Package 10.
+}

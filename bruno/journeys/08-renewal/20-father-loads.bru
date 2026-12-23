@@ -1,0 +1,45 @@
+meta {
+  name: The father opens the renewal (and leaves it loaded)
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{url}}/v1/family/renewal
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_father}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const cub = res.body.renewal.members.find((m) => m.member.id === bru.getVar("cub_id"));
+  bru.setVar("father_version", cub.version);
+}
+
+tests {
+  const cub = res.body.renewal.members.find((m) => m.member.id === bru.getVar("cub_id"));
+  test("the cub is there, not started, with what is missing and who can sign", function () {
+    expect(cub.status).to.equal("pending");
+    expect(cub.version).to.equal(0);
+    expect(cub.currentStep).to.equal("decision");
+    expect(cub.missing).to.include("decision");
+    expect(cub.to.id).to.be.a("string");
+    expect(cub.canAct).to.equal(true);
+    expect(cub.canSign).to.equal(true);
+  });
+}
+
+docs {
+  Package 10.
+}

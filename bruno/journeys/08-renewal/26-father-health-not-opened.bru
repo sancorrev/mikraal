@@ -1,0 +1,38 @@
+meta {
+  name: The father confirms the health record without opening it, health-record-not-opened
+  type: http
+  seq: 26
+}
+
+put {
+  url: {{url}}/v1/family/renewal/members/{{cub_id}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_father}}
+}
+
+body:json {
+  { "version": {{father_version}}, "step": "health", "answer": "unchanged" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq health-record-not-opened
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  «Sigue igual» only after looking at it during the renewal. Package 10.
+}

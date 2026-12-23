@@ -1,6 +1,7 @@
 package app.mikraal.app.bff.kraal;
 
 import app.mikraal.groups.api.Families;
+import app.mikraal.groups.api.Renewals;
 import app.mikraal.groups.api.Rounds;
 import app.mikraal.platform.errors.BusinessError;
 import java.time.Instant;
@@ -67,10 +68,40 @@ class RoundsController {
     record KraalRounds(List<KraalRound> rounds) {
     }
 
-    private final Rounds rounds;
+    record RenewalCounts(int renewed, int inProgress, int notStarted, int notContinuing) {
+    }
 
-    RoundsController(Rounds rounds) {
+    record TrackedMember(UUID id, String name, String surnames, Section from, String status, Instant updatedAt,
+                         Instant completedAt, Instant decidedAt) {
+    }
+
+    record TrackedSection(Section section, RenewalCounts counts, List<TrackedMember> members) {
+    }
+
+    record RenewalTracking(UUID roundId, String roundName, LocalDate renewalDeadline, Instant renewalOpenedAt,
+                           boolean fullView, RenewalCounts totals, List<TrackedSection> sections) {
+    }
+
+    private final Rounds rounds;
+    private final Renewals renewals;
+
+    RoundsController(Rounds rounds, Renewals renewals) {
         this.rounds = rounds;
+        this.renewals = renewals;
+    }
+
+    /** Package 10, second part: how the renewal is going, by section of the new round. */
+    @GetMapping(path = "/v1/kraal/rounds/{id}/tracking", produces = "application/json")
+    RenewalTracking tracking(@PathVariable UUID id) {
+        Renewals.Tracking t = renewals.tracking(id);
+        return new RenewalTracking(t.roundId(), t.roundName(), t.renewalDeadline(), t.renewalOpenedAt(), t.fullView(),
+                counts(t.totals()), t.sections().stream().map(s -> new TrackedSection(section(s.section()), counts(s.counts()),
+                        s.members().stream().map(m -> new TrackedMember(m.id(), m.name(), m.surnames(), section(m.from()),
+                                m.status(), m.updatedAt(), m.completedAt(), m.decidedAt())).toList())).toList());
+    }
+
+    private static RenewalCounts counts(Renewals.Counts c) {
+        return new RenewalCounts(c.renewed(), c.inProgress(), c.notStarted(), c.notContinuing());
     }
 
     @GetMapping(path = "/v1/kraal/rounds", produces = "application/json")

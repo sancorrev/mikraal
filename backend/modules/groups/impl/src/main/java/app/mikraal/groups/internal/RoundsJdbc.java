@@ -182,6 +182,10 @@ final class RoundsJdbc implements Rounds {
             if (scope.members().stream().noneMatch(m -> m.id().equals(memberId))) {
                 throw Reads.notFound();
             }
+            // Once the family completed the renewal, the member's section in the new round is frozen.
+            if (!frozen(roundId, Set.of(memberId)).isEmpty()) {
+                throw new BusinessError("renewal-already-completed", 409, Map.of("memberId", memberId.toString()));
+            }
             db.jdbc().sql("""
                     insert into round_stay (tenant_id, round_id, member_id, stays, set_by, set_at) values (?, ?, ?, ?, ?, ?)
                     on conflict (tenant_id, round_id, member_id) do update set stays = excluded.stays, set_by = excluded.set_by,
@@ -346,35 +350,83 @@ final class RoundsJdbc implements Rounds {
         return new Scope(members, sections);
     }
 
-    private Preview preview(Row round) {
-        Scope scope = scope(round);
+    /** A current member of the open round placed in the new round; {@code to} is frozen once the renewal is completed. */
+    record Placed(Current member, int roundAge, boolean stays, RenewalRules.SectionAges from, RenewalRules.SectionAges to,
+                  String outcome) {
+
+        boolean renews() {
+            return RENEWS.equals(outcome);
+        }
+    }
+
+    /** Package 10, part 2: the planned round whose renewal is open, if any (one per group at most). */
+    Optional<Row> withRenewalOpen() {
+        return db.jdbc().sql(COLUMNS + "where status = 'pending_setup' and renewal_opened_at is not null")
+                .query(RoundsJdbc::row).optional();
+    }
+
+    Optional<Row> findRound(UUID id) {
+        return find(id);
+    }
+
+    /** Members whose renewal of that round is completed, with the section frozen then. */
+    private Map<UUID, UUID> frozen(UUID round, Set<UUID> members) {
+        Map<UUID, UUID> r = new HashMap<>();
+        db.jdbc().sql("""
+                select member_id, target_section_id from renewal
+                where round_id = ? and status = 'completed' and (cardinality(?::uuid[]) = 0 or member_id = any(?::uuid[]))""")
+                .params(round, members.toArray(UUID[]::new), members.toArray(UUID[]::new))
+                .query((rs, n) -> r.put(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class))).list();
+        return r;
+    }
+
+    /** The current members of the open round, each placed in the new round, in name order. */
+    List<Placed> placed(Row round) {
+        return placed(round, scope(round));
+    }
+
+    private List<Placed> placed(Row round, Scope scope) {
         Map<UUID, RenewalRules.SectionAges> byId = new HashMap<>();
         scope.sections().forEach(s -> byId.put(s.id(), s));
         Set<UUID> staying = new HashSet<>(db.jdbc().sql("select member_id from round_stay where round_id = ? and stays")
                 .param(round.id()).query(UUID.class).list());
+        Map<UUID, UUID> frozen = frozen(round.id(), Set.of());
+        int start = round.validFrom().getYear();
+        List<Placed> r = new ArrayList<>();
+        for (Current m : scope.members()) {
+            RenewalRules.SectionAges from = byId.get(m.sectionId());
+            int age = RenewalRules.roundAge(start, m.birthDate().getYear());
+            boolean stays = staying.contains(m.id());
+            UUID to = frozen.get(m.id());
+            RenewalRules.Placement p = to != null && byId.containsKey(to) ? new RenewalRules.Placement(byId.get(to), RENEWS)
+                    : RenewalRules.place(scope.sections(), from, age, stays);
+            r.add(new Placed(m, age, stays, from, p.to(), p.outcome()));
+        }
+        return r;
+    }
+
+    private Preview preview(Row round) {
         Map<UUID, Integer> capacity = new HashMap<>();
         db.jdbc().sql("select section_id, capacity from round_section where round_id = ?").param(round.id())
                 .query((rs, n) -> capacity.put(rs.getObject(1, UUID.class), (Integer) rs.getObject(2))).list();
+        Scope scope = scope(round);
 
         List<PreviewMember> members = new ArrayList<>();
         Map<UUID, Integer> expected = new HashMap<>();
         Map<UUID, Integer> stayingIn = new HashMap<>();
         List<UUID> renewing = new ArrayList<>();
-        int start = round.validFrom().getYear();
-        for (Current m : scope.members()) {
-            RenewalRules.SectionAges from = byId.get(m.sectionId());
-            int age = RenewalRules.roundAge(start, m.birthDate().getYear());
-            boolean stays = staying.contains(m.id());
-            RenewalRules.Placement p = RenewalRules.place(scope.sections(), from, age, stays);
-            if (RENEWS.equals(p.outcome())) {
+        for (Placed p : placed(round, scope)) {
+            Current m = p.member();
+            RenewalRules.SectionAges from = p.from();
+            if (p.renews()) {
                 renewing.add(m.id());
                 expected.merge(p.to().id(), 1, Integer::sum);
                 if (from != null && p.to().id().equals(from.id())) {
                     stayingIn.merge(from.id(), 1, Integer::sum);
                 }
             }
-            members.add(new PreviewMember(m.id(), m.name(), m.surnames(), age, section(from), section(p.to()), stays,
-                    p.outcome()));
+            members.add(new PreviewMember(m.id(), m.name(), m.surnames(), p.roundAge(), section(from), section(p.to()),
+                    p.stays(), p.outcome()));
         }
         List<PreviewSection> sections = new ArrayList<>();
         boolean over = false;
@@ -401,7 +453,7 @@ final class RoundsJdbc implements Rounds {
 
     // --- Views ---
 
-    private static Families.Section section(RenewalRules.SectionAges s) {
+    static Families.Section section(RenewalRules.SectionAges s) {
         return s == null ? null : new Families.Section(s.id(), s.name(), s.type());
     }
 

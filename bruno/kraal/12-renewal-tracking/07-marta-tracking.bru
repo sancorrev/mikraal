@@ -1,0 +1,49 @@
+meta {
+  name: Marta follows the renewal, everyone by the section they go to
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/kraal/rounds/{{round_seeded}}/tracking
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.roundId: eq {{round_seeded}}
+  res.body.fullView: eq true
+  res.body.renewalDeadline: eq 2027-07-15
+  res.body.renewalOpenedAt: isString
+}
+
+tests {
+  const all = res.body.sections.flatMap((s) => s.members);
+  test("the counters add up, by section and in total", function () {
+    const sum = (c) => c.renewed + c.inProgress + c.notStarted + c.notContinuing;
+    res.body.sections.forEach((s) => expect(sum(s.counts)).to.equal(s.members.length));
+    expect(sum(res.body.totals)).to.equal(all.length);
+  });
+  test("Sofía goes on in the rovers and has already started", function () {
+    const sofia = all.find((m) => m.id === bru.getVar("member_sofia"));
+    expect(sofia.status).to.be.oneOf(["in_progress", "completed"]);
+    expect(sofia.updatedAt).to.be.a("string");
+    const rovers = res.body.sections.find((s) => s.members.some((m) => m.id === bru.getVar("member_sofia")));
+    expect(rovers.section.type).to.equal("rovers");
+  });
+  test("nothing of the steps' answers nor of health", function () {
+    const text = JSON.stringify(res.body);
+    expect(text).to.not.contain("steps");
+    expect(text).to.not.contain("health");
+    expect(text).to.not.contain("unchanged");
+  });
+}
+
+docs {
+  Status per member (`pending`, `in_progress`, `completed`, `not_continuing`) with the section of the next round. Package 10.
+}

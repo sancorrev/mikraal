@@ -250,4 +250,39 @@ final class ReviewQueues {
                     "data-changes", Map.of(), (Object) array(reviewable)));
         }
     }
+
+    /**
+     * Members who do not continue in the open renewal (package 10), for the secretary to handle their withdrawal: the
+     * secretary and the group coordination ({@code manage_families}). Without a renewal open it is a zero.
+     */
+    static final class NotContinuingQueue implements ReviewQueueProvider {
+
+        private final RenewalsJdbc renewals;
+        private final Permissions permissions;
+
+        NotContinuingQueue(RenewalsJdbc renewals, Permissions permissions) {
+            this.renewals = renewals;
+            this.permissions = permissions;
+        }
+
+        @Override
+        public String key() {
+            return "renewal-not-continuing";
+        }
+
+        @Override
+        public int order() {
+            return 70;
+        }
+
+        @Override
+        public Optional<Queue> queue() {
+            UUID account = account();
+            UUID tenant = CurrentContext.tenantRequired();
+            if (!permissions.can(account, Relations.MANAGE_FAMILIES, FgaObject.group(tenant))) {
+                return Optional.empty();
+            }
+            return Optional.of(renewals.notContinuing());
+        }
+    }
 }

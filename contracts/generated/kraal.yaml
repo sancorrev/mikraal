@@ -1862,6 +1862,44 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/rounds/{id}/tracking:
+    get:
+      operationId: getRenewalTracking
+      x-public: kraal
+      x-package: "10"
+      tags:
+        - groups
+      summary: How the renewal is going, by section of the new round
+      description: |
+        For a round whose renewal is open (409 `renewal-not-open` otherwise): by section of the new round, how many
+        renewed, are halfway, have not started and do not continue, with the list. The group coordination
+        (`manage_rounds`) sees everyone; the secretary (`manage_families` without `manage_rounds`) sees the counts
+        and only those who do not continue, to handle their withdrawal (`fullView` false). Never any answer: only
+        status and dates.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Tracking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RenewalTracking"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /v1/kraal/settings:
     get:
       operationId: viewGroupSettings
@@ -3877,7 +3915,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/SummaryArea"
-          description: "Only the areas the person decides, in a fixed order: enrollments, waitlist, link-requests, documents, health, data-changes"
+          description: "Only the areas the person decides, in a fixed order: enrollments, waitlist, link-requests, documents, health, data-changes, renewal-not-continuing"
         complete:
           type: boolean
           description: Every area answered
@@ -4607,6 +4645,27 @@ components:
         internalNote:
           type: string
           maxLength: 2000
+    RenewalCounts:
+      x-public: kraal
+      type: object
+      required:
+        - renewed
+        - inProgress
+        - notStarted
+        - notContinuing
+      properties:
+        renewed:
+          type: integer
+          minimum: 0
+        inProgress:
+          type: integer
+          minimum: 0
+        notStarted:
+          type: integer
+          minimum: 0
+        notContinuing:
+          type: integer
+          minimum: 0
     RenewalOpening:
       x-public: kraal
       type: object
@@ -4649,6 +4708,40 @@ components:
         overCapacity:
           type: boolean
           description: Some section would be over its cap
+    RenewalTracking:
+      x-public: kraal
+      type: object
+      required:
+        - roundId
+        - roundName
+        - renewalDeadline
+        - renewalOpenedAt
+        - fullView
+        - totals
+        - sections
+      properties:
+        roundId:
+          type: string
+          format: uuid
+        roundName:
+          type: string
+        renewalDeadline:
+          type: string
+          format: date
+        renewalOpenedAt:
+          type: string
+          format: date-time
+        fullView:
+          type: boolean
+          description: False for the secretary
+          who only sees who does not continue: null
+        totals:
+          $ref: "#/components/schemas/RenewalCounts"
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrackedSection"
+          description: Youngest section first; only sections with someone renewing to them
     Right:
       x-public: common
       type: string
@@ -4919,7 +5012,7 @@ components:
       properties:
         key:
           type: string
-          description: enrollments, waitlist, link-requests, documents, health or data-changes (more with later packages)
+          description: enrollments, waitlist, link-requests, documents, health, data-changes or renewal-not-continuing (members who do not continue in the open renewal, for the secretary to handle; more with later packages)
         count:
           type: integer
           minimum: 0
@@ -4941,7 +5034,7 @@ components:
       properties:
         name:
           type: string
-          description: enrollments (GET /v1/kraal/enrollments), link-requests, documents (GET /v1/kraal/change-requests), health (GET /v1/kraal/health-change-requests) or data-changes (GET /v1/kraal/data-change-requests)
+          description: enrollments (GET /v1/kraal/enrollments), link-requests, documents (GET /v1/kraal/change-requests), health (GET /v1/kraal/health-change-requests) data-changes (GET /v1/kraal/data-change-requests) or renewal-tracking (GET /v1/kraal/rounds/{roundId}/tracking)
         filter:
           type: object
           additionalProperties:
@@ -5038,6 +5131,61 @@ components:
           enum:
             - guardian
             - holder
+    TrackedMember:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - name
+        - surnames
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        surnames:
+          type: string
+        from:
+          $ref: "#/components/schemas/SectionSummary"
+          description: The section now
+        status:
+          type: string
+          enum:
+            - pending
+            - in_progress
+            - completed
+            - not_continuing
+        updatedAt:
+          type: string
+          format: date-time
+          description: Last step saved; missing if not started
+        completedAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: string
+          format: date-time
+          description: When they said they do not continue; only while not continuing
+    TrackedSection:
+      x-public: kraal
+      type: object
+      required:
+        - section
+        - counts
+        - members
+      properties:
+        section:
+          $ref: "#/components/schemas/SectionSummary"
+          description: Section of the new round
+        counts:
+          $ref: "#/components/schemas/RenewalCounts"
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrackedMember"
+          description: In name order; for the secretary only those who do not continue
     UpdateReminder:
       x-public: kraal
       type: object
@@ -5255,3 +5403,9 @@ x-error-codes:
   renewal-deadline-passed:
     status: 409
     description: The renewal deadline of the round has already passed. Change it before opening the renewal.
+  renewal-already-completed:
+    status: 409
+    description: The renewal of this member is already completed, so its steps and «stays this year» no longer change (detail `memberId`).
+  renewal-not-open:
+    status: 409
+    description: The renewal of this round is not open, so there is nothing to track.

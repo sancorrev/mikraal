@@ -184,7 +184,7 @@ class GroupsConfiguration {
     }
 
     @Bean
-    app.mikraal.groups.api.Signatures signatures(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
+    SignaturesJdbc signatures(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
             Reads reads, DocumentData data, DocumentAccess access, SignatureData signatures, SignatureCopies copies) {
         return new SignaturesJdbc(db, outbox, reads, data, access, signatures, copies);
     }
@@ -218,9 +218,28 @@ class GroupsConfiguration {
     // --- Package 10: planning the next round and opening its renewal ---
 
     @Bean
-    app.mikraal.groups.api.Rounds rounds(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
+    RoundsJdbc rounds(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
             Reads reads, DocumentAccess access, Permissions permissions) {
         return new RoundsJdbc(db, outbox, reads, access, permissions);
+    }
+
+    // --- Package 10: the families' renewal and its tracking ---
+
+    @Bean
+    RenewalsJdbc renewals(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox, Reads reads,
+            DocumentData data, DocumentAccess access, Permissions permissions, app.mikraal.platform.audit.Audit audit,
+            SignatureData signatureData, SignaturesJdbc signatures, RoundsJdbc rounds, JsonMapper json) {
+        return new RenewalsJdbc(db, outbox, reads, data, access, permissions, audit, signatureData, signatures, rounds, json);
+    }
+
+    @Bean
+    app.mikraal.platform.pending.PendingProvider groupsRenewalPending(app.mikraal.groups.api.Renewals renewals) {
+        return new PendingProviders.RenewalProvider(renewals);
+    }
+
+    @Bean
+    app.mikraal.platform.pending.ReviewQueueProvider groupsNotContinuingQueue(RenewalsJdbc renewals, Permissions permissions) {
+        return new ReviewQueues.NotContinuingQueue(renewals, permissions);
     }
 
     // --- Package 09: the family's pending items, one provider per area ---

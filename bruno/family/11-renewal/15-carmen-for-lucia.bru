@@ -1,0 +1,38 @@
+meta {
+  name: Carmen answers for Lucía, who is not her child, not found
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{url}}/v1/family/renewal/members/{{id_lucia}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+body:json {
+  { "version": 0, "step": "decision", "answer": "continues" }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 10.
+}

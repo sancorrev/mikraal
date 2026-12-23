@@ -1,0 +1,39 @@
+meta {
+  name: Javier answers the data step with an old version, renewal-changed
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{url}}/v1/family/renewal/members/{{id_mario}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_javier}}
+}
+
+body:json {
+  { "version": 0, "step": "data", "answer": "unchanged" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq renewal-changed
+  res.body.version: eq {{renewal_version_mario_now}}
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Two guardians at once: the second gets the current version and reloads. Package 10.
+}

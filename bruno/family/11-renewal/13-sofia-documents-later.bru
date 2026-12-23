@@ -1,0 +1,33 @@
+meta {
+  name: Sofía leaves the documents for later
+  type: http
+  seq: 13
+}
+
+put {
+  url: {{url}}/v1/family/renewal/members/{{id_sofia}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_sofia}}
+}
+
+body:json {
+  { "version": {{renewal_version_sofia}}, "step": "documents", "answer": "later" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.steps.documents.answer: eq later
+  res.body.steps.documents.by.capacity: eq holder
+}
+
+docs {
+  Documents are not required to complete. Replayed on the next runs. Package 10.
+}
