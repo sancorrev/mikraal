@@ -1,0 +1,34 @@
+meta {
+  name: Marta marks Ana (a mother, not a member), not-found
+  type: http
+  seq: 20
+}
+
+put {
+  url: {{url}}/v1/kraal/rounds/{{round_bruno}}/members/{{person_ana}}/stay
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "stays": true }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Only current members of the open round. Package 10.
+}

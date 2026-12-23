@@ -65,6 +65,9 @@ Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un re
 - Cada ejecución abre sus propios periodos de actualización y los cierra al final (`family/09-update-periods`,
   `kraal/09-update-periods`, `journeys/07-update-period`): las respuestas de una ejecución no estorban a la siguiente. La
   semilla trae un periodo abierto en cada grupo, con una respuesta y un recordatorio.
+- Cada ejecución planifica su propia ronda 2028–29 en Brezo y la cancela al final (`kraal/11-rounds`). La renovación de
+  la 2027–28 de la semilla se abre una vez y volver a abrirla devuelve lo mismo, así que la segunda ejecución da el mismo
+  resultado. En Drago la semilla ya trae la renovación abierta.
 - Los archivos de muestra están en `bruno/samples/` y son inventados (ver su README): una foto de tarjeta sanitaria con
   un EXIF de posición inventado que el servidor debe quitar, un PDF de una página y un «PDF» que empieza como un
   ejecutable. Se suben a la URL firmada con `body:file` y la ruta es relativa a la colección (`../samples/…`).

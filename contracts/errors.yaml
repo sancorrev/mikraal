@@ -315,3 +315,33 @@ codes:
     audience: family
     package: "08"
     description: To say the health record is unchanged, this account has to open it first during the period (detail `memberId`).
+  no-open-round:
+    status: 409
+    audience: kraal
+    package: "10"
+    description: The group has no open round to renew from, so a next round cannot be planned yet.
+  round-overlaps:
+    status: 409
+    audience: kraal
+    package: "10"
+    description: The round's dates overlap another round of the group (detail `roundId`). Cancelled rounds do not count.
+  round-not-planned:
+    status: 409
+    audience: kraal
+    package: "10"
+    description: The round is not a planned one (it is open, closed or cancelled), so it cannot be changed, cancelled or opened for renewal.
+  renewal-already-open:
+    status: 409
+    audience: kraal
+    package: "10"
+    description: The renewal of this round is already open, so its dates cannot change and it cannot be cancelled; or another round's renewal is open (detail `roundId`).
+  renewal-over-capacity:
+    status: 409
+    audience: kraal
+    package: "10"
+    description: Some sections of the new round would be over their cap (detail `sectionIds`). The renewal opens only with explicit confirmation.
+  renewal-deadline-passed:
+    status: 409
+    audience: kraal
+    package: "10"
+    description: The renewal deadline of the round has already passed. Change it before opening the renewal.

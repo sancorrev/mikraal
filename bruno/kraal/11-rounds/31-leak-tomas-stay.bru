@@ -1,0 +1,34 @@
+meta {
+  name: Tomas marks Mario in Brezo's round, not-found
+  type: http
+  seq: 31
+}
+
+put {
+  url: {{url}}/v1/kraal/rounds/{{round_bruno}}/members/{{member_mario}}/stay
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  { "stays": true }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Isolation. Package 10.
+}

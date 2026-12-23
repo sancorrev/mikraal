@@ -1,0 +1,30 @@
+meta {
+  name: Tomas (Drago) reads Brezo's round, not-found
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{url}}/v1/kraal/rounds/{{round_seeded}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Isolation: another group's round does not exist. Package 10.
+}

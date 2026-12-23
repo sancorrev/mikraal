@@ -1,0 +1,44 @@
+meta {
+  name: Marta lists the rounds
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/kraal/rounds
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  // The seed's rounds and people (infra/local/seed/seed.yaml).
+  bru.setVar("round_seeded", "019af232-b2c1-7a71-8c61-1a2b3c4d5e91");
+  bru.setVar("round_open", "019af232-b208-7a7d-85d7-b6852a69a0c3");
+  bru.setVar("round_drago", "019af232-b2c2-7b72-8d62-2b3c4d5e6fa2");
+  bru.setVar("member_hugo", "019af232-b210-7cbd-97cc-7e8bc94e69fd");
+  bru.setVar("member_mario", "019af232-b20c-7d9f-8feb-e3603a2593bd");
+  bru.setVar("person_ana", "019af232-b209-7ce6-9685-a3bd8ca39a6a");
+  bru.setVar("member_noa", "019af232-b22f-7777-86e8-9a5555f62a25");
+}
+
+tests {
+  test("the open round and the seeded planned one, without preview; nothing of Drago", function () {
+    const byId = Object.fromEntries(res.body.rounds.map((x) => [x.id, x]));
+    expect(byId["019af232-b208-7a7d-85d7-b6852a69a0c3"].status).to.equal("open");
+    expect(byId["019af232-b2c1-7a71-8c61-1a2b3c4d5e91"].status).to.equal("planned");
+    expect(byId["019af232-b2c1-7a71-8c61-1a2b3c4d5e91"].preview).to.equal(undefined);
+    expect(byId["019af232-b2c2-7b72-8d62-2b3c4d5e6fa2"]).to.equal(undefined);
+  });
+}
+
+docs {
+  Newest first, with status, renewal deadline and when the renewal opened. Only the group coordination. Package 10.
+}

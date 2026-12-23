@@ -22,6 +22,9 @@ type group
     define manage_health_form: coordinator
     # Open, follow, remind and close the update periods (package 08): the secretary and the group coordination.
     define manage_update_periods: secretary or coordinator
+    # Plan the next round, mark who stays in their section and open its renewal (package 10): only the group
+    # coordination.
+    define manage_rounds: coordinator
 
 type section
   relations

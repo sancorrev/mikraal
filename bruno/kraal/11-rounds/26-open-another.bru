@@ -1,0 +1,35 @@
+meta {
+  name: Marta opens 2028–29 while 2027–28 is open, renewal-already-open
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{url}}/v1/kraal/rounds/{{round_bruno}}/open-renewal
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "acceptOverCapacity": true }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq renewal-already-open
+  res.body.roundId: eq 019af232-b2c1-7a71-8c61-1a2b3c4d5e91
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  A single renewal open at a time. Package 10.
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Ana (a mother, without a second factor) lists the rounds, second-factor-required
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{url}}/v1/kraal/rounds
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq second-factor-required
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  The kraal API asks for the second factor before anything else. Package 10.
+}

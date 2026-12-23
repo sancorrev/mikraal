@@ -1,0 +1,33 @@
+meta {
+  name: Tomas reads Drago's round: renewal open and Noa staying in the cubs
+  type: http
+  seq: 35
+}
+
+get {
+  url: {{url}}/v1/kraal/rounds/{{round_drago}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.renewalOpenedAt: isString
+}
+
+tests {
+  test("Noa (2015) would go to the troop but stays in the cubs; no Brezo member", function () {
+    const noa = res.body.preview.members.find((x) => x.id === "019af232-b22f-7777-86e8-9a5555f62a25");
+    expect(noa.stays).to.equal(true);
+    expect(noa.to.type).to.equal("cubs");
+    expect(JSON.stringify(res.body)).to.not.contain("019af232-b20c-7d9f-8feb-e3603a2593bd");
+  });
+}
+
+docs {
+  The seed: Drago's renewal is open. Package 10.
+}

@@ -40,6 +40,9 @@ public final class Relations {
     // Package 08
     public static final String MANAGE_UPDATE_PERIODS = "manage_update_periods";
 
+    // Package 10
+    public static final String MANAGE_ROUNDS = "manage_rounds";
+
     /** The six rights of a guardian, with their API name, and their relation in the model. */
     public static final java.util.Map<String, String> OF_RIGHT = java.util.Map.of(
             "view", CAN_VIEW, "documents", CAN_SUBMIT_DOCUMENTS, "sign", CAN_SIGN,

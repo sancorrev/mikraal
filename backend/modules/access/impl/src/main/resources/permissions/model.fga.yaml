@@ -252,3 +252,23 @@ tests:
       - user: "account:tomas"
         object: "group:brezo"
         assertions: { manage_update_periods: false }
+  - name: rounds are managed by the group coordinator only (package 10)
+    check:
+      - user: "account:marta"
+        object: "group:brezo"
+        assertions: { manage_rounds: true }
+      - user: "account:pablo"
+        object: "group:brezo"
+        assertions: { manage_rounds: false }
+      - user: "account:irene"
+        object: "group:brezo"
+        assertions: { manage_rounds: false }
+      - user: "account:elena"
+        object: "group:brezo"
+        assertions: { manage_rounds: false }
+      - user: "account:ana"
+        object: "group:brezo"
+        assertions: { manage_rounds: false }
+      - user: "account:tomas"
+        object: "group:brezo"
+        assertions: { manage_rounds: false }

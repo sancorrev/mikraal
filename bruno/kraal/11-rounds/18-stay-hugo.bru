@@ -1,0 +1,36 @@
+meta {
+  name: Marta marks that Hugo stays in the cubs
+  type: http
+  seq: 18
+}
+
+put {
+  url: {{url}}/v1/kraal/rounds/{{round_bruno}}/members/{{member_hugo}}/stay
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "stays": true }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Hugo stays in the cubs instead of going to the troop", function () {
+    const hugo = res.body.preview.members.find((x) => x.id === "019af232-b210-7cbd-97cc-7e8bc94e69fd");
+    expect(hugo.stays).to.equal(true);
+    expect(hugo.to.type).to.equal("cubs");
+    expect(hugo.outcome).to.equal("renews");
+  });
+}
+
+docs {
+  "Stays this year": the member keeps their section. Only current members and planned rounds. Package 10.
+}

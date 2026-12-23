@@ -15,10 +15,11 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 07 | Ficha de salud | Terminado y aprobado | `feat(07): ficha de salud` |
 | 08 | Cambios de datos y periodo de actualización | Terminado (en dos partes) | `feat(08): solicitudes de cambio de datos (parte 1 de 2)` y `feat(08): periodos de actualización (parte 2 de 2)` |
 | 09 | Inicio y pendientes | Terminado (en dos partes) | `feat(09): inicio de la app de familias y proveedores de pendientes (parte 1 de 2)` y `feat(09): resumen del kraal y datos por confirmar (parte 2 de 2)` |
-| 10–14 | | Sin empezar | |
+| 10 | Renovación de ronda | En curso: parte 1 de 3 hecha | `feat(10): planificar la ronda y abrir la renovación (parte 1 de 3)` |
+| 11–14 | | Sin empezar | |
 
-**Para continuar:** abre una sesión nueva para el **10 (renovación de ronda)**. El 09 está terminado: abajo, «09 ·
-Inicio y pendientes», con sus dos partes.
+**Para continuar:** abre una sesión nueva para la **parte 2 del 10 (renovación de la familia)**. Abajo, «10 · Renovación
+de ronda»: el reparto en tres partes, lo hecho en la parte 1 y el diseño de las partes 2 y 3.
 
 Lee este fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y
 `docs/paquetes/10-renovacion-de-ronda.md`; después `make up && make seed && make test && make bruno`. La siguiente parada obligatoria es tras el 14.
@@ -73,6 +74,132 @@ nombres en español con los que se escribieron; al programar se traducen con el 
 | 7 | Bruno y sus herramientas | Pendiente |
 | 8 | Comentarios, nombres de pruebas y mensajes de registro | Pendiente |
 | 9 | `make test`, `make bruno` (dos veces) y `make bruno-coverage` desde cero; CLAUDE.md y docs con los nombres nuevos | Pendiente |
+
+---
+
+## 10 · Renovación de ronda
+
+El paquete marca 2–3 sesiones. Se parte en tres, cada una cerrada con `make test`, `make bruno` dos veces y
+`make bruno-coverage` en verde:
+
+| Parte | Qué | Estado |
+|---|---|---|
+| 1 | Kraal: planificar la ronda nueva (fechas, fecha límite, tope por sección), vista previa con la sección de cada educando, «Se queda este año», familias afectadas, secciones por encima del tope y abrir la renovación | Hecha |
+| 2 | Familia: `GET /v1/family/renewal`, `PUT …/members/{id}`, `POST …/members/{id}/complete`, estado por educando y ronda, pasos guardados, dos tutores a la vez, 18–21, firmas de la ronda nueva, pendiente en el inicio y seguimiento del kraal | Pendiente |
+| 3 | No continúan y baja (`POST /v1/kraal/members/{id}/withdrawal`), recordar, paso de ronda, ronda anterior consultable, ampliar la fecha límite y prueba de carga | Pendiente |
+
+### 10 · parte 1: planificar la ronda y abrir la renovación (hecha)
+
+Módulo `groups` (`RoundsJdbc`, interfaz pública `Rounds`, reglas sin base de datos en `RenewalRules`). Una ronda
+planificada es una `round` con `status = 'pending_setup'` (`planned` en la API), su fecha límite de renovación y una
+fila por sección en `round_section` con su tope. La vista previa se calcula al leer: los educandos con pertenencia
+vigente en la ronda abierta, cada uno con su edad de ronda, su sección ahora y la de la ronda nueva, si se queda y el
+resultado (`renews`, `over-age`, `no-section`); por sección, el tope, cuántos irían, cuántos de ellos siguen en la misma
+y si se pasa; y cuántos educandos y familias renuevan. «Se queda este año» va en `round_stay` (desmarcar deja la fila con
+`stays = false`). Abrir la renovación solo marca fecha y quién, y publica el evento: no se guarda nada por educando
+hasta la parte 2 (S112).
+
+BFF: `bff/kraal/RoundsController`, tipos propios del kraal. Contrato `contracts/openapi/groups.yaml` 0.11.0 (7
+operaciones: listar, planificar, leer, cambiar, marcar «se queda», abrir la renovación y cancelar; 11 tipos). Errores
+`no-open-round`, `round-overlaps`, `round-not-planned`, `renewal-already-open`, `renewal-over-capacity` y
+`renewal-deadline-passed`. Evento `groups.round-opened.v1` (id y fechas). Migración
+`V10__round_planning_and_renewal_opening.sql` (columnas nuevas en `round`, estado `cancelled`, índice de una renovación
+abierta por grupo, tablas `round_section` y `round_stay` con `tenant_id` y RLS forzado; el rol de la aplicación no puede
+borrar en `round`, `round_section` ni `round_stay`). OpenFGA: relación `manage_rounds` (solo la coordinación de grupo),
+con su prueba en `model.fga.yaml` (11 pruebas y 99 comprobaciones con la CLI). Semilla: la 2027–28 planificada en cada
+grupo; en Drago con la renovación abierta (S120).
+
+| Criterio | Prueba |
+|---|---|
+| Nacido en 2017: manada en 2026–27, aún manada en 2028–29 (11 años) y tropa en 2029–30 (12) | `RenewalRulesTest.born_in_2017_is_cubs_until_2028_29_and_troop_in_2029_30`; `RoundPlanningTest.born_in_2017_stays_in_the_cubs_until_2028_29_and_goes_to_the_troop_in_2029_30` (Mario en la 2027–28 de la semilla y en rondas 2028–29 y 2029–30 de la prueba); Bruno `kraal/11-rounds/10-create` |
+| La sección nueva se calcula sola; la coordinación marca que alguien se quede | `the_coordination_marks_who_stays_in_their_section` (Hugo pasa de ir a tropa a quedarse en manada, cambian los recuentos, repetir no cambia nada y se guarda quién; solo educandos vigentes); `RenewalRulesTest.staying_keeps_the_current_section_and_nobody_goes_back`; Bruno `18-stay-hugo`, `19-stay-hugo-again`, `20-stay-not-a-member` |
+| Quien supera la edad de clan no entra: lo resuelve la coordinación | `whoever_is_older_than_the_rovers_is_left_out_for_the_coordination` (Sofía con 22, aunque se marque; `toResolve` y recuentos cuadran); `RenewalRulesTest.older_than_the_rovers_…`, `an_age_no_section_covers_…` |
+| Con una sección nueva por encima de su tope, la coordinación lo ve **antes** de abrir la renovación | `a_section_over_its_cap_is_seen_before_opening_the_renewal` (vista previa con `overCapacity`, 409 con `sectionIds` sin abrir ni evento, se abre solo con `acceptOverCapacity`; abierta, no se cambia ni cancela y solo una a la vez); Bruno `10-create`, `22-open-over-capacity`, `26-open-another` |
+| Antes de abrir se enseña a cuántas familias afecta | `the_families_touched_count_siblings_once` (familia nueva con dos hijos; el número coincide con el calculado en la prueba desde la base de datos); `RenewalRulesTest.members_sharing_a_guardian_are_one_family`; Bruno `10-create` |
+| Abrir la renovación dos veces no duplica nada | `opening_the_renewal_twice_duplicates_nothing` (4 a la vez y otra más: misma fecha, un evento, una versión más); Bruno `24-open-seeded`, `25-open-seeded-again` (y la segunda ejecución entera) |
+| Fechas: la ronda no se solapa y la fecha límite no ha pasado | `planning_a_round_checks_its_fields_and_is_idempotent` (campos, solapes, idempotencia con 5 reintentos a la vez, cambiar, cancelar); `a_renewal_past_its_deadline_does_not_open` (reloj movido); Bruno `08-create-invalid`, `09-create-overlapping`, `11-create-again`, `15-change`, `40-cancel` |
+| La ronda anterior sigue consultable (en esta parte, la lista de rondas; con sus firmas, en la parte 3) | `the_earlier_and_current_rounds_stay_listed`; Bruno `07-list` |
+| Fuga entre grupos de cada endpoint | `another_group_never_sees_or_touches_a_round` (las 7 operaciones con Tomás, Marta sobre Drago y sobre Noa, consulta directa con `groups_app` en `round`, `round_section` y `round_stay`); `IsolationAndSeedTest` con las tablas llenas en los dos grupos; Bruno `29-leak-tomas-view` a `36-marta-on-drago-stay` |
+| Permisos de cada operación (puede, no puede, sin sesión) | `only_the_group_coordination_manages_rounds` (secretaría, coordinación de sección, scouter, tesorería y una familia: 403; sin segundo paso: 403 `second-factor-required`; sin sesión: 401, en las 7); modelo de OpenFGA; Bruno, un rechazo y una petición sin sesión por operación |
+| Ningún dato personal en el log | `LogWithoutPersonalDataTest` (planificar con error y bien, marcar a Hugo, leer la vista previa con nombres, abrir sin éxito y cancelar: ni el nombre de la ronda ni los de los educandos) |
+
+Fuera del servidor (web): la pantalla «Ajustes del grupo > Nueva ronda» y el texto de cada resultado. El criterio de
+menos de 3 minutos es de la app (parte 2 y app).
+
+Resultados (23 dic 2026): `make test`: 293 pruebas del backend, 0 fallos (11 en `RoundPlanningTest`, 5 en
+`RenewalRulesTest`), contratos 7/7, herramientas 4/4. `make bruno`, dos ejecuciones completas seguidas en verde:
+familia 292 peticiones y 635 asserts, kraal 449 y 880, recorridos 274 y 489. `make bruno-coverage`: 119/119
+operaciones, 1015 peticiones.
+
+Supuestos S111 a S120. Cambios fuera del 10 que conviene saber:
+
+- `round.status` admite `cancelled` y el rol de la aplicación ya no puede borrar rondas (nunca lo hacía). Las pruebas
+  que crean rondas a mano (`SignaturesTest`, `HealthRecordTest`) siguen como estaban.
+- Quien consulte «la ronda abierta» (`status = 'open'`) no ve las planificadas: inscripciones, ficha pública y firmas no
+  cambian hasta el paso de ronda (parte 3).
+- `LogWithoutPersonalDataTest` planifica una ronda 2033–34 en Brezo con todos los topes a 0 y la cancela.
+
+### 10 · parte 2: lo que falta (familia y seguimiento)
+
+Operaciones: `GET /v1/family/renewal`, `PUT /v1/family/renewal/members/{id}`, `POST
+/v1/family/renewal/members/{id}/complete` y `GET /v1/kraal/rounds/{id}/tracking`. Evento
+`groups.renewal-completed.v1`.
+
+- **Tabla `renewal`** (migración V11), una fila por educando y ronda, creada cuando la familia empieza (`insert … on
+  conflict do nothing`: si los dos tutores empiezan a la vez, es la misma): `status` (`pending` no se guarda: es la
+  ausencia de fila; `in_progress`, `completed`, `not_continuing`), `decision` (`continues`, `not-continuing`),
+  `current_step`, `steps` (jsonb: por paso, hecho, quién y cuándo, con `capacity` guardián o titular),
+  `target_section_id` (la sección congelada al completar), `version` para concurrencia optimista, quién empezó y
+  completó. `tenant_id`, RLS forzado, sin `DELETE`. Máquina de estados explícita
+  (`RenewalStateMachine`) con sus transiciones probadas: `pending → in_progress → completed`, `pending|in_progress →
+  not_continuing` y vuelta atrás desde `not_continuing` mientras no se haya tramitado la baja.
+- **GET de la familia**: la renovación abierta del grupo activo (o nada), con fecha límite y, por hijo que la cuenta ve,
+  la sección nueva (el resultado, nunca el cálculo ni «se queda»), estado, paso actual, lo hecho por cada tutor con su
+  nombre, qué puede hacer esta cuenta (`documents`, `sign`) y quién puede firmar si ella no. Lo común (domicilio,
+  tutores) se confirma una vez: el GET lo marca como compartido entre hermanos.
+- **PUT por educando**: guarda un paso (`decision`, `data`, `health`, `documents`, `consents`), con el `version` que la app
+  tenía delante. Si otro tutor guardó entretanto: 409 `renewal-changed` con el estado actual, para que nadie pierda lo
+  escrito sin aviso. Datos: «todo sigue igual» o el id de la solicitud del 08 ya enviada; salud: abierta en la renovación
+  (entrada `read` de la auditoría, como S93) o un cambio enviado por el 07; documentos: se pueden dejar para después;
+  consentimientos: respuestas con el texto, versión y huella mostrados, guardadas como firmas del 06 **con el `round_id`
+  de la ronda nueva** (hay que dar a `SignaturesJdbc` la ronda explícita; hoy usa la de la pertenencia vigente). Firma
+  conjunta: la app manda el mismo texto para cada hijo. Los borradores de salud no se guardan en el servidor fuera del
+  07.
+- **Completar**: decisión `continues`, datos y salud confirmados y los leer-y-firmar obligatorios de la ronda nueva
+  respondidos por quien tiene `sign` (o el titular). No espera a que se aprueben los cambios. Crea la pertenencia en la
+  ronda nueva y sección congelada con `valid_from` = inicio de la ronda, y cierra la actual con `valid_to` en esa misma
+  fecha (no se sobrescribe nada; supuesto nuevo a anotar). Desde entonces «se queda» de ese educando da 409. Evento
+  `groups.renewal-completed.v1` (ronda, educando y sección). Quien viene de la ronda anterior no pasa por plan de pagos
+  (13).
+- **No continúa**: decisión visible, sin insistir; no ejecuta la baja. Deja la fila en `not_continuing` y aparece para la
+  secretaría (área nueva del resumen del 09 con un `ReviewQueueProvider`, y en el seguimiento). Reversible hasta la baja.
+- **18–21**: el titular o su familia, misma fila. Cumplir 18 a medias no interrumpe: cada paso guarda quién y en qué
+  calidad. Los derechos de la familia continúan (D2).
+- **Pendiente en el inicio** (09): proveedor `renewal`, tipo `renewal`, obligatorio, con la fecha límite; para quien
+  puede actuar; una fila por ronda con los hijos. Destino `renewal`.
+- **Seguimiento del kraal**: por sección, renovadas, a medias, sin empezar y que no continúan, con la lista; solo
+  `manage_rounds` y la secretaría (para «no continúan»): decidir la relación al hacerlo.
+- **Pruebas**: los criterios «cerrar en el paso 4 y volver al día siguiente sigue en el 4» (paso guardado, reloj movido),
+  «dos tutores a la vez no duplican y nadie pierde lo escrito» (concurrencia y 409), las firmas de la ronda nueva, fuga y
+  permisos de cada operación y del proveedor, log sin datos. Bruno: carpetas `family/11-renewal`, kraal de seguimiento y
+  recorrido `journeys/08-renewal` (dos hijos, empezado por un tutor y terminado por el otro). La 2027–28 de Brezo ya
+  tiene la renovación abierta en Bruno; las familias del recorrido son nuevas en cada ejecución.
+
+### 10 · parte 3: lo que falta (baja, paso de ronda y carga)
+
+- `POST /v1/kraal/members/{id}/withdrawal` (secretaría y coordinación de grupo): cierra la pertenencia con fecha, sin
+  borrar el historial, deja la renovación `not_continuing` como tramitada (ya no reversible) y publica
+  `groups.person-withdrawn.v1` (solo ids). Lista de «no continúan» para la secretaría (filtro del seguimiento).
+- «Recordar»: correo genérico, uno al día por cuenta y ronda, como los recordatorios del 08 (tabla propia).
+- Ampliar la fecha límite con la renovación abierta (solo `renewalDeadline`).
+- Paso de ronda: cuando llega el inicio de la ronda nueva (tarea del módulo, en la zona del grupo), la abierta pasa a
+  `closed`, la planificada con renovación abierta a `open` y los topes de `round_section` a `section.capacity`.
+  Decidir si lo hace la tarea o un botón de la coordinación (supuesto nuevo).
+- «La ronda anterior sigue consultable, con sus firmas»: prueba con el reloj movido tras el paso de ronda (historial de
+  firmas y rondas).
+- Prueba de carga: 200 grupos abren la misma tarde, lecturas p95 < 500 ms y escrituras < 1 s. Propuesta: una prueba
+  JUnit etiquetada (fuera de `make test`) que crea 200 grupos sintéticos por SQL y lanza peticiones concurrentes, y una
+  medición p95 más pequeña dentro de `make test`, como las del 09.
 
 ---
 

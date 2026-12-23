@@ -1,0 +1,34 @@
+meta {
+  name: Marta reads the round and its preview
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{url}}/v1/kraal/rounds/{{round_bruno}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq planned
+  res.body.preview.members: isArray
+  res.body.capacities: isArray
+}
+
+tests {
+  test("each section with its cap, expected members and those staying", function () {
+    expect(res.body.capacities.length).to.equal(6);
+    const expected = res.body.preview.sections.reduce((n, s) => n + s.expected, 0);
+    expect(expected).to.equal(res.body.preview.renewingMembers);
+  });
+}
+
+docs {
+  Computed from the current members each time. Only the group coordination. Package 10.
+}

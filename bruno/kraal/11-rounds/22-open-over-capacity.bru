@@ -1,0 +1,35 @@
+meta {
+  name: Marta opens the renewal with the troop over its cap, renewal-over-capacity
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{url}}/v1/kraal/rounds/{{round_bruno}}/open-renewal
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq renewal-over-capacity
+  res.body.sectionIds: isArray
+}
+
+tests {
+  test("it names the troop", function () {
+    expect(res.body.sectionIds).to.include(bru.getVar("section_troop"));
+  });
+}
+
+docs {
+  The coordination sees the sections over their cap before opening; it opens only with `acceptOverCapacity`. Package 10.
+}

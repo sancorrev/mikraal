@@ -1,0 +1,29 @@
+meta {
+  name: Marta plans a round over the seeded 2027–28, round-overlaps
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{url}}/v1/kraal/rounds
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "id": "{{round_bruno}}", "name": "Solapada", "validFrom": "2028-03-01", "validTo": "2029-02-28", "renewalDeadline": "{{round_deadline}}" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq round-overlaps
+  res.body.roundId: eq 019af232-b2c1-7a71-8c61-1a2b3c4d5e91
+}
+
+docs {
+  Rounds do not overlap; cancelled ones do not count. Package 10.
+}

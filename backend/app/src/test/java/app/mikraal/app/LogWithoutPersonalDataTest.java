@@ -183,7 +183,28 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
             queueTest.reset();
         }
 
+        // Package 10, first part: Marta plans a round (once with wrong fields), marks Hugo to stay, reads the preview with
+        // the members' names, fails to open it (every cap is 0) and cancels it. Neither the round's name nor the members' names in the log.
+        java.util.UUID round = app.mikraal.platform.id.Ids.newId();
+        String deadlineRound = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Madrid")).plusDays(3).toString();
+        assertThat(submit("POST", "/v1/kraal/rounds", marta, "{\"id\":\"" + round + "\",\"name\":\"Rondaprueba\","
+                + "\"validFrom\":\"2033-09-01\",\"validTo\":\"2032-08-31\",\"renewalDeadline\":\"" + deadlineRound + "\"}")
+                .statusCode()).isEqualTo(400);
+        assertThat(submit("POST", "/v1/kraal/rounds", marta, "{\"id\":\"" + round + "\",\"name\":\"Rondaprueba\","
+                + "\"validFrom\":\"2033-09-01\",\"validTo\":\"2034-08-31\",\"renewalDeadline\":\"" + deadlineRound + "\","
+                + "\"sections\":[" + java.util.stream.Stream.of("squirrels", "beavers", "cubs", "troop", "ventures", "rovers")
+                        .map(k -> "{\"sectionId\":\"" + SeedData.section("brezo", k) + "\",\"capacity\":0}")
+                        .collect(java.util.stream.Collectors.joining(",")) + "]}")
+                .statusCode()).isEqualTo(200);
+        assertThat(submit("PUT", "/v1/kraal/rounds/" + round + "/members/" + SeedData.person("brezo", "hugo") + "/stay", marta,
+                "{\"stays\":true}").statusCode()).isEqualTo(200);
+        assertThat(get("/v1/kraal/rounds/" + round, marta).body()).contains("Hugo");
+        // Every section with a cap of 0: the renewal does not open, and the round is cancelled.
+        assertThat(submit("POST", "/v1/kraal/rounds/" + round + "/open-renewal", marta, "{}").statusCode()).isEqualTo(409);
+        assertThat(submit("POST", "/v1/kraal/rounds/" + round + "/cancel", marta, null).statusCode()).isEqualTo(200);
+
         String log = output.getAll();
+        assertThat(log).doesNotContain("Rondaprueba").doesNotContain("Vidal Roca");
         assertThat(log).doesNotContain("Periodoprueba").doesNotContain("javier.herrero@example.com")
                 .doesNotContain("carmen.vidal@example.com");
         assertThat(log).contains("Pending provider test failed: IllegalStateException");

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.round-opened.v1",
+  "description": "The group coordination opened the renewal of a new round (package 10): the families of the current members can renew until the deadline. Identifiers and dates only: never who is in it. The notice to the families comes with package 11 from this event.",
+  "type": "object",
+  "required": ["roundId", "validFrom", "validTo", "renewalDeadline"],
+  "additionalProperties": false,
+  "properties": {
+    "roundId": { "type": "string", "format": "uuid" },
+    "validFrom": { "type": "string", "format": "date" },
+    "validTo": { "type": "string", "format": "date" },
+    "renewalDeadline": { "type": "string", "format": "date" }
+  }
+}

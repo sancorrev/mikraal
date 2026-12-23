@@ -1,0 +1,30 @@
+meta {
+  name: Marta cancels 2028–29
+  type: http
+  seq: 40
+}
+
+post {
+  url: {{url}}/v1/kraal/rounds/{{round_bruno}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq cancelled
+}
+
+tests {
+  test("without preview once cancelled", function () {
+    expect(res.body.preview).to.equal(undefined);
+  });
+}
+
+docs {
+  A round planned by mistake: listed as cancelled and no longer counted for overlaps. Only while its renewal is not open. Package 10.
+}

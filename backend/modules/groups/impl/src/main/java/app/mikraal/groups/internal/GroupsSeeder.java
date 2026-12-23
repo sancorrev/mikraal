@@ -274,6 +274,53 @@ class GroupsSeeder implements Seeder {
         seedHealth(seed, g, tenant, round);
         seedDataChanges(seed, g, tenant);
         seedUpdatePeriods(seed, g, tenant);
+        seedRoundPlanning(seed, g, tenant);
+    }
+
+    /**
+     * Package 10: the planned next round of each group, with its caps and who stays in their section, and its renewal
+     * open where the seed says so. What the web or Bruno changed afterwards is kept.
+     */
+    private void seedRoundPlanning(Seed seed, Seed.Node g, UUID tenant) {
+        Map<String, UUID> people = new HashMap<>();
+        g.list("people").forEach(p -> people.put(p.text("key"), p.id("id")));
+        Map<String, UUID> sections = new HashMap<>();
+        g.list("sections").forEach(p -> sections.put(p.text("key"), p.id("id")));
+        Map<String, UUID> accounts = new HashMap<>();
+        seed.list("accounts").forEach(a -> accounts.put(a.text("key"), a.id("id")));
+        for (Seed.Node r : g.list("rounds")) {
+            if (!r.has("renewal_deadline")) {
+                continue;
+            }
+            UUID round = r.id("id");
+            UUID creator = accounts.get(r.text("created_by"));
+            db.jdbc().sql("""
+                          update round set renewal_deadline = coalesce(renewal_deadline, ?), created_by = coalesce(created_by, ?),
+                            created_at = coalesce(created_at, ?) where id = ?""")
+                    .params(r.date("renewal_deadline"), creator, now(), round).update();
+            if (r.has("renewal_opened_by")) {
+                db.jdbc().sql("""
+                              update round set renewal_opened_at = ?, renewal_opened_by = ?, renewal_opener_person_id = ?
+                              where id = ? and renewal_opened_at is null""")
+                        .params(now(), accounts.get(r.text("renewal_opened_by")), people.get(r.text("renewal_opener")), round)
+                        .update();
+            }
+            db.jdbc().sql("""
+                          insert into round_section (tenant_id, round_id, section_id, capacity)
+                          select tenant_id, ?, id, null from section on conflict do nothing""")
+                    .param(round).update();
+            if (r.has("capacities")) {
+                r.node("capacities").data().forEach((section, capacity) -> db.jdbc().sql("""
+                              update round_section set capacity = ? where round_id = ? and section_id = ? and capacity is null""")
+                        .params(Integer.parseInt(capacity.toString()), round, sections.get(section)).update());
+            }
+            for (String member : r.texts("stays")) {
+                db.jdbc().sql("""
+                              insert into round_stay (tenant_id, round_id, member_id, stays, set_by, set_at)
+                              values (?, ?, ?, true, ?, ?) on conflict do nothing""")
+                        .params(tenant, round, people.get(member), creator, now()).update();
+            }
+        }
     }
 
     /**

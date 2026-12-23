@@ -1,0 +1,46 @@
+meta {
+  name: Marta plans 2028–29 with no room in the troop
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{url}}/v1/kraal/rounds
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "id": "{{round_bruno}}", "name": "2028–29 (Bruno)", "validFrom": "2028-09-01", "validTo": "2029-08-31", "renewalDeadline": "{{round_deadline}}", "sections": [{ "sectionId": "{{section_troop}}", "capacity": 0 }] }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{round_bruno}}
+  res.body.status: eq planned
+  res.body.preview.overCapacity: eq true
+}
+
+tests {
+  test("the preview: Hugo (2016) goes to the troop, Mario (2017) stays in the cubs, the troop is over its cap", function () {
+    const m = Object.fromEntries(res.body.preview.members.map((x) => [x.id, x]));
+    expect(m["019af232-b210-7cbd-97cc-7e8bc94e69fd"].to.type).to.equal("troop");
+    expect(m["019af232-b20c-7d9f-8feb-e3603a2593bd"].to.type).to.equal("cubs");
+    expect(m["019af232-b20c-7d9f-8feb-e3603a2593bd"].roundAge).to.equal(11);
+    const troop = res.body.preview.sections.find((s) => s.section.type === "troop");
+    expect(troop.capacity).to.equal(0);
+    expect(troop.overCapacity).to.equal(true);
+    expect(res.body.preview.families).to.be.below(res.body.preview.renewingMembers);
+  });
+  test("no birth dates in the preview", function () {
+    expect(JSON.stringify(res.body)).to.not.contain("birthDate");
+  });
+}
+
+docs {
+  Dates, renewal deadline and caps (a section not listed takes the one it has now). Idempotent by id. Only the group coordination. Package 10.
+}

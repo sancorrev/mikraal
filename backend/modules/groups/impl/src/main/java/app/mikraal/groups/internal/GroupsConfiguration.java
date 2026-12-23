@@ -215,6 +215,14 @@ class GroupsConfiguration {
         return new UpdatePeriodsJdbc(db, outbox, reads, access, accounts, permissions, audit, email, texts, json);
     }
 
+    // --- Package 10: planning the next round and opening its renewal ---
+
+    @Bean
+    app.mikraal.groups.api.Rounds rounds(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
+            Reads reads, DocumentAccess access, Permissions permissions) {
+        return new RoundsJdbc(db, outbox, reads, access, permissions);
+    }
+
     // --- Package 09: the family's pending items, one provider per area ---
 
     @Bean

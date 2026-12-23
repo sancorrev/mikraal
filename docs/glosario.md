@@ -113,6 +113,15 @@ aquí antes de usarlo.
 | destino (de una fila) | target | `screen`, `memberIds`, `referenceId`, `forMe` |
 | al día («Estás al día») | up to date | `upToDate`: nada pendiente y todos los proveedores respondieron |
 | datos por confirmar (en un periodo) | update confirmation | Pendiente `update-confirmation`, proveedor `update-periods`; destino `update-period` |
+| renovación de ronda | renewal | Paquete 10. Por educando y ronda; la familia renueva en la parte 2 |
+| ronda planificada / nueva ronda | planned round | `groups.round` con `status = 'pending_setup'`; en la API `status: planned`. `/v1/kraal/rounds` |
+| abrir la renovación | open renewal | `POST /v1/kraal/rounds/{id}/open-renewal`; `renewalOpenedAt`, `renewalDeadline` (fecha límite) |
+| cancelar una ronda planificada | cancel | `POST /v1/kraal/rounds/{id}/cancel`; `status: cancelled` |
+| tope por sección de la ronda | round section capacity | `groups.round_section`; `capacities`, `acceptOverCapacity` |
+| «Se queda este año» | stay | `groups.round_stay`; `PUT /v1/kraal/rounds/{id}/members/{memberId}/stay` |
+| vista previa de la renovación (pasos de sección) | renewal preview | `preview`: `members` (`from`, `to`, `roundAge`, `outcome`), `sections` (`expected`, `staying`, `overCapacity`), `families`, `toResolve` |
+| edad de ronda | round age | Año de inicio de la ronda − año de nacimiento (S45) |
+| renueva / supera la edad / sin sección | renews / over-age / no-section | `outcome` de cada educando en la vista previa |
 | resumen (web del kraal) | summary | `/v1/kraal/summary` (parte 2 del paquete 09) |
 | área del resumen / lista de espera / peticiones de vínculo | summary area / waitlist / link requests | `areas[].key`: `enrollments`, `waitlist`, `link-requests`, `documents`, `health`, `data-changes` |
 | cola de revisión (lo que espera una decisión) | review queue | Interfaz `ReviewQueueProvider` en `platform/pending`; `count`, `oldestSince`, `inbox` (bandeja y filtro) |
@@ -165,6 +174,7 @@ aquí antes de usarlo.
 | `gestionar_tipos_documento` | `manage_document_types` |
 | `gestionar_campos_ficha_salud` | `manage_health_form` |
 | `gestionar_periodos_actualizacion` | `manage_update_periods` |
+| `gestionar_rondas` | `manage_rounds` |
 | `revisar_como_coordinacion_seccion`, `…_secretaria`, `…_coordinacion_grupo` | `review_as_section_coordinator`, `review_as_secretary`, `review_as_group_coordinator` |
 
 ## Makefile
@@ -255,6 +265,12 @@ aquí antes de usarlo.
 | periodo-cerrado | update-period-closed |
 | ya-confirmado | update-already-confirmed |
 | ficha-de-salud-sin-abrir | health-record-not-opened |
+| sin-ronda-abierta | no-open-round |
+| ronda-solapada | round-overlaps |
+| ronda-no-planificada | round-not-planned |
+| renovacion-ya-abierta | renewal-already-open |
+| renovacion-sobre-el-tope | renewal-over-capacity |
+| renovacion-fuera-de-plazo | renewal-deadline-passed |
 
 ## Eventos
 
@@ -281,3 +297,6 @@ aquí antes de usarlo.
 | `grupo.datos-educando-cambiados.v1` | `groups.member-data-changed.v1` |
 | `grupo.periodo-actualizacion-abierto.v1` | `groups.update-period-opened.v1` |
 | `grupo.datos-confirmados.v1` | `groups.data-confirmed.v1` |
+| `grupo.ronda-abierta.v1` | `groups.round-opened.v1` |
+| `grupo.renovacion-completada.v1` | `groups.renewal-completed.v1` (parte 2 del 10) |
+| `grupo.persona-dada-de-baja.v1` | `groups.person-withdrawn.v1` (parte 3 del 10) |

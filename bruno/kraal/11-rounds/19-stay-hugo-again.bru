@@ -1,0 +1,33 @@
+meta {
+  name: Marta marks it again, nothing changes
+  type: http
+  seq: 19
+}
+
+put {
+  url: {{url}}/v1/kraal/rounds/{{round_bruno}}/members/{{member_hugo}}/stay
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "stays": true }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("still in the cubs", function () {
+    expect(res.body.preview.members.find((x) => x.id === "019af232-b210-7cbd-97cc-7e8bc94e69fd").to.type).to.equal("cubs");
+  });
+}
+
+docs {
+  Repeating it changes nothing. Package 10.
+}

@@ -1,0 +1,24 @@
+meta {
+  name: Marta cancels it again, the same
+  type: http
+  seq: 41
+}
+
+post {
+  url: {{url}}/v1/kraal/rounds/{{round_bruno}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq cancelled
+}
+
+docs {
+  Cancelling a cancelled round returns it unchanged. Package 10.
+}

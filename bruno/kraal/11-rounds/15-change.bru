@@ -1,0 +1,40 @@
+meta {
+  name: Marta renames it and gives the cubs a cap
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{url}}/v1/kraal/rounds/{{round_bruno}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "name": "2028–29 (Bruno, cambiada)", "validFrom": "2028-09-01", "validTo": "2029-08-31", "renewalDeadline": "{{round_deadline}}", "sections": [{ "sectionId": "{{section_cubs}}", "capacity": 25 }] }
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq 2028–29 (Bruno, cambiada)
+}
+
+script:pre-request {
+  bru.setVar("section_cubs", "019af232-b204-7688-b85f-7714e898a703");
+}
+
+tests {
+  test("the cubs get 25 and the troop keeps 0", function () {
+    const cap = Object.fromEntries(res.body.capacities.map((c) => [c.section.type, c.capacity]));
+    expect(cap.cubs).to.equal(25);
+    expect(cap.troop).to.equal(0);
+  });
+}
+
+docs {
+  Only while planned and with its renewal not open; same checks as when created. Package 10.
+}

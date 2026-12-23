@@ -1,0 +1,28 @@
+meta {
+  name: Marta opens it again, nothing is duplicated
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{url}}/v1/kraal/rounds/{{round_seeded}}/open-renewal
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+  res.body.renewalOpenedAt: eq {{renewal_opened_at}}
+}
+
+docs {
+  Idempotent: the same opening, no second event. Package 10.
+}

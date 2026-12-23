@@ -28,3 +28,4 @@ other type without a group goes to `platform.event_errors`.
 | `groups.member-data-changed.v1` | 08 | group |
 | `groups.update-period-opened.v1` | 08 | group |
 | `groups.data-confirmed.v1` | 08 | group |
+| `groups.round-opened.v1` | 10 | group |

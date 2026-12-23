@@ -1,0 +1,30 @@
+meta {
+  name: Without a session, mark a member
+  type: http
+  seq: 47
+}
+
+put {
+  url: {{url}}/v1/kraal/rounds/{{round_seeded}}/members/{{member_hugo}}/stay
+  body: json
+  auth: none
+}
+
+body:json {
+  { "stays": true }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq unauthenticated
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 10.
+}

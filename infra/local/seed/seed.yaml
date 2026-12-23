@@ -26,6 +26,9 @@ groups:
       - { key: rovers, id: 019af232-b207-7ad8-962d-759febd4e6c9, name: Clan, min_age: 17, max_age: 21 }
     rounds:
       - { key: "2026-27", id: 019af232-b208-7a7d-85d7-b6852a69a0c3, name: "2026–27", from: "2026-09-01", to: "2027-08-31", status: open }
+      # Package 10: the next round, planned by Marta, with its renewal not open yet. Hugo stays in the cubs.
+      - { key: "2027-28", id: 019af232-b2c1-7a71-8c61-1a2b3c4d5e91, name: "2027–28", from: "2027-09-01", to: "2028-08-31", status: pending_setup,
+          renewal_deadline: "2027-07-15", created_by: marta, capacities: { troop: 30 }, stays: [hugo] }
     people:
       - { key: ana, id: 019af232-b209-7ce6-9685-a3bd8ca39a6a, name: "Ana", surnames: "Campos Rey", birth_date: "1982-04-11" }
       - { key: javier, id: 019af232-b20a-7ecb-8b5d-deaaaa843096, name: "Javier", surnames: "Herrero Gil", birth_date: "1980-10-02" }
@@ -159,6 +162,10 @@ groups:
       - { key: rovers, id: 019af232-b22b-7228-b636-03c6cf2e88db, name: Clan, min_age: 17, max_age: 21 }
     rounds:
       - { key: "2026-27", id: 019af232-b22c-7796-b8c5-964414c3cc33, name: "2026–27", from: "2026-09-01", to: "2027-08-31", status: open }
+      # Package 10: the next round, planned by Tomás, with its renewal open. Noa stays in the cubs.
+      - { key: "2027-28", id: 019af232-b2c2-7b72-8d62-2b3c4d5e6fa2, name: "2027–28", from: "2027-09-01", to: "2028-08-31", status: pending_setup,
+          renewal_deadline: "2027-07-15", created_by: tomas, renewal_opened_by: tomas, renewal_opener: tomas, capacities: { cubs: 20 },
+          stays: [noa] }
     people:
       - { key: tomas, id: 019af232-b22d-75ee-bd01-420cad42b2f0, name: "Tomás", surnames: "Rivero Díaz", birth_date: "1978-05-22" }
       - { key: carmen, id: 019af232-b22e-75bb-acac-dc24be42275b, name: "Carmen", surnames: "Vidal Roca", birth_date: "1984-02-27" }

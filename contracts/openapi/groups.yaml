@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: mikraal · groups module
-  version: 0.10.0
+  version: 0.11.0
   description: |
     People, guardians, sections and rounds (package 03 onwards). The group being worked on is always the
     session's active group (`PUT /v1/session/context`): no parameter changes it.
@@ -1756,6 +1756,158 @@ paths:
         "200": { description: Summary, content: { application/json: { schema: { $ref: "#/components/schemas/KraalSummary" } } } }
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/rounds:
+    get:
+      operationId: listRounds
+      x-public: kraal
+      x-package: "10"
+      tags: [groups]
+      summary: The group's rounds, newest first
+      description: |
+        The last 50, with their status (`planned`, `open`, `closed` or `cancelled`), the renewal deadline and when the
+        renewal was opened. Without the preview. Only the group coordination (`manage_rounds`).
+      responses:
+        "200": { description: Rounds, content: { application/json: { schema: { $ref: "#/components/schemas/KraalRounds" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createRound
+      x-public: kraal
+      x-package: "10"
+      tags: [groups]
+      summary: Plan the next round
+      description: |
+        A planned round with its dates, the renewal deadline (a day in the group's time zone, included, from today to
+        the end of the round) and a cap per section (`sections`; a section not listed takes the cap it has now, null
+        for none). It must start after the open round (409 `no-open-round` if there is none) and overlap no other round
+        (409 `round-overlaps`; cancelled rounds do not count). Idempotent by id. Only the group coordination. The
+        answer carries the preview: who would renew and to which section, how many families it touches and which
+        sections would be over their cap.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewRound" } } }
+      responses:
+        "200": { description: Round, content: { application/json: { schema: { $ref: "#/components/schemas/KraalRound" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/rounds/{id}:
+    get:
+      operationId: viewRound
+      x-public: kraal
+      x-package: "10"
+      tags: [groups]
+      summary: A round; for a planned one, the preview of its renewal
+      description: |
+        The preview is computed from the current members of the open round each time it is read: each one's round age
+        (start year of the round minus birth year), section now and section in the new round, whether the coordination
+        marked them to stay, and the outcome. `renews`; `over-age` (older than the oldest section: out of the renewal,
+        even if marked to stay); `no-section` (no section covers their age and they do not stay). Nobody goes back to a
+        younger section. Per section: cap, how many would be in it, how many of them stay from the same section and
+        whether it would be over its cap. `families` counts the renewing members who share a guardian once. Only the
+        group coordination.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Round, content: { application/json: { schema: { $ref: "#/components/schemas/KraalRound" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: changeRound
+      x-public: kraal
+      x-package: "10"
+      tags: [groups]
+      summary: Change a planned round before opening its renewal
+      description: |
+        Name, dates, renewal deadline and caps (a section not listed keeps its cap), with the same checks as when it is
+        created. 409 `round-not-planned` for an open, closed or cancelled round and `renewal-already-open` once its
+        renewal is open. Only the group coordination.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/RoundChange" } } }
+      responses:
+        "200": { description: Round, content: { application/json: { schema: { $ref: "#/components/schemas/KraalRound" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/rounds/{id}/members/{memberId}/stay:
+    put:
+      operationId: setRoundStay
+      x-public: kraal
+      x-package: "10"
+      tags: [groups]
+      summary: Mark or unmark that a member stays in their section in that round
+      description: |
+        «Stays this year»: the member keeps their current section in the new round instead of the one their age gives.
+        Only for current members of the open round (404 `not-found` otherwise) and planned rounds (409
+        `round-not-planned`), also with the renewal open. Repeating it changes nothing. The family sees the result,
+        not the reason. Only the group coordination. Answers the round with its preview.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: memberId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/RoundStay" } } }
+      responses:
+        "200": { description: Round, content: { application/json: { schema: { $ref: "#/components/schemas/KraalRound" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/rounds/{id}/open-renewal:
+    post:
+      operationId: openRenewal
+      x-public: kraal
+      x-package: "10"
+      tags: [groups]
+      summary: Open the renewal of a planned round
+      description: |
+        From then on the families of the members who renew can renew until the deadline (the family flow comes with
+        the second part of package 10). With a section over its cap, 409 `renewal-over-capacity` (detail
+        `sectionIds`) unless `acceptOverCapacity`: the coordination sees it before opening. 409
+        `renewal-deadline-passed` if the deadline is over, `renewal-already-open` if another round's renewal is open.
+        Opening it again returns it unchanged: nothing is duplicated. Only the group coordination. Event
+        `groups.round-opened.v1` (id and dates, never who is in it), once.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/RenewalOpening" } } }
+      responses:
+        "200": { description: Round, content: { application/json: { schema: { $ref: "#/components/schemas/KraalRound" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/rounds/{id}/cancel:
+    post:
+      operationId: cancelRound
+      x-public: kraal
+      x-package: "10"
+      tags: [groups]
+      summary: Cancel a planned round before opening its renewal
+      description: |
+        A round planned by mistake. It stays listed as `cancelled` and no longer counts for overlaps. 409
+        `round-not-planned` for an open or closed round and `renewal-already-open` once its renewal is open.
+        Cancelling it again returns it unchanged. Only the group coordination.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Round, content: { application/json: { schema: { $ref: "#/components/schemas/KraalRound" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
 components:
   schemas:
     Right:
@@ -3466,3 +3618,104 @@ components:
       properties:
         name: { type: string, description: "enrollments (GET /v1/kraal/enrollments), link-requests, documents (GET /v1/kraal/change-requests), health (GET /v1/kraal/health-change-requests) or data-changes (GET /v1/kraal/data-change-requests)" }
         filter: { type: object, additionalProperties: { type: string }, description: "For example {\"status\": \"submitted\"}" }
+    SectionCapacity:
+      x-public: kraal
+      type: object
+      required: [sectionId]
+      properties:
+        sectionId: { type: string, format: uuid }
+        capacity: { type: [integer, "null"], minimum: 0, maximum: 999, description: Null for no cap }
+    NewRound:
+      x-public: kraal
+      type: object
+      required: [id, name, validFrom, validTo, renewalDeadline]
+      properties:
+        id: { type: string, format: uuid, description: UUIDv7 generated by the client; the POST is idempotent by it }
+        name: { type: string, minLength: 1, maxLength: 40, description: "For example «2027–28»" }
+        validFrom: { type: string, format: date }
+        validTo: { type: string, format: date, description: After validFrom and at most 13 months later }
+        renewalDeadline: { type: string, format: date, description: "A day in the group's time zone, included: from today to validTo" }
+        sections: { type: array, items: { $ref: "#/components/schemas/SectionCapacity" }, description: Caps; a section not listed takes the one it has now }
+    RoundChange:
+      x-public: kraal
+      type: object
+      required: [name, validFrom, validTo, renewalDeadline]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 40 }
+        validFrom: { type: string, format: date }
+        validTo: { type: string, format: date }
+        renewalDeadline: { type: string, format: date }
+        sections: { type: array, items: { $ref: "#/components/schemas/SectionCapacity" }, description: Caps to change; a section not listed keeps its cap }
+    RoundStay:
+      x-public: kraal
+      type: object
+      required: [stays]
+      properties:
+        stays: { type: boolean }
+    RenewalOpening:
+      x-public: kraal
+      type: object
+      properties:
+        acceptOverCapacity: { type: boolean, description: Open it even with sections over their cap. False if missing }
+    RoundCapacity:
+      x-public: kraal
+      type: object
+      required: [section]
+      properties:
+        section: { $ref: "#/components/schemas/SectionSummary" }
+        capacity: { type: integer, minimum: 0, description: Missing for no cap }
+    PreviewSection:
+      x-public: kraal
+      type: object
+      required: [section, expected, staying, overCapacity]
+      properties:
+        section: { $ref: "#/components/schemas/SectionSummary" }
+        capacity: { type: integer, minimum: 0, description: Missing for no cap }
+        expected: { type: integer, minimum: 0, description: Members who would be in it in the new round }
+        staying: { type: integer, minimum: 0, description: Of them, those who are in it now }
+        overCapacity: { type: boolean }
+    PreviewMember:
+      x-public: kraal
+      type: object
+      required: [id, name, surnames, roundAge, stays, outcome]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        surnames: { type: string }
+        roundAge: { type: integer, description: Start year of the new round minus birth year }
+        from: { $ref: "#/components/schemas/SectionSummary" }
+        to: { $ref: "#/components/schemas/SectionSummary", description: Missing when out of the renewal }
+        stays: { type: boolean, description: The coordination marked that they stay in their section }
+        outcome: { type: string, enum: [renews, over-age, no-section] }
+    RenewalPreview:
+      x-public: kraal
+      type: object
+      required: [sections, members, renewingMembers, families, toResolve, overCapacity]
+      properties:
+        sections: { type: array, items: { $ref: "#/components/schemas/PreviewSection" } }
+        members: { type: array, items: { $ref: "#/components/schemas/PreviewMember" }, description: Current members of the open round, in name order }
+        renewingMembers: { type: integer, minimum: 0 }
+        families: { type: integer, minimum: 0, description: Renewing members who share a guardian count once }
+        toResolve: { type: integer, minimum: 0, description: Members out of the renewal (over-age or no-section) that the coordination resolves }
+        overCapacity: { type: boolean, description: Some section would be over its cap }
+    KraalRound:
+      x-public: kraal
+      type: object
+      required: [id, name, validFrom, validTo, status, capacities]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        validFrom: { type: string, format: date }
+        validTo: { type: string, format: date }
+        status: { type: string, enum: [planned, open, closed, cancelled] }
+        renewalDeadline: { type: string, format: date }
+        renewalOpenedAt: { type: string, format: date-time, description: Missing while the renewal is not open }
+        renewalOpenedBy: { $ref: "#/components/schemas/PersonName" }
+        capacities: { type: array, items: { $ref: "#/components/schemas/RoundCapacity" }, description: "The open round's are the sections' current caps" }
+        preview: { $ref: "#/components/schemas/RenewalPreview", description: Only for a planned round and when reading one round }
+    KraalRounds:
+      x-public: kraal
+      type: object
+      required: [rounds]
+      properties:
+        rounds: { type: array, items: { $ref: "#/components/schemas/KraalRound" } }

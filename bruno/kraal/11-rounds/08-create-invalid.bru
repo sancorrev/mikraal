@@ -1,0 +1,48 @@
+meta {
+  name: Marta plans a round with a blank name, its end before its start and a past deadline, invalid-request
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{url}}/v1/kraal/rounds
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "id": "{{round_bruno}}", "name": " ", "validFrom": "2028-09-01", "validTo": "2028-08-31", "renewalDeadline": "2020-01-01" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  bru.setVar("round_bruno", uuid7());
+  bru.setVar("round_deadline", new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10));
+}
+
+tests {
+  test("it names the three fields", function () {
+    expect(res.body.fields).to.include("name");
+    expect(res.body.fields).to.include("validTo");
+    expect(res.body.fields).to.include("renewalDeadline");
+  });
+}
+
+docs {
+  A name of 1 to 40 characters, an end after the start and at most 13 months later, a deadline from today to the end. Package 10.
+}

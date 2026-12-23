@@ -1,0 +1,33 @@
+meta {
+  name: Tomas lists his rounds, only Drago's
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{url}}/v1/kraal/rounds
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Drago's planned round and none of Brezo", function () {
+    const ids = res.body.rounds.map((x) => x.id);
+    expect(ids).to.include("019af232-b2c2-7b72-8d62-2b3c4d5e6fa2");
+    expect(ids).to.not.include("019af232-b2c1-7a71-8c61-1a2b3c4d5e91");
+    expect(ids).to.not.include("019af232-b208-7a7d-85d7-b6852a69a0c3");
+    expect(ids).to.not.include(bru.getVar("round_bruno"));
+  });
+}
+
+docs {
+  Isolation. Package 10.
+}

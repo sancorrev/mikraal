@@ -1,0 +1,28 @@
+meta {
+  name: Marta sends it again with another name, the same round
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{url}}/v1/kraal/rounds
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "id": "{{round_bruno}}", "name": "Otra", "validFrom": "2028-09-01", "validTo": "2029-08-31", "renewalDeadline": "{{round_deadline}}" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq 2028–29 (Bruno)
+}
+
+docs {
+  Idempotent by id: a retry returns what was created. Package 10.
+}
