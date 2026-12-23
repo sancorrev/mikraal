@@ -126,7 +126,8 @@ grupo; en Drago con la renovación abierta (S120).
 Fuera del servidor (web): la pantalla «Ajustes del grupo > Nueva ronda» y el texto de cada resultado. El criterio de
 menos de 3 minutos es de la app (parte 2 y app).
 
-Resultados (23 dic 2026): `make test`: 293 pruebas del backend, 0 fallos (11 en `RoundPlanningTest`, 5 en
+Resultados (23 dic 2026), ya fusionado con `fix(04)` de la rama y con el entorno recreado desde cero (`make clean`,
+`make up`, `make seed`): `make test`: 297 pruebas del backend, 0 fallos (11 en `RoundPlanningTest`, 5 en
 `RenewalRulesTest`), contratos 7/7, herramientas 4/4. `make bruno`, dos ejecuciones completas seguidas en verde:
 familia 292 peticiones y 635 asserts, kraal 449 y 880, recorridos 274 y 489. `make bruno-coverage`: 119/119
 operaciones, 1015 peticiones.
