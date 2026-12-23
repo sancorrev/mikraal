@@ -788,6 +788,34 @@ class EnrollmentTest extends IntegrationTest {
     }
 
     @Test
+    void admitting_a_second_child_answers_only_when_the_family_already_has_its_rights() throws Exception {
+        // The account is already linked by the first child: that alone does not mean the second one's rights are applied.
+        Account a = newAccount();
+        String surnames = unique();
+        String marta = session("marta", BREZO, true);
+        UUID first = apply(a, "Vera", surnames, LocalDate.of(2013, 2, 2));
+        assertThat(submit("POST", "/v1/kraal/enrollments/" + first + "/admit", marta, null).statusCode()).isEqualTo(200);
+        assertThat(submit("PUT", "/v1/session/context", a.token(), "{\"groupId\":\"" + BREZO + "\"}").statusCode()).isEqualTo(200);
+        UUID second = apply(a, "Gael", surnames, LocalDate.of(2014, 7, 7));
+        // The event with the rights is delivered a second late, as after a failed attempt.
+        asOwner(BREZO, """
+                create function groups.delay_link() returns trigger language plpgsql as $$
+                begin new.next_attempt_at := new.next_attempt_at + interval '1 second'; return new; end $$""");
+        try {
+            asOwner(BREZO, """
+                    create trigger delay_link before insert on groups.outbox for each row
+                    when (new.type = 'groups.guardian-linked.v1') execute function groups.delay_link()""");
+            HttpResponse<String> admitted = submit("POST", "/v1/kraal/enrollments/" + second + "/admit", marta, null);
+            assertThat(admitted.statusCode()).as(admitted.body()).isEqualTo(200);
+            String member = read(admitted).path("memberId").asString();
+            HttpResponse<String> health = app("GET", "/v1/family/children/" + member + "/health", a.token(), null);
+            assertThat(health.statusCode()).as(health.body()).isEqualTo(200);
+        } finally {
+            asOwner(BREZO, "drop function groups.delay_link() cascade");
+        }
+    }
+
+    @Test
     void a_blocked_account_cannot_apply_again_and_its_link_requests_are_discarded_silently() throws Exception {
         Account a = newAccount();
         UUID id = apply(a, "Hodei", unique(), LocalDate.of(2016, 8, 8));

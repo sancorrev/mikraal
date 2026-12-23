@@ -100,6 +100,7 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
                 .forEach((i, d) -> rights.put(i, Reads.validate(d)));
         List<EmailChannel.Email> emails = new ArrayList<>();
         UUID[] waiting = new UUID[2]; // applicant's person, member
+        Set<String> expected = new HashSet<>(); // the applicant's relations with the member
         Detail r = db.tx().inGroup(() -> {
             Applications.Row f = visible(a, applications.block(id));
             if (EnrollmentStateMachine.FINAL_STATES.contains(f.status())) {
@@ -197,13 +198,17 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
             Applications.notify(emails, f.applicantEmail(), group);
             waiting[0] = applicantPerson;
             waiting[1] = member;
+            expected.add(forMe ? Relations.HOLDER : Relations.GUARDIAN);
+            applicantRights.forEach(d -> expected.add(Relations.ofRight(d)));
             return detail(applications.search(id).orElseThrow());
         });
         invitations.sendEmails(emails);
-        // The family sees their daughter as soon as access applies the link; the response waits until it is done.
+        // The family sees their daughter as soon as access applies the link; the response waits until it is done. The
+        // account alone is not enough: with a sibling already in the group it was linked before.
         UUID familyAccount = db.tx().inGroup(() -> applications.search(id).orElseThrow().account());
         apply.to(() -> familyAccount.equals(accounts.accountsOfPeople(List.of(waiting[0])).get(waiting[0]))
-                && permissions.can(a.account(), Relations.VIEW_IN_KRAAL, FgaObject.member(waiting[1])));
+                && permissions.can(a.account(), Relations.VIEW_IN_KRAAL, FgaObject.member(waiting[1]))
+                && expected.stream().allMatch(x -> permissions.can(familyAccount, x, FgaObject.member(waiting[1]))));
         return r;
     }
 
