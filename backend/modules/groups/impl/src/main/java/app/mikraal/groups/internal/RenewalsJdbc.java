@@ -632,6 +632,26 @@ final class RenewalsJdbc implements Renewals {
         return reminders.send(roundId, to);
     }
 
+    /** Package 11: what is still to be done in that round, by its deadline of now (S145), inside the group's transaction. */
+    Optional<app.mikraal.groups.api.NotificationAudiences.ToDo> toDo(UUID roundId, Collection<UUID> among) {
+        return rounds.withRenewalOpen().filter(r -> r.id().equals(roundId) && open(r))
+                .map(r -> new app.mikraal.groups.api.NotificationAudiences.ToDo(r.renewalDeadline(), new HashSet<>(unfinishedOf(r, among))))
+                .filter(t -> !t.members().isEmpty());
+    }
+
+    private List<UUID> unfinishedOf(RoundsJdbc.Row r, Collection<UUID> among) {
+        List<RoundsJdbc.Placed> placed = (among == null ? rounds.placed(r) : rounds.placed(r, new HashSet<>(among))).stream()
+                .filter(RoundsJdbc.Placed::renews).toList();
+        return unfinished(placed, rows(r.id(), placed.stream().map(p -> p.member().id()).toList()));
+    }
+
+    /** Package 11: the reminders of the calendar, for the active group and inside its transaction. */
+    int remindDue() {
+        return rounds.withRenewalOpen().filter(r -> FamilyRemindersTask.remindToday(reads.today(),
+                        r.renewalOpenedAt().atZone(reads.zone()).toLocalDate(), r.renewalDeadline()))
+                .map(r -> reminders.send(r.id(), reminders.audience(r.id(), unfinishedOf(r, null))).reminded()).orElse(0);
+    }
+
     /**
      * Package 09: members who do not continue in the open renewal, for the secretary's summary. Without a renewal open
      * the area is a zero (it is the secretary's area all year), with no round to filter by.

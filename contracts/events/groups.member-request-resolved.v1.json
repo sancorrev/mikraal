@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.member-request-resolved.v1",
+  "description": "The kraal resolved a family's request about a member that is not a document's (package 11): a change of their data or of their record. Identifiers only: never what it was about, the outcome nor the reason.",
+  "type": "object",
+  "required": [
+    "changeRequestId",
+    "memberId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "changeRequestId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

@@ -24,13 +24,10 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
  */
 class NotificationTemplatesTest {
 
-    /** What each catalog can name. Only harmless fields: the group, the section, an id for a link. */
+    /** What each catalog can name. Only harmless fields: the group, the section, the last day, an id for a link. */
     static final Map<String, Set<String>> REVIEWED = new TreeMap<>(Map.of(
-            "notifications", Set.of("{group}", "{section}"),
-            "enrollment-update", Set.of("{0}"),
-            "invitation", Set.of("{0}", "{1}"),
-            "renewal-reminder", Set.of("{0}"),
-            "update-reminder", Set.of("{0}")));
+            "notifications", Set.of("{group}", "{section}", "{deadline}"),
+            "invitation", Set.of("{0}", "{1}")));
 
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{[^}]*}?");
 
@@ -73,7 +70,7 @@ class NotificationTemplatesTest {
             }
         }
         assertThat(wrong).isEmpty();
-        assertThat(seen).isGreaterThanOrEqualTo(12);
+        assertThat(seen).isGreaterThanOrEqualTo(64);
     }
 
     @Test

@@ -40,6 +40,8 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
     app.mikraal.app.testing.TestSetup.RecordingEmail emailTest;
     @org.springframework.beans.factory.annotation.Autowired
     app.mikraal.activities.api.NotificationQueue notifications;
+    @org.springframework.beans.factory.annotation.Autowired
+    app.mikraal.platform.outbox.Dispatcher dispatcher;
 
     @Test
     void the_log_contains_no_personal_data(CapturedOutput output) throws Exception {
@@ -273,6 +275,23 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
         assertThat(submit("POST", "/v1/kraal/notices", raulKraal, "{\"id\":\"" + notice + "\",\"sectionId\":\""
                 + SeedData.section("brezo", "troop") + "\",\"text\":\"Avisoprueba: traed el inhalador\"}").statusCode()).isEqualTo(200);
         notifications.deliver();
+        // Second part: everything above told something on its own (the applicant, Ana's requests, the reminders). The next
+        // day at noon it leaves, with Ana's phone, her address and the applicant's failing.
+        emailTest.failing.add(email);
+        while (dispatcher.dispatch() > 0) {
+            // Until none is left.
+        }
+        ((AdjustableClock) clock).set(LocalDate.now(ZoneId.of("Europe/Madrid")).plusDays(1).atTime(12, 0)
+                .atZone(ZoneId.of("Europe/Madrid")).toInstant());
+        try {
+            int sentBefore = emailTest.sent.size();
+            notifications.deliver();
+            assertThat(emailTest.sent.size()).isGreaterThan(sentBefore);
+            assertThat(emailTest.sent.toString()).doesNotContain("Logprueba").doesNotContain("Saludprueba")
+                    .doesNotContain("Datosprueba").doesNotContain("Periodoprueba").doesNotContain("Avisoprueba");
+        } finally {
+            ((AdjustableClock) clock).reset();
+        }
         push.failing.clear();
         emailTest.failing.clear();
         assertThat(familyApp("GET", "/v1/family/notices/" + notice, anaPhone, null).body()).contains("Avisoprueba");

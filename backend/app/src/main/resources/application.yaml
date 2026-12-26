@@ -52,6 +52,10 @@ mikraal:
     notifications:
       # How often the queue of push and email is looked at (package 11). 0 stops it.
       interval-ms: 2000
+      # What is automatic waits this long, so that several of a topic leave as one, and never leaves in these hours of
+      # the group's clock ("off" for none).
+      grouping-ms: 180000
+      quiet-hours: "22:00-08:00"
   permissions:
     openfga:
       store: mikraal

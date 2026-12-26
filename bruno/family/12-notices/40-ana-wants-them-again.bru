@@ -1,0 +1,37 @@
+meta {
+  name: Ana wants the reminders again
+  type: http
+  seq: 40
+}
+
+put {
+  url: {{url}}/v1/family/notification-preferences
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "preferences": [{ "type": "reminders", "push": true, "email": true }, { "type": "notices", "push": true, "email": true }] }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("both channels", function () {
+    for (const x of res.body.preferences) expect([x.push, x.email]).to.eql([true, true]);
+  });
+}
+
+docs {
+  Leaves it as it was for the next run. Package 11.
+}

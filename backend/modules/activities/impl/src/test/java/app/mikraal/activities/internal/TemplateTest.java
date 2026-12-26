@@ -21,7 +21,9 @@ class TemplateTest {
     void every_kind_has_its_four_texts_and_the_catalog_has_no_others() throws Exception {
         Set<String> expected = new TreeSet<>();
         for (Template t : Template.values()) {
-            Set.of("push.title", "push.body", "email.subject", "email.body").forEach(k -> expected.add(t.kind() + "." + k));
+            // Only the channels it leaves by: the coordination's have no push.
+            Set.of("push.title", "push.body", "email.subject", "email.body").stream()
+                    .filter(k -> t.channels().contains(k.substring(0, k.indexOf('.')))).forEach(k -> expected.add(t.kind() + "." + k));
             assertThat(Template.of(t.kind())).isEqualTo(t);
         }
         Properties p = new Properties();
@@ -40,11 +42,28 @@ class TemplateTest {
         }
         for (Template t : Template.values()) {
             for (Language l : Language.values()) {
-                for (Template.Text x : new Template.Text[] {t.push(texts, l, values), t.email(texts, l, values)}) {
+                for (Template.Text x : t.channels().stream()
+                        .map(c -> "push".equals(c) ? t.push(texts, l, values) : t.email(texts, l, values)).toList()) {
                     assertThat(x.title() + x.body()).doesNotContain("{").doesNotContain("}");
                     assertThat(x.title()).isNotBlank().contains("d'Aigua");
                 }
             }
+        }
+    }
+
+    @Test
+    void only_a_scouters_notice_leaves_at_any_hour_and_on_its_own() {
+        for (Template t : Template.values()) {
+            assertThat(t.automatic()).as(t.kind()).isEqualTo(t != Template.NOTICE);
+            assertThat(t.several().audience() == Template.Audience.COORDINATION).as(t.kind())
+                    .isEqualTo(t.audience() == Template.Audience.COORDINATION);
+        }
+    }
+
+    @Test
+    void only_the_reminders_can_be_silenced() {
+        for (Topic t : Topic.values()) {
+            assertThat(t.canSilence()).as(t.name()).isEqualTo(t == Topic.REMINDERS);
         }
     }
 

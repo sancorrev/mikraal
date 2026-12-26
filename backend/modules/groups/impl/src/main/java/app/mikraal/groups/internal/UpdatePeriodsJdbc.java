@@ -6,14 +6,12 @@ import app.mikraal.access.api.Forbidden;
 import app.mikraal.access.api.Permissions;
 import app.mikraal.access.api.Relations;
 import app.mikraal.groups.api.Families;
+import app.mikraal.groups.api.NotificationAudiences;
 import app.mikraal.groups.api.UpdatePeriods;
 import app.mikraal.platform.audit.Audit;
 import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.db.ModuleDb;
-import app.mikraal.platform.email.EmailChannel;
 import app.mikraal.platform.errors.BusinessError;
-import app.mikraal.platform.language.Language;
-import app.mikraal.platform.language.TextCatalog;
 import app.mikraal.platform.outbox.Event;
 import app.mikraal.platform.outbox.Outbox;
 import java.sql.ResultSet;
@@ -22,6 +20,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -31,26 +30,23 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Package 08, second part: update periods. Which members a period touches is computed when asked (current memberships
  * in its sections), so a family that joins during the period is asked too. One answer per member and period, whoever
  * answers first; the answer of the health block "unchanged" needs the account to have opened the record during the
- * period (its {@code read} entry in the audit). Events carry identifiers only; reminders, a generic text.
+ * period (its {@code read} entry in the audit). Events carry identifiers only; the activities module sends the
+ * reminders.
  */
 final class UpdatePeriodsJdbc implements UpdatePeriods {
 
-    private static final Logger LOG = LoggerFactory.getLogger(UpdatePeriodsJdbc.class);
     private static final String GUARDIAN = "guardian";
     private static final String HOLDER = "holder";
     private static final int LISTED = 50;
     private static final int MAX_MEMBERS = 10;
     private static final int MAX_SECTIONS = 20;
     private static final int MAX_MESSAGE = 1000;
-    private static final String CATALOG = "update-reminder";
 
     private final ModuleDb db;
     private final Outbox outbox;
@@ -59,12 +55,10 @@ final class UpdatePeriodsJdbc implements UpdatePeriods {
     private final Accounts accounts;
     private final Permissions permissions;
     private final Audit audit;
-    private final EmailChannel email;
-    private final TextCatalog texts;
     private final JsonMapper json;
 
     UpdatePeriodsJdbc(ModuleDb db, Outbox outbox, Reads reads, DocumentAccess access, Accounts accounts,
-                      Permissions permissions, Audit audit, EmailChannel email, TextCatalog texts, JsonMapper json) {
+                      Permissions permissions, Audit audit, JsonMapper json) {
         this.db = db;
         this.outbox = outbox;
         this.reads = reads;
@@ -72,8 +66,6 @@ final class UpdatePeriodsJdbc implements UpdatePeriods {
         this.accounts = accounts;
         this.permissions = permissions;
         this.audit = audit;
-        this.email = email;
-        this.texts = texts;
         this.json = json;
     }
 
@@ -488,40 +480,55 @@ final class UpdatePeriodsJdbc implements UpdatePeriods {
         }
         Set<UUID> to = new LinkedHashSet<>();
         recipients(s, members).values().forEach(to::addAll);
-        Map<UUID, String> emails = accounts.emailsOf(to);
+        return db.tx().inGroup(() -> send(periodId, to));
+    }
+
+    /** Notes who is reminded today and asks for it, together. The activities module sends it (package 11). */
+    private ReminderResult send(UUID periodId, Set<UUID> to) {
+        LocalDate day = reads.today();
+        Timestamp now = reads.now();
         List<UUID> sent = new ArrayList<>();
-        int[] already = {0};
-        String group = db.tx().inGroup(() -> {
-            LocalDate day = reads.today();
-            Timestamp now = reads.now();
-            for (UUID a : to) {
-                if (!emails.containsKey(a)) {
-                    continue;
-                }
-                int n = db.jdbc().sql("""
-                        insert into update_reminder (tenant_id, period_id, account_id, day, sent_at) values (?, ?, ?, ?, ?)
-                        on conflict do nothing""")
-                        .params(CurrentContext.tenantRequired(), periodId, a, day, now).update();
-                if (n == 1) {
-                    sent.add(a);
-                } else {
-                    already[0]++;
-                }
-            }
-            return db.jdbc().sql("select name from scout_group where id = nullif(current_setting('app.tenant_id', true), '')::uuid")
-                    .query(String.class).single();
-        });
-        // After the commit: a failed email does not undo the record, and it never names the recipient in the log.
-        for (UUID a : sent) {
-            Language language = accounts.languageOf(a).flatMap(Language::fromLabel).orElse(Language.ES_ES);
-            try {
-                email.send(new EmailChannel.Email(emails.get(a), texts.text(CATALOG, "subject", language),
-                        texts.text(CATALOG, "body", language, group)));
-            } catch (RuntimeException e) {
-                LOG.error("ALERT could not send an email: {}", e.getClass().getSimpleName());
+        // In a fixed order: two people reminding at once wait for each other instead of deadlocking.
+        for (UUID a : to.stream().sorted().toList()) {
+            int n = db.jdbc().sql("""
+                    insert into update_reminder (tenant_id, period_id, account_id, day, sent_at) values (?, ?, ?, ?, ?)
+                    on conflict do nothing""")
+                    .params(CurrentContext.tenantRequired(), periodId, a, day, now).update();
+            if (n == 1) {
+                sent.add(a);
             }
         }
-        return new ReminderResult(sent.size(), already[0]);
+        if (!sent.isEmpty()) {
+            outbox.publish(Event.of("groups.update-reminder-requested.v1", Map.of("updatePeriodId", periodId.toString(),
+                    "day", day.toString(), "accountIds", sent.stream().map(UUID::toString).toList())));
+        }
+        return new ReminderResult(sent.size(), to.size() - sent.size());
+    }
+
+    /** Package 11: who has still to answer that period, by its deadline of now, inside the group's transaction. */
+    Optional<NotificationAudiences.ToDo> toDo(UUID periodId, Collection<UUID> among) {
+        return find(periodId, false).filter(this::isOpen).map(p -> {
+            Set<UUID> answered = answers(periodId).keySet();
+            return new NotificationAudiences.ToDo(p.deadline(), scope(p).stream()
+                    .filter(m -> !answered.contains(m) && (among == null || among.contains(m)))
+                    .collect(java.util.stream.Collectors.toSet()));
+        }).filter(t -> !t.members().isEmpty());
+    }
+
+    /** Package 11: the reminders of the calendar, for the active group and inside its transaction. */
+    int remindDue() {
+        LocalDate today = reads.today();
+        int n = 0;
+        for (Row p : db.jdbc().sql(COLUMNS + "where closed_at is null and deadline >= ? order by id").param(today)
+                .query(UpdatePeriodsJdbc::row).list()) {
+            if (FamilyRemindersTask.remindToday(today, p.openedAt().atZone(reads.zone()).toLocalDate(), p.deadline())) {
+                Situation s = situation(p);
+                Set<UUID> to = new LinkedHashSet<>();
+                recipients(s, s.pending()).values().forEach(to::addAll);
+                n += send(p.id(), to).reminded();
+            }
+        }
+        return n;
     }
 
     // --- Views ---

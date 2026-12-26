@@ -5,6 +5,7 @@ import app.mikraal.access.api.Permissions;
 import app.mikraal.activities.api.Notices;
 import app.mikraal.groups.api.Groups;
 import app.mikraal.groups.api.NoticeAudiences;
+import app.mikraal.groups.api.NotificationAudiences;
 import app.mikraal.platform.db.ModuleDbFactory;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.email.EmailChannel;
@@ -42,18 +43,35 @@ class ActivitiesConfiguration {
         return new DevicesJdbc(db, clock);
     }
 
+    @Bean
+    NotificationPreferencesJdbc notificationPreferences(@Qualifier("activitiesDb") ModuleDb db, Clock clock) {
+        return new NotificationPreferencesJdbc(db, clock);
+    }
+
     @Bean(destroyMethod = "close")
     NotificationsJdbc notifications(@Qualifier("activitiesDb") ModuleDb db, DevicesJdbc devices, Accounts accounts,
-            Permissions permissions, Groups groups, NoticeAudiences audiences, GroupSource source, PushChannel push,
+            Permissions permissions, Groups groups, NoticeAudiences audiences,
+            NotificationAudiences recipients, NotificationPreferencesJdbc preferences, GroupSource source, PushChannel push,
             EmailChannel email, TextCatalog texts, Clock clock, Environment env) {
-        NotificationsJdbc n = new NotificationsJdbc(db, devices, accounts, permissions, groups, audiences, source, push, email,
-                texts, clock);
+        NotificationsJdbc.Settings settings = new NotificationsJdbc.Settings(
+                Duration.ofMillis(env.getProperty("mikraal.activities.notifications.grouping-ms", Long.class,
+                        Duration.ofMinutes(3).toMillis())),
+                QuietHours.parse(env.getProperty("mikraal.activities.notifications.quiet-hours", "22:00-08:00")));
+        NotificationsJdbc n = new NotificationsJdbc(db, devices, accounts, permissions, groups, audiences, recipients,
+                preferences, source, push, email, texts, clock, settings);
         long ms = env.getProperty("mikraal.activities.notifications.interval-ms", Long.class, 2000L);
         // Not while seeding: that process only loads data and exits.
         if (ms > 0 && !env.getProperty("mikraal.seed.exit", Boolean.class, false)) {
-            n.start(Duration.ofMillis(ms));
+            n.start(Duration.ofMillis(ms), Duration.ofMillis(env.getProperty("mikraal.activities.notifications.purge-interval-ms",
+                    Long.class, Duration.ofHours(1).toMillis())));
         }
         return n;
+    }
+
+    @Bean
+    AutomaticNotifications automaticNotifications(@Qualifier("activitiesDb") ModuleDb db, NotificationsJdbc notifications,
+            NotificationAudiences recipients) {
+        return new AutomaticNotifications(db, notifications, recipients);
     }
 
     @Bean

@@ -5,7 +5,6 @@ import app.mikraal.groups.api.Families;
 import app.mikraal.groups.api.Enrollments;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.context.CurrentContext;
-import app.mikraal.platform.email.EmailChannel;
 import app.mikraal.platform.errors.BusinessError;
 import app.mikraal.platform.outbox.Event;
 import app.mikraal.platform.outbox.Outbox;
@@ -127,7 +126,6 @@ class EnrollmentsJdbc implements Enrollments {
     public Application submit(UUID id) {
         UUID account = account();
         UUID tenant = access.groupOfApplication(account, id);
-        List<EmailChannel.Email> emails = new ArrayList<>();
         Application r = access.inGroup(account, tenant, () -> {
             Applications.Row f = applications.block(id).filter(x -> x.account().equals(account)).orElseThrow(Reads::notFound);
             if (Set.of("submitted", "waitlisted").contains(f.status())) {
@@ -152,10 +150,8 @@ class EnrollmentsJdbc implements Enrollments {
             } else {
                 outbox.publish(Event.of("groups.enrollment-waitlisted.v1", Map.of("enrollmentId", id)));
             }
-            applications.notify(emails, f, invitations.groupName());
             return view(theirs(account, id).orElseThrow());
         });
-        invitations.sendEmails(emails);
         return r;
     }
 

@@ -101,6 +101,9 @@ services:
       MIKRAAL_EMAIL_SMTP_HOST: mailpit
       MIKRAAL_SECURITY_JWKS: http://keycloak:8080/realms/mikraal/protocol/openid-connect/certs
       MIKRAAL_IDP_KEYCLOAK_URL: http://keycloak:8080
+      # Only here, so that Bruno passes at any hour and soon: no quiet hours and one second to gather several (package 11).
+      MIKRAAL_ACTIVITIES_NOTIFICATIONS_QUIET_HOURS: "off"
+      MIKRAAL_ACTIVITIES_NOTIFICATIONS_GROUPING_MS: "1000"
       KEYCLOAK_BACKEND_SECRET: "${KEYCLOAK_BACKEND_SECRET:?Missing in .env, copy .env.example}"
     ports: ["8080:8080"]
     depends_on:

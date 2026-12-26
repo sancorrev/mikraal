@@ -82,9 +82,8 @@ class GroupsConfiguration {
     }
 
     @Bean
-    Applications groupsApplications(@Qualifier("groupsDb") ModuleDb db, Accounts accounts,
-                                    app.mikraal.platform.language.TextCatalog texts, JsonMapper json) {
-        return new Applications(db, accounts, texts, json);
+    Applications groupsApplications(@Qualifier("groupsDb") ModuleDb db, JsonMapper json) {
+        return new Applications(db, json);
     }
 
     @Bean
@@ -209,11 +208,10 @@ class GroupsConfiguration {
     }
 
     @Bean
-    app.mikraal.groups.api.UpdatePeriods updatePeriods(@Qualifier("groupsDb") ModuleDb db,
+    UpdatePeriodsJdbc updatePeriods(@Qualifier("groupsDb") ModuleDb db,
             @Qualifier("groupsOutbox") Outbox outbox, Reads reads, DocumentAccess access, Accounts accounts,
-            Permissions permissions, app.mikraal.platform.audit.Audit audit, EmailChannel email,
-            app.mikraal.platform.language.TextCatalog texts, JsonMapper json) {
-        return new UpdatePeriodsJdbc(db, outbox, reads, access, accounts, permissions, audit, email, texts, json);
+            Permissions permissions, app.mikraal.platform.audit.Audit audit, JsonMapper json) {
+        return new UpdatePeriodsJdbc(db, outbox, reads, access, accounts, permissions, audit, json);
     }
 
     // --- Package 10: planning the next round and opening its renewal ---
@@ -247,10 +245,10 @@ class GroupsConfiguration {
     @Bean
     RenewalsJdbc renewals(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox, Reads reads,
             DocumentData data, DocumentAccess access, Permissions permissions, app.mikraal.platform.audit.Audit audit,
-            SignatureData signatureData, SignaturesJdbc signatures, RoundsJdbc rounds, Accounts accounts, EmailChannel email,
-            app.mikraal.platform.language.TextCatalog texts, JsonMapper json) {
+            SignatureData signatureData, SignaturesJdbc signatures, RoundsJdbc rounds, Accounts accounts,
+            JsonMapper json) {
         return new RenewalsJdbc(db, outbox, reads, data, access, permissions, audit, signatureData, signatures, rounds,
-                new RenewalReminders(db, reads, accounts, email, texts), json);
+                new RenewalReminders(db, outbox, reads, accounts), json);
     }
 
     @Bean
@@ -269,6 +267,25 @@ class GroupsConfiguration {
     app.mikraal.groups.api.NoticeAudiences noticeAudiences(@Qualifier("groupsDb") ModuleDb db, Reads reads, Accounts accounts,
             DocumentAccess access) {
         return new NoticeAudiencesJdbc(db, reads, accounts, access);
+    }
+
+    @Bean
+    app.mikraal.groups.api.NotificationAudiences notificationAudiences(@Qualifier("groupsDb") ModuleDb db, Reads reads,
+            Accounts accounts, DocumentData documents, RenewalsJdbc renewals, UpdatePeriodsJdbc periods) {
+        return new NotificationAudiencesJdbc(db, reads, accounts, documents, renewals, periods);
+    }
+
+    /** Every hour: what it finds is told once, so running it more often changes nothing. */
+    @Bean(destroyMethod = "close")
+    FamilyRemindersTask familyReminders(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
+            Reads reads, DocumentData documents, RenewalsJdbc renewals, UpdatePeriodsJdbc periods, GroupSource groups,
+            Environment env) {
+        FamilyRemindersTask t = new FamilyRemindersTask(db, outbox, reads, documents, renewals, periods, groups);
+        long ms = env.getProperty("mikraal.groups.reminders.interval-ms", Long.class, Duration.ofHours(1).toMillis());
+        if (ms > 0) {
+            t.start(Duration.ofMillis(ms));
+        }
+        return t;
     }
 
     // --- Package 09: the family's pending items, one provider per area ---

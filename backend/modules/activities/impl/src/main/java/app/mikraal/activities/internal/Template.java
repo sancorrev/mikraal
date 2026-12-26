@@ -11,11 +11,46 @@ import java.util.Set;
  * or a person's name has no way in. NotificationTemplatesTest checks the catalog too.
  */
 enum Template {
-    NOTICE("notice", "notice", Set.of(Field.GROUP, Field.SECTION));
+    /** Written by a person, who chooses when: at any hour and each on its own. */
+    NOTICE("notice", Topic.NOTICES, Audience.FAMILY, "notice", Set.of(Field.GROUP, Field.SECTION)),
+
+    ENROLLMENT_UPDATE("enrollment-update", Topic.RESOLUTIONS, Audience.APPLICANT, "enrollment", Set.of(Field.GROUP)),
+    /** The same for a document, some data or the health record: it does not know which one it was. */
+    REQUEST_RESOLVED("request-resolved", Topic.RESOLUTIONS, Audience.FAMILY, "child", Set.of(Field.GROUP)),
+
+    DOCUMENT_REQUESTED("document-requested", Topic.REQUESTS, Audience.FAMILY, "document", Set.of(Field.GROUP)),
+    TEXT_TO_SIGN("text-to-sign", Topic.REQUESTS, Audience.FAMILY, "signature", Set.of(Field.GROUP)),
+    UPDATE_PERIOD_OPENED("update-period-opened", Topic.REQUESTS, Audience.FAMILY, "update-period", Set.of(Field.GROUP, Field.DEADLINE)),
+    RENEWAL_OPENED("renewal-opened", Topic.REQUESTS, Audience.FAMILY, "renewal", Set.of(Field.GROUP, Field.DEADLINE)),
+
+    DOCUMENT_EXPIRING("document-expiring", Topic.REMINDERS, Audience.FAMILY, "document", Set.of(Field.GROUP)),
+    UPDATE_REMINDER("update-reminder", Topic.REMINDERS, Audience.FAMILY, "update-period", Set.of(Field.GROUP, Field.DEADLINE)),
+    RENEWAL_REMINDER("renewal-reminder", Topic.REMINDERS, Audience.FAMILY, "renewal", Set.of(Field.GROUP, Field.DEADLINE)),
+
+    CAME_OF_AGE("came-of-age", Topic.MEMBERSHIP, Audience.FAMILY, "child", Set.of(Field.GROUP)),
+    MEMBER_WITHDRAWN("member-withdrawn", Topic.MEMBERSHIP, Audience.FAMILY, "child", Set.of(Field.GROUP)),
+    SECTION_CHANGED("section-changed", Topic.MEMBERSHIP, Audience.FAMILY, "child", Set.of(Field.GROUP, Field.SECTION)),
+
+    /** A change of a record waits. The email does not say it is a record's: only that there is something to review. */
+    REVIEW_NEEDED("review-needed", Topic.REVIEW, Audience.COORDINATION, null, Set.of(Field.GROUP)),
+    SECTION_TO_REVIEW("section-to-review", Topic.REVIEW, Audience.COORDINATION, null, Set.of(Field.GROUP)),
+
+    /** Not queued: what leaves when several of a topic go together. */
+    SEVERAL("several", null, Audience.FAMILY, "home", Set.of(Field.GROUP)),
+    SEVERAL_TO_REVIEW("several-to-review", null, Audience.COORDINATION, null, Set.of(Field.GROUP));
+
+    static final String PUSH = "push";
+    static final String EMAIL = "email";
+
+    enum Audience {
+        FAMILY, APPLICANT, COORDINATION
+    }
 
     enum Field {
         GROUP("{group}"),
-        SECTION("{section}");
+        SECTION("{section}"),
+        /** The last day to answer: a date, never what for. */
+        DEADLINE("{deadline}");
 
         private final String placeholder;
 
@@ -34,11 +69,15 @@ enum Template {
     static final String CATALOG = "notifications";
 
     private final String kind;
+    private final Topic topic;
+    private final Audience audience;
     private final String screen;
     private final Set<Field> fields;
 
-    Template(String kind, String screen, Set<Field> fields) {
+    Template(String kind, Topic topic, Audience audience, String screen, Set<Field> fields) {
         this.kind = kind;
+        this.topic = topic;
+        this.audience = audience;
         this.screen = screen;
         this.fields = fields;
     }
@@ -56,13 +95,36 @@ enum Template {
         return kind;
     }
 
-    /** What the app opens when it is tapped. */
+    Topic topic() {
+        return topic;
+    }
+
+    Audience audience() {
+        return audience;
+    }
+
+    /** What the app opens when it is tapped; null if it has no push. */
     String screen() {
         return screen;
     }
 
     Set<Field> fields() {
         return fields;
+    }
+
+    /** The kraal has no app: its people get only email. */
+    Set<String> channels() {
+        return audience == Audience.COORDINATION ? Set.of(EMAIL) : Set.of(PUSH, EMAIL);
+    }
+
+    /** Sent by mikraal and not by a person: it waits for the morning and goes with others of its topic. */
+    boolean automatic() {
+        return this != NOTICE;
+    }
+
+    /** The one that stands for several of this one's topic. */
+    Template several() {
+        return audience == Audience.COORDINATION ? SEVERAL_TO_REVIEW : SEVERAL;
     }
 
     Text push(TextCatalog texts, Language language, Map<Field, String> values) {

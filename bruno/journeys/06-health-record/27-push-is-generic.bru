@@ -1,0 +1,43 @@
+meta {
+  name: The push says only that there is an answer
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{url}}/v1/dev/pushes?token=journey-{{health_device}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const url = `${bru.getEnvVar("url")}/v1/dev/pushes?token=journey-${bru.getVar("health_device")}`;
+  for (let i = 0; i < 40; i++) {
+    const r = await axios.get(url, {}).catch(() => null);
+    if (r && r.data.pushes.length > 0) break;
+    await bru.sleep(500);
+  }
+}
+
+tests {
+  test("generic, and it opens the child's record in the app", function () {
+    expect(res.body.pushes.length).to.be.at.least(1);
+    const p = res.body.pushes[res.body.pushes.length - 1];
+    expect(p.data.kind).to.eql("request-resolved");
+    expect(p.data.screen).to.eql("child");
+    expect(p.data.referenceId).to.eql(bru.getVar("child_id"));
+    // The same text as a document's or a change of data.
+    expect(p.title).to.contain("Novedades en una solicitud");
+    expect(p.body).to.eql("El kraal ha respondido a algo que enviaste. Ábrelo en la app.");
+    for (const w of ["salud", "ficha", "alergia", "aprobad", "rechazad"]) expect(JSON.stringify(res.body).toLowerCase()).to.not.contain(w);
+  });
+}
+
+docs {
+  Waits for the few seconds in which several would leave as one. Journey 06 (package 11).
+}

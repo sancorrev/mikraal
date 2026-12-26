@@ -16,11 +16,11 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 08 | Cambios de datos y periodo de actualización | Terminado (en dos partes) | `feat(08): solicitudes de cambio de datos (parte 1 de 2)` y `feat(08): periodos de actualización (parte 2 de 2)` |
 | 09 | Inicio y pendientes | Terminado (en dos partes) | `feat(09): inicio de la app de familias y proveedores de pendientes (parte 1 de 2)` y `feat(09): resumen del kraal y datos por confirmar (parte 2 de 2)` |
 | 10 | Renovación de ronda | Terminado (en tres partes) | `feat(10): planificar la ronda y abrir la renovación (parte 1 de 3)`, `feat(10): renovación de la familia y seguimiento (parte 2 de 3)` y `feat(10): baja, paso de ronda y carga (parte 3 de 3)` |
-| 11 | Avisos, tablón y notificaciones | En curso (parte 1 de 3 hecha) | `feat(11): avisos de sección, cola de notificaciones y dispositivos (parte 1 de 3)` |
+| 11 | Avisos, tablón y notificaciones | En curso (partes 1 y 2 de 3 hechas) | `feat(11): avisos de sección, cola de notificaciones y dispositivos (parte 1 de 3)` y `feat(11): notificaciones automáticas, preferencias y purga (parte 2 de 3)` |
 | 12–14 | | Sin empezar | |
 
-**Para continuar:** abre una sesión nueva para la **parte 2 del paquete 11 (notificaciones automáticas)**. Su diseño
-está abajo, en «11 · parte 2: lo que falta», con todo lo que los paquetes anteriores le dejaron.
+**Para continuar:** abre una sesión nueva para la **parte 3 del paquete 11 (tablón, adjuntos y cuenta de correo del
+grupo)**. Lo previsto está abajo, en «11 · parte 3: lo que falta».
 
 Lee este fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y
 `docs/paquetes/11-avisos-y-notificaciones.md`; después `make up && make seed && make test && make bruno`. La siguiente parada obligatoria es tras el 14.
@@ -162,33 +162,65 @@ Supuestos S147 a S156. Qué revisar con más cuidado:
 2. `device_token_owner`, la única tabla nueva sin RLS.
 3. S148: el push y el correo no llevan el texto del aviso. Protege los datos, pero obliga a entrar en la app.
 
-### 11 · parte 2: lo que falta
+### 11 · parte 2: notificaciones automáticas (hecha)
 
-Notificaciones automáticas por el mismo puerto. Diseño previsto:
+**De evento a notificación.** `AutomaticNotifications` (en `activities`) es un solo consumidor de 18 tipos de evento. Pregunta
+a `groups` a quién toca (`NotificationAudiences`) y encola ids con una `dedup_key` estable, nunca un texto.
 
-- **Consumidores** en `activities`, uno por causa, que resuelven los destinatarios con interfaces de `groups` y llaman a
-  `NotificationsJdbc.enqueue` con una `dedup_key` estable (`tipo/id`). Cada uno con su prueba de fuga y de reentrega.
-- **Causas y destinatarios.** A la familia: `enrollment-admitted`, `-waitlisted` y `-rejected` (a quien solicita),
-  `change-request-resolved`, `document-requested`, documento por caducar (tarea diaria), texto nuevo que pide firma (no hay
-  evento: hay que crearlo), `update-period-opened`, `round-opened`, `member-came-of-age`, `person-withdrawn` y
-  `member-section-changed`. A la coordinación: `health-change-submitted` si es urgente y `member-data-changed` con
-  `outsideSectionAge`.
-- **Quien solicita plaza no está vinculado al grupo**, así que `Accounts.emailsOf` no devuelve su dirección y la
-  comprobación del derecho por educando no le vale. `Applications.notify` ya resuelve la dirección: hay que darle al
-  puerto una forma de decir qué permiso se vuelve a mirar en cada tipo (hoy es siempre `receives_notices` sobre
-  `member_ids`). Lo mismo para la coordinación.
-- **Nada de salud:** `change-request-resolved` también sale de la ficha de salud. El texto tiene que ser el mismo que el de
-  cualquier otra solicitud, sin nombrar el tipo de documento; ni `status` ni el motivo pasan a la plantilla.
-- **Fecha límite vigente (S145):** al consumir `round-opened` y al entregar, leer `renewalDeadline` de la ronda; el evento
-  lleva la original. Si ya pasó, no se avisa. Prueba: ampliar la fecha entre el evento y la entrega.
-- **Preferencias** por tipo y canal, de la cuenta (`GET` y `PUT /v1/family/notification-preferences`). Los recordatorios se
-  silencian; la resolución de una solicitud propia no, solo se elige el canal.
-- **Agrupación:** las novedades del mismo tipo para una cuenta en pocos minutos salen como una («Hay novedades»). Encaja en
-  `next_attempt_at` más una clave de grupo. Los avisos de un scouter no se agrupan.
-- **Horas de silencio:** `next_attempt_at` pasa a las 8:00 en la zona del grupo, salvo los avisos (S155, por confirmar).
-- **Recordatorios:** `update-reminder` y `renewal-reminder` pasan al puerto, conservando «uno al día por cuenta».
-- **Purga** de notificaciones terminadas y de dispositivos sin usar; plazo por decidir.
-- Ampliar el `CHECK` de `notification.kind`, el enum `Template` y `NotificationTemplatesTest` a la vez.
+| A quién | Qué |
+|---|---|
+| Quien solicita plaza | Cada cambio de su solicitud, a su dirección aunque no esté en el grupo |
+| Familia y titular | Solicitud respondida, documento pedido o por caducar, texto para firmar, periodo abierto, renovación abierta, recordatorios, mayoría de edad, baja y cambio de sección |
+| Coordinación (solo correo) | Cambio en una ficha de salud por revisar («hay algo por revisar») y fecha de nacimiento fuera de la sección |
+
+**Al entregar** (`NotificationsJdbc.look`) se vuelve a mirar el derecho en OpenFGA, si sigue haciendo falta y la fecha límite
+vigente (S145). Las **preferencias** (`NotificationPreferences`, cinco tipos por dos canales, tabla por cuenta con RLS) también
+son las de ese momento. La **agrupación** junta lo del mismo tipo, cuenta y canal en 3 minutos; `batch_id` hace que un
+reintento repita el mismo mensaje. Las **horas de silencio** (`QuietHours`) aplazan a las 8:00 de la zona del grupo sin gastar
+intento. La **purga** borra lo terminado hace 90 días, después de guardar los totales de cada aviso, y los móviles sin
+registrar en 270.
+
+**En `groups`:** `FamilyRemindersTask` (cada hora) publica los recordatorios de 7 días y 1 día antes y los documentos por
+caducar. Los recordatorios que pide el kraal y los cambios de una solicitud ya no mandan correo desde allí: publican un
+evento. Solo la invitación sigue saliendo directa.
+
+**Contrato:** `activities.yaml` 0.3.0 (`GET` y `PUT /v1/family/notification-preferences`), error `notification-channel-required`.
+**Eventos nuevos, solo con ids:** `groups.member-request-resolved.v1`, `groups.text-published.v1`,
+`groups.document-expiring.v1`, `groups.renewal-reminder-requested.v1` y `groups.update-reminder-requested.v1`.
+**Migraciones:** `activities` V3 y `groups` V13.
+
+| Qué se pedía | Prueba (`AutomaticNotificationsTest` si no se dice otra) |
+|---|---|
+| La respuesta sobre la ficha de salud es igual que cualquier otra | `the_answer_about_a_health_record_reads_the_same_as_any_other` (salud, documento y datos, aprobados y rechazados: el mismo push y el mismo correo; salud y datos publican además el mismo evento); Bruno `journeys/06-health-record/25-27` |
+| El derecho se mira otra vez al entregar: familia, solicitante y coordinación | `a_family_that_loses_the_right_while_it_waits_is_not_told`, `whoever_applies_is_told_at_their_address_and_nothing_once_they_withdraw`, `the_coordination_of_the_section_is_told_there_is_something_to_review_while_there_is` |
+| Fecha límite vigente | `the_renewal_is_told_with_the_deadline_of_now_not_the_events`, `once_the_deadline_passed_or_it_was_done_nothing_is_told` |
+| Horas de silencio, Canarias y cambio de hora | `nothing_automatic_leaves_at_night_by_each_groups_clock`, `the_night_the_clock_changes_it_also_leaves_at_eight`, `QuietHoursTest`; el aviso de un scouter, `what_a_scouter_writes_leaves_at_any_hour_and_at_once` |
+| Una reentrega no duplica | `the_same_event_again_tells_nothing_twice`, `two_instances_at_once_neither_repeat_nor_split_what_goes_together` |
+| Agrupación | `several_about_the_same_topic_leave_as_one_and_a_retry_repeats_that_same_one` |
+| Preferencias | `preferences_start_with_both_channels_and_change_type_by_type`, `only_the_reminders_can_be_silenced_and_a_wrong_change_saves_nothing`, `each_channel_is_the_chosen_one_when_it_leaves_and_what_cannot_be_silenced_always_arrives`; Bruno `family/12-notices/34-42` |
+| Recordatorios, uno al día | `a_week_and_a_day_before_the_deadline_whoever_has_not_finished_is_reminded_once`, `an_update_period_is_reminded_too_but_not_on_the_day_it_opens`, `UpdatePeriodTest`, `RoundTurnoverAndWithdrawalTest`; Bruno `journeys/07-update-period/18-20` |
+| Purga | `what_finished_long_ago_goes_and_the_notices_totals_stay`, `a_phone_nobody_uses_any_more_goes_and_one_that_changes_hands_leaves_nothing_behind` |
+| Fuga entre grupos del consumidor | `an_event_with_another_groups_identifiers_tells_nobody` (los 18 tipos), `IsolationAndSeedTest` |
+| Ninguna plantilla ni log con datos | `NotificationTemplatesTest`, `TemplateTest`, `LogWithoutPersonalDataTest` |
+
+Resultados (26 dic 2026): `make test`: 401 pruebas del backend, 0 fallos, 0 omitidas (26 en `AutomaticNotificationsTest`,
+28 en `NoticesTest`, 4 en `QuietHoursTest`, 5 en `TemplateTest`), contratos y herramientas en verde. `make bruno`, dos
+ejecuciones completas seguidas en verde y con los mismos números: familia 356 peticiones y 744 asserts, kraal 522 y 1021,
+recorridos 331 y 575. `make bruno-coverage`: 138/138 operaciones, 1209 peticiones.
+
+Pruebas existentes que cambiaron, y por qué: los recordatorios de `UpdatePeriodTest` y `RoundTurnoverAndWithdrawalTest` salen
+ahora de la cola, así que la prueba la mueve y busca el asunto nuevo; `NoticesTest` cuenta solo los push de avisos, porque la
+admisión también se notifica; `NotificationTemplatesTest` y `TemplateTest` revisan los textos nuevos y los catálogos quitados.
+Ninguna comprobación se ha relajado.
+
+Esta parte no toca el inicio de la familia ni añade trabajo a sus peticiones, así que no se pasó `make load`. APNs y FCM
+siguen sin adaptador ni prueba real (S154).
+
+Supuestos S157 a S167. Qué revisar con más cuidado:
+
+1. S155 y S157: qué puede sonar de noche, y que todo cambio de la ficha de salud avise a la coordinación.
+2. S52: la familia que pide plaza ya no recibe el correo al instante; espera unos minutos y, de noche, a las 8:00.
+3. `NotificationsJdbc.next` y `with`: qué se bloquea y qué se junta.
 
 ### 11 · parte 3: lo que falta
 

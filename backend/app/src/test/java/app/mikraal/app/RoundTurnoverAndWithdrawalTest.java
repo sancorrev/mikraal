@@ -39,6 +39,8 @@ class RoundTurnoverAndWithdrawalTest extends SyntheticGroupTest {
     RoundTurnover turnover;
     @Autowired
     TestSetup.RecordingEmail email;
+    @Autowired
+    app.mikraal.activities.api.NotificationQueue queue;
 
     final List<Group> created = new ArrayList<>();
 
@@ -91,6 +93,18 @@ class RoundTurnoverAndWithdrawalTest extends SyntheticGroupTest {
 
     HttpResponse<String> remind(Group g, Adult who, String body) throws Exception {
         return submit("POST", "/v1/kraal/rounds/" + g.planned() + "/remind", session(who, g.id()), body);
+    }
+
+    /** The reminders that left. Package 11: the queue takes them out a few minutes later and never at night. */
+    List<app.mikraal.platform.email.EmailChannel.Email> reminders(Family f) {
+        while (dispatcher.dispatch() > 0) {
+            // Until none is left.
+        }
+        ((AdjustableClock) clock).set(clock.instant().plus(java.time.Duration.ofMinutes(4)));
+        while (queue.deliver() > 0) {
+            // Until nothing is due.
+        }
+        return email.to(f.mother().email()).stream().filter(e -> e.subject().contains("sigue abierta")).toList();
     }
 
     HttpResponse<String> extend(Group g, Adult who, Object day) throws Exception {
@@ -483,6 +497,8 @@ class RoundTurnoverAndWithdrawalTest extends SyntheticGroupTest {
 
     @Test
     void the_reminder_is_one_a_day_generic_and_only_for_who_has_not_finished() throws Exception {
+        // From the start and never back: the outbox does not see an event of later. At noon there are no quiet hours.
+        goTo(today(MADRID), MADRID);
         Group g = group(4);
         Family untouched = g.families().get(0);
         Family leaving = g.families().get(1);
@@ -503,11 +519,11 @@ class RoundTurnoverAndWithdrawalTest extends SyntheticGroupTest {
 
         JsonNode r = ok(remind(g, g.coordinator(), "{}"));
         assertThat(r.path("reminded").asInt()).isEqualTo(1);
-        assertThat(email.to(untouched.mother().email())).hasSize(1);
+        assertThat(reminders(untouched)).hasSize(1);
         for (Family f : List.of(leaving, done, withdrawn)) {
-            assertThat(email.to(f.mother().email())).isEmpty();
+            assertThat(reminders(f)).isEmpty();
         }
-        String text = email.to(untouched.mother().email()).get(0).text();
+        String text = reminders(untouched).get(0).text();
         assertThat(text).contains(g.name()).doesNotContain("Mayor").doesNotContain("Peque").doesNotContain("salud");
         JsonNode t = tracking(g, g.coordinator(), "");
         assertThat(t.path("remindableAccounts").asInt()).isZero();
@@ -521,10 +537,10 @@ class RoundTurnoverAndWithdrawalTest extends SyntheticGroupTest {
             assertThat(ok(x.join()).path("reminded").asInt()).isZero();
         }
         assertThat(read(again.get(0).join()).path("alreadyRemindedToday").asInt()).isEqualTo(1);
-        assertThat(email.to(untouched.mother().email())).hasSize(1);
+        assertThat(reminders(untouched)).hasSize(1);
         goTo(today(MADRID).plusDays(1), MADRID);
         assertThat(ok(remind(g, g.coordinator(), "{}")).path("reminded").asInt()).isEqualTo(1);
-        assertThat(email.to(untouched.mother().email())).hasSize(2);
+        assertThat(reminders(untouched)).hasSize(2);
 
         problem(remind(g, g.coordinator(), "{\"memberIds\":[\"" + Ids.newId() + "\"]}"), 400, "invalid-request");
         // Naming somebody who does not continue sends nothing.
@@ -621,7 +637,7 @@ class RoundTurnoverAndWithdrawalTest extends SyntheticGroupTest {
         assertThat(sql(b.id(), "select count(*) from groups.renewal_reminder")).isEqualTo("0");
         assertThat(sql(a.id(), "select renewal_deadline from groups.round where id = '" + a.planned() + "'"))
                 .isEqualTo(a.start().plusDays(5).toString());
-        assertThat(email.to(a.families().get(0).mother().email())).isEmpty();
+        assertThat(reminders(a.families().get(0))).isEmpty();
         // The seeded groups: whoever left Brezo is seen by Brezo's secretary only.
         assertThat(get("/v1/kraal/members/" + TEO, seeded("pablo", "brezo")).statusCode()).isEqualTo(200);
         problem(get("/v1/kraal/members/" + ICO, seeded("pablo", "brezo")), 404, "not-found");

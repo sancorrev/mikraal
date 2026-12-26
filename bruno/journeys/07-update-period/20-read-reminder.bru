@@ -16,7 +16,7 @@ assert {
 
 tests {
   test("neither the children's names nor the group's message", function () {
-    expect(res.body.Subject).to.contain("mikraal");
+    expect(res.body.Subject).to.contain("Recuerda revisar los datos de tu familia");
     expect(res.body.Text).to.not.contain("Ainara");
     expect(res.body.Text).to.not.contain("Iker");
     expect(res.body.Text).to.not.contain(bru.getVar("suffix"));

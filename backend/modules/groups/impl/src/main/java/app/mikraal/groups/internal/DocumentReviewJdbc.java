@@ -429,6 +429,8 @@ class DocumentReviewJdbc implements DocumentReview {
             consents.validate(n.texts(), reachesAdults(t));
             int version = signatures.head(documentTypeId).map(h -> h.version() + 1).orElse(1);
             signatures.insertText(n.id(), documentTypeId, version, n.requiresNewSignature(), account, n.texts());
+            outbox.publish(Event.of("groups.text-published.v1", Map.of("documentTypeId", documentTypeId.toString(),
+                    "textId", n.id().toString(), "version", version, "requiresNewSignature", n.requiresNewSignature())));
             return textVersion(signatures.text(n.id()).orElseThrow());
         });
     }

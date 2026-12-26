@@ -1,0 +1,39 @@
+meta {
+  name: The answers to one's requests cannot be silenced
+  type: http
+  seq: 37
+}
+
+put {
+  url: {{url}}/v1/family/notification-preferences
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "preferences": [{ "type": "resolutions", "push": false, "email": false }] }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq notification-channel-required
+  res.body.types[0]: eq resolutions
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  One of the two channels has to stay. Package 11.
+}

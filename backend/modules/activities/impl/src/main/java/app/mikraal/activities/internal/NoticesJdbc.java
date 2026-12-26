@@ -284,9 +284,10 @@ class NoticesJdbc implements Notices {
                   select n.reference_id, n.account_id, bool_or(d.status = 'sent') as sent, bool_or(d.status = 'pending') as pending
                   from notification n join notification_delivery d on d.notification_id = n.id
                   where n.kind = 'notice' and n.reference_id = any(?) group by n.reference_id, n.account_id)
-                select r.notice_id, count(*) filter (where a.sent), count(*) filter (where not a.sent and not a.pending),
+                select r.notice_id, coalesce(max(x.delivered), count(*) filter (where a.sent)),
+                       coalesce(max(x.undelivered), count(*) filter (where not a.sent and not a.pending)),
                        count(*) filter (where not a.sent and a.pending), count(r.read_at)
-                from notice_recipient r left join reached a on a.reference_id = r.notice_id and a.account_id = r.account_id
+                from notice_recipient r join notice x on x.id = r.notice_id left join reached a on a.reference_id = r.notice_id and a.account_id = r.account_id
                 where r.notice_id = any(?) group by r.notice_id""")
                 .params(notices.toArray(UUID[]::new), notices.toArray(UUID[]::new))
                 .query((rs, n) -> r.put(rs.getObject(1, UUID.class), new Progress(rs.getInt(2), rs.getInt(3), rs.getInt(4), rs.getInt(5))))

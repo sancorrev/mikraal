@@ -8,6 +8,7 @@ import app.mikraal.activities.api.NotificationQueue;
 import app.mikraal.groups.api.Families;
 import app.mikraal.groups.api.Groups;
 import app.mikraal.groups.api.NoticeAudiences;
+import app.mikraal.groups.api.NotificationAudiences;
 import app.mikraal.platform.context.Context;
 import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.db.ModuleDb;
@@ -17,15 +18,24 @@ import app.mikraal.platform.language.Language;
 import app.mikraal.platform.language.TextCatalog;
 import app.mikraal.platform.outbox.GroupSource;
 import app.mikraal.platform.push.PushChannel;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -45,6 +55,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
  *   missing. The row is locked while it is sent, so two instances never send the same one. If the process dies between
  *   the provider's answer and the commit it can go out twice; the push carries the same id, so the phone shows one.</li>
  *   <li>A channel that fails rests for the remainder of that group's pass, so one that is down does not stop the other.</li>
+ *   <li>What is automatic waits a few minutes, so that several of a topic leave as one, and never leaves in the quiet
+ *   hours of the group. Whether the account may still be told, whether there is still something to tell and by which
+ *   channels it wants it are looked at when it leaves, not when it was queued.</li>
  *   <li>What leaves is generic ({@link Template}). The log has the channel, the ids and the class of the error.</li>
  * </ul>
  */
@@ -53,15 +66,25 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
     private static final Logger LOG = LoggerFactory.getLogger(NotificationsJdbc.class);
     static final int MAX_ATTEMPTS = 8;
     private static final int BATCH_PER_GROUP = 200;
-    private static final String PUSH = "push";
-    private static final String EMAIL = "email";
+    private static final String PUSH = Template.PUSH;
+    private static final String EMAIL = Template.EMAIL;
+    private static final String PENDING = "pending";
+    /** How long what already finished is kept, and a phone whose app is never opened. */
+    static final Duration KEEP_FINISHED = Duration.ofDays(90);
+    static final Duration KEEP_DEVICES = Duration.ofDays(270);
+    private static final int PURGE_BATCH = 5000;
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     /** What to tell, the same to every account; {@code members}: account -> the members it is told about. */
     record Request(Template template, String dedupKey, UUID referenceId, UUID sectionId, Map<UUID, Set<UUID>> members) {
     }
 
-    private record Delivery(UUID notification, UUID account, String kind, UUID reference, UUID section, List<UUID> members,
-                            String channel, int attempts, Set<UUID> doneDevices) {
+    private record Delivery(UUID notification, UUID account, Template template, UUID reference, UUID section,
+                            List<UUID> members, String channel, int attempts, Set<UUID> doneDevices, UUID batch) {
+    }
+
+    /** What can be told now of a delivery: its deadline of today, and the address if it is not the account's. */
+    private record Live(Delivery delivery, LocalDate deadline, String address) {
     }
 
     /** @param failure null if there is nothing left to try */
@@ -73,41 +96,68 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
         static final Outcome SENT = new Outcome("sent", null, null);
     }
 
+    /** What a delivery comes to when looked at: something to tell, or the code of why not. */
+    private record Looked(Live live, String skip) {
+        static Looked skip(String code) {
+            return new Looked(null, code);
+        }
+    }
+
+    /** What stays out for the rest of a pass: a channel that failed, and an account another instance is telling. */
+    private record Pass(Set<String> resting, Set<String> busy) {
+    }
+
+    /** @param quiet empty if there are none */
+    record Settings(Duration grouping, Optional<QuietHours> quiet) {
+    }
+
     private final ModuleDb db;
     private final DevicesJdbc devices;
     private final Accounts accounts;
     private final Permissions permissions;
     private final Groups groups;
     private final NoticeAudiences audiences;
+    private final NotificationAudiences recipients;
+    private final NotificationPreferencesJdbc preferences;
     private final GroupSource source;
     private final PushChannel push;
     private final EmailChannel email;
     private final TextCatalog texts;
     private final Clock clock;
+    private final Settings settings;
     private ScheduledExecutorService executor;
 
     NotificationsJdbc(ModuleDb db, DevicesJdbc devices, Accounts accounts, Permissions permissions, Groups groups,
-                      NoticeAudiences audiences, GroupSource source, PushChannel push, EmailChannel email, TextCatalog texts,
-                      Clock clock) {
+                      NoticeAudiences audiences, NotificationAudiences recipients, NotificationPreferencesJdbc preferences,
+                      GroupSource source, PushChannel push, EmailChannel email, TextCatalog texts, Clock clock,
+                      Settings settings) {
         this.db = db;
         this.devices = devices;
         this.accounts = accounts;
         this.permissions = permissions;
         this.groups = groups;
         this.audiences = audiences;
+        this.recipients = recipients;
+        this.preferences = preferences;
         this.source = source;
         this.push = push;
         this.email = email;
         this.texts = texts;
         this.clock = clock;
+        this.settings = settings;
     }
 
     // --- In ---------------------------------------------------------------------------------------------------
 
     /** Inside the module's transaction, in the context's group. An account already told with that key is left out. */
     void enqueue(Request r) {
+        if (r.members().isEmpty()) {
+            return;
+        }
         UUID tenant = CurrentContext.tenantRequired();
-        Timestamp now = Timestamp.from(clock.instant());
+        Instant at = clock.instant();
+        Timestamp now = Timestamp.from(at);
+        Timestamp first = Timestamp.from(r.template().automatic() ? at.plus(settings.grouping()) : at);
         new JdbcTemplate(db.dataSource()).batchUpdate("""
                 insert into notification (id, tenant_id, account_id, kind, dedup_key, reference_id, section_id, member_ids, created_at)
                 values (?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (tenant_id, account_id, dedup_key) do nothing""",
@@ -115,14 +165,14 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
                         r.dedupKey(), r.referenceId(), r.sectionId(), e.getValue().toArray(UUID[]::new), now}).toList());
         db.jdbc().sql("""
                 insert into notification_delivery (tenant_id, notification_id, channel, next_attempt_at)
-                select n.tenant_id, n.id, c.channel, ? from notification n cross join (values ('push'), ('email')) c(channel)
+                select n.tenant_id, n.id, c.channel, ? from notification n cross join unnest(?::text[]) c(channel)
                 where n.dedup_key = ? and n.account_id = any(?) on conflict do nothing""")
-                .params(now, r.dedupKey(), r.members().keySet().toArray(UUID[]::new)).update();
+                .params(first, r.template().channels().toArray(String[]::new), r.dedupKey(), r.members().keySet().toArray(UUID[]::new)).update();
     }
 
     // --- Out --------------------------------------------------------------------------------------------------
 
-    synchronized void start(Duration interval) {
+    synchronized void start(Duration interval, Duration purgeInterval) {
         executor = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "notifications");
             t.setDaemon(true);
@@ -135,6 +185,15 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
                 LOG.error("ALERT could not go through the notifications: {}", e.getClass().getSimpleName());
             }
         }, interval.toMillis(), interval.toMillis(), TimeUnit.MILLISECONDS);
+        if (purgeInterval.isPositive()) {
+            executor.scheduleWithFixedDelay(() -> {
+                try {
+                    purge();
+                } catch (RuntimeException e) {
+                    LOG.error("ALERT could not purge the notifications: {}", e.getClass().getSimpleName());
+                }
+            }, purgeInterval.toMillis(), purgeInterval.toMillis(), TimeUnit.MILLISECONDS);
+        }
     }
 
     @Override
@@ -159,50 +218,125 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
     }
 
     private int deliverGroup() {
-        Set<String> resting = new HashSet<>();
+        ZoneId zone = groups.timeZone(CurrentContext.tenantRequired()).orElseThrow();
+        Pass pass = new Pass(new HashSet<>(), new HashSet<>());
         int n = 0;
-        while (n < BATCH_PER_GROUP && Boolean.TRUE.equals(db.tx().inGroupNew(() -> next(resting)))) {
+        while (n < BATCH_PER_GROUP && Boolean.TRUE.equals(db.tx().inGroupNew(() -> next(zone, pass)))) {
             n++;
         }
         return n;
     }
 
-    private boolean next(Set<String> resting) {
-        Optional<Delivery> due = db.jdbc().sql("""
-                select n.id, n.account_id, n.kind, n.reference_id, n.section_id, n.member_ids, d.channel, d.attempts, d.done_devices
-                from notification_delivery d join notification n on n.id = d.notification_id
-                where d.status = 'pending' and d.next_attempt_at <= ? and d.channel <> all(?)
-                order by d.next_attempt_at, d.notification_id limit 1 for update of d skip locked""")
-                .params(Timestamp.from(clock.instant()), resting.toArray(String[]::new))
-                .query((rs, n) -> new Delivery(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
-                        rs.getObject(4, UUID.class), rs.getObject(5, UUID.class), List.of((UUID[]) rs.getArray(6).getArray()),
-                        rs.getString(7), rs.getInt(8), new HashSet<>(List.of((UUID[]) rs.getArray(9).getArray()))))
-                .optional();
+    private static final String DELIVERIES = """
+            select n.id, n.account_id, n.kind, n.reference_id, n.section_id, n.member_ids, d.channel, d.attempts, d.done_devices, d.batch_id
+            from notification_delivery d join notification n on n.id = d.notification_id
+            where d.status = 'pending'\s""";
+
+    private static Delivery delivery(ResultSet rs, int n) throws SQLException {
+        return new Delivery(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), Template.of(rs.getString(3)),
+                rs.getObject(4, UUID.class), rs.getObject(5, UUID.class), List.of((UUID[]) rs.getArray(6).getArray()),
+                rs.getString(7), rs.getInt(8), new HashSet<>(List.of((UUID[]) rs.getArray(9).getArray())),
+                rs.getObject(10, UUID.class));
+    }
+
+    private static String person(Delivery d) {
+        return d.account() + "/" + d.channel();
+    }
+
+    /** The next one due, with those that go with it. False if there is none left in this pass. */
+    private boolean next(ZoneId zone, Pass pass) {
+        Instant now = clock.instant();
+        // Push before email: the push service may say that a phone is gone, and then the email is what is left.
+        Optional<Delivery> due = db.jdbc().sql(DELIVERIES + """
+                and d.next_attempt_at <= ? and d.channel <> all(?) and n.account_id::text || '/' || d.channel <> all(?)
+                order by d.next_attempt_at, d.channel desc, d.notification_id limit 1 for update of d skip locked""")
+                .params(Timestamp.from(now), pass.resting().toArray(String[]::new), pass.busy().toArray(String[]::new))
+                .query(NotificationsJdbc::delivery).optional();
         if (due.isEmpty()) {
             return false;
         }
-        Delivery d = due.get();
-        Outcome o;
+        Delivery first = due.get();
+        List<Delivery> batch = List.of(first);
+        if (first.template().automatic()) {
+            // Another instance gathering the same account's would split in two what goes together.
+            if (!db.jdbc().sql("select pg_try_advisory_xact_lock(hashtextextended(?, 0))")
+                    .param("notifications/" + person(first)).query(Boolean.class).single()) {
+                pass.busy().add(person(first));
+                return true;
+            }
+            Optional<Instant> later = settings.quiet().flatMap(q -> q.until(now, zone));
+            batch = with(first);
+            if (later.isPresent()) {
+                postpone(batch, later.get());
+                return true;
+            }
+        }
+        UUID id = first.batch() == null ? first.notification() : first.batch();
+        List<Live> live = new ArrayList<>();
+        Map<UUID, Outcome> outcomes = new LinkedHashMap<>();
+        Outcome sent = null;
         try {
-            o = send(d);
+            for (Delivery d : batch) {
+                Looked l = look(d);
+                if (l.live() == null) {
+                    outcomes.put(d.notification(), Outcome.skipped(l.skip()));
+                } else {
+                    live.add(l.live());
+                }
+            }
+            if (!live.isEmpty()) {
+                sent = send(id, live);
+            }
         } catch (RuntimeException e) {
-            o = new Outcome("pending", null, e);
+            sent = new Outcome(PENDING, null, e);
+            outcomes.clear();
         }
-        if (o.failure() != null) {
-            resting.add(d.channel());
-            o = again(d, o.failure());
+        // The phones that already have it are the whole batch's: it was one push.
+        Set<UUID> done = new HashSet<>();
+        batch.forEach(d -> done.addAll(d.doneDevices()));
+        if (sent != null && sent.failure() != null) {
+            pass.resting().add(first.channel());
+            sent = again(first, done, sent.failure());
         }
+        for (Delivery d : batch) {
+            finish(d, id, outcomes.getOrDefault(d.notification(), sent), done);
+        }
+        return true;
+    }
+
+    /** Those of the same account, channel and topic not tried yet; or, in a retry, exactly those of the first time. */
+    private List<Delivery> with(Delivery first) {
+        if (first.batch() != null) {
+            return db.jdbc().sql(DELIVERIES + """
+                    and n.account_id = ? and d.channel = ? and d.batch_id = ? order by n.created_at, n.id for update of d""")
+                    .params(first.account(), first.channel(), first.batch()).query(NotificationsJdbc::delivery).list();
+        }
+        String[] kinds = Arrays.stream(Template.values()).filter(t -> t.topic() == first.template().topic())
+                .map(Template::kind).toArray(String[]::new);
+        return db.jdbc().sql(DELIVERIES + """
+                and n.account_id = ? and d.channel = ? and n.kind = any(?) and d.attempts = 0 and d.batch_id is null
+                order by n.created_at, n.id for update of d""")
+                .params(first.account(), first.channel(), kinds).query(NotificationsJdbc::delivery).list();
+    }
+
+    /** Not an attempt: nothing was tried. */
+    private void postpone(List<Delivery> batch, Instant to) {
+        db.jdbc().sql("update notification_delivery set next_attempt_at = ? where notification_id = any(?) and channel = ?")
+                .params(Timestamp.from(to), batch.stream().map(Delivery::notification).toArray(UUID[]::new), batch.get(0).channel())
+                .update();
+    }
+
+    private void finish(Delivery d, UUID batch, Outcome o, Set<UUID> doneDevices) {
         Instant now = clock.instant();
-        boolean pending = "pending".equals(o.status());
+        boolean pending = PENDING.equals(o.status());
         int attempts = d.attempts() + 1;
         db.jdbc().sql("""
                 update notification_delivery set status = ?, outcome = ?, attempts = ?, done_devices = ?, next_attempt_at = ?,
-                  finished_at = ? where notification_id = ? and channel = ?""")
-                .params(o.status(), o.code(), attempts, d.doneDevices().toArray(UUID[]::new),
+                  finished_at = ?, batch_id = ? where notification_id = ? and channel = ?""")
+                .params(o.status(), o.code(), attempts, doneDevices.toArray(UUID[]::new),
                         Timestamp.from(pending ? now.plus(backoff(attempts)) : now), pending ? null : Timestamp.from(now),
-                        d.notification(), d.channel())
+                        batch, d.notification(), d.channel())
                 .update();
-        return true;
     }
 
     /** 10 s, 40 s, 3 min, 11 min, 43 min and then every hour: some three hours in all. */
@@ -210,33 +344,93 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
         return Duration.ofSeconds(Math.min(3600, 10L << (2 * Math.min(attempts - 1, 6))));
     }
 
-    private static Outcome again(Delivery d, RuntimeException e) {
+    private static Outcome again(Delivery d, Set<UUID> doneDevices, RuntimeException e) {
         String reason = e.getClass().getSimpleName();
         if (d.attempts() + 1 < MAX_ATTEMPTS) {
             LOG.warn("Notification retry channel={} notification={} attempt={} reason={}", d.channel(), d.notification(),
                     d.attempts() + 1, reason);
-            return new Outcome("pending", reason, null);
+            return new Outcome(PENDING, reason, null);
         }
         LOG.error("ALERT could not send a notification: channel={} notification={} reason={}", d.channel(), d.notification(), reason);
         // Some phone of the person did get it.
-        return d.doneDevices().isEmpty() ? new Outcome("failed", reason, null) : Outcome.SENT;
+        return doneDevices.isEmpty() ? new Outcome("failed", reason, null) : Outcome.SENT;
     }
 
-    private Outcome send(Delivery d) {
-        // It may have waited for hours: whoever lost the right in between is not told anything.
-        if (d.members().stream().noneMatch(m -> permissions.can(d.account(), Relations.RECEIVES_NOTICES, FgaObject.member(m)))) {
-            return Outcome.skipped("no-longer-receives");
+    // --- What is still true when it leaves -------------------------------------------------------------------
+
+    /** It may have waited for hours: whoever lost the right, or already did it, is not told anything. */
+    private Looked look(Delivery d) {
+        return switch (d.template().audience()) {
+            case FAMILY -> family(d);
+            case APPLICANT -> recipients.applicant(d.reference()).filter(a -> a.accountId().equals(d.account()))
+                    .map(a -> new Looked(new Live(d, null, a.email()), null)).orElse(Looked.skip("no-longer-applies"));
+            case COORDINATION -> coordination(d);
+        };
+    }
+
+    private Looked family(Delivery d) {
+        List<UUID> members = d.members().stream()
+                .filter(m -> permissions.can(d.account(), Relations.RECEIVES_NOTICES, FgaObject.member(m))).toList();
+        if (members.isEmpty()) {
+            return Looked.skip("no-longer-receives");
         }
-        Template template = Template.of(d.kind());
+        return switch (d.template()) {
+            case RENEWAL_OPENED, RENEWAL_REMINDER -> toDo(d, recipients.renewal(d.reference(), members));
+            case UPDATE_PERIOD_OPENED, UPDATE_REMINDER -> toDo(d, recipients.updatePeriod(d.reference(), members));
+            case DOCUMENT_REQUESTED, TEXT_TO_SIGN, DOCUMENT_EXPIRING -> recipients.documentToDo(d.reference(), members).isEmpty()
+                    ? Looked.skip(NO_LONGER_NEEDED) : new Looked(new Live(d, null, null), null);
+            default -> new Looked(new Live(d, null, null), null);
+        };
+    }
+
+    private static final String NO_LONGER_NEEDED = "no-longer-needed";
+
+    /** With the deadline of now: it may have been moved since the event (S145). */
+    private static Looked toDo(Delivery d, Optional<NotificationAudiences.ToDo> t) {
+        return t.map(x -> new Looked(new Live(d, x.deadline(), null), null)).orElse(Looked.skip(NO_LONGER_NEEDED));
+    }
+
+    private Looked coordination(Delivery d) {
+        UUID member = d.members().get(0);
+        FgaObject object = FgaObject.member(member);
+        boolean record = d.template() == Template.REVIEW_NEEDED;
+        if (!permissions.can(d.account(), Relations.REVIEW_AS_SECTION_COORDINATOR, object)
+                || (record && !permissions.can(d.account(), Relations.VIEW_HEALTH, object))) {
+            return Looked.skip("no-longer-coordinates");
+        }
+        boolean needed = record ? recipients.awaitsCoordination(d.reference()) : recipients.outsideSectionAge(member);
+        return needed ? new Looked(new Live(d, null, null), null) : Looked.skip(NO_LONGER_NEEDED);
+    }
+
+    /** What cannot be silenced goes by email if the person only wants push and has no phone to get it on. */
+    private boolean wanted(Delivery d) {
+        Topic topic = d.template().topic();
+        NotificationPreferencesJdbc.Channels c = preferences.of(d.account(), topic);
+        return PUSH.equals(d.channel()) ? c.push()
+                : c.email() || (c.push() && !topic.canSilence() && devices.of(d.account()).isEmpty());
+    }
+
+    // --- Channels ----------------------------------------------------------------------------------------------
+
+    /** One message for all of them: its own if they are about the same thing, the generic one of several if not. */
+    private Outcome send(UUID id, List<Live> live) {
+        Live one = live.get(0);
+        Delivery d = one.delivery();
+        if (!wanted(d)) {
+            return Outcome.skipped("silenced");
+        }
+        boolean several = live.stream().map(l -> l.delivery().template().kind() + "/" + l.delivery().reference()).distinct().count() > 1;
+        Template template = several ? d.template().several() : d.template();
         Language language = accounts.languageOf(d.account()).flatMap(Language::fromLabel).orElse(Language.ES_ES);
         return switch (d.channel()) {
-            case PUSH -> push(d, template, language);
+            case PUSH -> push(id, live, template, several ? null : d.reference(), language);
             case EMAIL -> {
-                String address = accounts.emailsOf(List.of(d.account())).get(d.account());
+                String address = live.stream().map(Live::address).filter(Objects::nonNull).findFirst()
+                        .orElseGet(() -> accounts.emailsOf(List.of(d.account())).get(d.account()));
                 if (address == null) {
                     yield Outcome.skipped("no-address");
                 }
-                Template.Text t = template.email(texts, language, values(d));
+                Template.Text t = template.email(texts, language, values(one));
                 email.send(new EmailChannel.Email(address, t.title(), t.body()));
                 yield Outcome.SENT;
             }
@@ -244,36 +438,84 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
         };
     }
 
-    private Outcome push(Delivery d, Template template, Language language) {
+    private Outcome push(UUID id, List<Live> live, Template template, UUID reference, Language language) {
+        Delivery d = live.get(0).delivery();
+        Set<UUID> done = d.doneDevices();
         List<DevicesJdbc.Device> to = new ArrayList<>(devices.of(d.account()));
-        to.removeIf(x -> d.doneDevices().contains(x.id()));
+        to.removeIf(x -> done.contains(x.id()));
         RuntimeException failure = null;
-        Template.Text t = to.isEmpty() ? null : template.push(texts, language, values(d));
+        Template.Text t = to.isEmpty() ? null : template.push(texts, language, values(live.get(0)));
+        Map<String, String> data = new HashMap<>(Map.of("kind", template.kind(), "screen", template.screen(),
+                "groupId", CurrentContext.tenantRequired().toString()));
+        if (reference != null) {
+            data.put("referenceId", reference.toString());
+        }
         for (DevicesJdbc.Device device : to) {
             try {
-                PushChannel.Result r = push.send(new PushChannel.Push(d.notification(), device.platform(), device.token(), t.title(),
-                        t.body(), Map.of("kind", d.kind(), "screen", template.screen(), "referenceId", d.reference().toString(),
-                                "groupId", CurrentContext.tenantRequired().toString())));
+                PushChannel.Result r = push.send(new PushChannel.Push(id, device.platform(), device.token(), t.title(), t.body(), data));
                 if (r == PushChannel.Result.UNREGISTERED) {
                     devices.forget(d.account(), device);
                 } else {
-                    d.doneDevices().add(device.id());
+                    done.add(device.id());
                 }
             } catch (RuntimeException e) {
                 failure = e;
             }
         }
         if (failure != null) {
-            return new Outcome("pending", null, failure);
+            return new Outcome(PENDING, null, failure);
         }
-        return d.doneDevices().isEmpty() ? Outcome.skipped("no-device") : Outcome.SENT;
+        return done.isEmpty() ? Outcome.skipped("no-device") : Outcome.SENT;
     }
 
-    private Map<Template.Field, String> values(Delivery d) {
+    private Map<Template.Field, String> values(Live l) {
+        UUID id = l.delivery().section();
         Map<Template.Field, String> r = new EnumMap<>(Template.Field.class);
         r.put(Template.Field.GROUP, groups.name(CurrentContext.tenantRequired()).orElse(""));
-        Families.Section section = d.section() == null ? null : audiences.sections(List.of(d.section())).get(d.section());
+        Families.Section section = id == null ? null : audiences.sections(List.of(id)).get(id);
         r.put(Template.Field.SECTION, section == null ? "" : section.name());
+        r.put(Template.Field.DEADLINE, l.deadline() == null ? "" : DAY.format(l.deadline()));
         return r;
+    }
+
+    // --- Purge -------------------------------------------------------------------------------------------------
+
+    @Override
+    public int purge() {
+        Timestamp before = Timestamp.from(clock.instant().minus(KEEP_FINISHED));
+        int n = 0;
+        for (UUID tenant : source.groupIds()) {
+            try {
+                n += CurrentContext.with(Context.system(tenant), () -> db.tx().inGroupNew(() -> purgeGroup(before)));
+            } catch (RuntimeException e) {
+                LOG.error("ALERT could not purge the notifications of a group: group={} reason={}", tenant, e.getClass().getSimpleName());
+            }
+        }
+        return n + devices.purge(clock.instant().minus(KEEP_DEVICES));
+    }
+
+    /** The totals of a notice are kept in it before what they were counted from goes. */
+    private int purgeGroup(Timestamp before) {
+        db.jdbc().sql("""
+                with reached as (
+                  select n.reference_id, n.account_id, bool_or(d.status = 'sent') as sent, bool_or(d.status = 'pending') as pending
+                  from notification n join notification_delivery d on d.notification_id = n.id
+                  where n.kind = 'notice' and n.created_at < ? group by n.reference_id, n.account_id),
+                totals as (
+                  select reference_id, count(*) filter (where sent) as delivered, count(*) filter (where not sent) as undelivered
+                  from reached group by reference_id having not bool_or(pending))
+                update notice set delivered = t.delivered, undelivered = t.undelivered
+                from totals t where notice.id = t.reference_id and notice.delivered is null""")
+                .param(before).update();
+        List<UUID> old = db.jdbc().sql("""
+                select n.id from notification n
+                where n.created_at < ?
+                  and not exists (select 1 from notification_delivery d where d.notification_id = n.id and d.status = 'pending')
+                  and (n.kind <> 'notice' or exists (select 1 from notice x where x.id = n.reference_id and x.delivered is not null))
+                order by n.created_at limit ? for update skip locked""")
+                .params(before, PURGE_BATCH).query(UUID.class).list();
+        UUID[] ids = old.toArray(UUID[]::new);
+        db.jdbc().sql("delete from notification_delivery where notification_id = any(?)").param(ids).update();
+        return db.jdbc().sql("delete from notification where id = any(?)").param(ids).update();
     }
 }

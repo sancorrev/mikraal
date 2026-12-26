@@ -195,7 +195,6 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
             applications.closeInInbox(id);
             outbox.publish(Event.of("groups.enrollment-admitted.v1",
                     Map.of("enrollmentId", id, "memberId", member, "sectionId", section)));
-            applications.notify(emails, f, group);
             waiting[0] = applicantPerson;
             waiting[1] = member;
             expected.add(forMe ? Relations.HOLDER : Relations.GUARDIAN);
@@ -215,7 +214,6 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
     @Override
     public Detail wait(UUID id) {
         Scope a = scope();
-        List<EmailChannel.Email> emails = new ArrayList<>();
         Detail r = db.tx().inGroup(() -> {
             Applications.Row f = visible(a, applications.block(id));
             decidable(f, "waitlisted");
@@ -223,10 +221,8 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
             db.jdbc().sql("update enrollment_application set status = 'waitlisted', waitlisted_since = ? where id = ?").params(now, id).update();
             applications.bumpVersion(id, now);
             outbox.publish(Event.of("groups.enrollment-waitlisted.v1", Map.of("enrollmentId", id)));
-            applications.notify(emails, f, invitations.groupName());
             return detail(applications.search(id).orElseThrow());
         });
-        invitations.sendEmails(emails);
         return r;
     }
 
@@ -236,7 +232,6 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
             throw new BusinessError("invalid-request", 400);
         }
         Scope a = scope();
-        List<EmailChannel.Email> emails = new ArrayList<>();
         Detail r = db.tx().inGroup(() -> {
             Applications.Row f = visible(a, applications.block(id));
             decidable(f, "rejected");
@@ -248,10 +243,8 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
             applications.bumpVersion(id, now);
             applications.closeInInbox(id);
             outbox.publish(Event.of("groups.enrollment-rejected.v1", Map.of("enrollmentId", id)));
-            applications.notify(emails, f, invitations.groupName());
             return detail(applications.search(id).orElseThrow());
         });
-        invitations.sendEmails(emails);
         return r;
     }
 

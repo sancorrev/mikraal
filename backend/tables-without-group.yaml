@@ -69,3 +69,7 @@
 - table: activities.device_token_owner
   reason: "Last account that registered each push token (package 11), so that a shared phone never gets the previous person's notifications. Only the SHA-256 of the token and ids."
   rls: none
+
+- table: activities.notification_preference
+  reason: "By which channels an account wants each type of notification (package 11). The account's, the same in all its groups. Only the account itself sees them."
+  rls: account

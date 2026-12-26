@@ -4,9 +4,8 @@ import app.mikraal.access.api.Accounts;
 import app.mikraal.groups.api.Renewals;
 import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.db.ModuleDb;
-import app.mikraal.platform.email.EmailChannel;
-import app.mikraal.platform.language.Language;
-import app.mikraal.platform.language.TextCatalog;
+import app.mikraal.platform.outbox.Event;
+import app.mikraal.platform.outbox.Outbox;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -19,31 +18,24 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
- * Package 10, third part: the reminder of the renewal. A generic email to the guardians with the {@code notices} right
- * and to the holder, at most one a day per account and round (the row in {@code renewal_reminder} decides, so two
+ * Package 10, third part: the reminder of the renewal. For the guardians with the {@code notices} right and
+ * the holder, at most one a day per account and round (the row in {@code renewal_reminder} decides, so two
  * people pressing at once send one).
  */
 final class RenewalReminders {
 
-    private static final Logger LOG = LoggerFactory.getLogger(RenewalReminders.class);
-    private static final String CATALOG = "renewal-reminder";
-
     private final ModuleDb db;
+    private final Outbox outbox;
     private final Reads reads;
     private final Accounts accounts;
-    private final EmailChannel email;
-    private final TextCatalog texts;
 
-    RenewalReminders(ModuleDb db, Reads reads, Accounts accounts, EmailChannel email, TextCatalog texts) {
+    RenewalReminders(ModuleDb db, Outbox outbox, Reads reads, Accounts accounts) {
         this.db = db;
+        this.outbox = outbox;
         this.reads = reads;
         this.accounts = accounts;
-        this.email = email;
-        this.texts = texts;
     }
 
     /** The accounts to remind for each member, and when each one got the last reminder of this round. */
@@ -83,38 +75,28 @@ final class RenewalReminders {
         return new Audience(r, last, today);
     }
 
+    /** Notes who is reminded today and asks for it, together. The activities module sends it (package 11). */
     Renewals.ReminderResult send(UUID round, Audience to) {
-        Map<UUID, String> emails = accounts.emailsOf(to.all());
-        List<UUID> sent = new ArrayList<>();
-        int[] already = {0};
-        String group = db.tx().inGroup(() -> {
+        return db.tx().inGroup(() -> {
             LocalDate day = reads.today();
             Timestamp now = reads.now();
+            List<UUID> sent = new ArrayList<>();
             // In a fixed order: two people reminding at once wait for each other instead of deadlocking.
-            for (UUID a : emails.keySet().stream().sorted().toList()) {
+            List<UUID> all = to.all().stream().sorted().toList();
+            for (UUID a : all) {
                 int n = db.jdbc().sql("""
                         insert into renewal_reminder (tenant_id, round_id, account_id, day, sent_at) values (?, ?, ?, ?, ?)
                         on conflict do nothing""")
                         .params(CurrentContext.tenantRequired(), round, a, day, now).update();
                 if (n == 1) {
                     sent.add(a);
-                } else {
-                    already[0]++;
                 }
             }
-            return db.jdbc().sql("select name from scout_group where id = nullif(current_setting('app.tenant_id', true), '')::uuid")
-                    .query(String.class).single();
-        });
-        // After the commit: a failed email does not undo the record, and the log never names the recipient.
-        for (UUID a : sent) {
-            Language language = accounts.languageOf(a).flatMap(Language::fromLabel).orElse(Language.ES_ES);
-            try {
-                email.send(new EmailChannel.Email(emails.get(a), texts.text(CATALOG, "subject", language),
-                        texts.text(CATALOG, "body", language, group)));
-            } catch (RuntimeException e) {
-                LOG.error("ALERT could not send an email: {}", e.getClass().getSimpleName());
+            if (!sent.isEmpty()) {
+                outbox.publish(Event.of("groups.renewal-reminder-requested.v1", Map.of("roundId", round.toString(),
+                        "day", day.toString(), "accountIds", sent.stream().map(UUID::toString).toList())));
             }
-        }
-        return new Renewals.ReminderResult(sent.size(), already[0]);
+            return new Renewals.ReminderResult(sent.size(), all.size() - sent.size());
+        });
     }
 }

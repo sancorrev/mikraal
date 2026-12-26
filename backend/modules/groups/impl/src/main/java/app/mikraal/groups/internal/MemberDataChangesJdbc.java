@@ -228,8 +228,15 @@ final class MemberDataChangesJdbc implements MemberDataChanges {
                 outbox.publish(Event.of("groups.member-data-changed.v1", Map.of("changeRequestId", id.toString(),
                         "memberId", q.memberId().toString(), "fields", approved, "outsideSectionAge", outside)));
             }
+            outbox.publish(resolved(id, q.memberId()));
             return kraalChange(find(id, false).orElseThrow(), me);
         });
+    }
+
+    /** Package 11: tells that a request about a member was answered, never which kind nor what was decided. */
+    static Event resolved(UUID request, UUID member) {
+        return Event.of("groups.member-request-resolved.v1", Map.of("changeRequestId", request.toString(),
+                "memberId", member.toString()));
     }
 
     // --- Helpers ---

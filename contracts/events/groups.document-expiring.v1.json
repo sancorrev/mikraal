@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.document-expiring.v1",
+  "description": "A member's current document entered its last 30 days and nothing newer has been delivered (package 11). Once per version. Identifiers only: never the type's name nor the day.",
+  "type": "object",
+  "required": [
+    "documentVersionId",
+    "memberId",
+    "documentTypeId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "documentVersionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "documentTypeId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

@@ -454,6 +454,8 @@ final class HealthRecordsJdbc implements HealthRecords {
                 outbox.publish(Event.of("groups.health-record-updated.v1", Map.of("versionId", version.toString(),
                         "changeRequestId", id.toString(), "memberId", q.memberId().toString())));
             }
+            // The same event as a change of data, whatever was decided: not even the area is told outside (package 11).
+            outbox.publish(MemberDataChangesJdbc.resolved(id, q.memberId()));
             return kraalChange(account, requestRow(id, false).orElseThrow());
         });
     }

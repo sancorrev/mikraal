@@ -380,3 +380,8 @@ codes:
     audience: kraal
     package: "11"
     description: Nobody in the section would receive the notice (no guardian or holder with an account and the `notices` right), so it is not sent.
+  notification-channel-required:
+    status: 400
+    audience: family
+    package: "11"
+    description: That type of notification cannot be silenced, only its channel chosen, so push and email cannot both be off (detail `types`). Nothing is saved.

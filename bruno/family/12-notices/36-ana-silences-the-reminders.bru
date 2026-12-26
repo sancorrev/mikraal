@@ -1,0 +1,39 @@
+meta {
+  name: Ana silences the reminders
+  type: http
+  seq: 36
+}
+
+put {
+  url: {{url}}/v1/family/notification-preferences
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "preferences": [{ "type": "reminders", "push": false, "email": false }] }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("only that type changes", function () {
+    const of = (t) => res.body.preferences.find((x) => x.type === t);
+    expect([of("reminders").push, of("reminders").email]).to.eql([false, false]);
+    expect([of("notices").push, of("notices").email]).to.eql([true, true]);
+  });
+}
+
+docs {
+  The types left out stay as they were. Package 11.
+}

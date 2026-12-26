@@ -2,6 +2,7 @@ package app.mikraal.app.bff.family;
 
 import app.mikraal.activities.api.Devices;
 import app.mikraal.activities.api.Notices;
+import app.mikraal.activities.api.NotificationPreferences;
 import app.mikraal.platform.errors.BusinessError;
 import java.time.Instant;
 import java.util.List;
@@ -43,12 +44,26 @@ class NoticesController {
     record DeviceRegistration(String platform, String token) {
     }
 
+    record NotificationPreference(String type, boolean push, boolean email, boolean canSilence) {
+    }
+
+    record PreferencesView(List<NotificationPreference> preferences) {
+    }
+
+    record NotificationChoice(String type, Boolean push, Boolean email) {
+    }
+
+    record PreferencesChange(List<NotificationChoice> preferences) {
+    }
+
     private final Notices notices;
     private final Devices devices;
+    private final NotificationPreferences preferences;
 
-    NoticesController(Notices notices, Devices devices) {
+    NoticesController(Notices notices, Devices devices, NotificationPreferences preferences) {
         this.notices = notices;
         this.devices = devices;
+        this.preferences = preferences;
     }
 
     @GetMapping(path = "/v1/family/notices", produces = "application/json")
@@ -80,6 +95,22 @@ class NoticesController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void remove(@PathVariable UUID id) {
         devices.remove(id);
+    }
+
+    @GetMapping(path = "/v1/family/notification-preferences", produces = "application/json")
+    PreferencesView preferences() {
+        return preferences(preferences.mine());
+    }
+
+    @PutMapping(path = "/v1/family/notification-preferences", consumes = "application/json", produces = "application/json")
+    PreferencesView changePreferences(@RequestBody PreferencesChange body) {
+        return preferences(preferences.change(body == null || body.preferences() == null ? null : body.preferences().stream()
+                .map(c -> c == null ? null : new NotificationPreferences.Choice(c.type(), c.push(), c.email())).toList()));
+    }
+
+    private static PreferencesView preferences(List<NotificationPreferences.Preference> p) {
+        return new PreferencesView(p.stream()
+                .map(x -> new NotificationPreference(x.type(), x.push(), x.email(), x.canSilence())).toList());
     }
 
     private static FamilyNotice view(Notices.Received n) {

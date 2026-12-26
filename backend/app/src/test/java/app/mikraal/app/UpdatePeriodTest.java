@@ -60,6 +60,10 @@ class UpdatePeriodTest extends IntegrationTest {
 
     @Autowired
     TestSetup.RecordingEmail emails;
+    @Autowired
+    app.mikraal.platform.outbox.Dispatcher dispatcher;
+    @Autowired
+    app.mikraal.activities.api.NotificationQueue queue;
 
     @AfterEach
     void resetClock() {
@@ -137,7 +141,18 @@ class UpdatePeriodTest extends IntegrationTest {
 
     /** The reminders of update periods sent to that address (the enrollment emails do not count). */
     List<EmailChannel.Email> reminders(String address) {
-        return emails.to(address).stream().filter(e -> e.subject().contains("Revisa")).toList();
+        return emails.to(address).stream().filter(e -> e.subject().startsWith("Recuerda revisar")).toList();
+    }
+
+    /** Package 11: the queue takes them out a few minutes later. Never at night, so the test starts at noon. */
+    void deliverSoon() {
+        while (dispatcher.dispatch() > 0) {
+            // Until none is left.
+        }
+        ((AdjustableClock) clock).set(clock.instant().plus(Duration.ofMinutes(4)));
+        while (queue.deliver() > 0) {
+            // Until nothing is due.
+        }
     }
 
     LocalDate today() {
@@ -423,6 +438,8 @@ class UpdatePeriodTest extends IntegrationTest {
 
     @Test
     void reminders_reach_the_pending_families_at_most_once_a_day_and_without_names() throws Exception {
+        // From the start and never back: the outbox does not see an event of later. At noon there are no quiet hours.
+        ((AdjustableClock) clock).set(today().atTime(12, 0).atZone(ZoneId.of("Europe/Madrid")).toInstant());
         Family pending = family(ALL_RIGHTS);
         Family answered = family(ALL_RIGHTS);
         Family quiet = family("[\"view\",\"documents\"]");
@@ -436,6 +453,7 @@ class UpdatePeriodTest extends IntegrationTest {
                 "{\"memberIds\":[\"" + pending.member() + "\",\"" + answered.member() + "\",\"" + quiet.member() + "\"]}");
         assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
         assertThat(read(r).path("reminded").asInt()).isEqualTo(1);
+        deliverSoon();
         List<EmailChannel.Email> sent = reminders(pending.email());
         assertThat(sent).hasSize(1);
         assertThat(sent.get(0).subject() + sent.get(0).text()).contains("mikraal").doesNotContain(pending.surnames())
@@ -448,6 +466,7 @@ class UpdatePeriodTest extends IntegrationTest {
                 "{\"memberIds\":[\"" + pending.member() + "\"]}"));
         assertThat(again.path("reminded").asInt()).isZero();
         assertThat(again.path("alreadyRemindedToday").asInt()).isEqualTo(1);
+        deliverSoon();
         assertThat(reminders(pending.email())).hasSize(1);
         assertThat(tracked(tracking("pablo", period).path("pending"), pending.member()).path("lastRemindedAt").asString())
                 .isNotBlank();
@@ -462,6 +481,7 @@ class UpdatePeriodTest extends IntegrationTest {
         ((AdjustableClock) clock).set(clock.instant().plus(Duration.ofDays(1)));
         assertThat(read(kraal("pablo", "POST", "/v1/kraal/update-periods/" + period + "/remind",
                 "{\"memberIds\":[\"" + pending.member() + "\"]}")).path("reminded").asInt()).isEqualTo(1);
+        deliverSoon();
         assertThat(reminders(pending.email())).hasSize(2);
     }
 
@@ -556,6 +576,7 @@ class UpdatePeriodTest extends IntegrationTest {
         // A reminder from Brezo never reaches Drago's families.
         int before = reminders("ivan.hernandez@example.com").size();
         kraal("pablo", "POST", "/v1/kraal/update-periods/" + period + "/remind", "{}");
+        deliverSoon();
         assertThat(reminders("ivan.hernandez@example.com")).hasSize(before);
     }
 

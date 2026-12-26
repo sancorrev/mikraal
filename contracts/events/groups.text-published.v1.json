@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.text-published.v1",
+  "description": "The group published a version of a text to read and sign (package 11). requiresNewSignature says whether what was signed before stops counting. Identifiers only: never the text.",
+  "type": "object",
+  "required": [
+    "documentTypeId",
+    "textId",
+    "version",
+    "requiresNewSignature"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "documentTypeId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "textId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "requiresNewSignature": {
+      "type": "boolean"
+    }
+  }
+}

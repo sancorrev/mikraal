@@ -54,7 +54,7 @@ class DevicesJdbc implements Devices, AccountEventConsumer {
         }
         byte[] hash = sha256(token);
         Timestamp now = Timestamp.from(clock.instant());
-        db.tx().withoutGroup(() -> {
+        UUID previous = db.tx().withoutGroup(() -> {
             db.jdbc().sql("select pg_advisory_xact_lock(hashtextextended(?, 0))").param("devices/" + account)
                     .query((rs, n) -> 1).list();
             // The same token under another installation id (the app was reinstalled), and this device's previous token.
@@ -68,6 +68,8 @@ class DevicesJdbc implements Devices, AccountEventConsumer {
                     on conflict (account_id, id) do update set platform = excluded.platform, token = excluded.token,
                       token_sha256 = excluded.token_sha256, registered_at = excluded.registered_at""")
                     .params(account, id, platform, token, hash, now).update();
+            UUID owner = db.jdbc().sql("select account_id from device_token_owner where token_sha256 = ? and account_id <> ? for update")
+                    .params(hash, account).query(UUID.class).optional().orElse(null);
             db.jdbc().sql("""
                     insert into device_token_owner (token_sha256, account_id, device_id, taken_at) values (?, ?, ?, ?)
                     on conflict (token_sha256) do update set account_id = excluded.account_id, device_id = excluded.device_id,
@@ -75,8 +77,15 @@ class DevicesJdbc implements Devices, AccountEventConsumer {
                     .params(hash, account, id, now).update();
             db.jdbc().sql("select id from device where id <> ? order by registered_at desc, id offset ?")
                     .params(id, MAX_PER_ACCOUNT - 1).query(UUID.class).list().forEach(old -> delete(account, old));
-            return null;
+            return owner;
         });
+        if (previous != null) {
+            // The phone changed hands: the previous person keeps nothing of it, unless they took it back just now.
+            as(previous, () -> db.jdbc().sql("""
+                    delete from device d where d.token_sha256 = ? and not exists (
+                      select 1 from device_token_owner o where o.token_sha256 = d.token_sha256 and o.account_id = d.account_id)""")
+                    .param(hash).update());
+        }
     }
 
     @Override
@@ -113,6 +122,26 @@ class DevicesJdbc implements Devices, AccountEventConsumer {
             }
             return null;
         });
+    }
+
+    /** Phones not registered since then: the app does it each time it opens. */
+    int purge(java.time.Instant before) {
+        record Old(UUID account, UUID device) {
+        }
+        Timestamp limit = Timestamp.from(before);
+        List<Old> old = db.tx().withoutGroupNew(() -> db.jdbc()
+                .sql("select account_id, device_id from device_token_owner where taken_at < ? order by taken_at limit 1000").param(limit)
+                .query((rs, n) -> new Old(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class))).list());
+        int n = 0;
+        for (Old o : old) {
+            n += as(o.account(), () -> {
+                // Again: it may have been registered in the meantime.
+                db.jdbc().sql("delete from device_token_owner where account_id = ? and device_id = ? and taken_at < ?")
+                        .params(o.account(), o.device(), limit).update();
+                return db.jdbc().sql("delete from device where id = ? and registered_at < ?").params(o.device(), limit).update();
+            });
+        }
+        return n;
     }
 
     private <T> T as(UUID account, java.util.function.Supplier<T> action) {

@@ -199,6 +199,11 @@ class NoticesTest extends IntegrationTest {
         return (int) emails.to(address).stream().filter(e -> e.subject().startsWith("Nuevo aviso de")).count();
     }
 
+    /** Only the notices': the admission of the family is told too (package 11, second part). */
+    List<app.mikraal.platform.push.PushChannel.Push> noticePushes(String token) {
+        return pushes.to(token).stream().filter(p -> "notice".equals(p.data().get("kind"))).toList();
+    }
+
     void later(Duration d) {
         AdjustableClock c = (AdjustableClock) clock;
         c.set(c.instant().plus(d));
@@ -254,7 +259,7 @@ class NoticesTest extends IntegrationTest {
         UUID id = sent();
         queue.deliver();
         queue.deliver();
-        assertThat(pushes.to(p.token())).hasSize(1);
+        assertThat(noticePushes(p.token())).hasSize(1);
         assertThat(emailsTo(f.email())).isEqualTo(1);
         JsonNode n = ok(app("GET", "/v1/family/notices/" + id, f.token(), null));
         assertThat(ids(n.path("members"))).containsExactlyInAnyOrder(f.member().toString(), second.toString());
@@ -331,7 +336,7 @@ class NoticesTest extends IntegrationTest {
         UUID id = sent();
         setRights(f, WITHOUT_NOTICES);
         queue.deliver();
-        assertThat(pushes.to(p.token())).isEmpty();
+        assertThat(noticePushes(p.token())).isEmpty();
         assertThat(emailsTo(f.email())).isZero();
         problem(app("GET", "/v1/family/notices/" + id, f.token(), null), 404, "not-found");
         problem(app("POST", "/v1/family/notices/" + id + "/read", f.token(), null), 404, "not-found");
@@ -363,7 +368,7 @@ class NoticesTest extends IntegrationTest {
         queue.deliver();
         ok(send(raul, id, TROOP, TEXT));
         queue.deliver();
-        assertThat(pushes.to(p.token())).hasSize(1);
+        assertThat(noticePushes(p.token())).hasSize(1);
         assertThat(emailsTo(f.email())).isEqualTo(1);
         assertThat(sql("select envelope from activities.outbox where envelope::text like '%" + id + "%'")).hasSize(1);
         problem(send(raul, id, TROOP, "Otro texto"), 409, "conflict");
@@ -383,7 +388,7 @@ class NoticesTest extends IntegrationTest {
         }
         at.forEach(CompletableFuture::join);
         queue.deliver();
-        assertThat(pushes.to(p.token())).hasSize(1);
+        assertThat(noticePushes(p.token())).hasSize(1);
         assertThat(emailsTo(f.email())).isEqualTo(1);
     }
 
@@ -396,16 +401,16 @@ class NoticesTest extends IntegrationTest {
         sent();
         queue.deliver();
         assertThat(emailsTo(f.email())).isEqualTo(1);
-        assertThat(pushes.to(works.token())).hasSizeLessThanOrEqualTo(1);
+        assertThat(noticePushes(works.token())).hasSizeLessThanOrEqualTo(1);
         // Not before its time.
         pushes.failing.clear();
         for (int i = 0; i < 3; i++) {
             later(Duration.ofMinutes(5));
             queue.deliver();
         }
-        assertThat(pushes.to(works.token())).hasSize(1);
-        assertThat(pushes.to(fails.token())).hasSize(1);
-        assertThat(pushes.to(works.token()).get(0).id()).isEqualTo(pushes.to(fails.token()).get(0).id());
+        assertThat(noticePushes(works.token())).hasSize(1);
+        assertThat(noticePushes(fails.token())).hasSize(1);
+        assertThat(noticePushes(works.token()).get(0).id()).isEqualTo(noticePushes(fails.token()).get(0).id());
         assertThat(emailsTo(f.email())).isEqualTo(1);
     }
 
@@ -439,7 +444,7 @@ class NoticesTest extends IntegrationTest {
         Phone p = phone(f.token());
         UUID id = sent();
         queue.deliver();
-        Push push = pushes.to(p.token()).get(0);
+        Push push = noticePushes(p.token()).get(0);
         String all = push.title() + push.body() + push.data()
                 + emails.to(f.email()).stream().filter(e -> e.subject().startsWith("Nuevo aviso de")).toList();
         assertThat(all).doesNotContain("inhalador").doesNotContain("12,50").doesNotContain("Raúl").doesNotContain("Nora")
@@ -483,7 +488,7 @@ class NoticesTest extends IntegrationTest {
         pushes.gone.clear();
         sent();
         queue.deliver();
-        assertThat(pushes.to(p.token())).isEmpty();
+        assertThat(noticePushes(p.token())).isEmpty();
         assertThat(emailsTo(f.email())).isEqualTo(2);
     }
 
@@ -496,7 +501,7 @@ class NoticesTest extends IntegrationTest {
         }
         sent();
         queue.deliver();
-        assertThat(pushes.to(p.token())).isEmpty();
+        assertThat(noticePushes(p.token())).isEmpty();
         assertThat(devices(f.account())).isZero();
     }
 
@@ -508,14 +513,14 @@ class NoticesTest extends IntegrationTest {
         register(now.token(), p.id(), p.token());
         sent();
         queue.deliver();
-        assertThat(pushes.to(p.token())).hasSize(1);
+        assertThat(noticePushes(p.token())).hasSize(1);
         assertThat(sql("select account_id from activities.device_token_owner where device_id = '" + p.id() + "'"))
                 .containsExactly(now.account().toString());
         // The previous person removing it does not take it away from the current one.
         assertThat(app("DELETE", "/v1/family/devices/" + p.id(), before.token(), null).statusCode()).isEqualTo(204);
         sent();
         queue.deliver();
-        assertThat(pushes.to(p.token())).hasSize(2);
+        assertThat(noticePushes(p.token())).hasSize(2);
     }
 
     @Test
@@ -525,8 +530,8 @@ class NoticesTest extends IntegrationTest {
         register(f.token(), p.id(), "renewed-" + p.token());
         sent();
         queue.deliver();
-        assertThat(pushes.to(p.token())).isEmpty();
-        assertThat(pushes.to("renewed-" + p.token())).hasSize(1);
+        assertThat(noticePushes(p.token())).isEmpty();
+        assertThat(noticePushes("renewed-" + p.token())).hasSize(1);
         for (int i = 0; i < 10; i++) {
             later(Duration.ofSeconds(1));
             phone(f.token());
@@ -558,9 +563,9 @@ class NoticesTest extends IntegrationTest {
         assertThat(devices(other.account())).isEqualTo(1);
         sent();
         queue.deliver();
-        assertThat(pushes.to(lost.token())).isEmpty();
-        assertThat(pushes.to(fresh.token())).hasSize(1);
-        assertThat(pushes.to(kept.token())).hasSize(1);
+        assertThat(noticePushes(lost.token())).isEmpty();
+        assertThat(noticePushes(fresh.token())).hasSize(1);
+        assertThat(noticePushes(kept.token())).hasSize(1);
     }
 
     @Test

@@ -1,12 +1,8 @@
 package app.mikraal.groups.internal;
 
-import app.mikraal.access.api.Accounts;
 import app.mikraal.groups.api.Families;
 import app.mikraal.groups.api.Enrollments;
 import app.mikraal.platform.db.ModuleDb;
-import app.mikraal.platform.email.EmailChannel;
-import app.mikraal.platform.language.Language;
-import app.mikraal.platform.language.TextCatalog;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -40,17 +36,11 @@ class Applications {
         }
     }
 
-    private static final String CATALOG = "enrollment-update";
-
     private final ModuleDb db;
-    private final Accounts accounts;
-    private final TextCatalog texts;
     private final JsonMapper json;
 
-    Applications(ModuleDb db, Accounts accounts, TextCatalog texts, JsonMapper json) {
+    Applications(ModuleDb db, JsonMapper json) {
         this.db = db;
-        this.accounts = accounts;
-        this.texts = texts;
         this.json = json;
     }
 
@@ -116,16 +106,6 @@ class Applications {
 
     void closeInInbox(UUID id) {
         db.jdbc().sql("update application_inbox set open = false where application_id = ?").param(id).update();
-    }
-
-    /**
-     * Notice to the applicant that their application changed: the group's name and nothing about the minor. Added to the
-     * list to be sent on commit.
-     */
-    void notify(List<EmailChannel.Email> emails, Row f, String group) {
-        Language language = accounts.languageOf(f.account()).flatMap(Language::fromLabel).orElse(Language.ES_ES);
-        emails.add(new EmailChannel.Email(f.applicantEmail(), texts.text(CATALOG, "subject", language),
-                texts.text(CATALOG, "body", language, group)));
     }
 
     // --- Helpers ----------------------------------------------------------------------------------------------
