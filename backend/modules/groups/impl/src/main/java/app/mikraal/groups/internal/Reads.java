@@ -76,6 +76,11 @@ class Reads {
         db.jdbc().sql("select pg_advisory_xact_lock(hashtextextended(?::text, 0))").param(key).query((rs, n) -> 1).list();
     }
 
+    /** Several at once among themselves, but never together with {@link #block(String)} on the same key. */
+    void blockShared(String key) {
+        db.jdbc().sql("select pg_advisory_xact_lock_shared(hashtextextended(?::text, 0))").param(key).query((rs, n) -> 1).list();
+    }
+
     Optional<Person> person(UUID id) {
         return db.jdbc().sql("""
                 select id, name, surnames, birth_date, version from person where id = ? and deleted_at is null""")

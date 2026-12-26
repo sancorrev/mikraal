@@ -3,8 +3,12 @@ package app.mikraal.app;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.mikraal.app.testing.SeedData;
+import app.mikraal.app.testing.SyntheticGroups;
 import app.mikraal.app.testing.IntegrationTest;
 import app.mikraal.app.testing.Tokens;
+import app.mikraal.platform.clock.AdjustableClock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -21,6 +25,12 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
 
     @org.springframework.beans.factory.annotation.Autowired
     app.mikraal.app.testing.TestSetup.TestPendingProvider pendingTest;
+    @org.springframework.beans.factory.annotation.Autowired
+    app.mikraal.access.api.Permissions permissions;
+    @org.springframework.beans.factory.annotation.Autowired
+    app.mikraal.groups.api.RoundTurnover turnover;
+    @org.springframework.beans.factory.annotation.Autowired
+    java.time.Clock clock;
 
     @org.springframework.beans.factory.annotation.Autowired
     app.mikraal.app.testing.TestSetup.TestReviewQueue queueTest;
@@ -218,7 +228,33 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
                 .isEqualTo(200);
         assertThat(get("/v1/kraal/rounds/019af232-b2c2-7b72-8d62-2b3c4d5e6fa2/tracking", tomas).body()).contains("Noa");
 
+        // Package 10, third part: reminder, refused and accepted withdrawal and the turnover, on a made-up group.
+        SyntheticGroups.Group g = SyntheticGroups.create(permissions, 1, 1, LocalDate.now(ZoneId.of("Europe/Madrid")).plusDays(10),
+                ZoneId.of("Europe/Madrid")).get(0);
+        try {
+            String coordinator = app.mikraal.app.testing.Tokens.withSecondFactor(g.coordinator().subject(), sid());
+            assertThat(submit("PUT", "/v1/session/context", coordinator, "{\"groupId\":\"" + g.id() + "\"}").statusCode()).isEqualTo(200);
+            String base = "/v1/kraal/rounds/" + g.planned();
+            assertThat(submit("POST", base + "/open-renewal", coordinator, "{}").statusCode()).isEqualTo(200);
+            assertThat(submit("POST", base + "/remind", coordinator, "{}").statusCode()).isEqualTo(200);
+            assertThat(submit("PUT", base + "/renewal-deadline", coordinator, "{\"renewalDeadline\":\"" + g.start() + "\"}")
+                    .statusCode()).isEqualTo(400);
+            String member = "/v1/kraal/members/" + g.families().get(0).moves() + "/withdrawal";
+            assertThat(submit("POST", member, coordinator, "{\"id\":\"" + app.mikraal.platform.id.Ids.newId()
+                    + "\",\"lastDay\":\"1999-01-01\"}").statusCode()).isEqualTo(400);
+            assertThat(submit("POST", member, coordinator, "{\"id\":\"" + app.mikraal.platform.id.Ids.newId() + "\",\"lastDay\":\""
+                    + g.start().minusDays(11) + "\"}").statusCode()).isEqualTo(200);
+            assertThat(get(base + "/tracking", coordinator).body()).contains("Mayor 0");
+            ((AdjustableClock) clock).set(g.start().plusDays(1).atStartOfDay(g.zone()).toInstant());
+            assertThat(turnover.review().rounds()).isEqualTo(1);
+        } finally {
+            ((AdjustableClock) clock).reset();
+            SyntheticGroups.remove(java.util.List.of(g));
+        }
+
         String log = output.getAll();
+        assertThat(log).doesNotContain("Mayor 0").doesNotContain("Inventado").doesNotContain(g.name())
+                .doesNotContain(g.families().get(0).mother().email());
         assertThat(log).doesNotContain("Renovacionprueba").doesNotContain("Noa").doesNotContain("Hernández Afonso");
         assertThat(log).doesNotContain("Rondaprueba").doesNotContain("Vidal Roca");
         assertThat(log).doesNotContain("Periodoprueba").doesNotContain("javier.herrero@example.com")

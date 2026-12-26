@@ -1,0 +1,32 @@
+meta {
+  name: Pablo filters the tracking by who left
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{url}}/v1/kraal/rounds/{{round_seeded}}/tracking?status=withdrawn
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("only withdrawn members, with their last day, and as many as the total", function () {
+    const all = res.body.sections.flatMap((s) => s.members);
+    all.forEach((m) => expect(m.status).to.equal("withdrawn"));
+    expect(all.find((m) => m.id === bru.getVar("leaver_id")).lastDay).to.equal(bru.getVar("last_day"));
+    expect(all.length).to.equal(res.body.totals.withdrawn);
+  });
+}
+
+docs {
+  Package 10.
+}

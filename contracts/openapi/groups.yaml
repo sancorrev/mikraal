@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: mikraal · groups module
-  version: 0.12.0
+  version: 0.13.0
   description: |
     People, guardians, sections and rounds (package 03 onwards). The group being worked on is always the
     session's active group (`PUT /v1/session/context`): no parameter changes it.
@@ -1952,8 +1952,8 @@ paths:
         data here) and the right to view it; `documents` (`reviewed` or `later`: they can be left for later); and
         `consents` (`signatures` of the texts shown, saved as signatures of the new round, with the `sign` right or
         as holder). The other steps need the `documents` right or being the holder. 409 `renewal-closed` after the
-        deadline and `renewal-already-completed` once completed. A member not in the renewal, or not the account's:
-        404.
+        deadline, `renewal-already-completed` once completed and `member-withdrawn` once the group handled the
+        withdrawal. A member not in the renewal, or not the account's: 404.
       parameters:
         - { $ref: "#/components/parameters/AppVersion" }
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -1979,7 +1979,8 @@ paths:
         With the decision `continues`, the data and the health record confirmed and the mandatory consents of the new
         round answered (409 `renewal-incomplete` with `missing` otherwise; documents can be left for later). It does
         not wait for the group to approve the changes sent. The member gets a membership in the new round, in the
-        section shown, from its start; the current one ends that same day (nothing is overwritten). Completing it
+        section shown, from its start (or from now, if the round already started); the current one ends at that
+        moment (nothing is overwritten). 409 `member-withdrawn` once the group handled the withdrawal. Completing it
         again returns it unchanged. The `documents` right or the holder. Event `groups.renewal-completed.v1` (ids
         only). Whoever comes from the previous round does not go through a payment plan.
       parameters:
@@ -2001,13 +2002,16 @@ paths:
       tags: [groups]
       summary: How the renewal is going, by section of the new round
       description: |
-        For a round whose renewal is open (409 `renewal-not-open` otherwise): by section of the new round, how many
-        renewed, are halfway, have not started and do not continue, with the list. The group coordination
+        For a planned or open round whose renewal was opened (409 `renewal-not-open` otherwise): by section of the
+        new round, how many renewed, are halfway, have not started, do not continue and were already withdrawn, with
+        the list. It goes on once the round starts, for whoever did not finish. The group coordination
         (`manage_rounds`) sees everyone; the secretary (`manage_families` without `manage_rounds`) sees the counts
-        and only those who do not continue, to handle their withdrawal (`fullView` false). Never any answer: only
-        status and dates.
+        and only those who do not continue (to handle their withdrawal) and those withdrawn (`fullView` false). Never
+        any answer: only status and dates. `status` filters the lists, never the counts: `not_continuing` is the
+        secretary's inbox of the summary.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { type: string, enum: [pending, in_progress, completed, not_continuing, withdrawn] } }
       responses:
         "200": { description: Tracking, content: { application/json: { schema: { $ref: "#/components/schemas/RenewalTracking" } } } }
         "400": { $ref: "#/components/responses/Problem" }
@@ -2015,6 +2019,85 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/rounds/{id}/renewal-deadline:
+    put:
+      operationId: extendRenewalDeadline
+      x-public: kraal
+      x-package: "10"
+      tags: [groups]
+      summary: Extend the deadline of an open renewal
+      description: |
+        Only the renewal deadline, and only to a later day (from today to the end of the round): nothing else of the
+        round changes once its renewal is open. Also after the deadline passed or the round started, for the families
+        that did not finish; they can go on where they were. The same day again returns the round unchanged. 409
+        `renewal-not-open` when the renewal of this round is not the one open. Only the group coordination.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/RenewalDeadline" } } }
+      responses:
+        "200": { description: Round, content: { application/json: { schema: { $ref: "#/components/schemas/KraalRound" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/rounds/{id}/remind:
+    post:
+      operationId: remindRenewal
+      x-public: kraal
+      x-package: "10"
+      tags: [groups]
+      summary: Remind the families that have not finished the renewal
+      description: |
+        An email to the accounts of the guardians with the `notices` right (and to the holder) of the members not
+        started or halfway, or only of those in `memberIds`. Never about a member who does not continue: not
+        continuing is an answer. At most one a day per account and round: the rest are counted in
+        `alreadyRemindedToday`. Generic text, without names. 409 `renewal-not-open` without this renewal open and
+        `renewal-deadline-passed` once it is over (it can be extended). Only the group coordination.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/RenewalReminder" } } }
+      responses:
+        "200": { description: Result, content: { application/json: { schema: { $ref: "#/components/schemas/RenewalReminderResult" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/members/{id}/withdrawal:
+    post:
+      operationId: withdrawMember
+      x-public: kraal
+      x-package: "10"
+      tags: [groups]
+      summary: Handle a member's withdrawal from the group
+      description: |
+        The secretary and the group coordination (`manage_families`). Ends the current membership after `lastDay` (the
+        last day in the group, included, in its time zone) without deleting any history: from the first day of the
+        membership to the end of its round, or today if later. Until then nothing changes for the member; after it, the section and
+        the group no longer see their health record or medical documents nor review anything of theirs, and the
+        secretary and the group coordination keep their record. The family keeps seeing its own data. A membership
+        already obtained by renewing never starts, and the renewal can no longer be changed by the family. It does not need the
+        family's «does not continue». Idempotent by `id`; 409 `member-withdrawn` if there was already another one.
+        No reason is asked. Event `groups.person-withdrawn.v1` (ids and the day) when it takes effect; if that is now,
+        the permissions are already closed when it answers (503 `permissions-unavailable` if it cannot be confirmed).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewWithdrawal" } } }
+      responses:
+        "200": { description: Withdrawal, content: { application/json: { schema: { $ref: "#/components/schemas/MemberWithdrawal" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
 components:
   schemas:
     Right:
@@ -3906,7 +3989,7 @@ components:
     RenewalMember:
       x-public: family
       type: object
-      required: [member, isMe, to, status, currentStep, version, steps, consents, missing, canAct, canSign, canAnswerHealth, healthOpened, whoCanSign, sharedWith]
+      required: [member, isMe, to, status, currentStep, version, steps, consents, missing, canAct, canSign, canAnswerHealth, healthOpened, whoCanSign, sharedWith, withdrawn]
       properties:
         member: { $ref: "#/components/schemas/RenewalPerson" }
         isMe: { type: boolean, description: The account's own record (holder) }
@@ -3926,6 +4009,7 @@ components:
         sharedWith: { type: array, items: { type: string, format: uuid }, description: Siblings in the renewal who share a guardian with the member (their common data is confirmed once) }
         completedAt: { type: string, format: date-time }
         completedBy: { $ref: "#/components/schemas/RenewalActor" }
+        withdrawn: { type: boolean, description: "The group handled the member's withdrawal: `status` is `not_continuing` and nothing can be saved any more" }
     RenewalSignature:
       x-public: family
       type: object
@@ -3950,12 +4034,13 @@ components:
     RenewalCounts:
       x-public: kraal
       type: object
-      required: [renewed, inProgress, notStarted, notContinuing]
+      required: [renewed, inProgress, notStarted, notContinuing, withdrawn]
       properties:
         renewed: { type: integer, minimum: 0 }
         inProgress: { type: integer, minimum: 0 }
         notStarted: { type: integer, minimum: 0 }
-        notContinuing: { type: integer, minimum: 0 }
+        notContinuing: { type: integer, minimum: 0, description: Said so and their withdrawal is not handled yet }
+        withdrawn: { type: integer, minimum: 0, description: Withdrawal already handled }
     TrackedMember:
       x-public: kraal
       type: object
@@ -3965,7 +4050,9 @@ components:
         name: { type: string }
         surnames: { type: string }
         from: { $ref: "#/components/schemas/SectionSummary", description: The section now }
-        status: { type: string, enum: [pending, in_progress, completed, not_continuing] }
+        status: { type: string, enum: [pending, in_progress, completed, not_continuing, withdrawn] }
+        lastDay: { type: string, format: date, description: Only for withdrawn members }
+        lastRemindedAt: { type: string, format: date-time, description: Last reminder to any of their accounts; only for whoever did not finish }
         updatedAt: { type: string, format: date-time, description: Last step saved; missing if not started }
         completedAt: { type: string, format: date-time }
         decidedAt: { type: string, format: date-time, description: When they said they do not continue; only while not continuing }
@@ -3976,7 +4063,7 @@ components:
       properties:
         section: { $ref: "#/components/schemas/SectionSummary", description: Section of the new round }
         counts: { $ref: "#/components/schemas/RenewalCounts" }
-        members: { type: array, items: { $ref: "#/components/schemas/TrackedMember" }, description: "In name order; for the secretary only those who do not continue" }
+        members: { type: array, items: { $ref: "#/components/schemas/TrackedMember" }, description: "In name order; for the secretary only those who do not continue or were withdrawn" }
     RenewalTracking:
       x-public: kraal
       type: object
@@ -3988,4 +4075,45 @@ components:
         renewalOpenedAt: { type: string, format: date-time }
         fullView: { type: boolean, description: False for the secretary, who only sees who does not continue }
         totals: { $ref: "#/components/schemas/RenewalCounts" }
+        remindableAccounts: { type: integer, minimum: 0, description: Accounts a reminder to everyone would email now; only in the full view }
         sections: { type: array, items: { $ref: "#/components/schemas/TrackedSection" }, description: Youngest section first; only sections with someone renewing to them }
+    RenewalDeadline:
+      x-public: kraal
+      type: object
+      additionalProperties: false
+      required: [renewalDeadline]
+      properties:
+        renewalDeadline: { type: string, format: date, description: "The last day to renew, included, in the group's time zone" }
+    RenewalReminder:
+      x-public: kraal
+      type: object
+      additionalProperties: false
+      properties:
+        memberIds: { type: array, maxItems: 500, uniqueItems: true, items: { type: string, format: uuid }, description: Only these members of the renewal; absent for all who did not finish }
+    RenewalReminderResult:
+      x-public: kraal
+      type: object
+      required: [reminded, alreadyRemindedToday]
+      properties:
+        reminded: { type: integer, minimum: 0, description: Accounts emailed now }
+        alreadyRemindedToday: { type: integer, minimum: 0 }
+    NewWithdrawal:
+      x-public: kraal
+      type: object
+      additionalProperties: false
+      required: [id, lastDay]
+      properties:
+        id: { type: string, format: uuid, description: UUIDv7 generated by the client; idempotent by it }
+        lastDay: { type: string, format: date, description: "Last day in the group, included" }
+    MemberWithdrawal:
+      x-public: kraal
+      type: object
+      required: [id, memberId, lastDay, effective, section, registeredAt]
+      properties:
+        id: { type: string, format: uuid }
+        memberId: { type: string, format: uuid }
+        lastDay: { type: string, format: date }
+        effective: { type: boolean, description: Whether the last day has already passed and the membership ended }
+        section: { $ref: "#/components/schemas/SectionSummary", description: The section they leave }
+        registeredAt: { type: string, format: date-time }
+        registeredBy: { $ref: "#/components/schemas/PersonName" }

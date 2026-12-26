@@ -5,7 +5,7 @@ COMPOSE := docker compose -f infra/local/compose.yml --env-file .env
 GRADLE := cd backend && ./gradlew --console=plain
 C ?=
 
-.PHONY: up down clean seed test test-backend test-contracts test-bruno-tools contracts bruno bruno-coverage logs
+.PHONY: up down clean seed test load test-backend test-contracts test-bruno-tools contracts bruno bruno-coverage logs
 
 .env:
 	cp .env.example .env
@@ -33,6 +33,10 @@ test: test-contracts test-bruno-tools test-backend
 
 test-backend:
 	$(GRADLE) test
+
+## Load test of the renewal (package 10): 200 groups at once. Two minutes, outside `make test`; prints its figures.
+load:
+	$(GRADLE) :app:loadTest
 
 test-contracts: contracts/node_modules
 	cd contracts && npm test && node tools/generate.mjs --check

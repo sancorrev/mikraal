@@ -29,3 +29,6 @@ other type without a group goes to `platform.event_errors`.
 | `groups.update-period-opened.v1` | 08 | group |
 | `groups.data-confirmed.v1` | 08 | group |
 | `groups.round-opened.v1` | 10 | group |
+| `groups.renewal-completed.v1` | 10 | group |
+| `groups.person-withdrawn.v1` | 10 | group |
+| `groups.member-section-changed.v1` | 10 | group |

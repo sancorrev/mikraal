@@ -33,6 +33,7 @@ tasks.processTestResources {
 }
 
 tasks.test {
+    useJUnitPlatform { excludeTags("load") }
     // For the test that importing another module's internal class does not compile.
     dependsOn(":modules:groups:impl:writeClasspath", ":modules:groups:impl:compileJava")
     systemProperty("mikraal.classpath.groups-impl",
@@ -44,6 +45,21 @@ tasks.test {
         .withPropertyName("repositoryFiles").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(fileTree(rootProject.projectDir) { include("**/src/main/java/**/*.java"); exclude("**/build/**") })
         .withPropertyName("backendSources").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+// Package 10: the load test (200 groups the same afternoon). Outside `test`: `make load` runs it and prints its figures.
+tasks.register<Test>("loadTest") {
+    description = "Load test with PostgreSQL and OpenFGA (on PostgreSQL) in containers."
+    group = "verification"
+    val test = tasks.test.get()
+    testClassesDirs = test.testClassesDirs
+    classpath = test.classpath
+    useJUnitPlatform { includeTags("load") }
+    systemProperty("mikraal.test.openfga-on-postgres", "true")
+    systemProperty("mikraal.root", rootProject.projectDir.parentFile.absolutePath)
+    maxHeapSize = "2g"
+    testLogging { showStandardStreams = true }
+    outputs.upToDateWhen { false }
 }
 
 tasks.bootJar { archiveFileName.set("mikraal-backend.jar") }

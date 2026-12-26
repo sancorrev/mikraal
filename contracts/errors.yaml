@@ -344,7 +344,7 @@ codes:
     status: 409
     audience: kraal
     package: "10"
-    description: The renewal deadline of the round has already passed. Change it before opening the renewal.
+    description: The renewal deadline of the round has already passed. Change it before opening the renewal, or extend it before reminding.
   renewal-closed:
     status: 409
     audience: family
@@ -369,4 +369,9 @@ codes:
     status: 409
     audience: kraal
     package: "10"
-    description: The renewal of this round is not open, so there is nothing to track.
+    description: The renewal of this round is not open (or another round's is), so there is nothing to track, remind or extend.
+  member-withdrawn:
+    status: 409
+    audience: common
+    package: "10"
+    description: The group already handled this member's withdrawal, so their renewal, «stays this year» and another withdrawal are no longer possible (detail `memberId`).

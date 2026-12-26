@@ -1,0 +1,28 @@
+meta {
+  name: The same withdrawal again
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{url}}/v1/kraal/members/{{leaver_id}}/withdrawal
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  { "id": "{{withdrawal_id}}", "lastDay": "{{last_day}}" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{withdrawal_id}}
+}
+
+docs {
+  Idempotent by id. Package 10.
+}

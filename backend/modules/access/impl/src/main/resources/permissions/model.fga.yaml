@@ -30,6 +30,10 @@ tuples:
   - { user: "group:brezo", relation: group, object: "member:sofia" }
   - { user: "section:rovers-brezo", relation: section, object: "member:sofia" }
   - { user: "account:sofia", relation: holder, object: "member:sofia" }
+  # Teo (package 10) left the group; his mother Ana keeps her rights
+  - { user: "group:brezo", relation: former_group, object: "member:teo" }
+  - { user: "account:ana", relation: guardian, object: "member:teo" }
+  - { user: "account:ana", relation: can_view, object: "member:teo" }
   # Drago
   - { user: "account:tomas", relation: coordinator, object: "group:drago" }
   - { user: "group:drago", relation: group, object: "section:cubs-drago" }
@@ -272,3 +276,23 @@ tests:
       - user: "account:tomas"
         object: "group:brezo"
         assertions: { manage_rounds: false }
+  - name: after a withdrawal the kraal keeps only the record, for the secretary and the group coordinator (package 10)
+    check:
+      - user: "account:marta"
+        object: "member:teo"
+        assertions: { view_in_kraal: true, view_health: false, manage_rights: false, review_as_group_coordinator: false, review_as_section_coordinator: false, review_as_secretary: false }
+      - user: "account:pablo"
+        object: "member:teo"
+        assertions: { view_in_kraal: true, view_health: false, review_as_secretary: false }
+      - user: "account:irene"
+        object: "member:teo"
+        assertions: { view_in_kraal: false, view_health: false, review_as_section_coordinator: false }
+      - user: "account:raul"
+        object: "member:teo"
+        assertions: { view_in_kraal: false }
+      - user: "account:tomas"
+        object: "member:teo"
+        assertions: { view_in_kraal: false, view_health: false }
+      - user: "account:ana"
+        object: "member:teo"
+        assertions: { can_view: true, view_health: true }

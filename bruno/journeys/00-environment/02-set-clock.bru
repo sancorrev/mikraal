@@ -1,5 +1,5 @@
 meta {
-  name: Move the clock to 1 September 2027
+  name: Move the clock to 1 June 2027
   type: http
   seq: 2
 }
@@ -12,18 +12,18 @@ put {
 
 body:json {
   {
-    "now": "2027-09-01T08:00:00Z"
+    "now": "2027-06-01T08:00:00Z"
   }
 }
 
 assert {
   res.status: eq 200
-  res.body.now: startsWith 2027-09-01T08:00
+  res.body.now: startsWith 2027-06-01T08:00
 }
 
 tests {
   test("the skew is what separates the real time from the set one", function () {
-    const expected = (Date.parse("2027-09-01T08:00:00Z") - Date.now()) / 1000;
+    const expected = (Date.parse("2027-06-01T08:00:00Z") - Date.now()) / 1000;
     expect(Math.abs(res.body.skewSeconds - expected)).to.be.below(60);
   });
 }

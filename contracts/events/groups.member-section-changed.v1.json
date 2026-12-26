@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.member-section-changed.v1",
+  "description": "A member is now in another section (package 10): a new round started, or they finished renewing once it had started. Identifiers only. Access moves the permissions from the previous section to the new one.",
+  "type": "object",
+  "required": [
+    "memberId",
+    "sectionId",
+    "previousSectionId",
+    "roundId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sectionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "previousSectionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "roundId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

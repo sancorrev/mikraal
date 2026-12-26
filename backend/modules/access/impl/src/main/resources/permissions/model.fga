@@ -40,6 +40,9 @@ type member
   relations
     define group: [group]
     define section: [section]
+    # The group they left (package 10): a withdrawal swaps "group" and "section" for this one, so the kraal no longer
+    # sees their health data nor reviews anything; only their record stays, for the secretary and the coordinator.
+    define former_group: [group]
     # The person themselves, if adult and with an account. Can do everything about themselves.
     define holder: [account]
     define guardian: [account]
@@ -53,7 +56,7 @@ type member
     # Health data: holder, guardian with the right to view the record, coordinator of their section or of the group.
     # NOT the secretary.
     # Open their record in the kraal web (package 03): their section's kraal, the secretary and the group coordinator.
-    define view_in_kraal: scouter from section or secretary from group or coordinator from group
+    define view_in_kraal: scouter from section or secretary from group or coordinator from group or secretary from former_group or coordinator from former_group
     # Set their guardians' rights per custody (package 03). If they are holder, they decide (groups checks it).
     define manage_rights: coordinator from group
     define view_health: holder or (guardian and can_view) or coordinator from section or coordinator from group

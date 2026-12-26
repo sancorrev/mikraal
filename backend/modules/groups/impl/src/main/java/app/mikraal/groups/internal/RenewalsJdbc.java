@@ -7,6 +7,7 @@ import app.mikraal.access.api.Relations;
 import app.mikraal.groups.api.Documents;
 import app.mikraal.groups.api.Families;
 import app.mikraal.groups.api.Renewals;
+import app.mikraal.groups.api.Rounds;
 import app.mikraal.groups.api.Signatures;
 import app.mikraal.platform.audit.Audit;
 import app.mikraal.platform.context.CurrentContext;
@@ -46,6 +47,7 @@ import tools.jackson.databind.json.JsonMapper;
 final class RenewalsJdbc implements Renewals {
 
     private static final int MAX_SIGNATURES = 10;
+    private static final List<String> TRACKED = List.of(COMPLETED, IN_PROGRESS, PENDING, NOT_CONTINUING, WITHDRAWN);
     private static final TypeReference<Map<String, StoredStep>> STEPS_TYPE = new TypeReference<>() {
     };
 
@@ -59,10 +61,12 @@ final class RenewalsJdbc implements Renewals {
     private final SignatureData signatures;
     private final SignaturesJdbc signing;
     private final RoundsJdbc rounds;
+    private final RenewalReminders reminders;
     private final JsonMapper json;
 
     RenewalsJdbc(ModuleDb db, Outbox outbox, Reads reads, DocumentData data, DocumentAccess access, Permissions permissions,
-                 Audit audit, SignatureData signatures, SignaturesJdbc signing, RoundsJdbc rounds, JsonMapper json) {
+                 Audit audit, SignatureData signatures, SignaturesJdbc signing, RoundsJdbc rounds,
+                 RenewalReminders reminders, JsonMapper json) {
         this.db = db;
         this.outbox = outbox;
         this.reads = reads;
@@ -73,6 +77,7 @@ final class RenewalsJdbc implements Renewals {
         this.signatures = signatures;
         this.signing = signing;
         this.rounds = rounds;
+        this.reminders = reminders;
         this.json = json;
     }
 
@@ -115,6 +120,11 @@ final class RenewalsJdbc implements Renewals {
         db.jdbc().sql(COLUMNS + "where round_id = ? and member_id = any(?)").params(round, members.toArray(UUID[]::new))
                 .query(this::row).list().forEach(x -> r.put(x.memberId(), x));
         return r;
+    }
+
+    /** Saving, completing and withdrawing the same member are served in turn. */
+    static String lockKey(UUID member) {
+        return "renewal/" + member;
     }
 
     private static String status(Row row) {
@@ -179,16 +189,43 @@ final class RenewalsJdbc implements Renewals {
     record Snapshot(RoundsJdbc.Row round, List<Gathered> members) {
     }
 
-    /** The account's members who renew and that it can see; only one if {@code only} is given. */
-    private List<Gathered> gather(UUID account, Set<UUID> me, RoundsJdbc.Row round, UUID only) {
-        Map<UUID, Boolean> mine = new LinkedHashMap<>(); // member -> the account's own record
+    /** The members the account acts for, and whether it is its own record. */
+    private Map<UUID, Boolean> membersOf(UUID account, Set<UUID> me) {
+        Map<UUID, Boolean> mine = new LinkedHashMap<>();
         reads.holderRecord(account).filter(p -> access.can(account, Relations.HOLDER, p)).ifPresent(p -> mine.put(p, true));
         for (UUID person : me) {
             reads.membersOf(person).forEach(m -> mine.putIfAbsent(m, false));
         }
-        List<RoundsJdbc.Placed> placed = rounds.placed(round).stream()
-                .filter(p -> p.renews() && mine.containsKey(p.member().id()) && access.canSee(account, p.member().id()))
-                .toList();
+        return mine;
+    }
+
+    record ToRenew(RoundsJdbc.Row round, List<RoundsJdbc.Placed> members, Set<UUID> own) {
+    }
+
+    /**
+     * For the family home: the members whose renewal the account can still do, without the steps, consents or texts
+     * that only the renewal itself shows. Empty without a renewal open or past its deadline.
+     */
+    Optional<ToRenew> toRenew() {
+        UUID account = DocumentAccess.account();
+        Set<UUID> me = access.myPeople();
+        return db.tx().inGroup(() -> rounds.withRenewalOpen().filter(this::open).map(r -> {
+            Map<UUID, Boolean> mine = membersOf(account, me);
+            Map<UUID, Row> rows = rows(r.id(), mine.keySet());
+            return new ToRenew(r, rounds.placed(r, mine.keySet()).stream()
+                    .filter(p -> p.renews() && !p.withdrawn()
+                            && List.of(PENDING, IN_PROGRESS).contains(status(rows.get(p.member().id())))
+                            && access.can(account, Relations.CAN_SUBMIT_DOCUMENTS, p.member().id())).toList(),
+                    mine.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey)
+                            .collect(java.util.stream.Collectors.toSet()));
+        }));
+    }
+
+    /** The account's members who renew and that it can see; only one if {@code only} is given. */
+    private List<Gathered> gather(UUID account, Set<UUID> me, RoundsJdbc.Row round, UUID only) {
+        Map<UUID, Boolean> mine = membersOf(account, me);
+        List<RoundsJdbc.Placed> placed = rounds.placed(round, mine.keySet()).stream()
+                .filter(p -> p.renews() && access.canSee(account, p.member().id())).toList();
         List<UUID> ids = placed.stream().map(p -> p.member().id()).toList();
         // Siblings in the renewal: they share a current guardian, so their common data is confirmed once.
         Map<UUID, Set<UUID>> guardians = new HashMap<>();
@@ -286,11 +323,12 @@ final class RenewalsJdbc implements Renewals {
         boolean opened = HEALTH.equals(a.step()) && UNCHANGED.equals(a.answer())
                 && audit.done(account, memberId, HealthRecordsJdbc.AUDIT_DATA, HealthRecordsJdbc.READ, round.renewalOpenedAt());
         db.tx().inGroup(() -> {
-            reads.block("renewal/" + memberId);
+            reads.block(lockKey(memberId));
             RoundsJdbc.Row r = rounds.withRenewalOpen().filter(x -> x.id().equals(round.id())).orElseThrow(Reads::notFound);
             UUID person = access.requireFamily(account, me, memberId);
             RoundsJdbc.Placed placed = renewing(r, memberId);
             access.requireSee(account, memberId);
+            requireNotWithdrawn(placed);
             Optional<Row> existing = find(r.id(), memberId, true);
             String status = status(existing.orElse(null));
             if (COMPLETED.equals(status)) {
@@ -396,8 +434,14 @@ final class RenewalsJdbc implements Renewals {
 
     /** The member renews in that round (a current member placed in a section of the new round); otherwise 404. */
     private RoundsJdbc.Placed renewing(RoundsJdbc.Row round, UUID member) {
-        return rounds.placed(round).stream().filter(p -> p.renews() && p.member().id().equals(member)).findFirst()
+        return rounds.placed(round, Set.of(member)).stream().filter(RoundsJdbc.Placed::renews).findFirst()
                 .orElseThrow(Reads::notFound);
+    }
+
+    private static void requireNotWithdrawn(RoundsJdbc.Placed placed) {
+        if (placed.withdrawn()) {
+            throw RoundsJdbc.withdrawn(placed.member().id());
+        }
     }
 
     @Override
@@ -405,11 +449,14 @@ final class RenewalsJdbc implements Renewals {
         UUID account = DocumentAccess.account();
         Set<UUID> me = access.myPeople();
         db.tx().inGroup(() -> {
-            reads.block("renewal/" + memberId);
+            // The round does not turn over meanwhile: either it moves this member or this does.
+            reads.blockShared(RoundsJdbc.lockKey());
+            reads.block(lockKey(memberId));
             RoundsJdbc.Row r = rounds.withRenewalOpen().orElseThrow(Reads::notFound);
             UUID person = access.requireFamily(account, me, memberId);
             RoundsJdbc.Placed placed = renewing(r, memberId);
             access.requireSee(account, memberId);
+            requireNotWithdrawn(placed);
             Optional<Row> existing = find(r.id(), memberId, true);
             if (existing.filter(x -> COMPLETED.equals(x.status())).isPresent()) {
                 return;
@@ -427,9 +474,11 @@ final class RenewalsJdbc implements Renewals {
                 throw new BusinessError("renewal-incomplete", 409, Map.<String, Object>of("missing", missing));
             }
             RenewalStateMachine.check(row.status(), COMPLETED, memberId);
-            // The membership of the new round starts the first day of the round, in the group's time zone; the current
-            // one ends that same day. Nothing is overwritten: the open round keeps its history.
-            Timestamp start = Timestamp.from(r.validFrom().atStartOfDay(reads.zone()).toInstant());
+            // The membership of the new round starts the first day of the round, in the group's time zone (or now, if
+            // the round already started); the current one ends then. Nothing is overwritten: the history stays.
+            Timestamp now = reads.now();
+            Timestamp first = Timestamp.from(r.validFrom().atStartOfDay(reads.zone()).toInstant());
+            Timestamp start = first.after(now) ? first : now;
             db.jdbc().sql("""
                     update membership set valid_to = ?
                     where person_id = ? and role = 'member' and valid_from < ? and (valid_to is null or valid_to > ?)""")
@@ -438,7 +487,6 @@ final class RenewalsJdbc implements Renewals {
                     insert into membership (id, tenant_id, person_id, section_id, round_id, role, valid_from)
                     values (?, ?, ?, ?, ?, 'member', ?)""")
                     .params(Ids.newId(), CurrentContext.tenantRequired(), memberId, placed.to().id(), r.id(), start).update();
-            Timestamp now = reads.now();
             db.jdbc().sql("""
                     update renewal set status = 'completed', target_section_id = ?, completed_by = ?, completer_person_id = ?,
                       completer_capacity = ?, completed_at = ?, current_step = 'summary', version = version + 1, updated_at = ?
@@ -446,6 +494,10 @@ final class RenewalsJdbc implements Renewals {
                     .params(placed.to().id(), account, person, capacity, now, now, r.id(), memberId).update();
             outbox.publish(Event.of("groups.renewal-completed.v1", Map.of("roundId", r.id().toString(),
                     "memberId", memberId.toString(), "sectionId", placed.to().id().toString())));
+            if (!r.planned()) {
+                // The round is already the open one: the permissions move with this member, not with the turnover.
+                rounds.sectionChanged(r.id(), memberId, placed.member().sectionId(), placed.to().id());
+            }
         });
         return one(account, me, memberId);
     }
@@ -497,7 +549,10 @@ final class RenewalsJdbc implements Renewals {
     // --- Kraal ---
 
     @Override
-    public Tracking tracking(UUID roundId) {
+    public Tracking tracking(UUID roundId, String only) {
+        if (only != null && !TRACKED.contains(only)) {
+            throw MemberDataRules.invalid(List.of("status"));
+        }
         UUID account = DocumentAccess.account();
         FgaObject group = FgaObject.group(CurrentContext.tenantRequired());
         boolean full = permissions.can(account, Relations.MANAGE_ROUNDS, group);
@@ -506,7 +561,7 @@ final class RenewalsJdbc implements Renewals {
         }
         return db.tx().inGroup(() -> {
             RoundsJdbc.Row r = rounds.findRound(roundId).orElseThrow(Reads::notFound);
-            if (!r.planned() || !r.renewalOpen()) {
+            if (!r.renewalOpen() || !(r.planned() || Rounds.OPEN.equals(r.status()))) {
                 throw new BusinessError("renewal-not-open", 409);
             }
             List<RoundsJdbc.Placed> placed = rounds.placed(r).stream().filter(RoundsJdbc.Placed::renews).toList();
@@ -515,37 +570,66 @@ final class RenewalsJdbc implements Renewals {
             placed.stream().sorted(Comparator.comparingInt((RoundsJdbc.Placed p) -> p.to().minAge())
                             .thenComparingInt(p -> p.to().maxAge()).thenComparing(p -> p.to().id()))
                     .forEach(p -> bySection.computeIfAbsent(p.to().id(), k -> new ArrayList<>()).add(p));
-            int[] totals = new int[4];
+            RenewalReminders.Audience audience = full ? reminders.audience(r.id(), unfinished(placed, rows)) : null;
+            int[] totals = new int[TRACKED.size()];
             List<TrackedSection> sections = new ArrayList<>();
             for (List<RoundsJdbc.Placed> in : bySection.values()) {
-                int[] counts = new int[4];
+                int[] counts = new int[TRACKED.size()];
                 List<TrackedMember> members = new ArrayList<>();
                 in.stream().sorted(Comparator.comparing((RoundsJdbc.Placed p) -> p.member().name())
                         .thenComparing(p -> p.member().surnames()).thenComparing(p -> p.member().id())).forEach(p -> {
                             Row row = rows.get(p.member().id());
-                            String status = status(row);
-                            int i = switch (status) {
-                                case COMPLETED -> 0;
-                                case IN_PROGRESS -> 1;
-                                case PENDING -> 2;
-                                default -> 3;
-                            };
-                            counts[i]++;
-                            totals[i]++;
-                            if (full || NOT_CONTINUING.equals(status)) {
+                            String status = p.withdrawn() ? WITHDRAWN : status(row);
+                            counts[TRACKED.indexOf(status)]++;
+                            totals[TRACKED.indexOf(status)]++;
+                            boolean leaves = NOT_CONTINUING.equals(status) || WITHDRAWN.equals(status);
+                            if ((full || leaves) && (only == null || only.equals(status))) {
                                 members.add(new TrackedMember(p.member().id(), p.member().name(), p.member().surnames(),
                                         RoundsJdbc.section(p.from()), status, row == null ? null : row.updatedAt(),
-                                        row == null ? null : row.completedAt(), row == null ? null : row.decidedAt()));
+                                        row == null || p.withdrawn() ? null : row.completedAt(),
+                                        row == null ? null : row.decidedAt(), p.member().lastDay(),
+                                        audience == null ? null : audience.lastReminder(p.member().id())));
                             }
                         });
                 sections.add(new TrackedSection(RoundsJdbc.section(in.get(0).to()), counts(counts), members));
             }
-            return new Tracking(r.id(), r.name(), r.renewalDeadline(), r.renewalOpenedAt(), full, counts(totals), sections);
+            return new Tracking(r.id(), r.name(), r.renewalDeadline(), r.renewalOpenedAt(), full, counts(totals),
+                    audience == null ? null : audience.remindable().size(), sections);
         });
     }
 
     private static Counts counts(int[] c) {
-        return new Counts(c[0], c[1], c[2], c[3]);
+        return new Counts(c[0], c[1], c[2], c[3], c[4]);
+    }
+
+    /** Not started or halfway: who a reminder is for. */
+    private static List<UUID> unfinished(List<RoundsJdbc.Placed> placed, Map<UUID, Row> rows) {
+        return placed.stream().filter(p -> !p.withdrawn()).map(p -> p.member().id())
+                .filter(m -> List.of(PENDING, IN_PROGRESS).contains(status(rows.get(m)))).toList();
+    }
+
+    @Override
+    public ReminderResult remind(UUID roundId, List<UUID> memberIds) {
+        permissions.require(DocumentAccess.account(), Relations.MANAGE_ROUNDS, FgaObject.group(CurrentContext.tenantRequired()));
+        if (memberIds != null && (memberIds.contains(null) || new HashSet<>(memberIds).size() != memberIds.size())) {
+            throw MemberDataRules.invalid(List.of("memberIds"));
+        }
+        RenewalReminders.Audience to = db.tx().inGroup(() -> {
+            RoundsJdbc.Row r = rounds.findRound(roundId).orElseThrow(Reads::notFound);
+            rounds.requireRenewalOpen(r);
+            if (!open(r)) {
+                throw new BusinessError("renewal-deadline-passed", 409);
+            }
+            List<RoundsJdbc.Placed> placed = rounds.placed(r).stream().filter(RoundsJdbc.Placed::renews).toList();
+            List<UUID> all = placed.stream().map(p -> p.member().id()).toList();
+            if (memberIds != null && !new HashSet<>(all).containsAll(memberIds)) {
+                throw MemberDataRules.invalid(List.of("memberIds"));
+            }
+            // Someone may have finished in between: only those still unfinished.
+            return reminders.audience(r.id(), unfinished(placed, rows(r.id(), all)).stream()
+                    .filter(m -> memberIds == null || memberIds.contains(m)).toList());
+        });
+        return reminders.send(roundId, to);
     }
 
     /**
@@ -554,7 +638,8 @@ final class RenewalsJdbc implements Renewals {
      */
     app.mikraal.platform.pending.ReviewQueueProvider.Queue notContinuing() {
         return db.tx().readOnly(() -> rounds.withRenewalOpen().map(r -> db.jdbc().sql("""
-                        select count(*), min(decided_at) from renewal where round_id = ? and status = 'not_continuing'""")
+                        select count(*), min(decided_at) from renewal r where round_id = ? and status = 'not_continuing'
+                          and not exists (select 1 from withdrawal w where w.member_id = r.member_id)""")
                 .param(r.id()).query((rs, n) -> {
                     Timestamp oldest = rs.getTimestamp(2);
                     return new app.mikraal.platform.pending.ReviewQueueProvider.Queue(rs.getInt(1),
@@ -569,12 +654,12 @@ final class RenewalsJdbc implements Renewals {
     private Member member(Gathered g, Set<UUID> me, boolean healthOpened) {
         RoundsJdbc.Placed p = g.placed();
         Row row = g.row();
-        String status = status(row);
+        String status = p.withdrawn() ? NOT_CONTINUING : status(row);
         Map<String, StoredStep> steps = row == null ? Map.of() : row.steps();
         boolean consents = consentsDone(g.consents());
         boolean completed = COMPLETED.equals(status);
         String decision = row == null ? null : row.decision();
-        List<String> missing = completed ? List.of()
+        List<String> missing = completed || p.withdrawn() ? List.of()
                 : RenewalStateMachine.missing(decision, steps.containsKey(DATA), steps.containsKey(HEALTH), consents);
         String current = completed || NOT_CONTINUING.equals(status) ? SUMMARY
                 : RenewalStateMachine.currentStep(decision != null, steps.containsKey(DATA), steps.containsKey(HEALTH),
@@ -590,9 +675,9 @@ final class RenewalsJdbc implements Renewals {
         Families.Section to = RoundsJdbc.section(p.to());
         return new Member(new Person(p.member().id(), p.member().name(), p.member().surnames()), g.isMe(),
                 RoundsJdbc.section(p.from()), to, status, current, row == null ? 0 : row.version(), view, consentViews, missing,
-                g.canAct(), g.canSign(), g.canHealth(), healthOpened, g.canSign() ? List.of() : g.whoCanSign(), g.sharedWith(),
-                row == null ? null : row.completedAt(),
-                completed ? actor(row.completerPersonId(), row.completerCapacity(), row.completedAt(), me) : null);
+                g.canAct() && !p.withdrawn(), g.canSign() && !p.withdrawn(), g.canHealth() && !p.withdrawn(), healthOpened, g.canSign() ? List.of() : g.whoCanSign(), g.sharedWith(),
+                completed ? row.completedAt() : null,
+                completed ? actor(row.completerPersonId(), row.completerCapacity(), row.completedAt(), me) : null, p.withdrawn());
     }
 
     private Step step(StoredStep s, Set<UUID> me) {

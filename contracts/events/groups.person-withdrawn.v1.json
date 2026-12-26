@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.person-withdrawn.v1",
+  "description": "A member's withdrawal took effect (package 10): their last day in the group passed and their membership ended. Identifiers and the day only: never who handled it nor any reason. Access closes the group's and the section's permissions over them, except opening the record for the secretary and the group coordination.",
+  "type": "object",
+  "required": [
+    "memberId",
+    "sectionId",
+    "roundId",
+    "lastDay"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sectionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "roundId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "lastDay": {
+      "type": "string",
+      "format": "date"
+    }
+  }
+}

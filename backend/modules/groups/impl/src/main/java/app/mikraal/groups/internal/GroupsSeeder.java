@@ -125,10 +125,11 @@ class GroupsSeeder implements Seeder {
         }
         for (Seed.Node p : g.list("memberships")) {
             db.jdbc().sql("""
-                          insert into membership (id, tenant_id, person_id, section_id, round_id, role, valid_from)
-                          values (?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing""")
+                          insert into membership (id, tenant_id, person_id, section_id, round_id, role, valid_from, valid_to)
+                          values (?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing""")
                     .params(p.id("id"), tenant, people.get(p.text("person")), sections.get(p.text("section")),
-                            rounds.get(p.text("round")), p.text("role"), home(p.date("from"), zone))
+                            rounds.get(p.text("round")), p.text("role"), home(p.date("from"), zone),
+                            p.has("to") ? home(p.date("to"), zone) : null)
                     .update();
         }
         for (Seed.Node t : g.list("guardianships")) {
@@ -288,6 +289,17 @@ class GroupsSeeder implements Seeder {
         g.list("sections").forEach(p -> sections.put(p.text("key"), p.id("id")));
         Map<String, UUID> accounts = new HashMap<>();
         seed.list("accounts").forEach(a -> accounts.put(a.text("key"), a.id("id")));
+        // Package 10, part 3: somebody who left the group, with their withdrawal already applied.
+        for (Seed.Node w : g.list("withdrawals")) {
+            Timestamp effective = home(w.date("last_day").plusDays(1),
+                    ZoneId.of(g.text("time_zone")));
+            db.jdbc().sql("""
+                          insert into withdrawal (id, tenant_id, member_id, membership_id, last_day, effective_at, registered_by,
+                            registrar_person_id, registered_at, applied_at)
+                          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict do nothing""")
+                    .params(w.id("id"), tenant, people.get(w.text("member")), w.id("membership"), w.date("last_day"), effective,
+                            accounts.get(w.text("account")), people.get(w.text("registrar")), effective, effective).update();
+        }
         for (Seed.Node r : g.list("rounds")) {
             if (!r.has("renewal_deadline")) {
                 continue;
@@ -319,6 +331,13 @@ class GroupsSeeder implements Seeder {
                               insert into round_stay (tenant_id, round_id, member_id, stays, set_by, set_at)
                               values (?, ?, ?, true, ?, ?) on conflict do nothing""")
                         .params(tenant, round, people.get(member), creator, now()).update();
+            }
+            for (String reminded : r.texts("reminders")) {
+                db.jdbc().sql("""
+                              insert into renewal_reminder (tenant_id, round_id, account_id, day, sent_at)
+                              values (?, ?, ?, ?, ?) on conflict do nothing""")
+                        .params(tenant, round, accounts.get(reminded), java.time.LocalDate.of(2026, 12, 1),
+                                Timestamp.from(java.time.Instant.parse("2026-12-01T10:00:00Z"))).update();
             }
             // Package 10, part 2: renewals a family already started (decision and data), never consents nor health.
             for (Seed.Node n : r.list("renewals")) {

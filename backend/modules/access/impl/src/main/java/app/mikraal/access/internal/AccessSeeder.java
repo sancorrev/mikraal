@@ -121,6 +121,11 @@ class AccessSeeder implements Seeder {
                 }
                 String key = gc + "/" + p.text("person");
                 FgaObject member = FgaObject.member(ids.get(p.text("person")));
+                if (p.has("to")) {
+                    // Package 10: withdrawn; only their record stays in the kraal.
+                    t.add(Tuple.of(group, Relations.FORMER_GROUP, member));
+                    continue;
+                }
                 t.add(Tuple.of(group, GROUP, member));
                 t.add(Tuple.of(sections.get(p.text("section")), SECTION, member));
                 UUID own = personAccount.get(key);

@@ -42,6 +42,8 @@ public final class Relations {
 
     // Package 10
     public static final String MANAGE_ROUNDS = "manage_rounds";
+    /** The group a withdrawn member left: only their record stays in the kraal. */
+    public static final String FORMER_GROUP = "former_group";
 
     /** The six rights of a guardian, with their API name, and their relation in the model. */
     public static final java.util.Map<String, String> OF_RIGHT = java.util.Map.of(

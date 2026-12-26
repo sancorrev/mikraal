@@ -4,7 +4,6 @@ import app.mikraal.access.api.Forbidden;
 import app.mikraal.access.api.Permissions;
 import app.mikraal.access.api.Relations;
 import app.mikraal.groups.api.Enrollments;
-import app.mikraal.groups.api.Renewals;
 import app.mikraal.groups.api.UpdatePeriods;
 import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.db.ModuleDb;
@@ -298,9 +297,9 @@ final class PendingProviders {
      */
     static final class RenewalProvider implements PendingProvider {
 
-        private final Renewals renewals;
+        private final RenewalsJdbc renewals;
 
-        RenewalProvider(Renewals renewals) {
+        RenewalProvider(RenewalsJdbc renewals) {
             this.renewals = renewals;
         }
 
@@ -315,19 +314,10 @@ final class PendingProviders {
             if (CurrentContext.tenantId().isEmpty()) {
                 return Snapshot.empty();
             }
-            Renewals.Renewal r = renewals.mine(null);
-            if (r == null || !r.open()) {
-                return Snapshot.empty();
-            }
-            List<Pending> pending = new ArrayList<>();
-            for (Renewals.Member m : r.members()) {
-                if (!m.canAct() || Renewals.COMPLETED.equals(m.status()) || Renewals.NOT_CONTINUING.equals(m.status())) {
-                    continue;
-                }
-                pending.add(new Pending("renewal", new Member(m.member().id(), m.member().name(), m.isMe()), null, r.deadline(),
-                        false, true, r.openedAt(), DOCUMENTS, new Target(RENEWAL, r.roundId())));
-            }
-            return new Snapshot(pending, List.of());
+            return renewals.toRenew().map(r -> new Snapshot(r.members().stream().map(p -> new Pending("renewal",
+                    new Member(p.member().id(), p.member().name(), r.own().contains(p.member().id())), null,
+                    r.round().renewalDeadline(), false, true, r.round().renewalOpenedAt(), DOCUMENTS,
+                    new Target(RENEWAL, r.round().id()))).toList(), List.of())).orElse(Snapshot.empty());
         }
     }
 }

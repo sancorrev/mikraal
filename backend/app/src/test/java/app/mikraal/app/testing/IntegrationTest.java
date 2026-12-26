@@ -23,6 +23,8 @@ import org.testcontainers.openfga.OpenFGAContainer;
         properties = {
             "mikraal.seed.enabled=true",
             "mikraal.events.dispatcher-enabled=false",
+            // Tests move the clock past the start of the seeded rounds: only those about the turnover run it.
+            "mikraal.groups.round-turnover.interval-ms=0",
             "mikraal.files.create-bucket=true",
             "mikraal.files.access-key=test",
             "mikraal.files.secret-key=test-secret",
@@ -34,7 +36,24 @@ import org.testcontainers.openfga.OpenFGAContainer;
 @Import(TestSetup.class)
 public abstract class IntegrationTest {
 
-    public static final OpenFGAContainer OPENFGA = new OpenFGAContainer("openfga/openfga:v1.23.1");
+    private static final String OPENFGA_IMAGE = "openfga/openfga:v1.23.1";
+
+    /** In memory; the load test asks for PostgreSQL behind it, as in the local environment, so its figures count. */
+    public static final OpenFGAContainer OPENFGA = Boolean.getBoolean("mikraal.test.openfga-on-postgres")
+            ? openFgaOnPostgres() : new OpenFGAContainer(OPENFGA_IMAGE);
+
+    private static OpenFGAContainer openFgaOnPostgres() {
+        org.testcontainers.containers.Network network = org.testcontainers.containers.Network.newNetwork();
+        new org.testcontainers.postgresql.PostgreSQLContainer("postgres:17-alpine").withDatabaseName("openfga")
+                .withUsername("openfga").withPassword("openfga").withNetwork(network).withNetworkAliases("fga-db").start();
+        java.util.Map<String, String> store = java.util.Map.of("OPENFGA_DATASTORE_ENGINE", "postgres",
+                "OPENFGA_DATASTORE_URI", "postgres://openfga:openfga@fga-db:5432/openfga?sslmode=disable");
+        new org.testcontainers.containers.GenericContainer<>(OPENFGA_IMAGE).withCommand("migrate").withNetwork(network).withEnv(store)
+                .withStartupCheckStrategy(new org.testcontainers.containers.startupcheck.OneShotStartupCheckStrategy()).start();
+        OpenFGAContainer r = new OpenFGAContainer(OPENFGA_IMAGE);
+        r.withNetwork(network).withEnv(store);
+        return r;
+    }
 
     /** Real S3-compatible storage (package 05): signed upload URLs and the stored, encrypted documents. */
     public static final org.testcontainers.containers.GenericContainer<?> S3 =

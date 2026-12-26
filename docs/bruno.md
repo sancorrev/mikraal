@@ -71,6 +71,11 @@ Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un re
 - `family/11-renewal` abre también la renovación de la 2027–28 de Brezo (idempotente) y no completa ninguna: la segunda
   ejecución repite las mismas respuestas y el servidor las toma como ya guardadas. Completar va en
   `journeys/08-renewal`, con familias nuevas en cada ejecución.
+- `kraal/13-withdrawals-and-reminders` da de alta a un educando nuevo en cada ejecución y tramita su baja (no se puede
+  deshacer), y envía la fecha límite de la 2027–28 tal como está, para que la ejecución siguiente la encuentre igual. El
+  recordatorio sale una vez al día por cuenta: en la segunda ejecución del día no manda ninguno y también está bien.
+- El reloj local no se mueve al 1 de septiembre de 2027 ni más allá: ese día empiezan las rondas nuevas de la semilla y
+  la tarea del paso de ronda (cada 5 minutos) las abriría sin vuelta atrás. `journeys/00-environment` usa el 1 de junio.
 - Los archivos de muestra están en `bruno/samples/` y son inventados (ver su README): una foto de tarjeta sanitaria con
   un EXIF de posición inventado que el servidor debe quitar, un PDF de una página y un «PDF» que empieza como un
   ejecutable. Se suben a la URL firmada con `body:file` y la ruta es relativa a la colección (`../samples/…`).
@@ -81,6 +86,7 @@ Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un re
 |---|---|
 | `make bruno` | Las tres colecciones, con informe JUnit para CI |
 | `make bruno C=journeys` | Solo una |
+| `make load` | Prueba de carga de la renovación (paquete 10), sin Bruno: unos dos minutos, con contenedores propios. Mejor con `make down` antes |
 | `make bruno-coverage` | Falla si una operación de `family.yaml` o `kraal.yaml` no tiene petición |
 
 Por dentro, desde la carpeta de cada colección: `bru run -r --env local --env-var seed_password=… --reporter-junit …`. La versión de `@usebruno/cli` se fija en un `package.json`. El informe omite cabeceras y cuerpos (`--reporter-skip-all-headers`, `--reporter-skip-request-body`, `--reporter-skip-response-body`), para que no guarde tokens ni datos de salud.

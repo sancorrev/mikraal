@@ -219,8 +219,26 @@ class GroupsConfiguration {
 
     @Bean
     RoundsJdbc rounds(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
-            Reads reads, DocumentAccess access, Permissions permissions) {
-        return new RoundsJdbc(db, outbox, reads, access, permissions);
+            Reads reads, DocumentAccess access, Permissions permissions, PublicProfiles profiles) {
+        return new RoundsJdbc(db, outbox, reads, access, permissions, profiles);
+    }
+
+    @Bean
+    WithdrawalsJdbc withdrawals(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
+            Reads reads, DocumentAccess access, Permissions permissions, ApplyNow apply) {
+        return new WithdrawalsJdbc(db, outbox, reads, access, permissions, apply);
+    }
+
+    /** By default every five minutes: that is how long after midnight a new round or a withdrawal may take effect. */
+    @Bean(destroyMethod = "close")
+    RoundTurnoverTask roundTurnover(@Qualifier("groupsDb") ModuleDb db, RoundsJdbc rounds, WithdrawalsJdbc withdrawals,
+            GroupSource groups, Environment env) {
+        RoundTurnoverTask t = new RoundTurnoverTask(db, rounds, withdrawals, groups);
+        long ms = env.getProperty("mikraal.groups.round-turnover.interval-ms", Long.class, Duration.ofMinutes(5).toMillis());
+        if (ms > 0) {
+            t.start(Duration.ofMillis(ms));
+        }
+        return t;
     }
 
     // --- Package 10: the families' renewal and its tracking ---
@@ -228,12 +246,14 @@ class GroupsConfiguration {
     @Bean
     RenewalsJdbc renewals(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox, Reads reads,
             DocumentData data, DocumentAccess access, Permissions permissions, app.mikraal.platform.audit.Audit audit,
-            SignatureData signatureData, SignaturesJdbc signatures, RoundsJdbc rounds, JsonMapper json) {
-        return new RenewalsJdbc(db, outbox, reads, data, access, permissions, audit, signatureData, signatures, rounds, json);
+            SignatureData signatureData, SignaturesJdbc signatures, RoundsJdbc rounds, Accounts accounts, EmailChannel email,
+            app.mikraal.platform.language.TextCatalog texts, JsonMapper json) {
+        return new RenewalsJdbc(db, outbox, reads, data, access, permissions, audit, signatureData, signatures, rounds,
+                new RenewalReminders(db, reads, accounts, email, texts), json);
     }
 
     @Bean
-    app.mikraal.platform.pending.PendingProvider groupsRenewalPending(app.mikraal.groups.api.Renewals renewals) {
+    app.mikraal.platform.pending.PendingProvider groupsRenewalPending(RenewalsJdbc renewals) {
         return new PendingProviders.RenewalProvider(renewals);
     }
 

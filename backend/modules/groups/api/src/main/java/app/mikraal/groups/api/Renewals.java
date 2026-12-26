@@ -18,6 +18,8 @@ public interface Renewals {
     String IN_PROGRESS = "in_progress";
     String COMPLETED = "completed";
     String NOT_CONTINUING = "not_continuing";
+    /** Only in the tracking: the withdrawal was already handled ({@link Withdrawals}). */
+    String WITHDRAWN = "withdrawn";
 
     // Steps, in the order of the app.
     String DECISION = "decision";
@@ -58,10 +60,11 @@ public interface Renewals {
     record Text(UUID versionId, String wording, String language, String text, String sha256) {
     }
 
+    /** @param withdrawn the group handled the withdrawal: nothing can be saved any more */
     record Member(Person member, boolean isMe, Families.Section from, Families.Section to, String status,
                   String currentStep, long version, Steps steps, List<Consent> consents, List<String> missing,
                   boolean canAct, boolean canSign, boolean canAnswerHealth, boolean healthOpened, List<String> whoCanSign,
-                  List<UUID> sharedWith, Instant completedAt, Actor completedBy) {
+                  List<UUID> sharedWith, Instant completedAt, Actor completedBy, boolean withdrawn) {
     }
 
     record Renewal(UUID roundId, String roundName, LocalDate validFrom, LocalDate validTo, LocalDate deadline, boolean open,
@@ -75,19 +78,27 @@ public interface Renewals {
                       String appVersion) {
     }
 
-    record Counts(int renewed, int inProgress, int notStarted, int notContinuing) {
+    record Counts(int renewed, int inProgress, int notStarted, int notContinuing, int withdrawn) {
     }
 
-    /** @param decidedAt when they said they do not continue; only while not continuing */
+    /**
+     * @param decidedAt      when they said they do not continue; only while not continuing
+     * @param lastDay        only for withdrawn members
+     * @param lastRemindedAt last reminder to any of their accounts; only for whoever did not finish
+     */
     record TrackedMember(UUID id, String name, String surnames, Families.Section from, String status, Instant updatedAt,
-                         Instant completedAt, Instant decidedAt) {
+                         Instant completedAt, Instant decidedAt, LocalDate lastDay, Instant lastRemindedAt) {
     }
 
     record TrackedSection(Families.Section section, Counts counts, List<TrackedMember> members) {
     }
 
+    /** @param remindableAccounts accounts a reminder to everyone would email now; null for the secretary */
     record Tracking(UUID roundId, String roundName, LocalDate renewalDeadline, Instant renewalOpenedAt, boolean fullView,
-                    Counts totals, List<TrackedSection> sections) {
+                    Counts totals, Integer remindableAccounts, List<TrackedSection> sections) {
+    }
+
+    record ReminderResult(int reminded, int alreadyRemindedToday) {
     }
 
     // --- Family ---
@@ -101,5 +112,14 @@ public interface Renewals {
 
     // --- Kraal ---
 
-    Tracking tracking(UUID roundId);
+    /** @param status only the members with that status in the lists (the counts are always whole); null for all */
+    Tracking tracking(UUID roundId, String status);
+
+    /**
+     * A generic email to the families that did not finish, at most one a day per account and round. Whoever does not
+     * continue already answered and is never reminded.
+     *
+     * @param memberIds only these members; null for all
+     */
+    ReminderResult remind(UUID roundId, List<UUID> memberIds);
 }

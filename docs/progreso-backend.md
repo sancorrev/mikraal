@@ -15,14 +15,15 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 07 | Ficha de salud | Terminado y aprobado | `feat(07): ficha de salud` |
 | 08 | Cambios de datos y periodo de actualización | Terminado (en dos partes) | `feat(08): solicitudes de cambio de datos (parte 1 de 2)` y `feat(08): periodos de actualización (parte 2 de 2)` |
 | 09 | Inicio y pendientes | Terminado (en dos partes) | `feat(09): inicio de la app de familias y proveedores de pendientes (parte 1 de 2)` y `feat(09): resumen del kraal y datos por confirmar (parte 2 de 2)` |
-| 10 | Renovación de ronda | En curso: partes 1 y 2 de 3 hechas | `feat(10): planificar la ronda y abrir la renovación (parte 1 de 3)` y `feat(10): renovación de la familia y seguimiento (parte 2 de 3)` |
+| 10 | Renovación de ronda | Terminado (en tres partes) | `feat(10): planificar la ronda y abrir la renovación (parte 1 de 3)`, `feat(10): renovación de la familia y seguimiento (parte 2 de 3)` y `feat(10): baja, paso de ronda y carga (parte 3 de 3)` |
 | 11–14 | | Sin empezar | |
 
-**Para continuar:** abre una sesión nueva para la **parte 3 del 10 (baja, paso de ronda y carga)**. Abajo, «10 ·
-Renovación de ronda»: el reparto en tres partes, lo hecho en las partes 1 y 2 y el diseño de la parte 3.
+**Para continuar:** abre una sesión nueva para el **paquete 11 (avisos, tablón y notificaciones)**. Del 10 le interesan
+el correo de recordatorio (S144), que la fecha límite vigente se lee de la ronda y no del evento (S145) y los eventos
+`groups.person-withdrawn.v1` y `groups.member-section-changed.v1`.
 
 Lee este fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y
-`docs/paquetes/10-renovacion-de-ronda.md`; después `make up && make seed && make test && make bruno`. La siguiente parada obligatoria es tras el 14.
+`docs/paquetes/11-avisos-y-notificaciones.md`; después `make up && make seed && make test && make bruno`. La siguiente parada obligatoria es tras el 14.
 
 **Entorno de la nube (22 dic 2026):** Maven Central respondió 429 a Gradle. Se usó, solo en la máquina de la sesión y
 fuera del repositorio, un `~/.gradle/init.d/mirror.gradle` que antepone el espejo de Google
@@ -86,7 +87,7 @@ El paquete marca 2–3 sesiones. Se parte en tres, cada una cerrada con `make te
 |---|---|---|
 | 1 | Kraal: planificar la ronda nueva (fechas, fecha límite, tope por sección), vista previa con la sección de cada educando, «Se queda este año», familias afectadas, secciones por encima del tope y abrir la renovación | Hecha |
 | 2 | Familia: `GET /v1/family/renewal`, `PUT …/members/{id}`, `POST …/members/{id}/complete`, estado por educando y ronda, pasos guardados, dos tutores a la vez, 18–21, firmas de la ronda nueva, pendiente en el inicio y seguimiento del kraal | Hecha |
-| 3 | No continúan y baja (`POST /v1/kraal/members/{id}/withdrawal`), recordar, paso de ronda, ronda anterior consultable, ampliar la fecha límite y prueba de carga | Pendiente |
+| 3 | No continúan y baja (`POST /v1/kraal/members/{id}/withdrawal`), recordar, paso de ronda, ronda anterior consultable, ampliar la fecha límite y prueba de carga | Hecha |
 
 ### 10 · parte 1: planificar la ronda y abrir la renovación (hecha)
 
@@ -236,7 +237,90 @@ Operaciones: `GET /v1/family/renewal`, `PUT /v1/family/renewal/members/{id}`, `P
   recorrido `journeys/08-renewal` (dos hijos, empezado por un tutor y terminado por el otro). La 2027–28 de Brezo ya
   tiene la renovación abierta en Bruno; las familias del recorrido son nuevas en cada ejecución.
 
-### 10 · parte 3: lo que falta (baja, paso de ronda y carga)
+### 10 · criterios de aceptación del paquete y su prueba
+
+| Criterio | Prueba |
+|---|---|
+| Renovar a dos hijos sin cambios lleva menos de 3 minutos desde el móvil | **Pendiente de la app**: es de uso, con el móvil en la mano. En el servidor, los dos hijos son 19 peticiones contando el inicio y elegir grupo, y ninguna pasa de 0,5 s de p95 con 200 grupos a la vez (`RenewalLoadTest`) |
+| Nacido en 2017: manada en 2026–27 y en 2028–29, tropa en 2029–30 | Parte 1: `RenewalRulesTest`, `RoundPlanningTest.born_in_2017_…` |
+| Cerrar la app en el paso 4 y volver al día siguiente continúa en el 4 | Parte 2: `RenewalTest.closing_the_app_at_step_4_…` |
+| Los dos tutores a la vez: nada duplicado y nadie pierde lo escrito sin aviso | Parte 2: `RenewalTest.two_guardians_at_once_…` |
+| Una sección por encima de su tope se ve antes de abrir | Parte 1: `RoundPlanningTest.a_section_over_its_cap_…` |
+| Abrir la renovación dos veces no duplica nada | Parte 1: `RoundPlanningTest.opening_the_renewal_twice_…` |
+| La ronda anterior sigue consultable, con sus firmas | Parte 3: `RoundTurnoverAndWithdrawalTest.the_earlier_round_can_still_be_consulted_with_its_signatures` (firmas del 06 en la ronda vieja, renovación, paso de ronda: la ronda cerrada se lee, cada firma sale con el nombre de su ronda junto a la nueva y su copia en PDF se abre para la familia y el kraal) |
+| 200 grupos la misma tarde, lecturas p95 < 500 ms y escrituras < 1 s | Parte 3: `RenewalLoadTest` (`make load`), cifras abajo |
+
+### 10 · parte 3: baja, paso de ronda y carga (hecha)
+
+Módulo `groups`: `Withdrawals` (`WithdrawalsJdbc`), `RoundTurnover` (`RoundTurnoverTask`, que cada 5 minutos aplica las
+bajas cuyo último día pasó y hace el paso de ronda, cada grupo en su transacción), `RenewalReminders` y
+`Rounds.extendRenewal`. Migración `V12__withdrawals_reminders_and_round_turnover.sql`: tablas `withdrawal` y
+`renewal_reminder` (RLS forzado, sin borrar ni cambiar), `round.started_at` e índices de `membership`. OpenFGA: relación
+`former_group` (12 pruebas y 116 comprobaciones con la CLI). `access` consume `groups.person-withdrawn.v1` y
+`groups.member-section-changed.v1`. Contrato `groups.yaml` 0.13.0: 3 operaciones nuevas y el filtro del seguimiento;
+error `member-withdrawn`. Semilla: Teo (Brezo) e Ico (Drago), dados de baja en octubre, y un recordatorio en cada grupo.
+
+| Qué | Prueba (`RoundTurnoverAndWithdrawalTest` si no se dice otra) |
+|---|---|
+| Paso de ronda una sola vez, con tres pasadas a la vez: estados, topes, permisos de la sección vieja a la nueva y nadie dado de baja | `on_its_first_day_the_new_round_takes_the_place_of_the_open_one_only_once` |
+| En la zona del grupo (Canarias, una hora después) | `the_new_day_is_the_one_of_the_groups_time_zone` |
+| Sin abrir la renovación no empieza sola | `a_round_planned_without_opening_its_renewal_never_starts_by_itself` |
+| Quien no terminó puede hacerlo después, hasta la fecha límite | `a_family_that_did_not_finish_can_do_it_after_the_round_started_until_the_deadline` |
+| Baja: el kraal pierde la salud y las revisiones antes de responder, el historial queda, no es reversible | `a_withdrawal_closes_the_kraals_access_and_keeps_the_history`; `linking_a_guardian_after_the_withdrawal_does_not_bring_the_kraals_access_back` |
+| Último día futuro; renovación completada que queda sin efecto; baja tras empezar la ronda; límites del último día | `with_a_future_last_day_everything_stays_until_it_passes`, `whoever_did_not_finish_can_be_withdrawn_after_the_round_started`, `the_last_day_is_within_their_time_in_the_group` |
+| Dos bajas y completar a la vez | `two_withdrawals_or_a_withdrawal_and_a_completion_at_once_leave_one_result` |
+| Recordar y ampliar | `the_reminder_is_one_a_day_generic_and_only_for_who_has_not_finished`, `the_deadline_only_gets_longer` |
+| Fuga por endpoint y por consumidor | `another_group_never_sees_or_touches_any_of_it`, `the_events_of_one_group_never_move_the_permissions_of_another`; `IsolationAndSeedTest` con las tablas nuevas llenas en los dos grupos; Bruno `kraal/13-withdrawals-and-reminders/08`, `23` y `29` |
+| Permisos (puede, no puede, sin sesión) | `only_who_may_does_it_and_nobody_without_a_session`; modelo de OpenFGA; Bruno, un rechazo y una petición sin sesión por operación |
+| Ningún dato personal en el log | `LogWithoutPersonalDataTest` (abrir, recordar, baja rechazada y aceptada, seguimiento y paso de ronda) |
+| Tiempos con un usuario, dentro de `make test` | `p95_of_the_renewal_is_below_500_ms_for_reads_and_1_s_for_writes` |
+
+**Prueba de carga** (26 dic 2026, `make load`). Entorno: contenedor de la nube con 4 vCPU (Xeon a 2,30 GHz) y 15 GB,
+**todo en la misma máquina** (backend, PostgreSQL 17, OpenFGA sobre otro PostgreSQL y el propio cliente), 10 conexiones
+por módulo como en producción. 200 grupos, 16 000 educandos; los 200 abren la renovación y 600 familias renuevan a dos
+hijos cada una mientras la coordinación mira el seguimiento: 32 usuarios a la vez, sin pausas entre peticiones, 13 797
+peticiones en 73 s (189/s).
+
+| ms | n | p50 | p95 | p99 | máx. |
+|---|---|---|---|---|---|
+| **Lecturas** (objetivo p95 < 500) | 6199 | 148 | **378** | 483 | 783 |
+| **Escrituras** (objetivo p95 < 1000) | 7598 | 165 | **309** | 395 | 662 |
+| Inicio de la familia | 1200 | 282 | 480 | 590 | 783 |
+| Resumen del kraal | 600 | 329 | 403 | 440 | 483 |
+| Renovación de la familia | 2400 | 154 | 263 | 331 | 563 |
+| Ficha de salud | 1200 | 65 | 127 | 174 | 211 |
+| Ronda con vista previa | 199 | 58 | 118 | 154 | 207 |
+| Seguimiento | 600 | 44 | 70 | 85 | 96 |
+| Guardar un paso | 4800 | 191 | 332 | 411 | 662 |
+| Completar | 1200 | 162 | 287 | 367 | 578 |
+| Abrir la renovación | 199 | 88 | 167 | 197 | 234 |
+| Elegir grupo | 1399 | 35 | 98 | 132 | 260 |
+
+Se cumple, pero **el inicio de la familia va justo** (480 ms de p95). En la primera medición era de 585 ms, tapado por el
+total (464 ms): el proveedor `renewal` calculaba la renovación entera, y ahora solo mira lo que enseña el inicio. Lo que
+queda son las comprobaciones de OpenFGA, una a una, de los proveedores del 09; agruparlas en una sola llamada es la
+siguiente mejora. No es una prueba en el entorno de producción, que está por elegir. El paso de ronda de los 200
+grupos tardó 0,6 s, y 9,4 s con los permisos ya movidos.
+
+Resultados (26 dic 2026): `make test`: 334 pruebas del backend, 0 fallos (17 en `RoundTurnoverAndWithdrawalTest`),
+contratos 7/7, herramientas 4/4. `make up && make seed` y `make bruno` dos ejecuciones seguidas en verde: familia 314
+peticiones y 677 asserts, kraal 495 y 970, recorridos 315 y 552. `make bruno-coverage`: 126/126 operaciones, 1124
+peticiones.
+
+Supuestos S136 a S146. Cosas que conviene saber:
+
+- **Por confirmar con el producto:** quien no renovó sigue en su sección hasta que alguien tramite su baja (S138), y una
+  baja puesta por error no se puede deshacer desde la API (S141).
+- El seguimiento de la renovación enseña también a quien se fue desde que se abrió, aunque su último día sea anterior.
+- El paso de ronda mueve los permisos con eventos: durante unos segundos la sección anterior sigue viendo a quien pasa.
+  Si un evento agota los reintentos queda la alerta de siempre en el log.
+- Un `groups.guardian-linked.v1` atrasado (reintento) que se entregara después del cambio de sección devolvería la
+  relación con la sección antigua. Es raro y no se ha resuelto.
+- La fecha de Bruno con el reloj movido pasa del 1 de septiembre al 1 de junio de 2027 para que la tarea no abra las
+  rondas de la semilla ([bruno.md](bruno.md)). En las pruebas de integración la tarea está parada y se llama a mano.
+- Las pruebas de tiempo y carga usan grupos inventados propios (`SyntheticGroups`), que borran al terminar.
+
+### 10 · parte 3: diseño previo (referencia)
 
 - `POST /v1/kraal/members/{id}/withdrawal` (secretaría y coordinación de grupo): cierra la pertenencia con fecha, sin
   borrar el historial, deja la renovación `not_continuing` como tramitada (ya no reversible) y publica

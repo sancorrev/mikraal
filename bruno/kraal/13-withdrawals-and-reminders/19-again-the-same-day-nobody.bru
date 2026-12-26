@@ -1,0 +1,29 @@
+meta {
+  name: Again the same day, nobody
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{url}}/v1/kraal/rounds/{{round_seeded}}/remind
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+  res.body.reminded: eq 0
+  res.body.alreadyRemindedToday: gt 0
+}
+
+docs {
+  Package 10.
+}

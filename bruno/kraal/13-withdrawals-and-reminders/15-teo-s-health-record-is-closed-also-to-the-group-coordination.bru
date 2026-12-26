@@ -1,0 +1,30 @@
+meta {
+  name: Teo's health record is closed also to the group coordination
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{member_teo}}/health
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 10.
+}

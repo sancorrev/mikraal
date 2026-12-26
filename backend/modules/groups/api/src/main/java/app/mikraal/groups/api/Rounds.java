@@ -87,4 +87,10 @@ public interface Rounds {
 
     /** Only while it is planned and its renewal is not open. Cancelling it again returns it unchanged. */
     Round cancel(UUID roundId);
+
+    /**
+     * Extends the deadline of the renewal that is open (also after it passed or the round started): only to a later
+     * day, up to the end of the round. The same day again changes nothing.
+     */
+    Round extendRenewal(UUID roundId, LocalDate deadline);
 }

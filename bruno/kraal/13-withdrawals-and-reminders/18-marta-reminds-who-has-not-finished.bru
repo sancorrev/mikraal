@@ -1,0 +1,35 @@
+meta {
+  name: Marta reminds who has not finished
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{url}}/v1/kraal/rounds/{{round_seeded}}/remind
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+  res.body.reminded: gte 0
+  res.body.alreadyRemindedToday: gte 0
+}
+
+tests {
+  test("the families of the seed are reminded once a day", function () {
+    expect(res.body.reminded + res.body.alreadyRemindedToday).to.be.greaterThan(0);
+  });
+}
+
+docs {
+  A generic email, one a day per account (see it in Mailpit). Package 10.
+}

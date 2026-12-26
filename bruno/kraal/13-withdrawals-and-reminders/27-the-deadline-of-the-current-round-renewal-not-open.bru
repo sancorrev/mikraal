@@ -1,0 +1,34 @@
+meta {
+  name: The deadline of the current round, renewal-not-open
+  type: http
+  seq: 27
+}
+
+put {
+  url: {{url}}/v1/kraal/rounds/{{round_current}}/renewal-deadline
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "renewalDeadline": "2027-07-15" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq renewal-not-open
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 10.
+}

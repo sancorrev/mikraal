@@ -1,0 +1,28 @@
+meta {
+  name: Marta sends the deadline as it is
+  type: http
+  seq: 25
+}
+
+put {
+  url: {{url}}/v1/kraal/rounds/{{round_seeded}}/renewal-deadline
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "renewalDeadline": "2027-07-15" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.renewalDeadline: eq 2027-07-15
+}
+
+docs {
+  The same day changes nothing; a later one would give the families more time. Package 10.
+}

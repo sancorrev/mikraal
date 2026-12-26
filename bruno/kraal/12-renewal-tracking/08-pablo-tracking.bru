@@ -20,8 +20,8 @@ assert {
 }
 
 tests {
-  test("every member listed is one who does not continue; the totals are still there", function () {
-    res.body.sections.flatMap((s) => s.members).forEach((m) => expect(m.status).to.equal("not_continuing"));
+  test("every member listed is one who does not continue or already left; the totals are still there", function () {
+    res.body.sections.flatMap((s) => s.members).forEach((m) => expect(m.status).to.be.oneOf(["not_continuing", "withdrawn"]));
     expect(res.body.totals.renewed).to.be.a("number");
   });
 }

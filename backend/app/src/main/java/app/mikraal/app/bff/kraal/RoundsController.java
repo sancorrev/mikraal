@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -68,18 +69,27 @@ class RoundsController {
     record KraalRounds(List<KraalRound> rounds) {
     }
 
-    record RenewalCounts(int renewed, int inProgress, int notStarted, int notContinuing) {
+    record RenewalCounts(int renewed, int inProgress, int notStarted, int notContinuing, int withdrawn) {
     }
 
     record TrackedMember(UUID id, String name, String surnames, Section from, String status, Instant updatedAt,
-                         Instant completedAt, Instant decidedAt) {
+                         Instant completedAt, Instant decidedAt, LocalDate lastDay, Instant lastRemindedAt) {
     }
 
     record TrackedSection(Section section, RenewalCounts counts, List<TrackedMember> members) {
     }
 
     record RenewalTracking(UUID roundId, String roundName, LocalDate renewalDeadline, Instant renewalOpenedAt,
-                           boolean fullView, RenewalCounts totals, List<TrackedSection> sections) {
+                           boolean fullView, RenewalCounts totals, Integer remindableAccounts, List<TrackedSection> sections) {
+    }
+
+    record RenewalDeadline(LocalDate renewalDeadline) {
+    }
+
+    record RenewalReminder(List<UUID> memberIds) {
+    }
+
+    record RenewalReminderResult(int reminded, int alreadyRemindedToday) {
     }
 
     private final Rounds rounds;
@@ -92,16 +102,32 @@ class RoundsController {
 
     /** Package 10, second part: how the renewal is going, by section of the new round. */
     @GetMapping(path = "/v1/kraal/rounds/{id}/tracking", produces = "application/json")
-    RenewalTracking tracking(@PathVariable UUID id) {
-        Renewals.Tracking t = renewals.tracking(id);
+    RenewalTracking tracking(@PathVariable UUID id, @RequestParam(required = false) String status) {
+        Renewals.Tracking t = renewals.tracking(id, status);
         return new RenewalTracking(t.roundId(), t.roundName(), t.renewalDeadline(), t.renewalOpenedAt(), t.fullView(),
-                counts(t.totals()), t.sections().stream().map(s -> new TrackedSection(section(s.section()), counts(s.counts()),
+                counts(t.totals()), t.remindableAccounts(), t.sections().stream().map(s -> new TrackedSection(section(s.section()), counts(s.counts()),
                         s.members().stream().map(m -> new TrackedMember(m.id(), m.name(), m.surnames(), section(m.from()),
-                                m.status(), m.updatedAt(), m.completedAt(), m.decidedAt())).toList())).toList());
+                                m.status(), m.updatedAt(), m.completedAt(), m.decidedAt(), m.lastDay(), m.lastRemindedAt())).toList())).toList());
     }
 
     private static RenewalCounts counts(Renewals.Counts c) {
-        return new RenewalCounts(c.renewed(), c.inProgress(), c.notStarted(), c.notContinuing());
+        return new RenewalCounts(c.renewed(), c.inProgress(), c.notStarted(), c.notContinuing(), c.withdrawn());
+    }
+
+    /** Package 10, third part. */
+    @PostMapping(path = "/v1/kraal/rounds/{id}/remind", consumes = "application/json", produces = "application/json")
+    RenewalReminderResult remind(@PathVariable UUID id, @RequestBody RenewalReminder body) {
+        if (body == null) {
+            throw new BusinessError("invalid-request", 400);
+        }
+        Renewals.ReminderResult r = renewals.remind(id, body.memberIds());
+        return new RenewalReminderResult(r.reminded(), r.alreadyRemindedToday());
+    }
+
+    /** Package 10, third part: the only thing that changes with the renewal open. */
+    @PutMapping(path = "/v1/kraal/rounds/{id}/renewal-deadline", consumes = "application/json", produces = "application/json")
+    KraalRound extendRenewal(@PathVariable UUID id, @RequestBody RenewalDeadline body) {
+        return view(rounds.extendRenewal(id, body == null ? null : body.renewalDeadline()));
     }
 
     @GetMapping(path = "/v1/kraal/rounds", produces = "application/json")

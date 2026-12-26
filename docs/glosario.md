@@ -127,6 +127,12 @@ aquí antes de usarlo.
 | tope por sección de la ronda | round section capacity | `groups.round_section`; `capacities`, `acceptOverCapacity` |
 | «Se queda este año» | stay | `groups.round_stay`; `PUT /v1/kraal/rounds/{id}/members/{memberId}/stay` |
 | vista previa de la renovación (pasos de sección) | renewal preview | `preview`: `members` (`from`, `to`, `roundAge`, `outcome`), `sections` (`expected`, `staying`, `overCapacity`), `families`, `toResolve` |
+| paso de ronda | round turnover | `RoundTurnover`, `RoundTurnoverTask`; `round.started_at`, `status: closed` |
+| baja (de un educando) | withdrawal | `groups.withdrawal`; `POST /v1/kraal/members/{id}/withdrawal`; estado `withdrawn` del seguimiento |
+| último día | last day | `lastDay`: el último en el grupo, incluido |
+| antiguo grupo | former group | Relación `former_group` de OpenFGA: solo queda la ficha |
+| recordar la renovación | remind | `POST /v1/kraal/rounds/{id}/remind`; `groups.renewal_reminder` |
+| ampliar la fecha límite | extend the deadline | `PUT /v1/kraal/rounds/{id}/renewal-deadline` |
 | edad de ronda | round age | Año de inicio de la ronda − año de nacimiento (S45) |
 | renueva / supera la edad / sin sección | renews / over-age / no-section | `outcome` de cada educando en la vista previa |
 | resumen (web del kraal) | summary | `/v1/kraal/summary` (parte 2 del paquete 09) |
@@ -283,6 +289,7 @@ aquí antes de usarlo.
 | renovacion-incompleta | renewal-incomplete |
 | renovacion-ya-completada | renewal-already-completed |
 | renovacion-no-abierta | renewal-not-open |
+| educando-dado-de-baja | member-withdrawn |
 
 ## Eventos
 
@@ -311,4 +318,5 @@ aquí antes de usarlo.
 | `grupo.datos-confirmados.v1` | `groups.data-confirmed.v1` |
 | `grupo.ronda-abierta.v1` | `groups.round-opened.v1` |
 | `grupo.renovacion-completada.v1` | `groups.renewal-completed.v1` (ronda, educando y sección) |
-| `grupo.persona-dada-de-baja.v1` | `groups.person-withdrawn.v1` (parte 3 del 10) |
+| `grupo.persona-dada-de-baja.v1` | `groups.person-withdrawn.v1` (educando, sección, ronda y último día) |
+| `grupo.educando-cambiado-de-seccion.v1` | `groups.member-section-changed.v1` |

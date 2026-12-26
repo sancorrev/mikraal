@@ -25,7 +25,7 @@ assert {
 tests {
   const all = res.body.sections.flatMap((s) => s.members);
   test("the counters add up, by section and in total", function () {
-    const sum = (c) => c.renewed + c.inProgress + c.notStarted + c.notContinuing;
+    const sum = (c) => c.renewed + c.inProgress + c.notStarted + c.notContinuing + c.withdrawn;
     res.body.sections.forEach((s) => expect(sum(s.counts)).to.equal(s.members.length));
     expect(sum(res.body.totals)).to.equal(all.length);
   });
@@ -45,5 +45,5 @@ tests {
 }
 
 docs {
-  Status per member (`pending`, `in_progress`, `completed`, `not_continuing`) with the section of the next round. Package 10.
+  Status per member (`pending`, `in_progress`, `completed`, `not_continuing`, `withdrawn`) with the section of the next round. Package 10.
 }

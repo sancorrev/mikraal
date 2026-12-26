@@ -1,0 +1,30 @@
+meta {
+  name: Without a session, a reminder
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{url}}/v1/kraal/rounds/{{round_seeded}}/remind
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq unauthenticated
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 10.
+}

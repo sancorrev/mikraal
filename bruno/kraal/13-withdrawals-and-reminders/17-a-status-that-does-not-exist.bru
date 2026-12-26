@@ -1,0 +1,30 @@
+meta {
+  name: A status that does not exist
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{url}}/v1/kraal/rounds/{{round_seeded}}/tracking?status=other
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 10.
+}

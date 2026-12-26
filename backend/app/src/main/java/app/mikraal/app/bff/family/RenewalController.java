@@ -49,7 +49,7 @@ class RenewalController {
     record RenewalMember(RenewalPerson member, boolean isMe, Section from, Section to, String status, String currentStep,
                          long version, RenewalSteps steps, List<RenewalConsent> consents, List<String> missing,
                          boolean canAct, boolean canSign, boolean canAnswerHealth, boolean healthOpened,
-                         List<String> whoCanSign, List<UUID> sharedWith, Instant completedAt, RenewalActor completedBy) {
+                         List<String> whoCanSign, List<UUID> sharedWith, Instant completedAt, RenewalActor completedBy, boolean withdrawn) {
     }
 
     record FamilyRenewal(UUID roundId, String roundName, LocalDate validFrom, LocalDate validTo, LocalDate deadline,
@@ -118,6 +118,6 @@ class RenewalController {
                 m.consents().stream().map(c -> new RenewalConsent(c.documentTypeId(), c.name(), c.answerKind(), c.mandatory(),
                         c.versionId(), c.wording(), c.answer(), actor(c.by()))).toList(),
                 m.missing(), m.canAct(), m.canSign(), m.canAnswerHealth(), m.healthOpened(), m.whoCanSign(), m.sharedWith(),
-                m.completedAt(), actor(m.completedBy()));
+                m.completedAt(), actor(m.completedBy()), m.withdrawn());
     }
 }

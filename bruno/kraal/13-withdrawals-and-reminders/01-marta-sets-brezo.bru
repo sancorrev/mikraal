@@ -1,0 +1,33 @@
+meta {
+  name: Marta sets Brezo
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{url}}/v1/session/context
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "groupId": "{{group_brezo}}" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("round_seeded", "019af232-b2c1-7a71-8c61-1a2b3c4d5e91");
+  bru.setVar("round_current", "019af232-b208-7a7d-85d7-b6852a69a0c3");
+  bru.setVar("member_teo", "019af232-b2d1-7a81-8d71-1a2b3c4d5ea1");
+}
+
+docs {
+  Setup. Package 02.
+}

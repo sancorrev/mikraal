@@ -31,6 +31,8 @@ class LinksAndRights implements EventConsumer {
     static final String HOLDER_LINKED = "groups.holder-linked.v1";
     static final String RIGHTS_CHANGED = "groups.guardian-rights-changed.v1";
     static final String MEMBER_REGISTERED = "groups.member-registered.v1";
+    static final String SECTION_CHANGED = "groups.member-section-changed.v1";
+    static final String PERSON_WITHDRAWN = "groups.person-withdrawn.v1";
 
     private final ModuleDb db;
     private final Outbox outbox;
@@ -51,7 +53,7 @@ class LinksAndRights implements EventConsumer {
 
     @Override
     public Set<String> types() {
-        return Set.of(GUARDIAN_LINKED, HOLDER_LINKED, RIGHTS_CHANGED, MEMBER_REGISTERED);
+        return Set.of(GUARDIAN_LINKED, HOLDER_LINKED, RIGHTS_CHANGED, MEMBER_REGISTERED, SECTION_CHANGED, PERSON_WITHDRAWN);
     }
 
     @Override
@@ -89,6 +91,21 @@ class LinksAndRights implements EventConsumer {
                         .ifPresent(account -> keepRights(account, uuid(d, "memberId"), rights(d)));
             }
             case MEMBER_REGISTERED -> structure(tenant, uuid(d, "memberId"), d.path("sectionId"));
+            case SECTION_CHANGED -> {
+                // First out of the previous section: its kraal must not go on seeing the member (package 10).
+                UUID member = uuid(d, "memberId");
+                permissions.withdraw(List.of(section(uuid(d, "previousSectionId"), member)));
+                permissions.grant(List.of(section(uuid(d, "sectionId"), member)));
+            }
+            case PERSON_WITHDRAWN -> {
+                // The kraal loses the health data and every review; the record stays for the secretary and the group
+                // coordination. The guardians and the holder keep their rights over their own data (package 10).
+                UUID member = uuid(d, "memberId");
+                FgaObject group = FgaObject.group(tenant);
+                permissions.withdraw(List.of(section(uuid(d, "sectionId"), member),
+                        Tuple.of(group, Relations.GROUP, FgaObject.member(member))));
+                permissions.grant(List.of(Tuple.of(group, Relations.FORMER_GROUP, FgaObject.member(member))));
+            }
             default -> throw new IllegalArgumentException(event.type());
         }
     }
@@ -106,13 +123,17 @@ class LinksAndRights implements EventConsumer {
         permissions.grant(grant);
     }
 
+    private static Tuple section(UUID section, UUID member) {
+        return Tuple.of(FgaObject.section(section), Relations.SECTION, FgaObject.member(member));
+    }
+
+    /** Without a current section the member left the group: linking an account does not bring the kraal back to them. */
     private void structure(UUID tenant, UUID member, JsonNode section) {
-        List<Tuple> t = new ArrayList<>();
-        t.add(Tuple.of(FgaObject.group(tenant), Relations.GROUP, FgaObject.member(member)));
-        if (section != null && section.isString()) {
-            t.add(Tuple.of(FgaObject.section(UUID.fromString(section.asString())), Relations.SECTION, FgaObject.member(member)));
+        if (section == null || !section.isString()) {
+            return;
         }
-        permissions.grant(t);
+        permissions.grant(List.of(Tuple.of(FgaObject.group(tenant), Relations.GROUP, FgaObject.member(member)),
+                section(UUID.fromString(section.asString()), member)));
     }
 
     private void link(UUID tenant, UUID account, UUID person, String as) {

@@ -1423,8 +1423,8 @@ paths:
         data here) and the right to view it; `documents` (`reviewed` or `later`: they can be left for later); and
         `consents` (`signatures` of the texts shown, saved as signatures of the new round, with the `sign` right or
         as holder). The other steps need the `documents` right or being the holder. 409 `renewal-closed` after the
-        deadline and `renewal-already-completed` once completed. A member not in the renewal, or not the account's:
-        404.
+        deadline, `renewal-already-completed` once completed and `member-withdrawn` once the group handled the
+        withdrawal. A member not in the renewal, or not the account's: 404.
       parameters:
         - $ref: "#/components/parameters/AppVersion"
         - name: id
@@ -1470,7 +1470,8 @@ paths:
         With the decision `continues`, the data and the health record confirmed and the mandatory consents of the new
         round answered (409 `renewal-incomplete` with `missing` otherwise; documents can be left for later). It does
         not wait for the group to approve the changes sent. The member gets a membership in the new round, in the
-        section shown, from its start; the current one ends that same day (nothing is overwritten). Completing it
+        section shown, from its start (or from now, if the round already started); the current one ends at that
+        moment (nothing is overwritten). 409 `member-withdrawn` once the group handled the withdrawal. Completing it
         again returns it unchanged. The `documents` right or the holder. Event `groups.renewal-completed.v1` (ids
         only). Whoever comes from the previous round does not go through a payment plan.
       parameters:
@@ -4086,6 +4087,7 @@ components:
         - healthOpened
         - whoCanSign
         - sharedWith
+        - withdrawn
       properties:
         member:
           $ref: "#/components/schemas/RenewalPerson"
@@ -4164,6 +4166,9 @@ components:
           format: date-time
         completedBy:
           $ref: "#/components/schemas/RenewalActor"
+        withdrawn:
+          type: boolean
+          description: "The group handled the member's withdrawal: `status` is `not_continuing` and nothing can be saved any more"
     RenewalPerson:
       x-public: family
       type: object
@@ -4764,3 +4769,6 @@ x-error-codes:
   renewal-already-completed:
     status: 409
     description: The renewal of this member is already completed, so its steps and «stays this year» no longer change (detail `memberId`).
+  member-withdrawn:
+    status: 409
+    description: The group already handled this member's withdrawal, so their renewal, «stays this year» and another withdrawal are no longer possible (detail `memberId`).

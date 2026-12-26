@@ -43,13 +43,16 @@ final class RoundsJdbc implements Rounds {
     private final Reads reads;
     private final DocumentAccess access;
     private final Permissions permissions;
+    private final PublicProfiles profiles;
 
-    RoundsJdbc(ModuleDb db, Outbox outbox, Reads reads, DocumentAccess access, Permissions permissions) {
+    RoundsJdbc(ModuleDb db, Outbox outbox, Reads reads, DocumentAccess access, Permissions permissions,
+               PublicProfiles profiles) {
         this.db = db;
         this.outbox = outbox;
         this.reads = reads;
         this.access = access;
         this.permissions = permissions;
+        this.profiles = profiles;
     }
 
     record Row(UUID id, String name, LocalDate validFrom, LocalDate validTo, String status, LocalDate renewalDeadline,
@@ -95,7 +98,12 @@ final class RoundsJdbc implements Rounds {
 
     /** Operations that change rounds are served in turn within a group: overlaps and the single open renewal. */
     private void serialize() {
-        reads.block("rounds/" + CurrentContext.tenantRequired());
+        reads.block(lockKey());
+    }
+
+    /** Completing a renewal and handling a withdrawal share it: they never run while the round turns over. */
+    static String lockKey() {
+        return "rounds/" + CurrentContext.tenantRequired();
     }
 
     // --- Reads ---
@@ -179,8 +187,10 @@ final class RoundsJdbc implements Rounds {
             serialize();
             Row r = planned(roundId);
             Scope scope = scope(r);
-            if (scope.members().stream().noneMatch(m -> m.id().equals(memberId))) {
-                throw Reads.notFound();
+            Current member = scope.members().stream().filter(m -> m.id().equals(memberId)).findFirst()
+                    .orElseThrow(Reads::notFound);
+            if (member.lastDay() != null) {
+                throw withdrawn(memberId);
             }
             // Once the family completed the renewal, the member's section in the new round is frozen.
             if (!frozen(roundId, Set.of(memberId)).isEmpty()) {
@@ -248,6 +258,99 @@ final class RoundsJdbc implements Rounds {
             db.jdbc().sql("update round set status = 'cancelled', version = version + 1 where id = ?").param(roundId).update();
             return view(find(roundId).orElseThrow(), true);
         });
+    }
+
+    @Override
+    public Round extendRenewal(UUID roundId, LocalDate deadline) {
+        requireManage();
+        return db.tx().inGroup(() -> {
+            serialize();
+            Row r = find(roundId).orElseThrow(Reads::notFound);
+            requireRenewalOpen(r);
+            if (deadline == null || deadline.isBefore(r.renewalDeadline())
+                    || (!deadline.equals(r.renewalDeadline()) && (deadline.isBefore(reads.today()) || deadline.isAfter(r.validTo())))) {
+                throw MemberDataRules.invalid(List.of("renewalDeadline"));
+            }
+            if (!deadline.equals(r.renewalDeadline())) {
+                db.jdbc().sql("update round set renewal_deadline = ?, version = version + 1 where id = ?").params(deadline, roundId)
+                        .update();
+            }
+            return view(find(roundId).orElseThrow(), true);
+        });
+    }
+
+    /** The renewal the families see now is this round's; otherwise 409. */
+    void requireRenewalOpen(Row r) {
+        if (withRenewalOpen().filter(x -> x.id().equals(r.id())).isEmpty()) {
+            throw new BusinessError("renewal-not-open", 409);
+        }
+    }
+
+    // --- Turnover ---
+
+    /**
+     * Inside the group's transaction, by the module's task: from the first day of the planned round whose renewal was
+     * opened, the open round is closed and the planned one takes its place, with its caps. The members who completed
+     * their renewal already have their membership; the event moves the permissions to their new section. Whoever did
+     * not finish keeps the membership of the closed round, and nobody loses anything without a person deciding it:
+     * the family can go on, or the secretary handles the withdrawal. Returns false when there is nothing to do.
+     */
+    boolean turnOver() {
+        if (toStart().isEmpty()) {
+            return false;
+        }
+        serialize();
+        Optional<Row> found = toStart();
+        if (found.isEmpty()) {
+            return false;
+        }
+        Row r = found.get();
+        Timestamp now = reads.now();
+        db.jdbc().sql("select id from round where status = 'open'").query(UUID.class).optional().ifPresent(open -> {
+            // The closed round keeps the caps it ended with.
+            db.jdbc().sql("""
+                    insert into round_section (tenant_id, round_id, section_id, capacity)
+                    select tenant_id, ?, id, capacity from section
+                    on conflict (tenant_id, round_id, section_id) do update set capacity = excluded.capacity""")
+                    .param(open).update();
+            db.jdbc().sql("update round set status = 'closed', version = version + 1 where id = ?").param(open).update();
+        });
+        db.jdbc().sql("update round set status = 'open', started_at = ?, version = version + 1 where id = ?").params(now, r.id())
+                .update();
+        db.jdbc().sql("""
+                update section s set capacity = rs.capacity from round_section rs
+                where rs.round_id = ? and rs.section_id = s.id""").param(r.id()).update();
+        profiles.refresh();
+        db.jdbc().sql("""
+                select n.person_id, n.section_id, (
+                  select o.section_id from membership o
+                  where o.person_id = n.person_id and o.role = 'member' and o.id <> n.id and o.valid_from < n.valid_from
+                  order by o.valid_from desc limit 1)
+                from membership n
+                where n.round_id = ? and n.role = 'member' and n.valid_from <= ? and (n.valid_to is null or n.valid_to > ?)
+                order by n.person_id""")
+                .params(r.id(), now, now)
+                .query((rs, n) -> new UUID[] {rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class)})
+                .list().forEach(m -> sectionChanged(r.id(), m[0], m[2], m[1]));
+        return true;
+    }
+
+    private Optional<Row> toStart() {
+        return db.jdbc().sql(COLUMNS + """
+                where status = 'pending_setup' and renewal_opened_at is not null and valid_from <= ?""")
+                .param(reads.today()).query(RoundsJdbc::row).optional();
+    }
+
+    /** The permissions follow the section the member is in now; nothing to do when it is the same one. */
+    void sectionChanged(UUID round, UUID member, UUID from, UUID to) {
+        if (from != null && !from.equals(to)) {
+            outbox.publish(Event.of("groups.member-section-changed.v1", Map.of("memberId", member.toString(),
+                    "sectionId", to.toString(), "previousSectionId", from.toString(), "roundId", round.toString())));
+        }
+    }
+
+    static BusinessError withdrawn(UUID member) {
+        return new BusinessError("member-withdrawn", 409, Map.of("memberId", member.toString()));
     }
 
     // --- Validation ---
@@ -323,45 +426,72 @@ final class RoundsJdbc implements Rounds {
 
     // --- Preview ---
 
-    record Current(UUID id, String name, String surnames, LocalDate birthDate, UUID sectionId) {
+    /** @param lastDay their last day in the group, if their withdrawal was handled */
+    record Current(UUID id, String name, String surnames, LocalDate birthDate, UUID sectionId, LocalDate lastDay) {
     }
 
     record Scope(List<Current> members, List<RenewalRules.SectionAges> sections) {
     }
 
-    /** The current members of the open round, with their section now; and the group's sections, youngest first. */
+    /**
+     * The members who come from an earlier round, with their section in it; and the group's sections, youngest first.
+     * Before the round starts they are the current members of the open round. Once its renewal opened, whoever renewed
+     * or was withdrawn meanwhile (also with an earlier last day) is still listed: it is the same renewal after the
+     * round starts. So is whoever stayed in a closed round without finishing theirs. Whoever joins the new round
+     * itself has nothing to renew.
+     */
     private Scope scope(Row round) {
+        return scope(round, Set.of());
+    }
+
+    /** Only those members, if any is given: a family's requests do not go through the whole group. */
+    private Scope scope(Row round, Set<UUID> only) {
         List<RenewalRules.SectionAges> sections = db.jdbc().sql("""
                 select id, type, name, min_age, max_age from section order by min_age, max_age, id""")
                 .query((rs, n) -> new RenewalRules.SectionAges(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
                         rs.getInt(4), rs.getInt(5))).list();
         Timestamp now = reads.now();
+        Timestamp since = round.renewalOpen() ? Timestamp.from(round.renewalOpenedAt()) : now;
         List<Current> members = db.jdbc().sql("""
                 select * from (
-                  select distinct on (p.id) p.id, p.name, p.surnames, p.birth_date, pe.section_id
-                  from membership pe join round ro on ro.id = pe.round_id and ro.status = 'open'
+                  select distinct on (p.id) p.id, p.name, p.surnames, p.birth_date, pe.section_id, w.last_day
+                  from membership pe
+                  join round ro on ro.id = pe.round_id and ro.status in ('open', 'closed') and ro.valid_from < ?
                   join person p on p.id = pe.person_id and p.deleted_at is null
-                  where pe.role = 'member' and pe.valid_from <= ? and (pe.valid_to is null or pe.valid_to > ?)
+                  left join withdrawal w on w.membership_id = pe.id
+                  where pe.role = 'member' and pe.valid_from <= ?
+                    and (cardinality(?::uuid[]) = 0 or pe.person_id = any(?::uuid[]))
+                    and (pe.valid_to is null or pe.valid_to > ? or w.registered_at >= ? or exists (
+                      select 1 from renewal re where re.round_id = ? and re.member_id = p.id and re.status = 'completed'))
                   order by p.id, pe.valid_from desc) m
                 order by name, surnames, id""")
-                .params(now, now)
+                .params(round.validFrom(), now, only.toArray(UUID[]::new), only.toArray(UUID[]::new), since, since, round.id())
                 .query((rs, n) -> new Current(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
-                        rs.getObject(4, LocalDate.class), rs.getObject(5, UUID.class))).list();
+                        rs.getObject(4, LocalDate.class), rs.getObject(5, UUID.class), rs.getObject(6, LocalDate.class))).list();
         return new Scope(members, sections);
     }
 
-    /** A current member of the open round placed in the new round; {@code to} is frozen once the renewal is completed. */
+    /** A member who may renew, placed in the new round; {@code to} is frozen once the renewal is completed. */
     record Placed(Current member, int roundAge, boolean stays, RenewalRules.SectionAges from, RenewalRules.SectionAges to,
                   String outcome) {
 
         boolean renews() {
             return RENEWS.equals(outcome);
         }
+
+        boolean withdrawn() {
+            return member.lastDay() != null;
+        }
     }
 
-    /** Package 10, part 2: the planned round whose renewal is open, if any (one per group at most). */
+    /**
+     * The round being renewed, if any: the planned one whose renewal is open (one per group at most) or, until the
+     * next renewal opens, the open round it became, for the families that did not finish.
+     */
     Optional<Row> withRenewalOpen() {
-        return db.jdbc().sql(COLUMNS + "where status = 'pending_setup' and renewal_opened_at is not null")
+        return db.jdbc().sql(COLUMNS + """
+                where renewal_opened_at is not null and status in ('pending_setup', 'open')
+                order by status = 'pending_setup' desc limit 1""")
                 .query(RoundsJdbc::row).optional();
     }
 
@@ -380,9 +510,14 @@ final class RoundsJdbc implements Rounds {
         return r;
     }
 
-    /** The current members of the open round, each placed in the new round, in name order. */
+    /** The members who may renew, each placed in the new round, in name order. */
     List<Placed> placed(Row round) {
         return placed(round, scope(round));
+    }
+
+    /** The same, only for those members (none if empty). */
+    List<Placed> placed(Row round, Set<UUID> only) {
+        return only.isEmpty() ? List.of() : placed(round, scope(round, only));
     }
 
     private List<Placed> placed(Row round, Scope scope) {
@@ -390,7 +525,7 @@ final class RoundsJdbc implements Rounds {
         scope.sections().forEach(s -> byId.put(s.id(), s));
         Set<UUID> staying = new HashSet<>(db.jdbc().sql("select member_id from round_stay where round_id = ? and stays")
                 .param(round.id()).query(UUID.class).list());
-        Map<UUID, UUID> frozen = frozen(round.id(), Set.of());
+        Map<UUID, UUID> frozen = frozen(round.id(), scope.members().stream().map(Current::id).collect(java.util.stream.Collectors.toSet()));
         int start = round.validFrom().getYear();
         List<Placed> r = new ArrayList<>();
         for (Current m : scope.members()) {
@@ -416,6 +551,9 @@ final class RoundsJdbc implements Rounds {
         Map<UUID, Integer> stayingIn = new HashMap<>();
         List<UUID> renewing = new ArrayList<>();
         for (Placed p : placed(round, scope)) {
+            if (p.withdrawn()) {
+                continue; // Leaving the group: they take no place and there is nothing to decide about them.
+            }
             Current m = p.member();
             RenewalRules.SectionAges from = p.from();
             if (p.renews()) {

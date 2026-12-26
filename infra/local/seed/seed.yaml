@@ -30,6 +30,7 @@ groups:
       # holder) already started her own renewal (decision and data), which shows once the renewal opens.
       - { key: "2027-28", id: 019af232-b2c1-7a71-8c61-1a2b3c4d5e91, name: "2027–28", from: "2027-09-01", to: "2028-08-31", status: pending_setup,
           renewal_deadline: "2027-07-15", created_by: marta, capacities: { troop: 30 }, stays: [hugo],
+          reminders: [carmen],
           renewals: [{ member: sofia, account: sofia, person: sofia, capacity: holder, steps: { decision: continues, data: unchanged } }] }
     people:
       - { key: ana, id: 019af232-b209-7ce6-9685-a3bd8ca39a6a, name: "Ana", surnames: "Campos Rey", birth_date: "1982-04-11" }
@@ -51,12 +52,18 @@ groups:
       # Package 03: guardians without an account, to test invitations and what an adult decides.
       - { key: pilar, id: 019af232-b254-7a01-9d11-2c3e4f5a6b07, name: "Pilar", surnames: "Pinto Lago", birth_date: "1978-01-19" }
       - { key: luis, id: 019af232-b255-7b02-8e22-3d4f5a6b7c08, name: "Luis", surnames: "Ortega Mora", birth_date: "1977-06-03" }
+      # Package 10: Teo left the group in October; his history stays.
+      - { key: teo, id: 019af232-b2d1-7a81-8d71-1a2b3c4d5ea1, name: "Teo", surnames: "Lozano Vega", birth_date: "2015-11-02" }
     memberships:
       - { id: 019af232-b216-7c4c-937c-b8a0a186dfa6, person: lucia, section: troop, round: "2026-27", role: member, from: "2026-09-01" }
       - { id: 019af232-b217-7367-8682-4fa0810153b9, person: mario, section: cubs, round: "2026-27", role: member, from: "2026-09-01" }
       - { id: 019af232-b218-7a25-a869-a909bcb2d4ac, person: sofia, section: rovers, round: "2026-27", role: member, from: "2026-09-01" }
       - { id: 019af232-b219-7064-85ba-de4f735c691d, person: daniel, section: rovers, round: "2026-27", role: member, from: "2026-09-01" }
       - { id: 019af232-b21a-796c-9e9d-3fcdd4afd5c5, person: hugo, section: cubs, round: "2026-27", role: member, from: "2026-09-01" }
+      - { id: 019af232-b2d2-7b82-8e72-2b3c4d5e6fb2, person: teo, section: cubs, round: "2026-27", role: member, from: "2026-09-01", to: "2026-11-01" }
+    withdrawals:
+      - { id: 019af232-b2d3-7c83-8f73-3c4d5e6f7ac3, member: teo, membership: 019af232-b2d2-7b82-8e72-2b3c4d5e6fb2, last_day: "2026-10-31",
+          account: pablo, registrar: pablo }
     guardianships:
       - { id: 019af232-b21b-7a0f-af66-1983f4a279ef, guardian: ana, member: lucia, relationship: mother, order: 1, from: "2026-09-01",
            rights: [view, documents, sign, pay, notices, pickup] }
@@ -168,7 +175,7 @@ groups:
       # started her renewal (decision and data).
       - { key: "2027-28", id: 019af232-b2c2-7b72-8d62-2b3c4d5e6fa2, name: "2027–28", from: "2027-09-01", to: "2028-08-31", status: pending_setup,
           renewal_deadline: "2027-07-15", created_by: tomas, renewal_opened_by: tomas, renewal_opener: tomas, capacities: { cubs: 20 },
-          stays: [noa],
+          stays: [noa], reminders: [aday],
           renewals: [{ member: noa, account: ivan, person: ivan, capacity: guardian, steps: { decision: continues, data: unchanged } }] }
     people:
       - { key: tomas, id: 019af232-b22d-75ee-bd01-420cad42b2f0, name: "Tomás", surnames: "Rivero Díaz", birth_date: "1978-05-22" }
@@ -178,9 +185,15 @@ groups:
       # Package 03: Aday, 19, holder of his own record; his mother Yaiza has no account and a pending invitation.
       - { key: aday, id: 019af232-b25b-7a08-9d77-8c9e0f1a2b3d, name: "Aday", surnames: "Rodríguez Báez", birth_date: "2007-03-10" }
       - { key: yaiza, id: 019af232-b25c-7b09-8e88-9d0f1a2b3c4e, name: "Yaiza", surnames: "Báez Torres", birth_date: "1980-11-28" }
+      # Package 10: Ico left the group in October; her history stays.
+      - { key: ico, id: 019af232-b2d4-7d84-8a74-4d5e6f7a8bd4, name: "Ico", surnames: "Santana Melián", birth_date: "2016-02-18" }
     memberships:
+      - { id: 019af232-b2d5-7e85-8b75-5e6f7a8b9ce5, person: ico, section: cubs, round: "2026-27", role: member, from: "2026-09-01", to: "2026-11-01" }
       - { id: 019af232-b230-7e2b-8c98-fa112f7c6501, person: noa, section: cubs, round: "2026-27", role: member, from: "2026-09-01" }
       - { id: 019af232-b25d-7c0a-9f99-0e1a2b3c4d5f, person: aday, section: rovers, round: "2026-27", role: member, from: "2026-09-01" }
+    withdrawals:
+      - { id: 019af232-b2d6-7f86-8c76-6f7a8b9cadf6, member: ico, membership: 019af232-b2d5-7e85-8b75-5e6f7a8b9ce5, last_day: "2026-10-31",
+          account: tomas, registrar: tomas }
     guardianships:
       - { id: 019af232-b251-7c22-8d4f-6a3e1d8e9f02, guardian: ivan, member: noa, relationship: father, order: 1, from: "2026-09-01",
            rights: [view, documents, sign, pay, notices, pickup] }

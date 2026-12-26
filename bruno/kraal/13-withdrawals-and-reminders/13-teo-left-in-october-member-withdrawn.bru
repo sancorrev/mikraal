@@ -1,0 +1,34 @@
+meta {
+  name: Teo left in October, member-withdrawn
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{url}}/v1/kraal/members/{{member_teo}}/withdrawal
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  { "id": "{{other_withdrawal_id}}", "lastDay": "{{last_day}}" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq member-withdrawn
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Their withdrawal is in the seed, already in effect. Package 10.
+}

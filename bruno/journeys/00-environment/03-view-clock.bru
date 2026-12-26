@@ -12,7 +12,7 @@ get {
 
 assert {
   res.status: eq 200
-  res.body.now: startsWith 2027-09-01T08:
+  res.body.now: startsWith 2027-06-01T08:
   res.body.skewSeconds: gt 0
 }
 
