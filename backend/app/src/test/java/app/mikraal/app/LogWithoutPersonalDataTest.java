@@ -34,6 +34,12 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
 
     @org.springframework.beans.factory.annotation.Autowired
     app.mikraal.app.testing.TestSetup.TestReviewQueue queueTest;
+    @org.springframework.beans.factory.annotation.Autowired
+    app.mikraal.app.testing.TestSetup.RecordingPush push;
+    @org.springframework.beans.factory.annotation.Autowired
+    app.mikraal.app.testing.TestSetup.RecordingEmail emailTest;
+    @org.springframework.beans.factory.annotation.Autowired
+    app.mikraal.activities.api.NotificationQueue notifications;
 
     @Test
     void the_log_contains_no_personal_data(CapturedOutput output) throws Exception {
@@ -252,7 +258,28 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
             SyntheticGroups.remove(java.util.List.of(g));
         }
 
+        // Package 11: Raúl sends a notice with a made-up health detail; Ana's phone and the email fail, and the failure's
+        // message carries the token and the address.
+        String pushToken = "Logpushtoken-" + sid();
+        String anaPhone = Tokens.of(SeedData.subject("ana"), sid());
+        assertThat(submit("PUT", "/v1/session/context", anaPhone, "{\"groupId\":\"" + SeedData.group("brezo") + "\"}").statusCode()).isEqualTo(200);
+        assertThat(familyApp("PUT", "/v1/family/devices/" + app.mikraal.platform.id.Ids.newId(), anaPhone,
+                "{\"platform\":\"ios\",\"token\":\"" + pushToken + "\"}").statusCode()).isEqualTo(204);
+        push.failing.add(pushToken);
+        emailTest.failing.add(SeedData.account("ana").text("email"));
+        String raulKraal = Tokens.withSecondFactor(SeedData.subject("raul"), sid());
+        assertThat(submit("PUT", "/v1/session/context", raulKraal, "{\"groupId\":\"" + SeedData.group("brezo") + "\"}").statusCode()).isEqualTo(200);
+        java.util.UUID notice = app.mikraal.platform.id.Ids.newId();
+        assertThat(submit("POST", "/v1/kraal/notices", raulKraal, "{\"id\":\"" + notice + "\",\"sectionId\":\""
+                + SeedData.section("brezo", "troop") + "\",\"text\":\"Avisoprueba: traed el inhalador\"}").statusCode()).isEqualTo(200);
+        notifications.deliver();
+        push.failing.clear();
+        emailTest.failing.clear();
+        assertThat(familyApp("GET", "/v1/family/notices/" + notice, anaPhone, null).body()).contains("Avisoprueba");
+
         String log = output.getAll();
+        assertThat(log).contains("Notification retry channel=push").contains("Notification retry channel=email")
+                .doesNotContain("Avisoprueba").doesNotContain("inhalador").doesNotContain("Logpushtoken");
         assertThat(log).doesNotContain("Mayor 0").doesNotContain("Inventado").doesNotContain(g.name())
                 .doesNotContain(g.families().get(0).mother().email());
         assertThat(log).doesNotContain("Renovacionprueba").doesNotContain("Noa").doesNotContain("Hernández Afonso");

@@ -1,0 +1,31 @@
+meta {
+  name: Again, the same phone
+  type: http
+  seq: 22
+}
+
+put {
+  url: {{url}}/v1/family/devices/{{device_id}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "platform": "android", "token": "{{push_token}}" }
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  Idempotent: the app sends it on every start. Package 11.
+}

@@ -1,0 +1,34 @@
+meta {
+  name: Marta cannot send to the troop
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{url}}/v1/kraal/notices
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "id": "{{other_notice_id}}", "sectionId": "019af232-b205-7355-8064-6c220aedf656", "text": "Traed el inhalador y 12,50 euros (texto inventado)" }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 11.
+}

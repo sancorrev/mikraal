@@ -1,0 +1,31 @@
+meta {
+  name: Raúl sees the totals
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{url}}/v1/kraal/notices/{{journey_notice}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.read: eq 1
+  res.body.delivered: gte 2
+}
+
+tests {
+  test("without knowing who read it", function () {
+    expect(JSON.stringify(res.body)).to.not.contain("Ana");
+  });
+}
+
+docs {
+  Package 11.
+}

@@ -48,6 +48,10 @@ mikraal:
   events:
     interval-ms: 500
     max-attempts: 10
+  activities:
+    notifications:
+      # How often the queue of push and email is looked at (package 11). 0 stops it.
+      interval-ms: 2000
   permissions:
     openfga:
       store: mikraal

@@ -1,0 +1,31 @@
+meta {
+  name: Tomás (Drago) sees only Drago's
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{url}}/v1/kraal/notices
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("nothing of Brezo", function () {
+    expect(res.body.notices.map((n) => n.id)).to.not.include(bru.getVar("notice_id"));
+    expect(res.body.notices.map((n) => n.id)).to.include("019af232-b2e4-7d94-8a84-4d5e6f7a8b24");
+    expect(JSON.stringify(res.body)).to.not.contain("019af232-b205-7355-8064-6c220aedf656");
+  });
+}
+
+docs {
+  Leak test. Package 11.
+}

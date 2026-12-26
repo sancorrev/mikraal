@@ -1,0 +1,34 @@
+meta {
+  name: Raúl sends to a section of Drago
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{url}}/v1/kraal/notices
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+body:json {
+  { "id": "{{other_notice_id}}", "sectionId": "019af232-b228-799a-8e29-b992835ca59b", "text": "Traed el inhalador y 12,50 euros (texto inventado)" }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Leak test. Package 11.
+}

@@ -1,0 +1,38 @@
+meta {
+  name: Ana's phone receives a push
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}/v1/dev/pushes?token=journey-{{notice_device}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const url = `${bru.getEnvVar("url")}/v1/dev/pushes?token=journey-${bru.getVar("notice_device")}`;
+  for (let i = 0; i < 40; i++) {
+    const r = await axios.get(url, {}).catch(() => null);
+    if (r && r.data.pushes.length > 0) break;
+    await bru.sleep(500);
+  }
+}
+
+tests {
+  test("one, generic, that opens the notice", function () {
+    expect(res.body.pushes).to.have.length(1);
+    expect(res.body.pushes[0].data.screen).to.eql("notice");
+    expect(res.body.pushes[0].data.referenceId).to.eql(bru.getVar("journey_notice"));
+    for (const w of ["inhalador", "12,50", "Lucía", "sábado"]) expect(JSON.stringify(res.body)).to.not.contain(w);
+  });
+}
+
+docs {
+  Package 11.
+}

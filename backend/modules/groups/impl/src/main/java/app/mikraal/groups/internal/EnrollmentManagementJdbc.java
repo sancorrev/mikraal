@@ -195,7 +195,7 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
             applications.closeInInbox(id);
             outbox.publish(Event.of("groups.enrollment-admitted.v1",
                     Map.of("enrollmentId", id, "memberId", member, "sectionId", section)));
-            Applications.notify(emails, f.applicantEmail(), group);
+            applications.notify(emails, f, group);
             waiting[0] = applicantPerson;
             waiting[1] = member;
             expected.add(forMe ? Relations.HOLDER : Relations.GUARDIAN);
@@ -223,7 +223,7 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
             db.jdbc().sql("update enrollment_application set status = 'waitlisted', waitlisted_since = ? where id = ?").params(now, id).update();
             applications.bumpVersion(id, now);
             outbox.publish(Event.of("groups.enrollment-waitlisted.v1", Map.of("enrollmentId", id)));
-            Applications.notify(emails, f.applicantEmail(), invitations.groupName());
+            applications.notify(emails, f, invitations.groupName());
             return detail(applications.search(id).orElseThrow());
         });
         invitations.sendEmails(emails);
@@ -248,7 +248,7 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
             applications.bumpVersion(id, now);
             applications.closeInInbox(id);
             outbox.publish(Event.of("groups.enrollment-rejected.v1", Map.of("enrollmentId", id)));
-            Applications.notify(emails, f.applicantEmail(), invitations.groupName());
+            applications.notify(emails, f, invitations.groupName());
             return detail(applications.search(id).orElseThrow());
         });
         invitations.sendEmails(emails);

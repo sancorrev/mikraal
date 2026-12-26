@@ -32,3 +32,5 @@ other type without a group goes to `platform.event_errors`.
 | `groups.renewal-completed.v1` | 10 | group |
 | `groups.person-withdrawn.v1` | 10 | group |
 | `groups.member-section-changed.v1` | 10 | group |
+| `activities.notice-sent.v1` | 11 | group |
+| `access.sessions-closed.v1` | 11 | account |

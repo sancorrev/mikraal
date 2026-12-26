@@ -1,0 +1,28 @@
+meta {
+  name: The same again: it is not sent twice
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{url}}/v1/kraal/notices
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+body:json {
+  { "id": "{{notice_id}}", "sectionId": "019af232-b205-7355-8064-6c220aedf656", "text": "Traed el inhalador y 12,50 euros (texto inventado)" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq {{notice_id}}
+}
+
+docs {
+  Idempotent by id. Package 11.
+}

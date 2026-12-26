@@ -126,6 +126,22 @@ public class PlatformConfiguration {
                 env.getRequiredProperty("mikraal.email.sender"));
     }
 
+    /** The phone of the local environment (package 11). */
+    @Bean
+    @org.springframework.context.annotation.Profile("local")
+    app.mikraal.platform.push.LocalPushChannel localPushChannel() {
+        return new app.mikraal.platform.push.LocalPushChannel();
+    }
+
+    /** Elsewhere APNs and FCM are pending: every push fails, with its retries and its alert, and email goes on. */
+    @Bean
+    @org.springframework.context.annotation.Profile("!local")
+    app.mikraal.platform.push.PushChannel unconfiguredPushChannel() {
+        return push -> {
+            throw new IllegalStateException("No push service configured");
+        };
+    }
+
     /** Helper so each module builds its outbox with the same pieces. */
     public static Outbox outbox(ModuleDb db, SchemaRegistry schemas, EventErrors errors, JsonMapper json,
                                 Clock clock) {

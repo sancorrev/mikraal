@@ -152,6 +152,15 @@ groups:
         confirmations:
           - { member: mario, submission: 019af232-b2b2-7b62-8c52-2b3c4d5e6f82, confirmer: javier, account: javier }
         reminders: [carmen]
+    # Package 11: a notice Raúl sent to the troop; Ana read it, Javier did not.
+    notices:
+      - id: 019af232-b2e1-7a91-8d81-1a2b3c4d5ef1
+        section: troop
+        sender: raul
+        text: "El sábado quedamos en el local a las 10:00. Traed almuerzo y la pañoleta (texto de muestra)."
+        recipients:
+          - { account: ana, member: lucia, notification: 019af232-b2e2-7b92-8e82-2b3c4d5e6f02, read: "true" }
+          - { account: javier, member: lucia, notification: 019af232-b2e3-7c93-8f83-3c4d5e6f7a13 }
   - key: drago
     id: 019af232-b225-70da-92cb-9038314e15ad
     name: "Grupo Scout Drago 77"
@@ -256,6 +265,14 @@ groups:
         confirmations:
           - { member: noa, submission: 019af232-b2b4-7d64-8e54-4d5e6f7a8b84, confirmer: ivan, account: ivan }
         reminders: [aday]
+    # Package 11: a notice Carmen sent to the cubs.
+    notices:
+      - id: 019af232-b2e4-7d94-8a84-4d5e6f7a8b24
+        section: cubs
+        sender: carmen
+        text: "El domingo hay salida al monte. Salimos a las 9:00 (texto de muestra)."
+        recipients:
+          - { account: ivan, member: noa, notification: 019af232-b2e5-7e95-8b85-5e6f7a8b9c35 }
 
 # Accounts: one per person across the platform. idp_subject is the user id in the local Keycloak.
 # Those with a position also have the second factor (TOTP) with the seed's test secret.

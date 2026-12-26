@@ -1646,6 +1646,134 @@ paths:
           $ref: "#/components/responses/Problem"
         "503":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/notice-audiences:
+    get:
+      operationId: listNoticeAudiences
+      x-public: kraal
+      x-package: "11"
+      tags:
+        - activities
+      summary: The sections I can send a notice to, and how many families it would reach now
+      description: |
+        For «Enviar a 28 familias» and its confirmation. Any scouter of a section, its coordination included
+        (`send_notices`); 403 for whoever is not a scouter in the active group. `families` groups siblings and
+        guardians; `recipients` are accounts (one copy each); `membersNotReached` have nobody with an account who
+        receives notices.
+      responses:
+        "200":
+          description: Sections
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoticeAudiences"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/notices:
+    get:
+      operationId: listNotices
+      x-public: kraal
+      x-package: "11"
+      tags:
+        - activities
+      summary: The notices sent to my sections, newest first
+      description: |
+        The scouters of each section see theirs and the group coordination, all (`view_notices`); 403 for the rest.
+        Pages of 50, as in the app: `before` is the last `id`.
+      parameters:
+        - name: before
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Notices
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalNotices"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: sendNotice
+      x-public: kraal
+      x-package: "11"
+      tags:
+        - activities
+      summary: Send a notice to the families of a section
+      description: |
+        A scouter of that section (403 otherwise). It reaches the guardians with the `notices` right of its current
+        members, and the holders; once per account. The list is fixed at this moment. Goes out at any hour by push and
+        email, with a generic text; the notice itself is read in the app. It cannot be edited or withdrawn.
+
+        Idempotent by `id`: a retry returns the notice already sent and sends nothing again; the same id with another
+        content is 409 `conflict`. 409 `notice-without-recipients` if nobody would receive it. Event
+        `activities.notice-sent.v1` (ids only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewNotice"
+      responses:
+        "200":
+          description: Notice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalNotice"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/notices/{id}:
+    get:
+      operationId: viewNotice
+      x-public: kraal
+      x-package: "11"
+      tags:
+        - activities
+      summary: One notice and how it is going
+      description: Delivered and read, as totals only. One the person cannot see answers like a missing one.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Notice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalNotice"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /v1/kraal/rounds:
     get:
       operationId: listRounds
@@ -3915,6 +4043,64 @@ components:
         expiresIn:
           type: string
           format: date-time
+    KraalNotice:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - section
+        - text
+        - sentAt
+        - families
+        - recipients
+        - membersNotReached
+        - delivered
+        - undelivered
+        - inProgress
+        - read
+      properties:
+        id:
+          type: string
+          format: uuid
+        section:
+          $ref: "#/components/schemas/NoticeSection"
+        text:
+          type: string
+        sender:
+          $ref: "#/components/schemas/NoticeSender"
+        sentAt:
+          type: string
+          format: date-time
+        families:
+          type: integer
+        recipients:
+          type: integer
+        membersNotReached:
+          type: integer
+        delivered:
+          type: integer
+          description: Accounts reached by at least one channel
+        undelivered:
+          type: integer
+          description: Accounts no channel reached. The notice is in their app anyway.
+        inProgress:
+          type: integer
+          description: Accounts still in the queue
+        read:
+          type: integer
+    KraalNotices:
+      x-public: kraal
+      type: object
+      required:
+        - notices
+        - hasMore
+      properties:
+        notices:
+          type: array
+          items:
+            $ref: "#/components/schemas/KraalNotice"
+        hasMore:
+          type: boolean
     KraalPublicProfile:
       x-public: kraal
       type: object
@@ -4533,6 +4719,24 @@ components:
             - permanent
         mandatory:
           type: boolean
+    NewNotice:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - sectionId
+        - text
+      properties:
+        id:
+          type: string
+          format: uuid
+        sectionId:
+          type: string
+          format: uuid
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
     NewRound:
       x-public: kraal
       type: object
@@ -4635,6 +4839,66 @@ components:
           type: string
           format: date
           description: Last day in the group, included
+    NoticeAudience:
+      x-public: kraal
+      type: object
+      required:
+        - section
+        - families
+        - recipients
+        - membersNotReached
+      properties:
+        section:
+          $ref: "#/components/schemas/NoticeSection"
+        families:
+          type: integer
+        recipients:
+          type: integer
+        membersNotReached:
+          type: integer
+    NoticeAudiences:
+      x-public: kraal
+      type: object
+      required:
+        - sections
+      properties:
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/NoticeAudience"
+    NoticeSection:
+      x-public: common
+      type: object
+      required:
+        - id
+        - name
+        - type
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          type: string
+          enum:
+            - squirrels
+            - beavers
+            - cubs
+            - troop
+            - ventures
+            - rovers
+    NoticeSender:
+      x-public: common
+      type: object
+      required:
+        - name
+        - surnames
+      properties:
+        name:
+          type: string
+        surnames:
+          type: string
     PendingHealthChange:
       x-public: kraal
       type: object
@@ -5665,3 +5929,6 @@ x-error-codes:
   member-withdrawn:
     status: 409
     description: The group already handled this member's withdrawal, so their renewal, «stays this year» and another withdrawal are no longer possible (detail `memberId`).
+  notice-without-recipients:
+    status: 409
+    description: Nobody in the section would receive the notice (no guardian or holder with an account and the `notices` right), so it is not sent.

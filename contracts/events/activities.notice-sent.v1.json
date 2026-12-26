@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "activities.notice-sent.v1",
+  "description": "A scouter sent a notice to the families of a section (package 11). Identifiers only: never the text, who sent it or who receives it.",
+  "type": "object",
+  "required": [
+    "noticeId",
+    "sectionId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "noticeId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sectionId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

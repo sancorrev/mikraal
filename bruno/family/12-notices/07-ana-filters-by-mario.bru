@@ -1,0 +1,33 @@
+meta {
+  name: Ana filters by Mario, who is in another section
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/family/notices?memberId=019af232-b20c-7d9f-8feb-e3603a2593bd
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("it is not there", function () {
+    expect(res.body.notices.map((n) => n.id)).to.not.include(bru.getVar("notice_id"));
+  });
+}
+
+docs {
+  Package 11.
+}

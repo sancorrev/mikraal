@@ -16,11 +16,11 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 08 | Cambios de datos y periodo de actualización | Terminado (en dos partes) | `feat(08): solicitudes de cambio de datos (parte 1 de 2)` y `feat(08): periodos de actualización (parte 2 de 2)` |
 | 09 | Inicio y pendientes | Terminado (en dos partes) | `feat(09): inicio de la app de familias y proveedores de pendientes (parte 1 de 2)` y `feat(09): resumen del kraal y datos por confirmar (parte 2 de 2)` |
 | 10 | Renovación de ronda | Terminado (en tres partes) | `feat(10): planificar la ronda y abrir la renovación (parte 1 de 3)`, `feat(10): renovación de la familia y seguimiento (parte 2 de 3)` y `feat(10): baja, paso de ronda y carga (parte 3 de 3)` |
-| 11–14 | | Sin empezar | |
+| 11 | Avisos, tablón y notificaciones | En curso (parte 1 de 3 hecha) | `feat(11): avisos de sección, cola de notificaciones y dispositivos (parte 1 de 3)` |
+| 12–14 | | Sin empezar | |
 
-**Para continuar:** abre una sesión nueva para el **paquete 11 (avisos, tablón y notificaciones)**. Del 10 le interesan
-el correo de recordatorio (S144), que la fecha límite vigente se lee de la ronda y no del evento (S145) y los eventos
-`groups.person-withdrawn.v1` y `groups.member-section-changed.v1`.
+**Para continuar:** abre una sesión nueva para la **parte 2 del paquete 11 (notificaciones automáticas)**. Su diseño
+está abajo, en «11 · parte 2: lo que falta», con todo lo que los paquetes anteriores le dejaron.
 
 Lee este fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y
 `docs/paquetes/11-avisos-y-notificaciones.md`; después `make up && make seed && make test && make bruno`. La siguiente parada obligatoria es tras el 14.
@@ -77,6 +77,133 @@ nombres en español con los que se escribieron; al programar se traducen con el 
 | 9 | `make test`, `make bruno` (dos veces) y `make bruno-coverage` desde cero; CLAUDE.md y docs con los nombres nuevos | Pendiente |
 
 ---
+
+## 11 · Avisos, tablón y notificaciones
+
+El paquete marca 3 sesiones. Se parte en tres, cada una cerrada con `make test`, `make bruno` dos veces y
+`make bruno-coverage` en verde:
+
+| Parte | Qué | Estado |
+|---|---|---|
+| 1 | Puerto y cola de notificaciones con reintentos (push y correo, con adaptadores locales), avisos de un scouter a su sección, lectura en la app, totales para el kraal, dispositivos y su baja, prueba de todas las plantillas | Hecha |
+| 2 | Notificaciones automáticas a partir de los eventos, preferencias por tipo y canal, agrupación, horas de silencio, recordatorios y purga | Pendiente |
+| 3 | Tablón y anuncios, confirmación de lectura, adjuntos, cuenta de correo del grupo (Google y Microsoft) y avisos en el inicio de la familia | Pendiente |
+
+Dónde va cada cosa que dejaron los paquetes anteriores:
+
+| Pendiente | Parte |
+|---|---|
+| S52, textos del correo a quien solicita, a catálogo (y el de la invitación, S34) | 1, hecho |
+| S52, envío de ese correo por el puerto; avisar de una solicitud o documento resuelto (05) | 2 |
+| Documento pedido o por caducar (05) | 2 |
+| Texto nuevo que pide firma (06) | 2 |
+| Cambio urgente en la ficha de salud, a la coordinación (07) | 2 |
+| S88, fecha de nacimiento fuera de la sección, a la coordinación | 2 |
+| S96, periodo de actualización abierto y recordatorios automáticos | 2 |
+| S118 y S145, renovación abierta **con la fecha límite vigente, no la del evento**; S144, recordatorio de renovación | 2 |
+| S37, mayoría de edad; `groups.person-withdrawn.v1` y `groups.member-section-changed.v1` (10) | 2 |
+| S34, enlace web universal de la invitación | Depende del dominio (infraestructura): fuera del 11 |
+| S40, subir archivos desde el kraal (adjuntos de anuncios) | 3 |
+
+### 11 · parte 1: avisos, cola y dispositivos (hecha)
+
+**Avisos** (`NoticesJdbc`, interfaz `Notices`). Un scouter ve a cuántas familias llegaría (`notice-audiences`), envía y
+sigue el aviso en totales. Los destinatarios salen de `groups` (`NoticeAudiences`, la misma consulta que ya usaban los
+recordatorios de renovación) y se guardan al enviar, una fila por cuenta con los educandos por los que lo recibe. La
+familia los lee por páginas de 50, con filtro por hijo y recuento de sin leer.
+
+**Cola** (`NotificationsJdbc`, interfaz `NotificationQueue`). La notificación se apunta en la misma transacción que su
+causa: una por cuenta y `dedup_key`, con una fila por canal en `notification_delivery` y sus propios reintentos (10 s, 40 s,
+3 min, 11 min, 43 min y cada hora, ocho intentos). La fila se bloquea mientras sale, así que dos instancias no envían la
+misma. Un canal que falla descansa el resto de la pasada de ese grupo y no para al otro. Antes de enviar se comprueba otra
+vez el derecho. Las plantillas (`Template`) solo admiten los campos `group` y `section`. Tarea cada 2 s
+(`mikraal.activities.notifications.interval-ms`; 0 la para).
+
+**Dispositivos** (`DevicesJdbc`). Tabla `device` protegida por cuenta (RLS) y `device_token_owner` (solo un hash y dos ids,
+sin RLS, declarada en `tables-without-group.yaml`) para saber de quién es ahora cada token. Se borran cuando el servicio de
+push dice que ya no existen, al quitarlos desde la app y al cerrar todas las sesiones.
+
+**Contrato:** `activities.yaml` 0.2.0 (9 operaciones), `GET /v1/dev/pushes` en `dev.yaml`, error `notice-without-recipients`.
+**Eventos:** `activities.notice-sent.v1` y `access.sessions-closed.v1`. **Migración:** `V2__notices_notifications_and_devices.sql`.
+**OpenFGA:** `send_notices` y `view_notices` en `section` (13 pruebas y 130 comprobaciones con la CLI). **Semilla:** un aviso
+ya enviado en cada grupo.
+
+| Criterio | Prueba (`NoticesTest` si no se dice otra) |
+|---|---|
+| Un aviso a tropa llega a los tutores de tropa con ese derecho, y a nadie más | `a_notice_reaches_exactly_the_accounts_with_the_right_in_that_section` (contra una consulta independiente), `with_two_children_in_the_section_it_arrives_once_and_says_whom_it_is_about`, `without_the_right_nothing_waiting_is_delivered_and_what_was_received_is_no_longer_shown`; Bruno `journeys/12-notice-to-a-section` |
+| Un scouter de manada no puede enviar a tropa | `only_a_scouter_of_that_section_can_send_to_it` (Carmen, de la manada de Drago, a su tropa); Bruno `kraal/14-notices` |
+| Reintentar un envío no lo duplica | `sending_again_with_the_same_id_changes_nothing_and_with_another_text_is_a_conflict` (8 a la vez), `two_instances_sending_at_once_do_not_repeat_it`, `a_phone_that_fails_is_retried_without_repeating_the_one_that_worked_nor_stopping_the_email`, `when_every_retry_fails_it_is_given_up_and_counted_as_not_delivered` |
+| Una prueba recorre todas las plantillas y falla con salud, importe o motivo | `NotificationTemplatesTest` (todos los catálogos de textos del servidor, en todos los idiomas; uno nuevo falla hasta que se revisa, y hay casos que demuestran que la prueba detecta), `TemplateTest`, `neither_push_nor_email_nor_the_event_carry_the_text_the_sender_or_the_child` |
+| Con las notificaciones denegadas, todo se consulta en la app | `without_any_phone_it_goes_by_email_and_is_read_in_the_app` |
+| Los dispositivos que ya no existen se dan de baja solos | `a_phone_the_push_service_no_longer_knows_is_deleted_and_not_tried_again`, `closing_every_session_removes_that_accounts_phones_and_nobody_elses` (consumidor del evento, con otra cuenta de por medio), `a_phone_that_changes_hands_only_gets_the_last_persons` |
+| Fuga entre grupos de cada endpoint y consumidor | `from_another_group_nothing_is_seen_read_or_sent`, `a_notice_of_one_group_queues_nothing_in_the_other`, `a_phone_is_only_seen_and_removed_by_its_account`, `IsolationAndSeedTest` |
+| Permisos: puede, no puede, sin sesión | `the_kraal_that_follows_the_section_sees_its_notices_and_nobody_else`, `every_operation_needs_a_session_and_the_kraals_the_second_factor` |
+| Ningún dato personal en el log | `LogWithoutPersonalDataTest` (push y correo que fallan con el token y la dirección en el mensaje del error) |
+| Un anuncio deja de estar fijado al pasar su fecha; cuenta de correo del grupo desconectada | Parte 3 |
+
+Resultados (26 dic 2026): `make test`: 369 pruebas del backend, 0 fallos, 0 omitidas (28 en `NoticesTest`, 3 en
+`NotificationTemplatesTest`, 3 en `TemplateTest`), contratos 7/7, herramientas 4/4. `make bruno`, dos ejecuciones completas
+seguidas en verde y con los mismos números: familia 347 peticiones y 728 asserts, kraal 522 y 1021, recorridos 329 y 573.
+`make bruno-coverage`: 136/136 operaciones, 1198 peticiones.
+
+Cambios fuera del 11 que conviene saber:
+
+- El sobre de los eventos de cuenta llevaba `cuentaid`, un resto sin traducir; ahora lleva `accountid`, como ya decía
+  `contracts/events/README.md`. `AccountEventsTest` esperaba el nombre antiguo y se corrigió con él. El despachador fija la
+  cuenta del evento en el contexto, porque las tablas por cuenta la necesitan.
+- Los correos de la solicitud y de la invitación salen de catálogos (`enrollment-update`, `invitation`), con el mismo texto.
+
+Sin probar contra el servicio real: **APNs y FCM** (no hay adaptador, solo el puerto y el local; S154). El correo se prueba
+con Mailpit. Esta parte no toca el inicio de la familia ni añade trabajo a sus peticiones, así que no se pasó `make load`.
+
+Supuestos S147 a S156. Qué revisar con más cuidado:
+
+1. `NotificationsJdbc.next`: qué se bloquea, cuándo se reintenta y qué se deja por imposible.
+2. `device_token_owner`, la única tabla nueva sin RLS.
+3. S148: el push y el correo no llevan el texto del aviso. Protege los datos, pero obliga a entrar en la app.
+
+### 11 · parte 2: lo que falta
+
+Notificaciones automáticas por el mismo puerto. Diseño previsto:
+
+- **Consumidores** en `activities`, uno por causa, que resuelven los destinatarios con interfaces de `groups` y llaman a
+  `NotificationsJdbc.enqueue` con una `dedup_key` estable (`tipo/id`). Cada uno con su prueba de fuga y de reentrega.
+- **Causas y destinatarios.** A la familia: `enrollment-admitted`, `-waitlisted` y `-rejected` (a quien solicita),
+  `change-request-resolved`, `document-requested`, documento por caducar (tarea diaria), texto nuevo que pide firma (no hay
+  evento: hay que crearlo), `update-period-opened`, `round-opened`, `member-came-of-age`, `person-withdrawn` y
+  `member-section-changed`. A la coordinación: `health-change-submitted` si es urgente y `member-data-changed` con
+  `outsideSectionAge`.
+- **Quien solicita plaza no está vinculado al grupo**, así que `Accounts.emailsOf` no devuelve su dirección y la
+  comprobación del derecho por educando no le vale. `Applications.notify` ya resuelve la dirección: hay que darle al
+  puerto una forma de decir qué permiso se vuelve a mirar en cada tipo (hoy es siempre `receives_notices` sobre
+  `member_ids`). Lo mismo para la coordinación.
+- **Nada de salud:** `change-request-resolved` también sale de la ficha de salud. El texto tiene que ser el mismo que el de
+  cualquier otra solicitud, sin nombrar el tipo de documento; ni `status` ni el motivo pasan a la plantilla.
+- **Fecha límite vigente (S145):** al consumir `round-opened` y al entregar, leer `renewalDeadline` de la ronda; el evento
+  lleva la original. Si ya pasó, no se avisa. Prueba: ampliar la fecha entre el evento y la entrega.
+- **Preferencias** por tipo y canal, de la cuenta (`GET` y `PUT /v1/family/notification-preferences`). Los recordatorios se
+  silencian; la resolución de una solicitud propia no, solo se elige el canal.
+- **Agrupación:** las novedades del mismo tipo para una cuenta en pocos minutos salen como una («Hay novedades»). Encaja en
+  `next_attempt_at` más una clave de grupo. Los avisos de un scouter no se agrupan.
+- **Horas de silencio:** `next_attempt_at` pasa a las 8:00 en la zona del grupo, salvo los avisos (S155, por confirmar).
+- **Recordatorios:** `update-reminder` y `renewal-reminder` pasan al puerto, conservando «uno al día por cuenta».
+- **Purga** de notificaciones terminadas y de dispositivos sin usar; plazo por decidir.
+- Ampliar el `CHECK` de `notification.kind`, el enum `Template` y `NotificationTemplatesTest` a la vez.
+
+### 11 · parte 3: lo que falta
+
+- **Tablón:** `announcement` con secciones o todo el grupo, estados borrador, programado, publicado y retirado, fecha
+  hasta la que está fijado en la zona del grupo (probar Canarias), un recordatorio y datos para el calendario. Permiso nuevo
+  `publish_announcements` (quién lo tiene, por decidir: lo prudente es la coordinación de grupo). Evento
+  `activities.announcement-published.v1`, solo con ids.
+- **Confirmación de lectura:** opcional por anuncio, `activities.reading-confirmed.v1`; aquí el kraal sí ve quién confirmó.
+- **Adjuntos:** hace falta subir archivos desde el kraal (S40), con las comprobaciones del 05.
+- **Cuenta de correo del grupo:** interfaz con adaptadores de Google y Microsoft y uno local; permiso solo de envío,
+  credencial cifrada con el cifrado por campo. Si se desconecta, se avisa a la coordinación y el push sigue. Sin
+  credenciales reales no se podrá dar por probado. Otros proveedores: sin decidir.
+- **Inicio de la familia:** avisos sin leer y lo fijado, con un proveedor de pendientes. **Pasar `make load`**: el p95
+  está en 480 ms para un objetivo de 500.
+- **Adaptadores reales de APNs y FCM**, cuando haya credenciales.
 
 ## 10 · Renovación de ronda
 

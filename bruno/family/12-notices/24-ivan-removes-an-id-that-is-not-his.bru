@@ -1,0 +1,27 @@
+meta {
+  name: Iván removes an id that is not his: nothing happens
+  type: http
+  seq: 24
+}
+
+delete {
+  url: {{url}}/v1/family/devices/{{device_id}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  The answer does not say whether it existed. The next requests show that Ana's phone goes on receiving. Package 11.
+}

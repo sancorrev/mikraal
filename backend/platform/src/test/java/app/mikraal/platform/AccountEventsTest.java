@@ -87,7 +87,7 @@ class AccountEventsTest {
         });
         String over = environment.group.tx().withoutGroup(() -> environment.group.jdbc()
                 .sql("select envelope::text from account_outbox where id = ?").param(id).query(String.class).single());
-        assertThat(over).contains("\"cuentaid\"").doesNotContain("tenantid");
+        assertThat(over).contains("\"accountid\"").doesNotContain("tenantid");
 
         // Delivered again by force: the consumer does not act twice.
         environment.group.tx().withoutGroup(() -> environment.group.jdbc()

@@ -1,6 +1,6 @@
 # Permission model tests: docker run --rm -v "$PWD":/m openfga/cli model test --tests /m/model.fga.yaml
 # PermissionModelTest also runs them on every build.
-name: mikraal permission model (packages 00, 03, 04, 05 and 07)
+name: mikraal permission model (packages 00, 03, 04, 05, 07, 08, 10 and 11)
 model_file: ./model.fga
 
 tuples:
@@ -296,3 +296,26 @@ tests:
       - user: "account:ana"
         object: "member:teo"
         assertions: { can_view: true, view_health: true }
+  - name: any scouter of the section sends notices, and nobody else; the group coordination only sees them (package 11)
+    check:
+      - user: "account:raul"
+        object: "section:troop-brezo"
+        assertions: { send_notices: true, view_notices: true }
+      - user: "account:irene"
+        object: "section:troop-brezo"
+        assertions: { send_notices: true, view_notices: true }
+      - user: "account:raul"
+        object: "section:cubs-brezo"
+        assertions: { send_notices: false, view_notices: false }
+      - user: "account:marta"
+        object: "section:troop-brezo"
+        assertions: { send_notices: false, view_notices: true }
+      - user: "account:pablo"
+        object: "section:troop-brezo"
+        assertions: { send_notices: false, view_notices: false }
+      - user: "account:ana"
+        object: "section:troop-brezo"
+        assertions: { send_notices: false, view_notices: false }
+      - user: "account:carmen"
+        object: "section:cubs-brezo"
+        assertions: { send_notices: false, view_notices: false }

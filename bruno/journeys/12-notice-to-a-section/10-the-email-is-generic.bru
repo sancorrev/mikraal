@@ -1,0 +1,26 @@
+meta {
+  name: The email is generic
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{mailbox}}/api/v1/message/{{notice_email}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("neither the text, nor the child, nor an amount", function () {
+    expect(res.body.Subject).to.contain("Tropa");
+    for (const w of ["inhalador", "12,50", "Lucía", "sábado", "Raúl"]) expect(res.body.Subject + res.body.Text).to.not.contain(w);
+  });
+}
+
+docs {
+  Local Mailpit. Package 11.
+}

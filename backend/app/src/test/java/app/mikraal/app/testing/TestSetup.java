@@ -168,9 +168,14 @@ public class TestSetup {
     /** Records the emails instead of sending them (package 08 checks the reminders and their generic text). */
     public static final class RecordingEmail implements app.mikraal.platform.email.EmailChannel {
         public final java.util.List<Email> sent = new java.util.concurrent.CopyOnWriteArrayList<>();
+        /** Addresses whose sending fails, with the address in the message: it must never reach the log. */
+        public final java.util.Set<String> failing = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
         @Override
         public void send(Email email) {
+            if (failing.contains(email.forWhom())) {
+                throw new IllegalStateException("forced failure for " + email.forWhom());
+            }
             sent.add(email);
         }
 
@@ -183,6 +188,43 @@ public class TestSetup {
     @org.springframework.context.annotation.Primary
     RecordingEmail recordingEmail() {
         return new RecordingEmail();
+    }
+
+    /**
+     * Package 11. Records the pushes and hands them to the local adapter, if there is one. A token can fail (with the
+     * token in the message: it must never reach the log) or be one the push service no longer knows.
+     */
+    public static final class RecordingPush implements app.mikraal.platform.push.PushChannel {
+        public final java.util.List<Push> sent = new java.util.concurrent.CopyOnWriteArrayList<>();
+        public final java.util.Set<String> failing = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        public final java.util.Set<String> gone = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        private final java.util.Optional<app.mikraal.platform.push.LocalPushChannel> local;
+
+        RecordingPush(java.util.Optional<app.mikraal.platform.push.LocalPushChannel> local) {
+            this.local = local;
+        }
+
+        @Override
+        public Result send(Push push) {
+            if (failing.contains(push.token())) {
+                throw new IllegalStateException("forced failure for " + push.token());
+            }
+            if (gone.contains(push.token())) {
+                return Result.UNREGISTERED;
+            }
+            sent.add(push);
+            return local.map(l -> l.send(push)).orElse(Result.SENT);
+        }
+
+        public java.util.List<Push> to(String token) {
+            return sent.stream().filter(p -> p.token().equals(token)).toList();
+        }
+    }
+
+    @Bean
+    @org.springframework.context.annotation.Primary
+    RecordingPush recordingPush(java.util.Optional<app.mikraal.platform.push.LocalPushChannel> local) {
+        return new RecordingPush(local);
     }
 
     /** Returns the context the request is served with, and fails on purpose. Tests only. */

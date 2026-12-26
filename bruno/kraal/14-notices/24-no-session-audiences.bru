@@ -1,0 +1,26 @@
+meta {
+  name: Without a session, the audiences
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{url}}/v1/kraal/notice-audiences
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq unauthenticated
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 11.
+}

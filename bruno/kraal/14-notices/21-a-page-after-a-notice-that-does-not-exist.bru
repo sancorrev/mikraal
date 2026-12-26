@@ -1,0 +1,30 @@
+meta {
+  name: A page after a notice that does not exist
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{url}}/v1/kraal/notices?before={{other_notice_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 11.
+}

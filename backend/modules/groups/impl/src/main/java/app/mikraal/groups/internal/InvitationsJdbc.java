@@ -12,6 +12,8 @@ import app.mikraal.platform.context.Context;
 import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.email.EmailChannel;
 import app.mikraal.platform.errors.BusinessError;
+import app.mikraal.platform.language.Language;
+import app.mikraal.platform.language.TextCatalog;
 import app.mikraal.platform.outbox.Event;
 import app.mikraal.platform.outbox.Outbox;
 import java.sql.ResultSet;
@@ -37,6 +39,7 @@ import org.slf4j.LoggerFactory;
 class InvitationsJdbc implements Invitations {
 
     private static final Logger LOG = LoggerFactory.getLogger(InvitationsJdbc.class);
+    private static final String CATALOG = "invitation";
     static final Duration VALIDITY = Duration.ofDays(14);
 
     private record Row(UUID id, UUID tenant, UUID person, String type, String email, String status, Instant created,
@@ -49,16 +52,18 @@ class InvitationsJdbc implements Invitations {
     private final Accounts accounts;
     private final Permissions permissions;
     private final EmailChannel email;
+    private final TextCatalog texts;
     private final ApplyNow apply;
 
     InvitationsJdbc(ModuleDb db, Outbox outbox, Reads reads, Accounts accounts, Permissions permissions, EmailChannel email,
-                     ApplyNow apply) {
+                     TextCatalog texts, ApplyNow apply) {
         this.db = db;
         this.outbox = outbox;
         this.reads = reads;
         this.accounts = accounts;
         this.permissions = permissions;
         this.email = email;
+        this.texts = texts;
         this.apply = apply;
     }
 
@@ -199,9 +204,9 @@ class InvitationsJdbc implements Invitations {
                 insert into invitation_inbox (invitation_id, tenant_id, email_sha256)
                 values (?, nullif(current_setting('app.tenant_id', true), '')::uuid, ?)""")
                 .params(n.id(), sha256(forWhom)).update();
-        emails.add(new EmailChannel.Email(forWhom, "Invitación a mikraal",
-                "Te invita el " + group + ".\n\nEntra en la app de mikraal con esta dirección de correo y acepta la"
-                + " invitación. Caduca en 14 días.\n\nmikraal://invitations/" + n.id() + "\n"));
+        // The recipient may not have an account yet: Spanish, the reference language.
+        emails.add(new EmailChannel.Email(forWhom, texts.text(CATALOG, "subject", Language.ES_ES),
+                texts.text(CATALOG, "body", Language.ES_ES, group, n.id().toString())));
         return view(search(n.id()).orElseThrow());
     }
 

@@ -1,0 +1,27 @@
+meta {
+  name: Marta sets Brezo
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{url}}/v1/session/context
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "groupId": "{{group_brezo}}" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Setup. Package 02.
+}

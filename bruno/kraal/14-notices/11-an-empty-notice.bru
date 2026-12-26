@@ -1,0 +1,35 @@
+meta {
+  name: An empty notice
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{url}}/v1/kraal/notices
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+body:json {
+  { "id": "{{other_notice_id}}", "sectionId": "019af232-b205-7355-8064-6c220aedf656", "text": "  " }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+  res.body.fields[0]: eq text
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 11.
+}

@@ -152,7 +152,7 @@ class EnrollmentsJdbc implements Enrollments {
             } else {
                 outbox.publish(Event.of("groups.enrollment-waitlisted.v1", Map.of("enrollmentId", id)));
             }
-            Applications.notify(emails, f.applicantEmail(), invitations.groupName());
+            applications.notify(emails, f, invitations.groupName());
             return view(theirs(account, id).orElseThrow());
         });
         invitations.sendEmails(emails);

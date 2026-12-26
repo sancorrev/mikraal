@@ -1,2 +1,2 @@
-/** Public interface of the activities module. Empty in package 00: filled by the packages that use it. */
+/** Public interface of the activities module: notices, devices and the notifications queue (package 11). */
 package app.mikraal.activities.api;

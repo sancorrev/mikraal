@@ -1,0 +1,25 @@
+meta {
+  name: Raúl sees whom he would reach
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{url}}/v1/kraal/notice-audiences
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.sections[0].section.name: eq Tropa
+  res.body.sections[0].recipients: gte 2
+}
+
+docs {
+  Package 11.
+}

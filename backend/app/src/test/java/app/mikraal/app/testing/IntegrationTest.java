@@ -25,6 +25,8 @@ import org.testcontainers.openfga.OpenFGAContainer;
             "mikraal.events.dispatcher-enabled=false",
             // Tests move the clock past the start of the seeded rounds: only those about the turnover run it.
             "mikraal.groups.round-turnover.interval-ms=0",
+            // The notifications queue only moves when a test asks for it (package 11).
+            "mikraal.activities.notifications.interval-ms=0",
             "mikraal.files.create-bucket=true",
             "mikraal.files.access-key=test",
             "mikraal.files.secret-key=test-secret",

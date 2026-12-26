@@ -40,7 +40,7 @@ Cada petición lleva un bloque `docs` con qué hace, quién puede usarla y qué 
 | 09 | Rover de 19 años: se gestiona solo, su familia también actúa por él, responde él mismo a sus derechos de imagen y le retira la firma |
 | 10 | Actividad de pago: inscripción, firma, justificante, verificación y recibo |
 | 11 | Lista de espera de una actividad y plaza ofrecida |
-| 12 | Aviso a una sección, anuncio y confirmación de lectura |
+| 12 | Aviso a una sección: a quién llega, push en el móvil de la madre y correo al padre, los dos genéricos, lectura en la app y totales para el scouter. El anuncio y la confirmación de lectura, con la parte 3 del 11 |
 | 13 | Descargar los datos, pedir la baja y eliminar la cuenta |
 | 14 | Aislamiento: una persona del grupo Drago intenta cada operación sensible sobre Brezo |
 
@@ -74,6 +74,9 @@ Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un re
 - `kraal/13-withdrawals-and-reminders` da de alta a un educando nuevo en cada ejecución y tramita su baja (no se puede
   deshacer), y envía la fecha límite de la 2027–28 tal como está, para que la ejecución siguiente la encuentre igual. El
   recordatorio sale una vez al día por cuenta: en la segunda ejecución del día no manda ninguno y también está bien.
+- Los avisos de `family/12-notices`, `kraal/14-notices` y `journeys/12-notice-to-a-section` se quedan: no se pueden
+  retirar (S150). Cada ejecución registra un móvil con un token inventado y lo borra. El push se mira en
+  `GET /v1/dev/pushes`, que solo existe en local, y el correo en Mailpit; se espera hasta 20 s con reintentos.
 - El reloj local no se mueve al 1 de septiembre de 2027 ni más allá: ese día empiezan las rondas nuevas de la semilla y
   la tarea del paso de ronda (cada 5 minutos) las abriría sin vuelta atrás. `journeys/00-environment` usa el 1 de junio.
 - Los archivos de muestra están en `bruno/samples/` y son inventados (ver su README): una foto de tarjeta sanitaria con

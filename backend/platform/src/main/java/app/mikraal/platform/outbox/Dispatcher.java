@@ -128,11 +128,13 @@ public class Dispatcher implements AutoCloseable {
         try {
             JsonNode over = json.readTree(p.over());
             AccountEventReceived event = new AccountEventReceived(p.id(), p.type(), p.version(),
-                    UUID.fromString(over.path("cuentaid").asString()), Instant.parse(over.path("time").asString()),
+                    UUID.fromString(over.path("accountid").asString()), Instant.parse(over.path("time").asString()),
                     over.path("data"));
             for (AccountEventConsumer c : accountConsumers) {
                 if (c.types().contains(p.type())) {
-                    c.module().tx().withoutGroupNew(() -> {
+                    // As the event's account: its tables without a group are protected by app.account_id.
+                    Context account = new Context(event.accountId(), null, Context.SYSTEM);
+                    CurrentContext.with(account, () -> c.module().tx().withoutGroupNew(() -> {
                         int created = c.module().jdbc().sql("""
                                 insert into processed_account_events (consumer, event_id, account_id, processed_at)
                                 values (?, ?, ?, ?) on conflict do nothing""")
@@ -142,7 +144,7 @@ public class Dispatcher implements AutoCloseable {
                             c.process(event);
                         }
                         return null;
-                    });
+                    }));
                 }
             }
             outbox.module().jdbc().sql("update account_outbox set delivered_at = ?, attempts = attempts + 1 where id = ?")

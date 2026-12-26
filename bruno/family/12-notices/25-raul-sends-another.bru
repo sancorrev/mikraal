@@ -1,0 +1,37 @@
+meta {
+  name: Raúl sends another
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{url}}/v1/kraal/notices
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_notices_scouter}}
+}
+
+body:json {
+  { "id": "{{notice_2_id}}", "sectionId": "019af232-b205-7355-8064-6c220aedf656", "text": "Traed el inhalador y 12,50 euros (texto inventado)" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    const x = (n) => Array.from({ length: n }, r).join("");
+    return `${h.slice(0, 8)}-${h.slice(8)}-7${x(3)}-a${x(3)}-${x(12)}`;
+  }
+  bru.setVar("notice_2_id", uuid7());
+}
+
+docs {
+  Setup. Package 11.
+}

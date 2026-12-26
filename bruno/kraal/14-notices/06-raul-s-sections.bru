@@ -1,0 +1,31 @@
+meta {
+  name: The sections Raúl can send to
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{url}}/v1/kraal/notice-audiences
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.sections.length: eq 1
+  res.body.sections[0].section.id: eq 019af232-b205-7355-8064-6c220aedf656
+  res.body.sections[0].families: gte 1
+  res.body.sections[0].recipients: gte 2
+}
+
+script:post-response {
+  bru.setVar("audience", res.body.sections[0]);
+}
+
+docs {
+  Scouters, with their own sections: what the screen shows before sending. Package 11.
+}

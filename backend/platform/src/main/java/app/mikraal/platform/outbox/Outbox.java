@@ -86,7 +86,7 @@ public class Outbox {
         schemas.validate(event.type(), data);
         Instant now = clock.instant();
         Map<String, Object> over = over(event, data, now);
-        over.put("cuentaid", accountId.toString());
+        over.put("accountid", accountId.toString());
         module.jdbc()
                 .sql("insert into account_outbox (id, account_id, type, schema_version, envelope, created_at, next_attempt_at) "
                      + "values (?, ?, ?, ?, ?::jsonb, ?, ?)")

@@ -1,0 +1,27 @@
+meta {
+  name: Again, nothing to remove
+  type: http
+  seq: 28
+}
+
+delete {
+  url: {{url}}/v1/family/devices/{{device_id}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  Idempotent. Package 11.
+}

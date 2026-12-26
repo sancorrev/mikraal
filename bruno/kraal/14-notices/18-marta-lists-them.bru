@@ -1,0 +1,29 @@
+meta {
+  name: Marta lists them
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{url}}/v1/kraal/notices
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("it is there", function () {
+    expect(res.body.notices.map((n) => n.id)).to.include(bru.getVar("notice_id"));
+  });
+}
+
+docs {
+  Scouters, with their sections'; the group coordination, with every section's. 50 a page. Package 11.
+}

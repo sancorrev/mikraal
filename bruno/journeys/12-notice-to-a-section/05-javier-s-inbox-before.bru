@@ -1,0 +1,23 @@
+meta {
+  name: Javier's emails before
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{mailbox}}/api/v1/search?query=to:"javier.herrero@example.com" subject:"Nuevo aviso"
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("emails_before", res.body.messages_count);
+}
+
+docs {
+  Local Mailpit. Package 11.
+}

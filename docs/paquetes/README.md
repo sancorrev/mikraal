@@ -22,7 +22,7 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 | 09 | [Inicio y pendientes](09-inicio-y-pendientes.md) | 04, 05, 06 | Terminado | Pendiente | Pendiente |
 | 10 | [Renovación de ronda](10-renovacion-de-ronda.md) | 06, 07, 08, 09 | Terminado | Pendiente | Pendiente |
 | **Después** | | | | | |
-| 11 | [Avisos, tablón y notificaciones](11-avisos-y-notificaciones.md) | 03, 09 | Pendiente | Pendiente | Pendiente |
+| 11 | [Avisos, tablón y notificaciones](11-avisos-y-notificaciones.md) | 03, 09 | En curso (parte 1 de 3) | Pendiente | Pendiente |
 | 12 | [Calendario y actividades](12-calendario-y-actividades.md) | 06, 09, 11 | Pendiente | Pendiente | Pendiente |
 | 13 | [Pagos por transferencia](13-pagos.md) | 04, 09, 11, 12 | Pendiente | Pendiente | Pendiente |
 | 14 | [Derechos sobre los datos y baja](14-derechos-rgpd.md) | 02–13 | Pendiente | Pendiente | Pendiente |

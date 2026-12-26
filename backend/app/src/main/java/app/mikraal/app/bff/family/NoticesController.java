@@ -1,0 +1,90 @@
+package app.mikraal.app.bff.family;
+
+import app.mikraal.activities.api.Devices;
+import app.mikraal.activities.api.Notices;
+import app.mikraal.platform.errors.BusinessError;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Package 11. The notices the family received and the phones it receives push on. Nothing of how many others received
+ * or read them: that is the kraal's.
+ */
+@RestController("familyNoticesController")
+class NoticesController {
+
+    record NoticeSection(UUID id, String name, String type) {
+    }
+
+    record NoticeSender(String name, String surnames) {
+    }
+
+    record NoticeMember(UUID id, String name, boolean isMe) {
+    }
+
+    record FamilyNotice(UUID id, NoticeSection section, String text, NoticeSender sender, Instant sentAt, boolean read,
+                        List<NoticeMember> members) {
+    }
+
+    record FamilyNotices(List<FamilyNotice> notices, int unread, boolean hasMore) {
+    }
+
+    record DeviceRegistration(String platform, String token) {
+    }
+
+    private final Notices notices;
+    private final Devices devices;
+
+    NoticesController(Notices notices, Devices devices) {
+        this.notices = notices;
+        this.devices = devices;
+    }
+
+    @GetMapping(path = "/v1/family/notices", produces = "application/json")
+    FamilyNotices list(@RequestParam(required = false) UUID memberId, @RequestParam(required = false) UUID before) {
+        Notices.ReceivedPage p = notices.received(memberId, before);
+        return new FamilyNotices(p.notices().stream().map(NoticesController::view).toList(), p.unread(), p.hasMore());
+    }
+
+    @GetMapping(path = "/v1/family/notices/{id}", produces = "application/json")
+    FamilyNotice view(@PathVariable UUID id) {
+        return view(notices.received(id));
+    }
+
+    @PostMapping(path = "/v1/family/notices/{id}/read", produces = "application/json")
+    FamilyNotice markRead(@PathVariable UUID id) {
+        return view(notices.markRead(id));
+    }
+
+    @PutMapping(path = "/v1/family/devices/{id}", consumes = "application/json")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void register(@PathVariable UUID id, @RequestBody DeviceRegistration body) {
+        if (body == null) {
+            throw new BusinessError("invalid-request", 400);
+        }
+        devices.register(id, body.platform(), body.token());
+    }
+
+    @DeleteMapping("/v1/family/devices/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void remove(@PathVariable UUID id) {
+        devices.remove(id);
+    }
+
+    private static FamilyNotice view(Notices.Received n) {
+        return new FamilyNotice(n.id(), new NoticeSection(n.section().id(), n.section().name(), n.section().type()), n.text(),
+                n.sender() == null ? null : new NoticeSender(n.sender().name(), n.sender().surnames()), n.sentAt(), n.read(),
+                n.members().stream().map(m -> new NoticeMember(m.id(), m.name(), m.isMe())).toList());
+    }
+}

@@ -45,6 +45,10 @@ public final class Relations {
     /** The group a withdrawn member left: only their record stays in the kraal. */
     public static final String FORMER_GROUP = "former_group";
 
+    // Package 11
+    public static final String SEND_NOTICES = "send_notices";
+    public static final String VIEW_NOTICES = "view_notices";
+
     /** The six rights of a guardian, with their API name, and their relation in the model. */
     public static final java.util.Map<String, String> OF_RIGHT = java.util.Map.of(
             "view", CAN_VIEW, "documents", CAN_SUBMIT_DOCUMENTS, "sign", CAN_SIGN,

@@ -1,0 +1,42 @@
+meta {
+  name: Raúl, scouter of the troop, logs in (second factor)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{keycloak}}/protocol/openid-connect/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: password
+  client_id: bruno
+  username: raul.prieto@example.com
+  password: {{seed_password}}
+  totp: {{totp}}
+  scope: openid
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  const CryptoJS = require("crypto-js");
+  const step = Math.floor(Date.now() / 1000 / 30);
+  const counter = step.toString(16).padStart(16, "0");
+  const hmac = CryptoJS.HmacSHA1(CryptoJS.enc.Hex.parse(counter), CryptoJS.enc.Utf8.parse(bru.getEnvVar("seed_totp") || "")).toString();
+  const skew = parseInt(hmac.slice(-1), 16);
+  const code = (parseInt(hmac.substr(skew * 2, 8), 16) & 0x7fffffff) % 1000000;
+  bru.setVar("totp", String(code).padStart(6, "0"));
+}
+
+script:post-response {
+  bru.setVar("token_notices_scouter", res.body.access_token);
+}
+
+docs {
+  Setup: sending is the kraal's (the kraal collection tests the operation). Package 11.
+}

@@ -41,8 +41,38 @@ paths:
       security: []
       responses:
         "200": { description: Time, content: { application/json: { schema: { $ref: "#/components/schemas/Clock" } } } }
+  /v1/dev/pushes:
+    get:
+      operationId: viewPushes
+      x-public: dev
+      x-package: "11"
+      summary: Push notifications the local adapter "delivered" to a token, newest first
+      description: |
+        The local stand-in for a phone (APNs and FCM are pending). In memory: the last 500. A token that starts with
+        `unregistered` answers like a device that no longer exists.
+      security: []
+      parameters:
+        - { name: token, in: query, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Pushes, content: { application/json: { schema: { $ref: "#/components/schemas/Pushes" } } } }
 components:
   schemas:
+    Pushes:
+      x-public: dev
+      type: object
+      required: [pushes]
+      properties:
+        pushes:
+          type: array
+          items:
+            type: object
+            required: [id, platform, title, body, data]
+            properties:
+              id: { type: string, format: uuid }
+              platform: { type: string }
+              title: { type: string }
+              body: { type: string }
+              data: { type: object, additionalProperties: { type: string } }
     Clock:
       x-public: dev
       type: object

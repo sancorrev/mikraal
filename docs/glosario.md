@@ -139,7 +139,16 @@ aquí antes de usarlo.
 | área del resumen / lista de espera / peticiones de vínculo | summary area / waitlist / link requests | `areas[].key`: `enrollments`, `waitlist`, `link-requests`, `documents`, `health`, `data-changes` |
 | cola de revisión (lo que espera una decisión) | review queue | Interfaz `ReviewQueueProvider` en `platform/pending`; `count`, `oldestSince`, `inbox` (bandeja y filtro) |
 | tesorería / pago / justificante / recibo | treasury / payment / proof of payment / receipt | |
-| aviso / tablón | notice / board | |
+| aviso (de un scouter a su sección) | notice | Paquete 11. `activities.notice`; `/v1/family/notices`, `/v1/kraal/notices` |
+| tablón / anuncio | board / announcement | Paquete 11, parte 3 |
+| a quién llega un aviso | notice audience | `GET /v1/kraal/notice-audiences`: `families`, `recipients` (cuentas), `membersNotReached` (educandos por los que no lo recibe nadie) |
+| quien lo envía / quien lo recibe | sender / recipient | `activities.notice_recipient`; fijados al enviar |
+| marcar como leído / sin leer | mark as read / unread | `POST /v1/family/notices/{id}/read`; `read`, `unread` |
+| notificación (lo que se le dice a una cuenta, sea por el canal que sea) | notification | `activities.notification`; `kind`, `dedup_key` |
+| entrega por un canal | delivery | `activities.notification_delivery`; `delivered`, `undelivered`, `inProgress` |
+| cola de notificaciones | notification queue | Interfaz `NotificationQueue`; `mikraal.activities.notifications.interval-ms` |
+| dispositivo (móvil que recibe push) | device | `activities.device`; `PUT` y `DELETE /v1/family/devices/{id}` |
+| canal de push | push channel | `PushChannel` en `platform/push`; `LocalPushChannel` y `GET /v1/dev/pushes` solo en local |
 | actividad | activity | |
 | semilla | seed | `make seed` |
 | outbox | outbox | |
@@ -188,6 +197,8 @@ aquí antes de usarlo.
 | `gestionar_campos_ficha_salud` | `manage_health_form` |
 | `gestionar_periodos_actualizacion` | `manage_update_periods` |
 | `gestionar_rondas` | `manage_rounds` |
+| `enviar_avisos` | `send_notices` |
+| `ver_avisos` (en el kraal) | `view_notices` |
 | `revisar_como_coordinacion_seccion`, `…_secretaria`, `…_coordinacion_grupo` | `review_as_section_coordinator`, `review_as_secretary`, `review_as_group_coordinator` |
 
 ## Makefile
@@ -290,6 +301,7 @@ aquí antes de usarlo.
 | renovacion-ya-completada | renewal-already-completed |
 | renovacion-no-abierta | renewal-not-open |
 | educando-dado-de-baja | member-withdrawn |
+| aviso-sin-destinatarios | notice-without-recipients |
 
 ## Eventos
 
@@ -320,3 +332,5 @@ aquí antes de usarlo.
 | `grupo.renovacion-completada.v1` | `groups.renewal-completed.v1` (ronda, educando y sección) |
 | `grupo.persona-dada-de-baja.v1` | `groups.person-withdrawn.v1` (educando, sección, ronda y último día) |
 | `grupo.educando-cambiado-de-seccion.v1` | `groups.member-section-changed.v1` |
+| `acceso.sesiones-cerradas.v1` | `access.sessions-closed.v1` (cuenta; evento de cuenta, sin grupo) |
+| `actividades.aviso-enviado.v1` | `activities.notice-sent.v1` (aviso y sección) |

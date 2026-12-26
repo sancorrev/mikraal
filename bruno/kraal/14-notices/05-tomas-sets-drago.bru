@@ -1,0 +1,27 @@
+meta {
+  name: Tomás sets Drago
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{url}}/v1/session/context
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  { "groupId": "019af232-b225-70da-92cb-9038314e15ad" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Setup. Package 02.
+}

@@ -184,6 +184,8 @@ class AccountsJdbc implements Accounts {
         String subject = db.tx().withoutGroup(() -> {
             db.jdbc().sql("update session set closed_at = ? where account_id = ? and closed_at is null")
                     .params(Timestamp.from(clock.instant()), account).update();
+            // The phones stop receiving push too (package 11).
+            outbox.publishFromAccount(Event.of("access.sessions-closed.v1", Map.of("accountId", account.toString())), account);
             return db.jdbc().sql("select idp_subject from account where id = ?").param(account).query(String.class).single();
         });
         try {

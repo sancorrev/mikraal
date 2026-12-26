@@ -375,3 +375,8 @@ codes:
     audience: common
     package: "10"
     description: The group already handled this member's withdrawal, so their renewal, «stays this year» and another withdrawal are no longer possible (detail `memberId`).
+  notice-without-recipients:
+    status: 409
+    audience: kraal
+    package: "11"
+    description: Nobody in the section would receive the notice (no guardian or holder with an account and the `notices` right), so it is not sent.

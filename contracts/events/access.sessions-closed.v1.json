@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "access.sessions-closed.v1",
+  "description": "The person closed every session of their account (package 11): the devices stop receiving push. Account event: it belongs to no group. Identifiers only.",
+  "x-scope": "account",
+  "type": "object",
+  "required": [
+    "accountId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "accountId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

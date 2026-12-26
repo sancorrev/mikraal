@@ -63,8 +63,8 @@ class GroupsConfiguration {
     @Bean
     InvitationsJdbc invitations(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
                                   Reads reads, Accounts accounts, Permissions permissions, EmailChannel email,
-                                  ApplyNow apply) {
-        return new InvitationsJdbc(db, outbox, reads, accounts, permissions, email, apply);
+                                  app.mikraal.platform.language.TextCatalog texts, ApplyNow apply) {
+        return new InvitationsJdbc(db, outbox, reads, accounts, permissions, email, texts, apply);
     }
 
     @Bean
@@ -82,8 +82,9 @@ class GroupsConfiguration {
     }
 
     @Bean
-    Applications groupsApplications(@Qualifier("groupsDb") ModuleDb db, JsonMapper json) {
-        return new Applications(db, json);
+    Applications groupsApplications(@Qualifier("groupsDb") ModuleDb db, Accounts accounts,
+                                    app.mikraal.platform.language.TextCatalog texts, JsonMapper json) {
+        return new Applications(db, accounts, texts, json);
     }
 
     @Bean
@@ -260,6 +261,14 @@ class GroupsConfiguration {
     @Bean
     app.mikraal.platform.pending.ReviewQueueProvider groupsNotContinuingQueue(RenewalsJdbc renewals, Permissions permissions) {
         return new ReviewQueues.NotContinuingQueue(renewals, permissions);
+    }
+
+    // --- Package 11: who receives a section's notices ---
+
+    @Bean
+    app.mikraal.groups.api.NoticeAudiences noticeAudiences(@Qualifier("groupsDb") ModuleDb db, Reads reads, Accounts accounts,
+            DocumentAccess access) {
+        return new NoticeAudiencesJdbc(db, reads, accounts, access);
     }
 
     // --- Package 09: the family's pending items, one provider per area ---

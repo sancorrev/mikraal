@@ -70,28 +70,7 @@ final class RenewalReminders {
 
     /** Inside the group's transaction. */
     Audience audience(UUID round, Collection<UUID> members) {
-        UUID[] ids = members.toArray(UUID[]::new);
-        Timestamp now = reads.now();
-        Map<UUID, Set<UUID>> people = new HashMap<>();
-        db.jdbc().sql("""
-                select t.member_id, t.guardian_id from guardianship t
-                join guardian_rights d on d.guardianship_id = t.id and d.valid_to is null and 'notices' = any(d.rights)
-                where t.member_id = any(?) and t.valid_from <= ? and (t.valid_to is null or t.valid_to > ?)""")
-                .params(ids, now, now)
-                .query((rs, n) -> people.computeIfAbsent(rs.getObject(1, UUID.class), x -> new LinkedHashSet<>())
-                        .add(rs.getObject(2, UUID.class))).list();
-        Set<UUID> guardians = new HashSet<>();
-        people.values().forEach(guardians::addAll);
-        Map<UUID, UUID> accountOf = accounts.accountsOfPeople(guardians);
-        Map<UUID, Set<UUID>> r = new HashMap<>();
-        people.forEach((member, of) -> of.stream().map(accountOf::get).filter(java.util.Objects::nonNull)
-                .forEach(a -> r.computeIfAbsent(member, x -> new LinkedHashSet<>()).add(a)));
-        db.jdbc().sql("""
-                select person_id, account_id from holdership
-                where person_id = any(?) and valid_from <= ? and (valid_to is null or valid_to > ?)""")
-                .params(ids, now, now)
-                .query((rs, n) -> r.computeIfAbsent(rs.getObject(1, UUID.class), x -> new LinkedHashSet<>())
-                        .add(rs.getObject(2, UUID.class))).list();
+        Map<UUID, Set<UUID>> r = NoticeAudiencesJdbc.accountsOf(db, reads, accounts, members);
         Map<UUID, Instant> last = new HashMap<>();
         Set<UUID> today = new HashSet<>();
         LocalDate day = reads.today();

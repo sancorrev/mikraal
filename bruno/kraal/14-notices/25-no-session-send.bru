@@ -1,0 +1,30 @@
+meta {
+  name: Without a session, sending
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{url}}/v1/kraal/notices
+  body: json
+  auth: none
+}
+
+body:json {
+  { "id": "{{other_notice_id}}", "sectionId": "019af232-b205-7355-8064-6c220aedf656", "text": "Traed el inhalador y 12,50 euros (texto inventado)" }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq unauthenticated
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 11.
+}

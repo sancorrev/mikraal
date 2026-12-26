@@ -1,0 +1,30 @@
+meta {
+  name: Tomás (Drago) opens a notice of Brezo
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{url}}/v1/kraal/notices/{{notice_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Leak test. Package 11.
+}

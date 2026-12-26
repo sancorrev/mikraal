@@ -35,6 +35,10 @@ type section
     define view_roster: scouter or secretary from group or coordinator from group
     # View and decide the section's enrollment applications (package 04): its coordinator and the group's.
     define manage_enrollments: coordinator or coordinator from group
+    # Send a notice to the section's families (package 11): any of its scouters, and nobody from another section. The
+    # group coordination writes to everyone on the board, not here; it does see what was sent.
+    define send_notices: scouter
+    define view_notices: scouter or coordinator from group
 
 type member
   relations

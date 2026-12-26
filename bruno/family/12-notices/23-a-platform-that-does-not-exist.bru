@@ -1,0 +1,39 @@
+meta {
+  name: A platform that does not exist
+  type: http
+  seq: 23
+}
+
+put {
+  url: {{url}}/v1/family/devices/{{device_id}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "platform": "windows", "token": "{{push_token}}" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+  res.body.fields[0]: eq platform
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 11.
+}

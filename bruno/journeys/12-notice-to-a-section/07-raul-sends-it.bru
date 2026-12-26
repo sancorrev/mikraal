@@ -1,0 +1,28 @@
+meta {
+  name: Raúl sends it
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{url}}/v1/kraal/notices
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+body:json {
+  { "id": "{{journey_notice}}", "sectionId": "019af232-b205-7355-8064-6c220aedf656", "text": "El sábado, inhalador y 12,50 euros (texto inventado)" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.read: eq 0
+}
+
+docs {
+  Package 11.
+}

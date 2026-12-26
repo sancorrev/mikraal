@@ -61,3 +61,11 @@
 - table: access.session
   reason: Server-side session (by sid) with the active group (S2). Read before the group is set.
   rls: account
+
+- table: activities.device
+  reason: "The phones of an account, for push (package 11). They belong to the account in all its groups. Only the account itself sees them."
+  rls: account
+
+- table: activities.device_token_owner
+  reason: "Last account that registered each push token (package 11), so that a shared phone never gets the previous person's notifications. Only the SHA-256 of the token and ids."
+  rls: none
