@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Checkbox, Field, OptionGroup, PasswordField, Switch } from "@/components/controls";
+import { GroupMark, Initial, Pairs, Row, RowIcon, Segments, Tick, Title, Zone } from "@/components/inside/pieces";
 import { Button, Feather, Headline, Panel, PersonRow, SquareButton, StepBar, Subtitle } from "@/components/ui";
 
 const LANGUAGES = [
@@ -57,6 +58,16 @@ export function Gallery() {
           <Panel style={{ height: "100%" }}><strong>Panel con 16 arriba</strong></Panel>
         </div>
       </div>
+      {section("Dentro: cabecera, titulares y filas")}
+      <Zone feather="noGroup" closed>
+        <GroupMark name="Brezo 214" />
+        <Title as="h2" size={44}>Hola, Carla</Title>
+      </Zone>
+      <Row href="/galeria" lead={<Initial main>N</Initial>} title="Ficha de salud" detail="Nora · Falta por entregar" />
+      <Row plain href="/galeria" lead={<Tick />} title="Tarjeta sanitaria" detail="Hasta el 30 jun 2028" />
+      <Row plain href="/galeria" lead={<RowIcon name="calendar" />} title="Documento de identidad" detail="En revisión" />
+      <Segments done={3} total={4} />
+      <Pairs pairs={[["Tu respuesta", "Sí, autorizo"], ["Firma", "Carla Molina Ruiz"]]} />
     </main>
   );
 }

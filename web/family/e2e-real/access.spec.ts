@@ -118,6 +118,7 @@ test("a new person: account, closing the app halfway, their details, group, appl
   await nothingPersonal(page, [email, "Carla", CHILD.name, CHILD.surnames], { draft: false });
 
   await page.getByRole("link", { name: "Ir al inicio" }).click();
+  await page.getByRole("link", { name: "Familia" }).click();
   await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
   await expect(page.getByRole("button", { name: "Crear cuenta" })).toBeVisible();
   expect((await context.cookies("http://localhost:3000")).filter((c) => c.name.startsWith("__Host-"))).toEqual([]);
@@ -175,8 +176,10 @@ test("signing in and out: out means the provider asks for the password again", a
   // Opening the app again goes straight in.
   await page.goto("/");
   await expect(page).toHaveURL(/\/inicio$/);
-  await nothingPersonal(page, [ANA, "Ana", "Campos"], { draft: false });
+  await expect(page.getByRole("heading", { name: "Hola, Ana" })).toBeVisible();
+  await nothingPersonal(page, [ANA, "Ana", "Campos", "Lucía", "Mario"], { draft: false });
 
+  await page.getByRole("link", { name: "Familia" }).click();
   await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
   await expect(page.getByRole("button", { name: "Ya tengo cuenta" })).toBeVisible();
   await page.goto("/inicio");
@@ -224,6 +227,7 @@ test("closed from another device: it says so, and whoever signs in next on this 
   await tablet.getByRole("button", { name: "Entrar" }).click();
   await signInAtProvider(tablet, email, password);
   await expect(tablet).toHaveURL(/\/inicio$/);
+  await tablet.getByRole("link", { name: "Familia" }).click();
   await tablet.getByRole("button", { name: "Cerrar sesión en todos los dispositivos" }).click();
   await expect(tablet.getByRole("button", { name: "Ya tengo cuenta" })).toBeVisible();
   await other.close();
@@ -239,6 +243,7 @@ test("closed from another device: it says so, and whoever signs in next on this 
   await signInAtProvider(page, JAVIER);
   await expect(page).toHaveURL(/\/inicio$/);
   await expect.poll(async () => JSON.stringify((await readableStorage(page)).databases)).not.toContain(CHILD.surnames);
+  await expect(page.getByRole("heading", { name: "Hola, Javier" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Seguir con la solicitud" })).toHaveCount(0);
 });
 

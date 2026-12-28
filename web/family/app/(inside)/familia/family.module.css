@@ -1,0 +1,53 @@
+/* 20, 16, 17 and 24. Measures from docs/diseno/app/propuestas/fuente. */
+.page { display: flex; flex-direction: column; gap: 24px; padding-top: calc(24px + env(safe-area-inset-top)); padding-bottom: 28px; }
+.intro { display: flex; flex-direction: column; gap: 10px; }
+.children { display: flex; flex-direction: column; gap: 20px; }
+.soft { color: var(--color-tinta-suave); }
+.strong { font-weight: 500; }
+.semibold { font-weight: 600; }
+
+/* 16 */
+.recordTop { gap: 28px; padding-bottom: 44px; }
+.names { display: flex; flex-direction: column; gap: 10px; }
+.sheet { gap: 32px; }
+.small { font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.smallTitle { font: 600 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.count { margin-top: 4px; }
+.guardian { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: var(--radio-tarjeta); background: var(--color-gris); }
+.guardianWho { display: flex; align-items: center; gap: 14px; }
+.guardianRights { display: flex; flex-direction: column; gap: 8px; }
+.right { display: flex; gap: 10px; }
+.right > svg { margin-top: 1px; }
+
+/* 17 */
+.titleBlock { display: flex; flex-direction: column; gap: 14px; }
+.reasonTitle { display: flex; flex-direction: column; gap: 6px; }
+.rejectedOn { display: flex; align-items: center; gap: 8px; font: 600 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+
+/* 24 */
+.detail { gap: 28px; }
+.top { display: flex; align-items: center; gap: 20px; }
+.topName { flex: 1 1 auto; min-width: 0; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; overflow-wrap: break-word; }
+.stateBlock { display: flex; flex-direction: column; gap: 16px; }
+.stateText { display: flex; flex-direction: column; gap: 6px; }
+.stateTitle { display: flex; align-items: center; gap: 12px; }
+.link {
+  display: inline-flex; align-items: center; align-self: flex-start; min-height: 48px; margin-top: -8px;
+  font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
+}
+.viewers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.event { display: flex; flex-direction: column; gap: 2px; }
+.eventLine { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+.pages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.close { gap: 12px; }
+
+/* Withdrawing a delivery, with the form of 22 «no son mis hijos». */
+.consequences { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.consequence { display: flex; align-items: flex-start; gap: 10px; }
+.withdrawFeather { position: absolute; width: 170px; height: 484px; right: -34px; bottom: -150px; transform: rotate(24deg); }
+.blockedLink { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; font-weight: 600; }
+
+/* 18 */
+.topLine { min-height: 52px; display: flex; align-items: center; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.pagesBlock { display: flex; flex-direction: column; gap: 12px; }

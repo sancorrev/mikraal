@@ -55,13 +55,16 @@ function InstallOffer() {
   );
 }
 
-/** 14 · Solicitud enviada. No going back. What it shows comes from the application the server returned. */
-export function Sent() {
+/**
+ * 14 · Solicitud enviada. No going back. What it shows comes from the application the server returned: the one just
+ * sent, or the one of `id` when it is opened from the home.
+ */
+export function Sent({ id }: { id?: string }) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
   const { state, failed, retry } = useAccessState(["signed-in"]);
-  const [sent, setSent] = useState<Enrollment | undefined>(() => recallSent());
+  const [sent, setSent] = useState<Enrollment | undefined>(() => (id ? undefined : recallSent()));
   const [error, setError] = useState<MessageKey>();
   const [attempt, setAttempt] = useState(0);
 
@@ -69,10 +72,9 @@ export function Sent() {
     if (!state || sent) return;
     let live = true;
     setError(undefined);
-    enrollmentsApi.list().then(
-      (list) => {
+    (id ? enrollmentsApi.view(id) : enrollmentsApi.list().then(latest)).then(
+      (found) => {
         if (!live) return;
-        const found = latest(list);
         if (found) setSent(found);
         else router.replace(NO_DRAFT);
       },
@@ -81,7 +83,7 @@ export function Sent() {
     return () => {
       live = false;
     };
-  }, [state, sent, router, attempt]);
+  }, [state, sent, router, attempt, id]);
 
   const message = error ?? (failed !== undefined ? applicationError(failed) : undefined);
   const waitlisted = sent?.status === "waitlisted";

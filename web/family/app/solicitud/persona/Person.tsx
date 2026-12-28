@@ -12,7 +12,7 @@ import { applicationError, STEPS, useApplication } from "@/lib/enrollment/useApp
 import { useStepNav } from "@/lib/step-nav";
 import { FROM_REVIEW } from "../nombre/Name";
 import { BackLink, StepAction } from "../parts";
-import { isRelationship, RELATIONSHIPS } from "../people";
+import { isRelationship, RELATIONSHIPS } from "@/lib/people";
 import s from "../application.module.css";
 
 /**
