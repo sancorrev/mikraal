@@ -45,7 +45,7 @@ La app entra en las páginas del proveedor y vuelve con la sesión en una cookie
 **Dónde está.** `access` tiene la interfaz `WebSessions` y, dentro, `OidcWebSessions` (el recorrido), `HttpOidcClient` (OIDC
 estándar, nada propio de Keycloak), `WebSessionStore` y `SignInAttempts` (tablas nuevas, `V3__web_sessions.sql`).
 `app/security/SessionCookieFilter` cambia la cookie por su token **antes** de validarlo, así que hay un solo camino: firma,
-sesión cerrada y segundo paso se miran igual que con `Bearer`. `Webs` lee qué webs hay; hoy solo la de familias.
+sesión cerrada y segundo paso se miran igual que con `Bearer`. `Webs` lee qué webs hay: la de familias y, desde el 28 de diciembre, la del kraal.
 `platform/encryption/OpaqueSecret` cifra con una clave que solo tiene el navegador (S189).
 
 | Qué se comprueba, con un Keycloak y un Mailpit reales en contenedores | Prueba de `WebSessionTest` |
@@ -71,7 +71,9 @@ que entra por el formulario de Keycloak. `make bruno` ya no guarda cookies por s
 renovación) y `HttpOidcClient` (la validación del token de identidad).
 
 **Configuración de producción:** `mikraal.web-session.webs` y, por web, `origin`, `landing`, `client-id` y `client-secret`;
-más las direcciones de autorización, tokens y revocación. Sin ellas el backend arranca y no deja entrar con cookie.
+más las direcciones de autorización, tokens y revocación. Sin ellas el backend arranca y no deja entrar con cookie. Además,
+`idle-minutes`, `max-hours` y `sign-in-minutes` de cada web (sin ellas no arranca), y la administración del proveedor, que hace
+falta para cerrar sesión (S211).
 
 **Resultados** (tras fusionar la rama): `make test`, 594 pruebas del backend en 67 clases, 0 fallos. `make bruno`, dos veces
 seguidas en verde con las mismas cifras: familia 401 peticiones y 820 comprobaciones, kraal 607 y 1178, recorridos 370 y 632.
@@ -87,10 +89,75 @@ encarecido. **No mide la cookie**, que añade una consulta a la base de datos po
 | Escrituras, antes | 223 | 397 | 508 | 763 |
 | Escrituras, después | 219 | 402 | 494 | 762 |
 
-**Duración (S192, decidido el 28 dic 2026):** 30 días desde que se entra, en el realm local y en `max-hours`. Lo prueban
-`a_family_stays_in_for_thirty_days_…` y `SeedAndKeycloakTest`.
+**Duración:** la decidió el usuario después (S192). Está en la sección siguiente.
 
 Supuestos S189 a S199 y S207.
+
+---
+
+## 01, 02 y 05 · Lo que pedían las pantallas aprobadas (28 dic 2026, hecha)
+
+Cuatro cosas: el espacio de trabajo del kraal (S200), el estado de los documentos en la lista de hijos, el contrato mal escrito
+(S203) y cuánto dura la sesión (S192), con la web del kraal como segunda web en local (S191).
+
+### Espacio de trabajo: `GET /v1/kraal/workspace`
+
+- Cada área declara su destino con un bean `Destination` (`platform/navigation`), junto a la operación que lo sirve. La `Entry`
+  que lleva es **la misma** que protege la lista, no una copia. Un área nueva entra sin tocar las demás.
+- `KraalWorkspaceJdbc` reúne los destinos y pregunta a OpenFGA una sola vez. El BFF solo compone.
+- Actividades y Pagos no se ofrecen: no hay ningún destino declarado.
+
+| Qué se comprueba (`KraalWorkspaceTest`) | Prueba |
+|---|---|
+| Cada destino sale si, y solo si, su lista responde 200. Todos los cargos de la semilla | `each_position_is_offered_exactly_what_its_lists_let_in` |
+| Lo mismo en un grupo recién creado, sin educandos | `also_in_a_group_that_has_just_started_without_members` |
+| Fuga: un cargo en otro grupo no abre nada en este | `a_position_in_another_group_opens_nothing_in_this_one` |
+| Cargo, sección, zona horaria (Canarias) y ronda; sin ronda abierta, falta | `it_says_the_group_…`, `without_an_open_round_…` |
+| Cargo terminado, familia, sin segundo paso, sin grupo y sin sesión | `a_position_that_has_ended_…`, `families_people_without_…` |
+| Un solo viaje a OpenFGA | `everything_is_asked_in_a_single_trip` |
+
+### Estado de los documentos: `documents` en `GET /v1/family/children`
+
+Tres números por hijo: `upToDate`, `total` y `yours` (los que tocan a quien mira). La regla de a quién le toca es
+`DocumentData.Item.familyTurn()`, y la usan el inicio y esta lista. Una lectura para los documentos de todos los hijos y una pregunta de permisos;
+lo que ya hacía la lista (nombre, sección y derechos) sigue yendo hijo a hijo. En
+`FamilyHomeTest`: `each_child_says_the_same_as_their_documents_and_the_home_at_every_step` compara los tres sitios en cada paso
+(entregar, rechazar, aprobar, firmar, pedir otro y caducar); además, derechos, derecho retirado, fallo del cálculo y fuga.
+
+### Duración de la sesión
+
+| | Sin uso | Desde que se entra | Al entrar |
+|---|---|---|---|
+| Familias | 30 días | 30 días | Pide la contraseña si hace más de 30 minutos que se escribió |
+| Kraal | 2 horas | 10 horas | Pide siempre contraseña y segundo paso |
+
+- La aplica `OidcWebSessions`, por web. El proveedor guarda 31 días para no acabar antes que el backend.
+- **Precisión:** cuenta toda petición con la cookie y se apunta una vez por minuto; la sesión puede acabar hasta un minuto
+  antes, nunca después.
+- Contra Keycloak de verdad: quien acaba de entrar en la app de familias tiene que volver a escribir contraseña y código para
+  el kraal; si alguien quita `prompt` o `max_age` de la dirección, `auth_time` lo delata y no se abre la sesión.
+- Pruebas en `WebSessionTest`, `WebSessionLimitsTest`, `HttpOidcClientTest` y `SeedAndKeycloakTest`. Migración
+  `access/V4__web_session_limits.sql`. Bruno: `journeys/16-both-webs`.
+
+### Contrato (S203)
+
+`summary` es una referencia y 43 descripciones están enteras. `contracts/tools/written.mjs` lo comprueba al generar: con el
+contrato anterior señala 44 fallos. Comparado antes y después, no cambia nada más.
+
+**Qué revisar con más cuidado:** `OidcWebSessions.finish` y `close`; el cambio en quién abre la bandeja de cambios (S214); y
+`SessionCookieFilter` con las dos cookies a la vez (S216).
+
+**Resultados** (tras fusionar la rama): `make test`, 623 pruebas del backend en 70 clases, 0 fallos; contratos 8 de 8.
+`make bruno`, dos veces seguidas en verde con las mismas cifras: familia 403 peticiones y 823 comprobaciones, kraal 627 y 1204,
+recorridos 387 y 653. `make bruno-coverage`: 164 de 164. Web: unitarias 47 y 73, `e2e:real` 10 de 10, `e2e:kraal` 91 de 91.
+La primera pasada de `make test` dio 4 fallos en `NoticesTest`: las familias de las pruebas nuevas entraban en la tropa, y sus
+avisos ya no cabían en una pasada de envío (200 entregas por grupo). Las pruebas nuevas usan ahora la manada. `NoticesTest`
+sigue teniendo ese límite: quien añada familias a la tropa en otra prueba puede volver a encontrárselo.
+
+`make load` pasa (ms): lecturas p50 155, p95 310, p99 388; escrituras 210, 374 y 455; inicio, p95 302. No mide la lista de
+hijos ni la cookie.
+
+Supuestos S208 a S217.
 
 ---
 
