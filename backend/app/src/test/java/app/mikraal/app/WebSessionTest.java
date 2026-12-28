@@ -370,15 +370,29 @@ class WebSessionTest extends IntegrationTest {
         }
         problem(browser().call("GET", "/v1/accounts/me", null), 401, "unauthenticated");
 
-        // Keycloak renews for 30 minutes without use.
         Browser expired = signIn(browser(), ANA);
-        later(Duration.ofMinutes(31));
+        later(Duration.ofDays(31));
         problem(expired.call("GET", "/v1/accounts/me", null), 401, "session-closed");
         JsonNode s = state(expired);
         assertThat(s.path("stage").asString()).isEqualTo("anonymous");
         assertThat(s.path("ended").asBoolean()).isTrue();
         assertThat(expired.cookies()).doesNotContainKey(COOKIE);
         assertThat(state(expired).has("ended")).isFalse();
+    }
+
+    @Test
+    void a_family_stays_in_for_thirty_days_and_not_one_more_however_much_it_is_used() throws Exception {
+        Browser b = browser();
+        List<String> cookie = signIn(b, ANA).cookies().containsKey(COOKIE) ? List.of(b.cookies().get(COOKIE)) : List.of();
+        // Weeks without opening the app.
+        later(Duration.ofDays(20));
+        assertThat(b.call("GET", "/v1/accounts/me", null).statusCode()).isEqualTo(200);
+        later(Duration.ofDays(9));
+        assertThat(b.call("GET", "/v1/accounts/me", null).statusCode()).isEqualTo(200);
+        // The same session all along, and using it does not make it longer.
+        assertThat(cookie).containsExactly(b.cookies().get(COOKIE));
+        later(Duration.ofDays(1).plusMinutes(1));
+        problem(b.call("GET", "/v1/accounts/me", null), 401, "session-closed");
     }
 
     @Test
@@ -562,6 +576,9 @@ class WebSessionTest extends IntegrationTest {
         later(Duration.ofMinutes(61));
         assertThat(sessions.removeExpired()).isPositive();
         assertThat(count("sign_in_attempt")).isZero();
+        assertThat(b.call("GET", "/v1/accounts/me", null).statusCode()).isEqualTo(200);
+        later(Duration.ofDays(31));
+        assertThat(sessions.removeExpired()).isPositive();
         assertThat(count("web_session")).isZero();
     }
 

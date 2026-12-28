@@ -192,8 +192,8 @@ test("the session expires halfway through an application: a clear message, and t
   await page.getByRole("link", { name: /Brezo/ }).first().click();
   await applyUpToTheName(page);
 
-  // The local provider renews for half an hour without use.
-  await moveClock(40);
+  // A session lasts 30 days.
+  await moveClock(31 * 24 * 60);
   // /entrar asks where the person is. The clock goes back only after its answer: before, the session would be valid again.
   const asked = page.waitForResponse((r) => new URL(r.url()).pathname === "/v1/session");
   await next(page);
