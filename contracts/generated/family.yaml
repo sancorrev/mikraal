@@ -2517,9 +2517,7 @@ components:
           type: string
           minLength: 1
           maxLength: 200
-          description: Street
-          number: null
-          floor: null
+          description: Street, number, floor
         postalCode:
           type: string
           pattern: ^[0-9]{5}$
@@ -2856,8 +2854,7 @@ components:
           format: uuid
         name:
           type: string
-          description: Original name
-          cleaned: null
+          description: Original name, cleaned
         mimeType:
           type: string
           enum:
@@ -2980,8 +2977,7 @@ components:
           type: string
         groupMessage:
           type: string
-          description: The group's text on rejection
-          if any: null
+          description: The group's text on rejection, if any
         submittedAt:
           type: string
           format: date-time
@@ -3053,8 +3049,7 @@ components:
           type: string
           format: email
           maxLength: 254
-          description: Of the other guardians
-          to invite them. The one filling in comes from their account: null
+          description: Of the other guardians, to invite them. The one filling in comes from their account
         isMe:
           type: boolean
           description: Is the one filling in (at most one)
@@ -3194,8 +3189,7 @@ components:
           description: What remained, if approved or adjusted. With `adjusted` the app shows the difference
         familyMessage:
           type: string
-          description: The group's reason or comment
-          shown as written: null
+          description: The group's reason or comment, shown as written
         resolvedAt:
           type: string
           format: date-time
@@ -3240,8 +3234,7 @@ components:
           $ref: "#/components/schemas/MemberData"
         value:
           $ref: "#/components/schemas/MemberData"
-          description: What the family sent
-          kept also when rejected: null
+          description: What the family sent, kept also when rejected
         decisions:
           type: array
           items:
@@ -3265,8 +3258,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/FamilyDataChange"
-          description: The open one first
-          then the last 10 resolved: null
+          description: The open one first, then the last 10 resolved
         current:
           $ref: "#/components/schemas/MemberData"
           description: The data now in the record
@@ -3289,8 +3281,7 @@ components:
           $ref: "#/components/schemas/DocumentStatus"
         actionNeeded:
           type: boolean
-          description: Missing or expired
-          and mandatory or requested: null
+          description: Missing or expired, and mandatory or requested
         requested:
           type: boolean
           description: The group asked for it in this round
@@ -3305,8 +3296,7 @@ components:
           $ref: "#/components/schemas/FamilyChangeRequest"
         lastRejected:
           $ref: "#/components/schemas/FamilyChangeRequest"
-          description: The last request
-          if it was rejected and nothing newer was sent: null
+          description: The last request, if it was rejected and nothing newer was sent
         signature:
           $ref: "#/components/schemas/FamilySignature"
           description: "`read-and-sign`: the signature that counts in this round (the last one)"
@@ -3336,8 +3326,7 @@ components:
               - section_coordinator
               - secretary
               - group_coordinator
-          description: Who in the kraal can open it
-          besides the guardians with rights: null
+          description: Who in the kraal can open it, besides the guardians with rights
         current:
           type: object
           x-public: family
@@ -3467,9 +3456,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/SuggestedContact"
-          description: The guardians
-          in order: null
-          to start the emergency contacts from: null
+          description: The guardians, in order, to start the emergency contacts from
         declaration:
           $ref: "#/components/schemas/HealthDeclaration"
         canSubmit:
@@ -3513,9 +3500,7 @@ components:
           type:
             - string
             - "null"
-          description: The account's name
-          for «Hola: null
-          Ana»: null
+          description: The account's name, for «Hola, Ana»
         group:
           oneOf:
             - $ref: "#/components/schemas/HomeGroup"
@@ -3525,9 +3510,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/HomePerson"
-          description: The children the account manages in the active group and
-          if holder: null
-          the account's own person (isMe): null
+          description: The children the account manages in the active group and, if holder, the account's own person (isMe)
         showSelector:
           type: boolean
           description: More than one person to choose from; the app then offers «All» as the first value
@@ -3536,16 +3519,14 @@ components:
             - string
             - "null"
           format: uuid
-          description: The filter applied
-          if any: null
+          description: The filter applied, if any
         pending:
           $ref: "#/components/schemas/HomePending"
         inGroupHands:
           type: array
           items:
             $ref: "#/components/schemas/HomeInReview"
-          description: Sent and not resolved
-          oldest first: null
+          description: Sent and not resolved, oldest first
         complete:
           type: boolean
           description: Every provider answered
@@ -3565,8 +3546,7 @@ components:
         generatedAt:
           type: string
           format: date-time
-          description: Server time of this answer
-          for the offline copy: null
+          description: Server time of this answer, for the offline copy
     FamilyNotice:
       x-public: family
       type: object
@@ -3732,8 +3712,7 @@ components:
           description: The adult holder's own record
         canConfirm:
           type: boolean
-          description: This account can answer (the `documents` right and the right to view the health record
-          or holder): null
+          description: This account can answer (the `documents` right and the right to view the health record, or holder)
         healthOpened:
           type: boolean
           description: This account opened the health record since the period opened
@@ -3757,8 +3736,7 @@ components:
         deadline:
           type: string
           format: date
-          description: Last day
-          in the group's time zone: null
+          description: Last day, in the group's time zone
         openedAt:
           type: string
           format: date-time
@@ -3862,8 +3840,7 @@ components:
           type: string
         family:
           type: boolean
-          description: Guardian of some member
-          or an adult member managing their own record: null
+          description: Guardian of some member, or an adult member managing their own record
         kraal:
           type: boolean
           description: Has a current position in the group
@@ -4031,8 +4008,7 @@ components:
           type: string
           minLength: 1
           maxLength: 2000
-          description: Only with «yes»
-          and then required: null
+          description: Only with «yes», and then required
     HealthChangeStatus:
       x-public: common
       type: string
@@ -4299,8 +4275,7 @@ components:
             - string
             - "null"
           format: uuid
-          description: Null for the child of an enrollment
-          who is not a member yet: null
+          description: Null for the child of an enrollment, who is not a member yet
         name:
           type:
             - string
@@ -4358,8 +4333,7 @@ components:
             - string
             - "null"
           format: date-time
-          description: Since when it is pending
-          if known: null
+          description: Since when it is pending, if known
         target:
           $ref: "#/components/schemas/HomeTarget"
     HomePerson:
@@ -4628,8 +4602,7 @@ components:
           items:
             type: string
             format: uuid
-          description: The pages
-          in order: null
+          description: The pages, in order
         expiresOn:
           type: string
           format: date
@@ -4910,8 +4883,7 @@ components:
           description: guardian of some members or holder of their own record
         people:
           type: array
-          description: The children it links to
-          or the person themselves: null
+          description: The children it links to, or the person themselves
           items:
             $ref: "#/components/schemas/NamedPerson"
         expiresIn:
@@ -5018,8 +4990,7 @@ components:
         versionId:
           type: string
           format: uuid
-          description: The text version to sign; with wording
-          it points to an entry of `texts`: null
+          description: The text version to sign; with wording, it points to an entry of `texts`
         wording:
           type: string
           enum:
@@ -5120,8 +5091,7 @@ components:
           type: array
           items:
             type: string
-          description: Who can sign for the member
-          for a guardian who cannot: null
+          description: Who can sign for the member, for a guardian who cannot
         sharedWith:
           type: array
           items:
@@ -5423,8 +5393,7 @@ components:
             - ca-ES
             - ca-ES-valencia
             - eu-ES
-          description: The language of the text served
-          which may be a fallback: null
+          description: The language of the text served, which may be a fallback
         wording:
           type: string
           enum:
@@ -5448,12 +5417,10 @@ components:
           type: array
           items:
             type: string
-          description: Names of who can sign for this member (guardians with `sign`
-          or the member if adult and holder): null
+          description: Names of who can sign for this member (guardians with `sign`, or the member if adult and holder)
         signature:
           $ref: "#/components/schemas/FamilySignature"
-          description: The signature that counts in this round
-          if any: null
+          description: The signature that counts in this round, if any
     SignaturesDone:
       x-public: family
       type: object

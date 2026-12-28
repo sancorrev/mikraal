@@ -3175,9 +3175,7 @@ components:
           type: string
           minLength: 1
           maxLength: 200
-          description: Street
-          number: null
-          floor: null
+          description: Street, number, floor
         postalCode:
           type: string
           pattern: ^[0-9]{5}$
@@ -3468,13 +3466,11 @@ components:
           items:
             type: string
             format: uuid
-          description: Pages kept
-          among those sent: null
+          description: Pages kept, among those sent
         expiresOn:
           type: string
           format: date
-          description: Corrected expiry date
-          for types with `expiry-date` validity: null
+          description: Corrected expiry date, for types with `expiry-date` validity
         familyMessage:
           type: string
           maxLength: 1000
@@ -3508,7 +3504,8 @@ components:
         - request
         - version
       properties:
-        summary: '{ $ref: "#/components/schemas/ChangeRequestSummary" }'
+        summary:
+          $ref: "#/components/schemas/ChangeRequestSummary"
         request:
           $ref: "#/components/schemas/KraalChangeRequest"
         current:
@@ -3751,8 +3748,7 @@ components:
           format: uuid
         name:
           type: string
-          description: Original name
-          cleaned: null
+          description: Original name, cleaned
         mimeType:
           type: string
           enum:
@@ -3864,8 +3860,7 @@ components:
           description: Only read-and-sign (package 06)
         currentTextVersion:
           type: integer
-          description: Last published text version (read-and-sign); without one
-          families do not see the type: null
+          description: Last published text version (read-and-sign); without one, families do not see the type
     DocumentTypeChange:
       x-public: kraal
       type: object
@@ -4085,8 +4080,7 @@ components:
           type: string
         family:
           type: boolean
-          description: Guardian of some member
-          or an adult member managing their own record: null
+          description: Guardian of some member, or an adult member managing their own record
         kraal:
           type: boolean
           description: Has a current position in the group
@@ -4215,8 +4209,7 @@ components:
           type: string
           minLength: 1
           maxLength: 2000
-          description: Only with «yes»
-          and then required: null
+          description: Only with «yes», and then required
     HealthChangeInbox:
       x-public: kraal
       type: object
@@ -4796,8 +4789,7 @@ components:
             properties:
               index:
                 type: integer
-                description: Position
-                to set their rights on admission: null
+                description: Position, to set their rights on admission
               name:
                 type: string
               surnames:
@@ -5276,9 +5268,7 @@ components:
               matches:
                 type: string
                 format: uuid
-                description: Group member with the same name
-                surnames and date: null
-                if any: null
+                description: Group member with the same name, surnames and date, if any
     MemberData:
       x-public: common
       type: object
@@ -5811,8 +5801,7 @@ components:
         deadline:
           type: string
           format: date
-          description: Last day
-          in the group's time zone; from today to a year ahead: null
+          description: Last day, in the group's time zone; from today to a year ahead
         message:
           type: string
           minLength: 1
@@ -5933,8 +5922,7 @@ components:
           description: guardian of some members or holder of their own record
         people:
           type: array
-          description: The children it links to
-          or the person themselves: null
+          description: The children it links to, or the person themselves
           items:
             $ref: "#/components/schemas/NamedPerson"
         expiresIn:
@@ -6019,8 +6007,7 @@ components:
         staying:
           type: integer
           minimum: 0
-          description: Of them
-          those who are in it now: null
+          description: Of them, those who are in it now
         overCapacity:
           type: boolean
     Problem:
@@ -6163,8 +6150,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PreviewMember"
-          description: Current members of the open round
-          in name order: null
+          description: Current members of the open round, in name order
         renewingMembers:
           type: integer
           minimum: 0
@@ -6231,8 +6217,7 @@ components:
           format: date-time
         fullView:
           type: boolean
-          description: False for the secretary
-          who only sees who does not continue: null
+          description: False for the secretary, who only sees who does not continue
         totals:
           $ref: "#/components/schemas/RenewalCounts"
         remindableAccounts:

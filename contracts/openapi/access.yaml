@@ -260,7 +260,7 @@ components:
       properties:
         groupId: { type: string, format: uuid }
         groupName: { type: string }
-        family: { type: boolean, description: Guardian of some member, or an adult member managing their own record }
+        family: { type: boolean, description: "Guardian of some member, or an adult member managing their own record" }
         kraal: { type: boolean, description: Has a current position in the group }
     SessionState:
       x-public: common
