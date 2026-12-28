@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -28,6 +29,9 @@ import org.springframework.test.context.DynamicPropertySource;
 /**
  * Outside the local profile the adjustable clock, its routes, the seed and the "bruno" client do not exist.
  * It starts with the "test" profile, which only adds the development master key.
+ *
+ * <p>Its context is closed at the end: as in production, its notifications queue runs by itself, on the same database, and
+ * would send what the next test classes expect from theirs.
  */
 @SpringBootTest(classes = MikraalApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
@@ -46,6 +50,7 @@ import org.springframework.test.context.DynamicPropertySource;
         })
 @ActiveProfiles("test")
 @Import(TestSetup.class)
+@DirtiesContext
 class ProductionProfileTest {
 
     @DynamicPropertySource
