@@ -8,45 +8,58 @@ const BACKEND = process.env.MIKRAAL_API_URL ?? "http://localhost:8080";
 export const PROVIDER = /^http:\/\/localhost:8180\//;
 export const SESSION_COOKIE = "__Host-mikraal-family";
 
-/** The local environment's test password, from the root `.env`, which is never committed. */
-export const SEED_PASSWORD = (() => {
+/** The local environment's test secrets, from the root `.env`, which is never committed. */
+const fromEnv = (name: string) => {
   const env = readFileSync(join(__dirname, "../../../.env"), "utf8");
-  const value = env.match(/^SEED_PASSWORD=(.+)$/m)?.[1]?.trim();
-  if (!value) throw new Error("Missing SEED_PASSWORD in .env: run make up");
+  const value = env.match(new RegExp(`^${name}=(.+)$`, "m"))?.[1]?.trim();
+  if (!value) throw new Error(`Missing ${name} in .env: run make up`);
   return value;
-})();
+};
+export const SEED_PASSWORD = fromEnv("SEED_PASSWORD");
+/** The secret of the seed's second factors. */
+export const SEED_TOTP = fromEnv("SEED_TOTP");
 
 export const ANA = "ana.campos@example.com";
 export const JAVIER = "javier.herrero@example.com";
 
 export const newEmail = () => `app-${randomUUID().slice(0, 8)}@example.com`;
-const newPassword = () => `made-up-${randomUUID()}`;
+export const newPassword = () => `made-up-${randomUUID()}`;
 
-/** The link in the verification email, as the person would open it. */
-async function verificationLink(page: Page, email: string) {
-  let link = "";
+/** The last email with that subject, once it arrives, and the link the person would open. */
+export async function lastEmail(page: Page, email: string, subject: string) {
+  let last = { html: "", text: "", link: "" };
   await expect
     .poll(async () => {
-      const found = await (await page.request.get(`${MAILBOX}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`)).json();
+      const query = encodeURIComponent(`to:"${email}" subject:"${subject}"`);
+      const found = await (await page.request.get(`${MAILBOX}/api/v1/search?query=${query}`)).json();
       if (!found.messages?.length) return "";
       const message = await (await page.request.get(`${MAILBOX}/api/v1/message/${found.messages[0].ID}`)).json();
-      return (link = message.Text.match(/https?:\/\/\S+action-token\S+/)?.[0] ?? "");
+      last = { html: message.HTML, text: message.Text, link: message.Text.match(/https?:\/\/\S+/)?.[0] ?? "" };
+      return last.link;
     })
-    .toContain("action-token");
-  return link;
+    .not.toBe("");
+  return last;
 }
+export const CONFIRM = "Confirma tu correo";
+export const NOTICE = "Ya tienes cuenta";
+export const RECOVER = "Elige otra contraseña";
 
 /** At the provider's registration page: address, email verified through its link and password. Ends back in the app. */
 export async function signUpAtProvider(page: Page, email = newEmail()) {
   await expect(page).toHaveURL(PROVIDER);
   await page.locator("input[name=email]").fill(email);
-  await page.locator("input[type=submit]").click();
-  await page.goto(await verificationLink(page, email));
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await expect(page.getByRole("heading", { name: "Te hemos escrito" })).toBeVisible();
+  await page.goto((await lastEmail(page, email, CONFIRM)).link);
   const password = newPassword();
-  await page.locator("input[name=password-new]").fill(password);
-  await page.locator("input[name=password-confirm]").fill(password);
-  await page.locator("[type=submit]").first().click();
+  await choosePassword(page, password);
   return { email, password };
+}
+
+export async function choosePassword(page: Page, password: string) {
+  await page.getByLabel("Contraseña", { exact: true }).fill(password);
+  await page.getByLabel("Escríbela otra vez").fill(password);
+  await page.getByRole("button", { name: "Guardar y seguir" }).click();
 }
 
 /** At the provider's sign-in page. */

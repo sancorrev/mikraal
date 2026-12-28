@@ -11,6 +11,8 @@ export default defineConfig({
   timeout: 60_000,
   reporter: [["list"]],
   use: { baseURL: "http://localhost:3000", viewport: { width: 390, height: 844 }, locale: "es-ES", trace: "off" },
+  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01 } },
+  snapshotPathTemplate: "{testDir}/__screenshots__/{arg}{ext}",
   projects: [
     // Only Chromium: Safari's engine does not keep `Secure` cookies on http://localhost.
     { name: "chromium", use: { browserName: "chromium" } },

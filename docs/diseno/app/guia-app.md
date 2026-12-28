@@ -49,9 +49,17 @@ Los nombres, correos y grupos de las imágenes son ejemplos.
 | 13 | ¿Está todo bien? | Enviar → 14 | Paso 5. Los lápices llevan a 09 y 11 y vuelven aquí. Pulsar dos veces envía una |
 | 14 | Solicitud enviada | Ir al inicio → provisional | Sin volver atrás. Los estados salen de los datos |
 
-**02, 03 y 04 serán páginas del proveedor de identidad** (D8, 28 dic 2026), y recuperar la contraseña también. Estas pantallas son la referencia de su aspecto. 05 sigue en la app.
+**02, 03 y 04 son páginas del proveedor de identidad** (D8, 28 dic 2026), y recuperar la contraseña también. Las imágenes mandan en su aspecto, con estos cambios (S247). 05 sigue en la app.
 
-**Provisional** es una pantalla sencilla, con este estilo, que dice qué irá ahí y permite volver. **Sin diseñar todavía:** recuperar contraseña, escanear QR, «Ya estoy dentro», inscripción «Para mí» y lo de dentro de la app que no esté en 15 a 26. No los inventes.
+- **03** pide solo el correo: la contraseña se elige al abrir el enlace, y las dos casillas están en 05.
+- **04** dice que abras el enlace que ha llegado, en vez de pedir seis cifras. Sin casillas ni botón morado: «Otro correo en 0:45» y «Cambiar correo».
+- Si el correo ya tiene cuenta, se ve lo mismo: nunca se dice en pantalla.
+- El kraal usa las mismas páginas: ningún texto da por hecho que quien entra es una familia.
+- Un campo con el foco se pone `lila`; con un error, borde `tinta` y el texto debajo.
+
+Las demás (recuperar, elegir contraseña, código, enlaces y errores) no tienen imagen: están hechas con estos componentes, y sus capturas en `web/family/e2e-real/__screenshots__`.
+
+**Provisional** es una pantalla sencilla, con este estilo, que dice qué irá ahí y permite volver. **Sin diseñar todavía:** escanear QR, «Ya estoy dentro», inscripción «Para mí» y lo de dentro de la app que no esté en 15 a 26. No los inventes.
 
 El borrador de la solicitud se guarda en cada paso y se retoma donde se dejó. El nombre de la persona («Nora») sale en los titulares desde el paso 3.
 

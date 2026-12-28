@@ -59,6 +59,8 @@ services:
       KC_HOSTNAME: http://localhost:8180
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HEALTH_ENABLED: "true"
+      # Pages that nobody here uses and that would not look like mikraal.
+      KC_FEATURES_DISABLED: account,device-flow
       SEED_PASSWORD: "${SEED_PASSWORD:?Missing .env, copy .env.example}"
       SEED_TOTP: "${SEED_TOTP:?Missing .env, copy .env.example}"
       KEYCLOAK_BACKEND_SECRET: "${KEYCLOAK_BACKEND_SECRET:?Missing in .env, copy .env.example}"
@@ -67,6 +69,8 @@ services:
     ports: ["8180:8080"]
     volumes:
       - ./keycloak/mikraal-realm.json:/opt/keycloak/data/import/mikraal-realm.json:ro
+      # mikraal's pages and emails, and the sign-up that does not say who has an account. `make up` builds it.
+      - ./keycloak/extension/build/libs/mikraal-keycloak.jar:/opt/keycloak/providers/mikraal-keycloak.jar:ro
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
       interval: 5s

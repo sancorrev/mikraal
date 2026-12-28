@@ -1,6 +1,8 @@
 {
   "realm": "mikraal",
   "displayName": "mikraal",
+  "loginTheme": "mikraal",
+  "emailTheme": "mikraal",
   "enabled": true,
   "sslRequired": "none",
   "registrationAllowed": true,
@@ -22,11 +24,70 @@
   "otpPolicyPeriod": 30,
   "otpPolicyCodeReusable": true,
   "otpPolicyLookAheadWindow": 1,
+  "accessCodeLifespan": 60,
+  "accessCodeLifespanLogin": 3600,
+  "accessCodeLifespanUserAction": 1800,
+  "actionTokenGeneratedByUserLifespan": 1800,
+  "attributes": {
+    "actionTokenGeneratedByUserLifespan.verify-email": "3600",
+    "actionTokenGeneratedByUserLifespan.reset-credentials": "1800"
+  },
+  "eventsEnabled": false,
+  "eventsListeners": [],
+  "browserSecurityHeaders": {
+    "contentSecurityPolicy": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self' http://localhost:3000 http://localhost:3001; base-uri 'none'; frame-ancestors 'none'",
+    "xContentTypeOptions": "nosniff",
+    "xFrameOptions": "DENY",
+    "referrerPolicy": "no-referrer",
+    "xRobotsTag": "none",
+    "strictTransportSecurity": "max-age=31536000; includeSubDomains"
+  },
+  "requiredActions": [
+    {
+      "alias": "VERIFY_EMAIL",
+      "name": "Verify Email",
+      "providerId": "VERIFY_EMAIL",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 10,
+      "config": {
+        "emailResendCooldownSeconds": "45"
+      }
+    },
+    {
+      "alias": "UPDATE_PASSWORD",
+      "name": "Update Password",
+      "providerId": "UPDATE_PASSWORD",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 20,
+      "config": {}
+    },
+    {
+      "alias": "CONFIGURE_TOTP",
+      "name": "Configure OTP",
+      "providerId": "CONFIGURE_TOTP",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 30,
+      "config": {}
+    },
+    {
+      "alias": "update_user_locale",
+      "name": "Update User Locale",
+      "providerId": "update_user_locale",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 1000,
+      "config": {}
+    }
+  ],
   "defaultLocale": "es",
   "internationalizationEnabled": true,
   "supportedLocales": [
     "es",
     "ca",
+    "ca-ES-valencia",
     "eu"
   ],
   "clients": [
@@ -39,8 +100,10 @@
       "directAccessGrantsEnabled": false,
       "implicitFlowEnabled": false,
       "attributes": {
-        "pkce.code.challenge.method": "S256"
+        "pkce.code.challenge.method": "S256",
+        "mikraal.audience": "families"
       },
+      "baseUrl": "http://localhost:3000/entrar",
       "redirectUris": [
         "http://localhost:3000/v1/session/callback"
       ],
@@ -81,6 +144,7 @@
       "attributes": {
         "pkce.code.challenge.method": "S256"
       },
+      "baseUrl": "http://localhost:3001/",
       "redirectUris": [
         "http://localhost:3001/v1/session/callback"
       ],
@@ -551,6 +615,107 @@
           "authenticatorConfig": "amr-otp-direct"
         }
       ]
+    },
+    {
+      "alias": "mikraal registration",
+      "description": "Sign-up that never says whether the email had an account (S31)",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "registration-page-form",
+          "authenticatorFlow": true,
+          "flowAlias": "mikraal registration form",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "mikraal-confirm-email",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "mikraal registration form",
+      "description": "Only the email",
+      "providerId": "form-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "mikraal-sign-up",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "mikraal reset credentials",
+      "description": "Recover the password with a link, and the second factor if there is one",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "reset-credentials-choose-user",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "reset-credential-email",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "mikraal reset otp",
+          "requirement": "CONDITIONAL",
+          "priority": 30,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "reset-password",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 40,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "mikraal reset otp",
+      "description": "The mailbox does not take the place of the second factor",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-configured",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "amr-otp-reset"
+        }
+      ]
     }
   ],
   "authenticatorConfig": [
@@ -581,10 +746,19 @@
         "default.reference.value": "otp",
         "default.reference.maxAge": "36000"
       }
+    },
+    {
+      "alias": "amr-otp-reset",
+      "config": {
+        "default.reference.value": "otp",
+        "default.reference.maxAge": "36000"
+      }
     }
   ],
   "browserFlow": "mikraal browser",
   "directGrantFlow": "mikraal direct grant",
+  "registrationFlow": "mikraal registration",
+  "resetCredentialsFlow": "mikraal reset credentials",
   "components": {
     "org.keycloak.userprofile.UserProfileProvider": [
       {

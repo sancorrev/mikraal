@@ -14,7 +14,7 @@ Hay dos formas:
 | Programa | Para qué | Comprobar |
 |---|---|---|
 | Git | Descargar el proyecto | `git --version` |
-| [Node](https://nodejs.org) 22 o posterior | La app | `node -v` |
+| [Node](https://nodejs.org) 22 o posterior | La app y, en la completa, las páginas de acceso | `node -v` |
 | pnpm 10 | La app. Con Node puesto: `npm install -g pnpm@10.28.0` | `pnpm -v` |
 | [Docker](https://docs.docker.com/get-docker/) con Compose, **abierto** | Solo la completa | `docker compose version` |
 | [Java 21](https://adoptium.net) (JDK) | Solo la completa: compilar el backend | `java -version` |
@@ -36,7 +36,7 @@ git clone -b claude/busy-cerf-1d5f08 https://github.com/sancorrev/mikraal.git
 cd mikraal
 ```
 
-Si ya lo tenías, entra en su carpeta y actualízalo con `git pull`.
+Si ya lo tenías, ve a [Si ya lo tenías montado](#si-ya-lo-tenías-montado).
 
 ## Rápida: solo las pantallas
 
@@ -104,11 +104,10 @@ verla a tamaño de móvil, en Chrome: `F12` y el icono del móvil.
 
 ### 3. Crear una cuenta y pedir plaza
 
-1. Pulsa **Crear cuenta**. Se abre la página de acceso, todavía con el aspecto de serie de Keycloak: su diseño es la parte
-   siguiente.
+1. Pulsa **Crear cuenta**. Se abre la página de acceso, que está en otra dirección (`localhost:8180`).
 2. Escribe un correo inventado que acabe en `@example.com`. No sale ningún correo de verdad.
-3. Abre el buzón de pruebas, <http://localhost:8025>, y pulsa el enlace del mensaje **en el mismo navegador**. Caduca a los
-   5 minutos.
+3. Abre el buzón de pruebas, <http://localhost:8025>, y pulsa el enlace del mensaje **en el mismo navegador**. Vale
+   60 minutos.
 4. Elige una contraseña de al menos 12 caracteres.
 5. De vuelta en la app, rellena «¿Cómo te llamas?» y marca las dos casillas.
 6. Busca **Brezo**, abre el grupo y pulsa **Pedir plaza**. Sigue los pasos hasta «Solicitud en marcha».
@@ -163,6 +162,28 @@ pnpm dev:kraal
 - <http://localhost:3001/galeria>: los componentes.
 - <http://localhost:3001/simulador>: cambiar de cargo y ver qué cambia.
 
+## Si ya lo tenías montado
+
+Desde la raíz del proyecto:
+
+```bash
+git pull
+```
+
+Con la forma rápida, basta con `pnpm install` en `web/` y arrancar la app otra vez. Con la completa, además:
+
+```bash
+make up
+```
+
+```bash
+docker compose -f infra/local/compose.yml --env-file .env up -d --force-recreate --wait keycloak
+```
+
+La segunda vuelve a crear el acceso: se pierden las cuentas que hayas creado a mano y vuelven las de la tabla. Los datos de los grupos se
+conservan, así que no hace falta repetir `make seed`. `make up` necesita ahora Node 22 o posterior, porque también prepara las
+páginas de acceso.
+
 ## Direcciones útiles
 
 | Qué | Dónde |
@@ -206,7 +227,9 @@ de acceso, y ya no podrás entrar con ellas. Las de la tabla de arriba sí vuelv
 | La app dice «Ahora mismo no podemos hacerlo» o «Algo ha fallado por nuestra parte» | Mira si <http://localhost:8080/health> responde. Si no, `make up` |
 | «Crear cuenta» no lleva a la página de acceso, sino a una de la app | Está con datos inventados: arráncala con las dos variables `MIKRAAL_…` |
 | No consigues entrar | Mira que no sea Safari y que la dirección sea `localhost`, no `127.0.0.1` ni otra |
-| El enlace del correo ha caducado | En la página «Verificación del email», pulsa «Haz clic aquí» y te llega otro. Si ya la cerraste, crea la cuenta con otro correo |
+| Las páginas de acceso tienen el aspecto de Keycloak, no el de mikraal | Tu Keycloak es de antes: [Si ya lo tenías montado](#si-ya-lo-tenías-montado) |
+| El enlace del correo ha caducado | Pulsa otra vez **Crear cuenta** con el mismo correo y te llega otro |
+| No llega ningún correo | Hay un límite de cinco por hora para cada dirección. Usa otra, o vuelve a crear Keycloak con la orden de debajo de esta tabla |
 | Te pide entrar otra vez antes de 30 días | La sesión dura 30 días desde que entras. Si acaba antes, tu Keycloak es de antes de fijar esa duración o se ha vuelto a crear desde que entraste. Lo primero se arregla volviéndolo a crear, con la orden de debajo de esta tabla |
 | Un documento no se sube desde la app | Tu almacén es de antes de admitirlo: repite `make up`. La dirección tiene que ser `http://localhost:3000` |
 | No sabes qué le pasa al backend | `make logs` enseña lo que va diciendo |

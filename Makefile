@@ -12,7 +12,7 @@ C ?=
 
 ## Starts the whole local environment and waits until it is healthy.
 up: .env
-	$(GRADLE) :app:bootJar -q
+	$(GRADLE) :app:bootJar :keycloak-extension:jar -q
 	$(COMPOSE) up -d --build --wait
 
 ## Stops the local environment (data is kept).

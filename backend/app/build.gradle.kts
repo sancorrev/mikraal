@@ -32,8 +32,14 @@ tasks.processTestResources {
     from(rootProject.file("../contracts")) { into("contracts"); include("openapi/**", "generated/**") }
 }
 
+// The local Keycloak of the tests has mikraal's pages and emails, as the one of `make up`.
+val keycloakExtension: Configuration = configurations.create("keycloakExtension") { isTransitive = false }
+dependencies { keycloakExtension(project(":keycloak-extension", "keycloakProvider")) }
+
 tasks.test {
     useJUnitPlatform { excludeTags("load") }
+    inputs.files(keycloakExtension).withPropertyName("keycloakExtension").withPathSensitivity(PathSensitivity.NONE)
+    jvmArgumentProviders.add { listOf("-Dmikraal.keycloak-extension=${keycloakExtension.singleFile}") }
     // For the test that importing another module's internal class does not compile.
     dependsOn(":modules:groups:impl:writeClasspath", ":modules:groups:impl:compileJava")
     systemProperty("mikraal.classpath.groups-impl",
