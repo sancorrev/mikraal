@@ -244,6 +244,7 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | S215 | Sin cargo en el grupo activo | `/v1/kraal/workspace` responde 403 `not-linked-to-group`, también si el cargo ha terminado. Sin grupo elegido, 409 `no-active-group` | Sesión por web y espacio de trabajo, 28 dic |
 | S216 | Dirección con la que se elige la cookie | En local las dos webs comparten las cookies de `localhost`. El backend mira `X-Forwarded-Host` solo para elegir entre las que han llegado; nunca da permisos por ella | Sesión por web y espacio de trabajo, 28 dic |
 | S217 | Estado de los documentos de un hijo | `GET /v1/family/children` da `documents` con tres números. Sin el derecho de ver la ficha no viene, aunque pueda entregar o firmar. Lo que está en revisión no cuenta como «le toca». Si falla el cálculo, los hijos salen igual, sin números, y `unavailable` dice `documents`: la app debe decir que no lo sabe, no «al día» | Sesión por web y espacio de trabajo, 28 dic |
+| S218 | Desde qué web se sube al almacén de archivos | El navegador sube con un enlace firmado directamente al almacén, que tiene que admitir el origen de la web (CORS). En local, solo `http://localhost:3000`, la app; comprobado que desde otro origen el navegador lo bloquea. **En producción debe admitir solo el dominio de cada web, nunca `*`.** Cuando la web del kraal suba archivos desde el navegador (adjuntos del tablón), habrá que añadir el suyo, también en local | Subida desde la app, 28 dic |
 
 ## Diferencias entre documentos ya resueltas
 

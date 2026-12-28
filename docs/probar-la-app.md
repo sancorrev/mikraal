@@ -201,6 +201,7 @@ de acceso, y ya no podrás entrar con ellas. Las de la tabla de arriba sí vuelv
 | No consigues entrar | Mira que no sea Safari y que la dirección sea `localhost`, no `127.0.0.1` ni otra |
 | El enlace del correo ha caducado | En la página «Verificación del email», pulsa «Haz clic aquí» y te llega otro. Si ya la cerraste, crea la cuenta con otro correo |
 | Te pide entrar otra vez antes de 30 días | La sesión dura 30 días desde que entras. Si acaba antes, tu Keycloak es de antes de fijar esa duración o se ha vuelto a crear desde que entraste. Lo primero se arregla volviéndolo a crear, con la orden de debajo de esta tabla |
+| Un documento no se sube desde la app | Tu almacén es de antes de admitirlo: repite `make up`. La dirección tiene que ser `http://localhost:3000` |
 | No sabes qué le pasa al backend | `make logs` enseña lo que va diciendo |
 
 Para volver a crear Keycloak, desde la raíz. Se pierden las cuentas que hayas creado a mano; las de la tabla vuelven:

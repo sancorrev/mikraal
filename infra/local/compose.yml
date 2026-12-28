@@ -91,6 +91,8 @@ services:
       RUSTFS_ACCESS_KEY: mikraal
       RUSTFS_SECRET_KEY: mikraal-local-secret
       RUSTFS_CONSOLE_ENABLE: "true"
+      # The app uploads straight to the storage with a signed link: only its origin, never "*" (S218).
+      RUSTFS_CORS_ALLOWED_ORIGINS: "http://localhost:3000"
     ports: ["9000:9000", "9001:9001"]
     volumes:
       - file-data:/data
