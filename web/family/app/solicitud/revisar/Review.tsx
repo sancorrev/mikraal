@@ -16,7 +16,7 @@ import { ApiError } from "@/lib/http";
 import { useStepNav } from "@/lib/step-nav";
 import { FROM_REVIEW } from "../nombre/Name";
 import { StepAction, StepTop } from "../parts";
-import { fullName, relationshipText } from "../people";
+import { fullName, relationshipText } from "@/lib/people";
 import s from "../application.module.css";
 
 /**

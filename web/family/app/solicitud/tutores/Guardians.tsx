@@ -11,7 +11,7 @@ import { documentLanguage } from "@mikraal/common/i18n";
 import { useStepNav } from "@/lib/step-nav";
 import { FROM_REVIEW } from "../nombre/Name";
 import { StepAction, StepTop } from "../parts";
-import { fullName, initials, relationshipText } from "../people";
+import { fullName, initials, relationshipText } from "@/lib/people";
 import s from "../application.module.css";
 
 const MAX_GUARDIANS = 4;

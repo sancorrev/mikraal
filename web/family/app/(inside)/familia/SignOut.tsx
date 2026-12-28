@@ -7,7 +7,7 @@ import { Button, Notice } from "@/components/ui";
 import { access } from "@/lib/access";
 import { errorMessage } from "@/lib/errors";
 
-/** There is no designed place to close the session yet (package 09). The page is loaded again so nothing stays in memory. */
+/** The two ways to close the session, until its own screen (21) is built. The page is loaded again so nothing stays in memory. */
 export function SignOut() {
   const t = useT();
   const [busy, setBusy] = useState(false);

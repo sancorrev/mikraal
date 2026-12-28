@@ -1,0 +1,92 @@
+"use client";
+
+import { Row, RowIcon, Initial, Section, Title } from "@/components/inside/pieces";
+import { useLocale, useT } from "@/components/Locale";
+import { ButtonLink } from "@/components/ui";
+import { weekdayDate } from "@/lib/dates";
+import { shortName } from "@/lib/groups/names";
+import { inReviewPlace, inReviewTitle, pendingPlace, pendingText } from "@/lib/home/describe";
+import type { HomeInReview, HomeMember, HomePendingItem } from "@/lib/home/types";
+import { joinNames } from "@/lib/people";
+import u from "@/components/inside/inside.module.css";
+import s from "./home.module.css";
+
+/** «Nora y Mario», «Tú», or nothing if there is no name yet. */
+function useNames() {
+  const t = useT();
+  const locale = useLocale();
+  return (members: readonly HomeMember[]) =>
+    joinNames(locale, members.flatMap((m) => (m.isMe ? [t("home.you")] : m.name ? [m.name] : [])));
+}
+
+/** An application is told by whose it is and in which group; anything else, by its own name. */
+function usePendingWords(item: HomePendingItem) {
+  const t = useT();
+  const locale = useLocale();
+  const names = useNames()(item.members);
+  const words = pendingText(item);
+  const deadline = item.deadline && t(item.overdue ? "home.overdue" : "home.until", { date: weekdayDate(locale, item.deadline) });
+  const isPlace = item.target.screen === "enrollment";
+  const group = isPlace && item.reference ? shortName(item.reference.name) : "";
+  return {
+    who: isPlace ? group : names,
+    title: isPlace ? (names ? t("home.placeFor", { name: names }) : t(words.title)) : (item.reference?.name ?? t(words.title)),
+    detail: [t(words.detail), deadline].filter(Boolean).join(" · "),
+    button: t(words.button),
+  };
+}
+
+/** The first thing to do: big, and with the only button of the purple part. */
+export function FeaturedPending({ item }: { item: HomePendingItem }) {
+  const { who, title, detail, button } = usePendingWords(item);
+  return (
+    <section className={s.featured}>
+      <div className={s.featuredText}>
+        {who && <p className={s.who}>{who}</p>}
+        <Title as="h2" size={34}>{title}</Title>
+        <p className={s.strong}>{detail}</p>
+      </div>
+      <ButtonLink href={pendingPlace(item)} kind="white" arrow>{button}</ButtonLink>
+    </section>
+  );
+}
+
+export function PendingRow({ item }: { item: HomePendingItem }) {
+  const { who, title, detail } = usePendingWords(item);
+  return (
+    <li>
+      <Row
+        href={pendingPlace(item)}
+        lead={<Initial>{(item.members.length > 1 ? String(item.members.length) : who.charAt(0)) || "·"}</Initial>}
+        title={title}
+        detail={[who, detail].filter(Boolean).join(" · ")}
+      />
+    </li>
+  );
+}
+
+function HandsRow({ item }: { item: HomeInReview }) {
+  const t = useT();
+  const locale = useLocale();
+  const names = useNames()(item.members);
+  const isPlace = item.target.screen === "enrollment";
+  const date = weekdayDate(locale, item.since);
+  const title = isPlace && names ? t("home.placeFor", { name: names }) : (!isPlace && item.reference?.name) || t(inReviewTitle(item));
+  const detail = isPlace
+    ? [item.reference && shortName(item.reference.name), t("home.sentOn", { date })]
+    : [names, t("home.inReviewSince", { date })];
+  return <li><Row plain href={inReviewPlace(item)} lead={<RowIcon name="clock" />} title={title} detail={detail.filter(Boolean).join(" · ")} /></li>;
+}
+
+/** What the family sent and the group has not answered. It never counts as pending, so it has no background. */
+export function Hands({ items }: { items: readonly HomeInReview[] }) {
+  const t = useT();
+  if (items.length === 0) return null;
+  return (
+    <Section title={t("home.inGroupHands")} className={u.tight}>
+      <ul className={[u.rows, u.rowsPlain].join(" ")}>
+        {items.map((item) => <HandsRow key={`${item.kind}-${item.target.referenceId}-${item.target.memberIds.join()}`} item={item} />)}
+      </ul>
+    </Section>
+  );
+}
