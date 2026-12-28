@@ -1,0 +1,43 @@
+# mikraal web CI: the families app, the kraal web and what they share. Unit tests (with the rule that keeps the two
+# applications apart), types and builds. The Playwright tests with reference captures are run by hand for now.
+name: web
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "web/**"
+      - "contracts/generated/**"
+      - "docs/diseno/**"
+      - ".github/workflows/web.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: tests, types and builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm build:kraal
+      - run: pnpm typecheck
+      - name: The kraal web for production carries no invented data
+        run: pnpm --filter @mikraal/kraal check:production

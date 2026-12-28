@@ -1,0 +1,34 @@
+{
+  "nota": "Aspecto de la web del kraal: el de la app de familias (28 dic 2026). Aqui no hay ningun color: cada papel apunta a un color de app/tokens-app.json, o a la mezcla de dos. El tema oscuro sale de esos mismos colores y esta pendiente de aprobar (S206). Los espacios, los anchos y los cortes de pantalla siguen en tokens.json.",
+  "color": {
+    "surface": { "claro": "blanco", "oscuro": "tinta", "uso": "Fondo de la pagina, de los dialogos y de lo que va sobre `muted`." },
+    "muted": { "claro": "gris", "oscuro": { "de": "tinta", "con": "gris-control", "parte": 16 }, "uso": "Menu, tarjetas, filas, campos y botones discretos. Se separa del fondo por el color, sin borde." },
+    "muted-strong": { "claro": "gris-medio", "oscuro": { "de": "tinta", "con": "gris-control", "parte": 34 }, "uso": "Boton que aun no se puede usar, huecos mientras carga e iniciales." },
+    "ink": { "claro": "tinta", "oscuro": "blanco", "uso": "Texto. Tambien sobre `brand-soft`." },
+    "ink-soft": { "claro": "tinta-suave", "oscuro": "gris-punto", "uso": "Texto secundario. No sobre `brand-soft`, donde no llega a 4,5." },
+    "brand": { "claro": "morado", "oscuro": "morado", "uso": "Accion principal, lo que pide accion, casilla marcada y cabecera del detalle." },
+    "brand-soft": { "claro": "lila", "oscuro": "morado-oscuro", "uso": "Lo elegido (destino, fila, solicitud abierta) y la accion secundaria." },
+    "on-brand": { "claro": "blanco", "oscuro": "blanco", "uso": "Texto e iconos sobre `brand`." },
+    "control": { "claro": "gris-control", "oscuro": "gris-control", "uso": "Casilla sin marcar." },
+    "focus": { "claro": "tinta", "oscuro": "blanco", "uso": "Foco del teclado y anillo de un campo con error." },
+    "overlay": { "claro": "tinta", "oscuro": "tinta", "opacidad": { "claro": 48, "oscuro": 72 }, "uso": "Velo detras de dialogos y menu." }
+  },
+  "alto": {
+    "control": 48,
+    "main": 60
+  },
+  "tamano": {
+    "avatar": 40
+  },
+  "texto": {
+    "title": { "de": "titular", "uso": "Titulo de la pantalla. Uno." },
+    "heading": { "fuente": "Bricolage Grotesque", "peso": 700, "tamano": 27, "linea": 30, "interletrado-em": -0.035, "uso": "Titulo de un bloque, de un detalle y de un dialogo, como «Secciones» en 07." },
+    "initials": { "fuente": "Bricolage Grotesque", "peso": 700, "tamano": 15, "linea": 20, "interletrado-em": -0.035, "uso": "Iniciales de una persona." },
+    "action": { "de": "boton", "uso": "Boton principal de un dialogo o de una decision." },
+    "strong": { "fuente": "Inter", "peso": 600, "tamano": 16, "linea": 22, "uso": "Nombres, destinos, botones y valores que cambian." },
+    "body": { "fuente": "Inter", "peso": 400, "tamano": 16, "linea": 24, "uso": "Texto de lectura y campos." },
+    "small": { "de": "ayuda", "uso": "Fechas, seccion y ayudas." },
+    "small-strong": { "fuente": "Inter", "peso": 600, "tamano": 15, "linea": 21, "uso": "Chips y filtros." },
+    "label": { "de": "campo-etiqueta", "uso": "Cabecera de tabla y etiqueta de un campo." }
+  }
+}

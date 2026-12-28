@@ -12,6 +12,10 @@
     "start": "pnpm --filter @mikraal/family start",
     "test": "pnpm generate && pnpm -r test",
     "e2e": "pnpm generate && pnpm --filter @mikraal/family e2e",
-    "typecheck": "pnpm generate && pnpm -r typecheck"
+    "typecheck": "pnpm generate && pnpm -r typecheck",
+    "dev:kraal": "pnpm generate && MIKRAAL_DEPLOYMENT=local pnpm --filter @mikraal/kraal dev",
+    "build:kraal": "pnpm generate && MIKRAAL_DEPLOYMENT=local pnpm --filter @mikraal/kraal build",
+    "start:kraal": "pnpm --filter @mikraal/kraal start",
+    "e2e:kraal": "pnpm generate && pnpm --filter @mikraal/kraal e2e"
   }
 }

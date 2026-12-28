@@ -1,5 +1,6 @@
 packages:
   - family
+  - kraal
   - common
 onlyBuiltDependencies:
   - sharp

@@ -1,0 +1,40 @@
+{
+  "name": "@mikraal/kraal",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "generate": "node scripts/generate-api.mjs",
+    "dev": "pnpm generate && next dev -p 3001",
+    "build": "pnpm generate && next build",
+    "start": "next start -p 3001",
+    "typecheck": "pnpm generate && tsc --noEmit",
+    "test": "pnpm generate && vitest run",
+    "e2e": "playwright test",
+    "check:production": "pnpm generate && next build && node scripts/check-production.mjs"
+  },
+  "dependencies": {
+    "@mikraal/common": "workspace:*",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "lucide-react": "1.96.0",
+    "next": "16.5.3",
+    "openapi-fetch": "0.17.0",
+    "radix-ui": "1.10.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.63.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "^22",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19",
+    "openapi-typescript": "7.13.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7",
+    "yaml": "2.9.1"
+  }
+}

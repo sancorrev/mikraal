@@ -1,5 +1,7 @@
 # Guía de diseño de la web del kraal (gestión de familias)
 
+> **El aspecto es el de la app de familias (28 dic 2026).** Colores, letras, esquinas y botones salen de [tokens-kraal.json](tokens-kraal.json), que apunta a los de la app, y valen las «Reglas del estilo» de [app/guia-app.md](app/guia-app.md): solo morado, sin bordes ni sombras, esquina recta abajo a la derecha y todo lo pulsable de 48 o más. De esta guía siguen valiendo el marco, la navegación y los patrones. **Ya no valen** el botón y la barra en negro, los bordes, las alturas de 40 y 32, la cabecera `overline`, `radius-lg` ni el aspecto de las imágenes de abajo.
+
 Aquí trabajan la coordinación, la secretaría y la tesorería con lo que envían las familias. Solo se construye lo relacionado con familias.
 
 Referencias: [censo](pantallas/kraal-censo.png), [ficha de educando](pantallas/kraal-ficha-educando.png), [actividad](pantallas/kraal-actividad.png) y [tesorería](pantallas/kraal-tesoreria.png). Valen las reglas de color, estados, textos e iconos de [guia-familias.md](guia-familias.md); esto es lo que cambia en escritorio.

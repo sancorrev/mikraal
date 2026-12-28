@@ -5,10 +5,12 @@
   "exports": {
     "./tokens.css": "./src/generated/tokens.css",
     "./mosaic.css": "./src/generated/mosaic.css",
+    "./kraal-tokens.css": "./src/generated/kraal-tokens.css",
+    "./kraal-theme.css": "./src/generated/kraal-theme.css",
     "./*": "./src/*.ts"
   },
   "scripts": {
-    "generate": "node scripts/generate.mjs",
+    "generate": "node scripts/generate.mjs && node scripts/generate-kraal.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
