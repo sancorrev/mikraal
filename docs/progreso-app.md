@@ -9,6 +9,8 @@ Lo lleva quien ejecuta [docs/prompts/app-entrada.md](prompts/app-entrada.md). Si
 | 3 | Cuenta: 02 a 05 | Hecho |
 | 4 | Grupo: 06 y 07 | Hecho |
 | 5 | Solicitud: 08 a 14 | Hecho, con visto bueno |
+| 6 | Dentro, parte 1: 15 a 19 y 24 a 26 | Hecho, pendiente de visto bueno |
+| 7 | Dentro, parte 2: 20 a 23, y lo que está abajo | Pendiente |
 
 ## Cómo se arranca
 
@@ -18,7 +20,7 @@ Desde `web/` (Node 22 y pnpm 10):
 pnpm install
 pnpm dev            # http://localhost:3000, con /galeria
 pnpm build && pnpm start   # versión de producción en el puerto 3000, también visible desde la red local
-pnpm test           # pruebas de la función del mosaico (Vitest)
+pnpm test           # pruebas de funciones sueltas: mosaico, documentos y firma (Vitest)
 pnpm e2e            # Playwright en Chromium y WebKit, contra la versión de producción, con datos de mentira
 pnpm e2e:real       # Playwright en Chromium contra el backend de verdad (antes, make up && make seed)
 ```
@@ -123,7 +125,7 @@ logotipo, pluma e iconos. Lo generado no se sube: se cambia el JSON o el SVG y s
   nada si ya está instalada. Textos míos.
 - **Si un paso no puede cargar** (no se confirma la sesión), lo dice y la acción pasa a ser «Intentarlo otra vez».
 - **«Para mí»** lleva a una pantalla provisional: no está diseñada.
-- El Inicio provisional ofrece «Seguir con la solicitud» si hay un borrador, y el simulador tiene «Cerrar sesión».
+- El Inicio ofrece «Seguir con la solicitud» si hay un borrador, y el simulador tiene «Cerrar sesión».
 - **No pido** el correo ni el código de vínculo de la persona inscrita (`memberEmail`, `linkCode`): no están dibujados.
 - Márgenes a 24 donde la fuente dice 20, como en el resto.
 
@@ -211,7 +213,7 @@ vuelve con la sesión abierta. La sesión y los tokens son del backend (S189): l
 - **05 crea la cuenta** cuando se viene del proveedor, con las dos casillas de la 03 (S193).
 - **Sesión caducada o cerrada desde otro dispositivo:** cualquier llamada que lo diga lleva a `/entrar` con el mensaje, y al
   entrar se vuelve a la misma pantalla con el borrador. El borrador es de una cuenta: otra persona no lo ve (S196).
-- Cerrar sesión, aquí o en todos los dispositivos, está en el Inicio provisional. `/invitaciones/{id}` es provisional.
+- Cerrar sesión, aquí o en todos los dispositivos, está en Familia. `/invitaciones/{id}` es provisional.
 
 **Sin diseño, hecho con los componentes que hay:** `/entrar` con datos reales, `/entrando`, las casillas en 05, los botones
 de cerrar sesión y `/invitaciones/{id}`.
@@ -246,6 +248,44 @@ permite de serie, comprobado en el local:
   recuperación sí responde igual exista o no la cuenta.
 - El aspecto se cambia con un tema (plantillas, CSS y textos). En local salen castellano, catalán y euskera; valenciano, no.
 - La barra «Paso 3 de 3» de 05 ya no cuadra con lo anterior: hay que decidirla con el diseño.
+
+## Dentro de la app, parte 1 (28 dic 2026)
+
+Pantallas 15 A, 16, 17, 18, 19, 24, 25 y 26, con el diseño de [diseno/app/propuestas](diseno/app/propuestas/README.md) y datos
+del backend. Lo decidido por el camino está en [decisiones-abiertas.md](decisiones-abiertas.md), de S220 a S231.
+
+**Dónde está cada cosa**
+
+- `app/(inside)`: las pantallas. Su `layout` comprueba la sesión y el grupo activo; con varios grupos, pregunta cuál.
+- `components/inside`: barra inferior, zona de color, filas, segmentos y los estados de carga y error.
+- `lib/{home,children,documents,signatures,contexts,invitations}`: un cliente por módulo, con los tipos del contrato.
+- `lib/fake/family` y `app/fake/v1/family`: el servidor de mentira. En `/simulador` se elige entre trece familias inventadas.
+
+**Cómo se comporta**
+
+- Qué falta, quién puede y en qué estado está lo dice el servidor. Quien no puede ve quién lo gestiona, sin el motivo.
+- Un archivo solo se pide al pulsar, en otra pestaña, sin miniaturas y sin reintentos: abrirlo queda registrado.
+- Las fotos solo están en memoria. Se sueltan al enviar, al cambiar de pantalla y al cerrar.
+- Se firma la huella del texto que se ha mostrado. Si el texto ha cambiado, se vuelve a leer y no se firma nada.
+- Sin conexión se abre la app y se dice, pero no se puede enviar ni firmar.
+
+**En qué se aparta del diseño**
+
+- Los titulares salen un 4 % más anchos que en las propuestas, porque la app fija el tamaño óptico de la letra, como en 01 a 14.
+  «El nuevo, en revisión» ocupa por eso dos líneas a 390.
+- Con la letra al 200 %, los titulares tienen un tope según el ancho de la pantalla, para que no se parta una palabra.
+- 17 y 24 dicen «Vale para esta ronda», sin el nombre de la ronda: el contrato no lo da ahí (S226).
+- Los estados que no estaban dibujados (S230) y el doble toque en «Enviar documento» (S228).
+
+**Falta en el contrato**
+
+- La zona horaria del grupo (S221) y el nombre de la ronda en la lista de documentos (S226).
+- El estado de los documentos de cada hijo en la lista de Familia, para la pantalla 20.
+
+**Lo que va en la parte 2:** 20 a 23, variantes de titular, ficha de salud, cambios de datos, renovación, avisos, tablón y
+notificaciones. Mientras, el inicio lleva a `/pronto/…`, que dice qué irá ahí.
+
+**Sin comprobar:** Safari, lectores de pantalla y móviles reales (cámara, HEIC de un iPhone y archivos muy grandes).
 
 ## Notificaciones push: lo que falta en la app
 

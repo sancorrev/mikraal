@@ -57,6 +57,8 @@ Abre <http://localhost:3000>.
 - **Entrar:** `carla.molina@example.com` con cualquier contraseña.
 - **Crear cuenta:** el código del correo es siempre `482913`.
 - <http://localhost:3000/simulador>: que el servidor vaya lento, falle o se quede sin conexión.
+- **Dentro de la app:** entra con Carla y verás el inicio con lo pendiente de Nora y Mario. En `/simulador`, «Familia» elige otra
+  situación (al día, un documento caducado, sin permiso, varios grupos, una invitación…) y te lleva al inicio.
 - <http://localhost:3000/galeria>: todos los componentes.
 
 Para parar, `Ctrl + C`.
@@ -130,6 +132,12 @@ Pulsa **Ya tengo cuenta**. La contraseña de todas es la que pone en `SEED_PASSW
 | `sofia.navarro@example.com` | 18 años, lleva su propia ficha |
 | `ivan.hernandez@example.com` | Padre de Noa, en Drago 77 |
 
+Con Ana puedes ver el inicio y las fichas de Lucía y Mario, entregar un documento, retirar el envío, y leer y firmar.
+
+**Para entregar un documento**, el almacén de archivos tiene que aceptar envíos desde la app. Si al enviar sale «Falta por subir una
+foto», añade en `infra/local/compose.yml`, en `environment` del servicio `rustfs`, la línea
+`RUSTFS_CORS_ALLOWED_ORIGINS: "http://localhost:3000"` y repite `make up`.
+
 Las cuentas del kraal (Marta, Pablo, Irene…) piden además un código de un solo uso, y su web aún no tiene acceso: no las
 necesitas para probar la app.
 
@@ -137,10 +145,12 @@ necesitas para probar la app.
 
 | Sí | Aún no |
 |---|---|
-| Crear cuenta, entrar y cerrar sesión, aquí o en todos los dispositivos | El inicio con lo pendiente: sale «Pronto, aquí» |
-| Buscar grupo y pedir plaza para un hijo | Familia, documentos, firmas y ficha de salud: diseñados, sin programar |
-| Cerrar la app a mitad y seguir donde estabas | «Para mí», «Ya estoy dentro» y escanear el QR |
-| | Que el grupo responda desde su web |
+| Crear cuenta, entrar y cerrar sesión, aquí o en todos los dispositivos | Cambios de datos, ficha de salud, renovación y avisos: el inicio lleva a una pantalla que lo dice |
+| Buscar grupo y pedir plaza para un hijo | «Para mí», «Ya estoy dentro» y escanear el QR |
+| Cerrar la app a mitad y seguir donde estabas | Aceptar una invitación |
+| Inicio con lo pendiente, ficha de cada hijo y sus documentos | Que el grupo responda desde su web |
+| Entregar un documento, verlo en revisión y retirarlo | |
+| Leer y firmar por uno o varios hijos, y descargar la copia | |
 
 ## Ver la web del kraal
 
