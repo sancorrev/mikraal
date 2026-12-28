@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+# Generated from docs/diseno by common/scripts/generate.mjs: never edited by hand.
+common/src/generated/
+family/public/brand/
+family/public/icons/
+family/test-results/
+family/playwright-report/

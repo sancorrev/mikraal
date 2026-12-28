@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Crear cuenta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+button,input,select{font-family:inherit}
+.pill{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:0 24px;border:0;border-radius:8px 8px 0 8px;box-sizing:border-box;font:600 17px/24px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:transform .12s}
+.pill:active{transform:scale(.97)}
+.d{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:700;letter-spacing:-.035em;margin:0;text-wrap:balance}
+.n{font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid #12101C;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.pill{transition:none}}
+.campo{display:block;border-radius:8px 8px 0 8px;background:#F2F1F6;padding:12px 20px 10px;transition:background .12s}
+.campo:focus-within{background:#CFC4FF}
+.campo span{display:block;font-weight:500;font-size:14px;line-height:20px;color:#5D5A6B}
+.campo:focus-within span{color:#12101C}
+.campo input{display:block;width:100%;box-sizing:border-box;height:36px;padding:0;border:0;outline:0;background:transparent;font-weight:600;font-size:20px;color:#12101C}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #FFFFFF; color: #12101C; font-family: Inter, system-ui, sans-serif;">
+<div style="position: relative; padding: 24px 24px 0; display: flex; flex-direction: column; gap: 24px;"><div style="display: flex; align-items: center; gap: 20px;"><a href="NBienvenida.dc.html" aria-label="Volver" style="width: 52px; height: 52px; flex: none; border-radius: 8px; background: #F2F1F6; color: #12101C; display: flex; align-items: center; justify-content: center;"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;"><path d="m15 18-6-6 6-6"/></svg></a><div role="img" aria-label="Paso 1 de 3" style="flex-grow: 1; display: flex; gap: 5px;"><span style="flex: 1; height: 5px; border-radius: 9px; background: #6F51F6;"></span><span style="flex: 1; height: 5px; border-radius: 9px; background: #DEDBE8;"></span><span style="flex: 1; height: 5px; border-radius: 9px; background: #DEDBE8;"></span></div></div><div style="display: flex; flex-direction: column; gap: 10px;"><h1 class="d" style="font-size: 44px; line-height: 43px; ">Crea tu cuenta</h1><p style="margin: 0; font-size: 17px; line-height: 24px; color: #5D5A6B; ">Una sola te sirve para todos tus hijos y todos tus grupos.</p></div><div style="display: flex; flex-direction: column; gap: 10px;"><label class="campo"><span>Correo</span><input type="email" value="carla.molina@example.com" autocomplete="email"></label><div class="campo" style="position: relative;"><label for="clave"><span>Contraseña</span></label><input id="clave" type="{{ tipo }}" value="botas con barro" autocomplete="new-password" style="padding-right: 56px;"><button onClick="{{ ver }}" aria-pressed="{{ vista }}" aria-label="Mostrar la contraseña" style="position: absolute; right: 10px; top: 15px; width: 48px; height: 48px; padding: 0; border: 0; background: transparent; color: #12101C; display: flex; align-items: center; justify-content: center; cursor: pointer;"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg></button></div><p style="margin: 0; font-size: 15px; line-height: 21px; color: #5D5A6B;">Al menos 12 caracteres. Una frase es buena idea.</p></div><div style="display: flex; flex-direction: column; gap: 4px;"><button role="checkbox" aria-checked="{{ a.on }}" onClick="{{ a.t }}" style="border: 0; background: transparent; padding: 0; min-height: 48px; display: flex; align-items: center; gap: 14px; text-align: left; cursor: pointer; color: #12101C; font-weight: 500; font-size: 16px; line-height: 22px;"><span aria-hidden="true" style="{{ a.caja }}"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;"><path d="M20 6 9 17l-5-5"/></svg></span><span>Tengo 18 años o más</span></button><button role="checkbox" aria-checked="{{ c.on }}" onClick="{{ c.t }}" style="border: 0; background: transparent; padding: 0; min-height: 48px; display: flex; align-items: center; gap: 14px; text-align: left; cursor: pointer; color: #12101C; font-weight: 500; font-size: 16px; line-height: 22px;"><span aria-hidden="true" style="{{ c.caja }}"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;"><path d="M20 6 9 17l-5-5"/></svg></span><span>Acepto las condiciones de uso</span></button></div><p style="margin: 0; font-size: 15px; line-height: 24px; color: #5D5A6B;">Lee las <a href="NCrear.dc.html" style="font-weight: 600; color: #12101C;">condiciones</a> y <a href="NCrear.dc.html" style="font-weight: 600; color: #12101C;">cómo cuidamos tus datos</a>.</p></div><div style="position: absolute; left: 24px; right: 24px; bottom: 28px; display: flex; flex-direction: column; gap: 10px;"><sc-if value="{{ listo }}" hint-placeholder-val="{{ false }}"><a class="pill" href="NCodigo.dc.html" style="background: #6F51F6; color: #FFFFFF; justify-content: space-between;">Crear cuenta<svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></sc-if><sc-if value="{{ falta }}" hint-placeholder-val="{{ true }}"><button class="pill" disabled style="width: 100%; background: #DEDBE8; color: #5D5A6B; cursor: default;">Marca las dos casillas</button></sc-if></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { v: false, a: false, c: false }; }
+renderVals() { const s = this.state; const mk = (k) => { const on = s[k]; return { on: on ? 'true' : 'false', t: () => this.setState({ [k]: !on }),
+caja: 'width: 28px; height: 28px; flex: none; border-radius: 8px 8px 0 8px; display: flex; align-items: center; justify-content: center; color: ' + (on ? '#FFFFFF' : 'transparent') + '; background: ' + (on ? '#6F51F6' : '#8B879B') + ';' }; };
+return { tipo: s.v ? 'text' : 'password', vista: s.v ? 'true' : 'false', ver: () => this.setState({ v: !s.v }), a: mk('a'), c: mk('c'), listo: s.a && s.c, falta: !(s.a && s.c) }; }
+}
+</script>
+</body>
+</html>

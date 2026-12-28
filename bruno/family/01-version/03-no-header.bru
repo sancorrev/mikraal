@@ -1,5 +1,5 @@
 meta {
-  name: No version header, app-version-required
+  name: Not a version, app-version-required
   type: http
   seq: 3
 }
@@ -15,7 +15,7 @@ auth:bearer {
 }
 
 headers {
-  Mikraal-App: web/1.0.0
+  Mikraal-App: android/1.0.0
 }
 
 assert {
@@ -30,6 +30,6 @@ tests {
 }
 
 docs {
-  A header that is neither `android/x.y.z` nor `ios/x.y.z` (here `web/1.0.0`): 400 `app-version-required`.
-  The same if it is missing. Package 01.
+  The header is the app's version only (`1.2.3`): with an operating system or a technology in front (here
+  `android/1.0.0`) it is not a version, 400 `app-version-required`. The same if it is missing. Package 01.
 }

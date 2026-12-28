@@ -1,0 +1,67 @@
+/* 06 and 07. Measures from docs/diseno/app/fuente; margins at 24 where the source says 20 (guide). */
+.searchTop {
+  position: relative; overflow: clip;
+  padding: calc(24px + env(safe-area-inset-top)) var(--espacio-margen) var(--espacio-entre-bloques);
+  border-radius: 0 0 var(--radio-panel) var(--radio-panel);
+  background: var(--color-morado); color: var(--color-blanco);
+}
+.searchTopInner { position: relative; display: flex; flex-direction: column; gap: var(--espacio-entre-bloques); }
+.trio { position: absolute; width: 300px; height: 300px; right: -90px; top: calc(-70px + env(safe-area-inset-top)); }
+.bigTitle { font-size: 3.25rem; line-height: 3.1875rem; }
+.search { position: relative; }
+.searchIcon { position: absolute; left: 22px; top: 50%; translate: 0 -50%; display: flex; color: var(--color-tinta); pointer-events: none; }
+.searchInput {
+  width: 100%; min-height: 64px; border: 0; border-radius: var(--radio-control); padding: 0 24px 0 58px;
+  background: var(--color-blanco); color: var(--color-tinta);
+  font: 500 1.125rem/1.5rem var(--font-inter), system-ui, sans-serif;
+  -webkit-appearance: none; appearance: none;
+}
+.searchInput::-webkit-search-cancel-button, .searchInput::-webkit-search-decoration { -webkit-appearance: none; display: none; }
+.searchInput:focus-visible { outline: 3px solid var(--color-tinta); outline-offset: 3px; }
+.results { display: flex; flex-direction: column; gap: 10px; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.result {
+  display: flex; align-items: center; gap: 16px; padding: 14px;
+  border-radius: var(--radio-tarjeta); background: var(--color-gris); color: var(--color-tinta); text-decoration: none;
+  transition: transform 120ms;
+}
+.result:active { transform: scale(.97); }
+/* 76 square; with large text it grows sideways instead of cutting the number. */
+.badge {
+  min-width: 76px; min-height: 76px; padding: 0 8px; flex: none; display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radio-control); background: var(--color-gris-medio); color: var(--color-tinta);
+  font: 700 1.875rem/1 var(--font-bricolage), sans-serif; letter-spacing: -0.035em;
+  font-variation-settings: "opsz" var(--texto-titular-opsz); font-variant-numeric: tabular-nums;
+}
+.badgeOpen { background: var(--color-morado); color: var(--color-blanco); }
+.resultText { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.resultName { font: 600 1.125rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.resultTown { font: 400 0.9375rem/1.25rem var(--font-inter), system-ui, sans-serif; color: var(--color-tinta-suave); }
+.resultState { font: 600 0.875rem/1.25rem var(--font-inter), system-ui, sans-serif; }
+.hint {
+  padding: 10px 8px 0; color: var(--color-tinta-suave);
+  font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif;
+}
+
+/* 07 */
+.feather07 { position: absolute; width: 118px; height: 336px; right: -8px; top: calc(-62px + env(safe-area-inset-top)); transform: rotate(-24deg); }
+.groupTitle { position: relative; margin-top: 36px; }
+.town { position: relative; margin-top: 10px; margin-bottom: 8px; font: 500 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.sectionsHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 20px; }
+.sectionsTitle {
+  font: 700 1.6875rem/1.875rem var(--font-bricolage), sans-serif; letter-spacing: -0.035em;
+  font-variation-settings: "opsz" var(--texto-titular-opsz);
+}
+.period { font: 600 0.9375rem/1.25rem var(--font-inter), system-ui, sans-serif; }
+.sections { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr)); gap: 8px; }
+/* 14 at the sides, not 16: with the margin at 24 (guide) «12–14 años» would not fit on one line. */
+.section { display: flex; flex-direction: column; gap: 2px; padding: 14px; border-radius: var(--radio-control); background: var(--color-gris); }
+.sectionName { font: 600 1rem/1.375rem var(--font-inter), system-ui, sans-serif; }
+.ages { font: 400 0.875rem/1.25rem var(--font-inter), system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.note { margin-top: 20px; color: var(--color-tinta-suave); font: 400 0.875rem/1.25rem var(--font-inter), system-ui, sans-serif; }
+.placeholder { min-height: 86px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .result { transition: none; }
+  .result:active { transform: none; }
+}

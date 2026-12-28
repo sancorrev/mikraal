@@ -17,7 +17,7 @@
 9. **Permisos**: OpenFGA tras la interfaz `Permisos`, con el modelo en `modules/access` y pruebas del modelo.
 10. **Ficheros**: interfaz sobre almacenamiento compatible con S3, prefijo por grupo y URLs firmadas que caducan en minutos.
 11. **Correo**: interfaz `CanalCorreo`; en local, un buzón de pruebas.
-12. **CI** en GitHub Actions con filtro por carpeta (tocar `web/` no compila iOS).
+12. **CI** en GitHub Actions con filtro por carpeta (tocar `web/` no compila el backend).
 
 13. **Bruno**: las tres colecciones con su entorno local, el inicio de sesión, `make bruno` y `make bruno-coverage`, según [docs/bruno.md](../bruno.md).
 

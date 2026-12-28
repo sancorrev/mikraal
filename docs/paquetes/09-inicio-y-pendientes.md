@@ -44,7 +44,7 @@ Cada pendiente lleva tipo, hijos, fecha límite y destino. El texto lo compone l
 - `GET /v1/familia/inicio` y `GET /v1/kraal/resumen`.
 - Si un módulo falla, el resto se muestra y se indica qué falta: nunca «Estás al día» cuando en realidad no se sabe.
 - Se actualiza al volver a la app, al deslizar y tras cada gestión.
-- Sin conexión, la última copia con su hora. Los pendientes de salud se guardan sin detalle.
+- Sin conexión, la app abre y lo dice; lo ya cargado sigue a la vista con su hora mientras no se cierre. No se guarda ninguna copia de los pendientes en el dispositivo (S5).
 
 ## Criterios de aceptación
 

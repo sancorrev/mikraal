@@ -458,7 +458,7 @@ class GroupsSeeder implements Seeder {
                           insert into health_change_request (id, tenant_id, member_id, round_id, status, content, account_id,
                             submitter_person_id, capacity, declaration_version, declaration_language, declaration_wording,
                             declaration_sha256, app_version, submitted_at, resolved_at, resolved_by, resolver_person_id)
-                          values (?, ?, ?, ?, ?, ?, ?, ?, 'guardian', ?, 'es-ES', 'guardian', ?, 'android/1.0.0', ?, ?, ?, ?)
+                          values (?, ?, ?, ?, ?, ?, ?, ?, 'guardian', ?, 'es-ES', 'guardian', ?, '1.0.0', ?, ?, ?, ?)
                           on conflict (id) do nothing""")
                     .params(id, tenant, member, round, status, encryption.encrypt(round, json.writeValueAsString(content),
                                     new FieldEncryption.Location("health_change_request", "content", id)),
@@ -535,7 +535,7 @@ class GroupsSeeder implements Seeder {
                             wording, sha256, answer, account_id, signer_person_id, capacity, authorization_confirmed, right_held,
                             signed_at, app_version, method)
                           values (?, nullif(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, 1, 'es-ES', ?, ?, ?, ?, ?, ?,
-                            ?, ?, ?, 'android/1.0.0', 'simple') on conflict do nothing""")
+                            ?, ?, ?, '1.0.0', 'simple') on conflict do nothing""")
                     .params(s.id("id"), member.id("id"), type.id("id"), round, type.id("text"), wording, SignatureData.sha256(body),
                             s.text("answer"), account, people.get(s.text("signer")).id("id"), capacity,
                             "on-behalf".equals(capacity) ? Boolean.FALSE : null, holder ? "holder" : "sign", now())

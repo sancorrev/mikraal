@@ -1,0 +1,36 @@
+meta {
+  name: Old version with a session, app-version-unsupported
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{url}}/v1/family/home
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+headers {
+  Mikraal-App: 0.1.0-beta.3
+}
+
+assert {
+  res.status: eq 426
+  res.body.code: eq app-version-unsupported
+  res.body.minVersion: eq 0.1.0
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  With a valid session (Ana) but 0.1.0-beta.3, a pre-release of the minimum: also 426. Having a session does not
+  skip the minimum version. Package 01.
+}

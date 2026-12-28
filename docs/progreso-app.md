@@ -1,0 +1,210 @@
+# Progreso de la app de familias (PWA)
+
+Lo lleva quien ejecuta [docs/prompts/app-entrada.md](prompts/app-entrada.md). Si la sesión se corta, se sigue desde aquí.
+
+| # | Punto | Estado |
+|---|---|---|
+| 1 | Base: proyecto, tokens, fuentes y componentes, con `/galeria` | Hecho |
+| 2 | Bienvenida con su animación, e instalable | Hecho, con visto bueno |
+| 3 | Cuenta: 02 a 05 | Hecho |
+| 4 | Grupo: 06 y 07 | Hecho |
+| 5 | Solicitud: 08 a 14 | Hecho, con visto bueno |
+
+## Cómo se arranca
+
+Desde `web/` (Node 22 y pnpm 10):
+
+```
+pnpm install
+pnpm dev            # http://localhost:3000, con /galeria
+pnpm build && pnpm start   # versión de producción en el puerto 3000, también visible desde la red local
+pnpm test           # pruebas de la función del mosaico (Vitest)
+pnpm e2e            # Playwright en Chromium y WebKit, contra la versión de producción
+```
+
+`pnpm dev` y `pnpm build` desde `web/` fijan `MIKRAAL_DEPLOYMENT=local`, que enciende los **datos de mentira**. Sin esa
+variable la compilación se considera de producción: usa la API real y, si se le pide la de mentira, no compila
+(`lib/data-source.ts`). En `/simulador` se elige cómo responden (normal, lento, con error o sin conexión) y se ve el
+código del correo (482913). Cuenta de ejemplo: `carla.molina@example.com`, con cualquier contraseña.
+
+`pnpm generate` (lo lanzan los demás) crea desde `docs/diseno` los tokens, los datos y los `@keyframes` del mosaico, y copia
+logotipo, pluma e iconos. Lo generado no se sube: se cambia el JSON o el SVG y se regenera.
+
+## Dónde está cada cosa
+
+- `web/common`: generador, tokens, catálogo `es-ES` con la caída valenciano → catalán → castellano, y la función pura
+  `tileState(tesela, segundo)`, que solo usan las pruebas.
+- `web/family`: la app. `components/Mosaic.tsx` pinta el mosaico en el servidor con el marcado de `bienvenida.html`;
+  `components/MosaicButton.tsx` solo para, reanuda y recuerda dónde iba.
+- `web/family/e2e`: pruebas y capturas de referencia (`__screenshots__/chromium` y `/webkit`).
+
+## Decisiones tomadas por mi cuenta (revisables)
+
+### Cuenta (02 a 05)
+
+- **Datos de mentira en un servidor de mentira** (`app/fake/**`, solo en compilaciones locales): la sesión va en una
+  cookie `HttpOnly` como irá la real, así que recargar o cerrar la app a mitad retoma el paso, y nada personal queda en
+  el navegador. Las contraseñas **no salen del navegador**: el adaptador de mentira no las envía, por eso deja entrar con
+  cualquier contraseña a un correo que conoce. Hay una prueba que lo comprueba.
+- Con la API real, `Acceso` responde «todavía no se puede» hasta decidir D8.
+- **Al abrir la app** en la bienvenida, si se estaba a mitad de registro o con la sesión abierta, va a ese paso (paquete
+  02). Se ve un instante la bienvenida.
+- **Volver en 05** lleva a la bienvenida, no a 04: con el correo ya verificado, el código no tiene sentido. Si se vuelve
+  con el botón del navegador, 04 manda de nuevo a 05.
+- **El móvil es opcional** en 05, como en el contrato (`dataComplete` solo pide nombre y apellidos); si se escribe, se
+  comprueba que tenga al menos 9 cifras.
+- **Idioma**: se guarda en una cookie sin datos personales y se aplica al momento. Como solo existe el catálogo
+  castellano, los textos siguen en castellano y `<html lang>` dice `es-ES` (lo que de verdad hay escrito), para que el
+  lector de pantalla no lea castellano con voz catalana. `data-locale` guarda la elección.
+- **Textos de estados no dibujados** (errores, cargando, sin conexión) escritos en castellano en el catálogo y marcados
+  como tales. Cargando: el botón dice «Un momento…»; nada gira.
+- **El anillo de foco** no rodea las casillas del código: la casilla lila con el cursor ya marca dónde se escribe.
+- «Pegar el código» lee el portapapeles; si el navegador no deja, explica cómo pegar y pone el foco en las casillas.
+- Los enlaces de condiciones y privacidad llevan a pantallas provisionales con las direcciones del contrato
+  (`/v1/terms/current`).
+
+### Grupo (06 y 07)
+
+- **Cliente real y de mentira**: `searchGroups` y `viewGroupPublicProfile` ya están en el contrato, así que `lib/groups`
+  tiene el cliente de la API y, en local, el mismo con el prefijo `/fake`. Una prueba compara las respuestas de mentira
+  con los esquemas de `contracts/generated/family.yaml`.
+- **Cabecera `Mikraal-App`**: lleva solo la versión de la app (`0.1.0`, la de `web/family/package.json`), sin sistema
+  operativo ni tecnología (S21, cambiado el 21 de diciembre en el contrato, el backend y Bruno). El servidor de mentira
+  la exige en `/v1/family` como el real, así que las pruebas de la app la vigilan.
+- **Nombre corto en 06**: el dato es el nombre completo («Grupo Scout Brezo 214», como sale en 07); la tarjeta quita el
+  principio genérico (Grupo Scout, Agrupament Escolta…) y el cuadrado lleva el número del final, o dos iniciales si no hay.
+  Cuadrado morado con plazo abierto y gris con plazo cerrado, como en la imagen.
+- **Márgenes a 24** (la guía) donde la fuente dice 20. En 07 las tarjetas de sección llevan 14 de relleno lateral en vez
+  de 16, para que «12–14 años» quepa en una línea a 390. A 360 sí salta de línea.
+- El botón de volver de 06 lleva curvas de 8, como todos; la fuente le pone 12.
+- **Estados no dibujados**: antes de escribir, buscando, sin resultados (texto del paquete 04), sin conexión y error en
+  06; plazo cerrado (botón desactivado «Plazo cerrado» y la explicación), grupo no disponible y error con «Intentarlo otra
+  vez» en 07.
+- Lo buscado no va en la dirección de la página. La dirección de la ficha lleva el id del grupo, que es público.
+- «Escanear QR» y «Ya estoy dentro» llevan a pantallas provisionales (sin diseñar). «Pedir plaza» lleva a la solicitud.
+
+### Solicitud (08 a 14)
+
+- **Datos**: `saveEnrollmentDraft`, `submitEnrollment`, `viewEnrollment` y `listMyEnrollments` ya están en el contrato, así
+  que `lib/enrollment` tiene el cliente de la API y, en local, el mismo contra el servidor de mentira, que guarda,
+  valida, limita a cinco abiertas, calcula sección y lista de espera, y sabe fallar, tardar y quedarse sin conexión.
+- **Borrador en el dispositivo** (`IndexedDB` «mikraal», almacén «drafts»): uno por dispositivo; empezar la solicitud de
+  otro grupo lo sustituye. Se borra al enviar y al cerrar sesión. En la solicitud no hay datos de salud. Se guarda en el
+  servidor en cada «Seguir»; sin conexión se sigue igual (el borrador está en el móvil) y otros errores se dicen.
+- **El id lo crea la app** (UUIDv7), así que pulsar «Enviar» dos veces, o volver a enviar tras perder la respuesta, deja
+  una sola solicitud.
+- **Nada en la dirección**: los pasos son `/solicitud/para-quien`, `/nombre`, `/fecha`, `/tutores`, `/persona?n=…`,
+  `/revisar` y `/enviada`. Sin borrador, un paso lleva a Inicio. 14 toma los datos de la memoria o, al recargar, de la
+  lista de solicitudes del servidor.
+- **Entre pasos se desliza** a los lados (View Transitions, 280 ms), hacia atrás al volver; con «reducir movimiento», sin
+  movimiento. Un navegador sin View Transitions cambia de paso sin más.
+- **12 pide nombre y apellidos por separado**, no «Nombre y apellidos» como la imagen: el contrato (`EnrollmentGuardian`)
+  los exige separados. El correo también es obligatorio, porque a esa persona se le invitará.
+- **Lo que soy de la niña o el niño**: la imagen de 11 dice «Madre · Eres tú», pero ninguna pantalla lo pregunta. Mi
+  tarjeta en 11 lleva lápiz, como las demás, y abre 12 solo con «¿Qué eres de Nora?». «Seguir» no avanza hasta decirlo y
+  lo explica.
+- **Hermanos en el grupo**: el interruptor abre un campo «Quién y en qué sección», obligatorio si está encendido, porque
+  el contrato lo guarda como texto (`siblingsInGroup`).
+- **«Quién cuida de Nora»** en 13 en vez de «Quién la cuida», para no suponer el género.
+- **Lista de espera**: si ninguna sección encaja con el año de nacimiento, 10 dice «La solicitud irá a la lista de espera»
+  y 14 «En lista de espera». Textos míos, marcados en el catálogo.
+- **La rueda** empieza el 1 de enero de diez años antes del inicio de la ronda y va de 21 años a este año. Los valores
+  lejanos en `tinta-suave`, como pide la guía. Para el lector de pantalla y el teclado, cada columna es un deslizador
+  nativo encima de la columna (gestos de ajuste y flechas).
+- **Letra grande**: la rueda y los titulares crecen a la mitad de ritmo que el resto del texto (44 px al 100 %, 66 al
+  200 %), como los titulares grandes y las ruedas de Android e iOS; con el zoom del navegador crecen como todo. En 14,
+  el nombre baja bajo el mosaico.
+- **Meses largos**: en la columna del mes de la imagen no cabe «septiembre» (163 px en 132), ni siquiera al 100 %. Como
+  en las ruedas de iOS, el mes que no cabe encoge lo justo; si tuviera que quedar más pequeño que sus vecinos, se
+  abrevia («sept»). El lector de pantalla siempre dice el nombre entero.
+- **Lápices de 13**: el de la niña o el niño va a 09 → 10 → 13; el de quién la cuida, a 11 → 13.
+- **Ofrecer la instalación** va en 14 («Ten mikraal a mano»): botón en Chromium y Android, instrucciones en el iPhone,
+  nada si ya está instalada. Textos míos.
+- **Si un paso no puede cargar** (no se confirma la sesión), lo dice y la acción pasa a ser «Intentarlo otra vez».
+- **«Para mí»** lleva a una pantalla provisional: no está diseñada.
+- El Inicio provisional ofrece «Seguir con la solicitud» si hay un borrador, y el simulador tiene «Cerrar sesión».
+- **No pido** el correo ni el código de vínculo de la persona inscrita (`memberEmail`, `linkCode`): no están dibujados.
+- Márgenes a 24 donde la fuente dice 20, como en el resto.
+
+### Bienvenida
+
+- **Nombres en inglés**: `web/family` y `web/common`, no `web/familia` ni `web/comun` como dice el kit. Es lo que pide
+  `CLAUDE.md` («todo el código en inglés») y lo que ya hace el backend. Las direcciones que ve la persona van en
+  castellano (`/crear-cuenta`, `/entrar`, `/galeria`).
+- **Tamaño óptico de Bricolage fijado a 14**, el de la fuente por defecto: es con el que se dibujaron las pantallas
+  aprobadas (el titular de 01 mide 321 px; con 14 sale 321,5). Con `auto`, cada motor elige uno y en WebKit el titular
+  salía un 11 % más estrecho que en la imagen.
+- **Barra de estado del iPhone instalada**: `default` (blanca, con la hora en negro). Con `black-translucent` el mosaico
+  subiría por debajo, pero la hora iría en blanco sobre el blanco del logotipo. Se puede cambiar si se prefiere.
+- **Fotogramas 0 y 0,2 s**: en `fotogramas.png` la hoja de arriba a la derecha (3, 0) ya está casi en reposo. Tanto
+  `bienvenida.html` como la tabla «Comprobación» la ponen en −90° y −40°, y eso es lo que hace la app.
+- **«Casi una pieza cada vez»**: con los retardos de `teselas.json` se mueven una o dos piezas el 75 % del tiempo y hasta
+  cinco hacia el segundo 11 (se ve en el fotograma de 10,4 s). Las pruebas fijan eso, no un número inventado.
+- Pantallas provisionales: recuperar contraseña, condiciones, privacidad, inicio y buscar grupo (hasta el punto 4).
+
+## Comprobado
+
+- Función pura: la tabla «Comprobación» completa (14 pruebas).
+- En Chromium y WebKit: el giro y la escala que pinta el navegador coinciden con `teselas.json` en 87 instantes de
+  0 a 30 s; las formas giran sobre (50, 50); el mosaico sale en el HTML del servidor sin JavaScript; parar y reanudar sin
+  saltos; con la pestaña oculta todo se detiene y sigue; al salir y volver sigue donde estaba; reducir movimiento deja el
+  reposo del segundo 1,4 sin botón; React no toca el DOM mientras se mueve; teclado; axe sin fallos; zoom sin bloquear;
+  ningún recurso de terceros; manifiesto con los cuatro iconos.
+- Capturas de los doce instantes, 360, 430, pantalla baja, escritorio, letra al 200 % y reducir movimiento.
+- *Service worker* (solo Chromium: el WebKit de Playwright en Linux no los tiene): guarda solo el armazón y la app abre
+  sin conexión.
+
+### Cuenta (02 a 05), en Chromium y WebKit
+
+- Recorrido 01 → 03 → 04 → 05 → 06 sin que la contraseña viaje en ninguna petición ni el correo en ninguna dirección.
+- 03: las casillas empiezan vacías y sin ellas el botón no hace nada; contraseña corta y correo mal escrito, con su
+  error en el campo; un correo que ya tiene cuenta recibe la misma respuesta.
+- 04: código erróneo, solo cifras y seis como mucho, teclado numérico y `one-time-code`, «Otro código» tras 45 s (y el
+  servidor lo impide antes), «Cambiar correo» vuelve a 03 con el correo escrito, recargar y reabrir la app vuelven al
+  paso, pegar desde el portapapeles (solo Chromium: el WebKit de Playwright no da permiso).
+- 05: nombre y apellidos obligatorios, móvil con 9 cifras o más, idioma al momento y con flechas.
+- 02: un solo mensaje para cualquier par incorrecto; tras cinco intentos pide esperar.
+- Lento (el botón lo dice y pulsar dos veces envía una), error del servidor, sin conexión del adaptador y del navegador.
+- Pantalla baja: la acción queda abajo y no tapa el final; con el teclado del iPhone (simulado con `--teclado`) sube.
+- Botón de volver del navegador, solo teclado de la bienvenida a 05, axe sin fallos, nada personal en
+  `localStorage`, `sessionStorage`, `IndexedDB` ni cookies legibles.
+- Capturas: 390, 360, 430, letra al 200 % (arriba y al final), escritorio, error, cargando, vacío y sin conexión.
+
+### Grupo (06 y 07), en Chromium y WebKit
+
+- Busca desde tres letras, sin tildes ni mayúsculas, por nombre o municipio; un grupo solo por enlace no sale ni se abre.
+- Resultado → ficha → volver; plazo abierto con secciones y edades; plazo cerrado sin «Pedir plaza» y explicado.
+- Sin conexión (al buscar y al abrir), lento, error y reintento; sin correo verificado el servidor rechaza y la app lleva
+  al paso pendiente.
+- axe, solo teclado, y capturas a 390, 360, 430, letra al 200 %, escritorio y los estados.
+
+### Solicitud (08 a 14), en Chromium y WebKit
+
+- Recorrido entero desde «Pedir plaza» hasta 14, con cada petición validada contra `EnrollmentDraft` y cada respuesta
+  contra `Enrollment` y `MyEnrollments`; al enviar, el borrador desaparece del dispositivo y nada personal queda en
+  `localStorage`, `sessionStorage`, cookies legibles ni direcciones.
+- Volver con el navegador y con el botón de la app; recargar a mitad (10 y 11); retomar desde Inicio y desde «Pedir
+  plaza»; sin borrador, a Inicio; cerrar sesión borra el borrador; grupo con plazo cerrado.
+- «Enviar» dos veces: una solicitud y un solo envío. Respuesta perdida por el camino y reintento: una sola solicitud.
+- Lo que falta en 09, 11 y 12; editar y quitar personas, y como mucho cuatro; los lápices de 13 de ida y vuelta.
+- La rueda: arrastrar con el ratón, tocar un valor, flechas, el día que se ajusta al mes, desplazarla como un dedo y
+  el color de los valores lejanos. Lista de espera en 10, 13 y 14.
+- Lento, error, sin conexión del adaptador (sigue con el borrador) y del navegador (lo dice); un paso que no carga y su
+  «Intentarlo otra vez».
+- Solo teclado de 08 a 14, axe en cada pantalla, el deslizamiento entre pasos y sin él con «reducir movimiento».
+- Capturas: 390, 360, 430, letra al 200 % (arriba y al final, sin texto cortado), escritorio, y los estados: no carga,
+  guardando, faltan datos, lista de espera, error al guardar y al enviar, solo yo, sin conexión, «Qué eres de…» y
+  cargando 14.
+
+## Pendiente o sin comprobar
+
+- Todo lo probado en WebKit es en Linux, no en un iPhone. El teclado real del iPhone tapando el campo o la acción no se
+  puede simular: está probado el cálculo, no el teclado.
+- «Pegar el código» y el autocompletado del código desde el correo en un iPhone real.
+- Sin conexión la bienvenida abre, pero aún no dice que no hay conexión: el aviso llega con las pantallas que lo necesitan.
+- Aviso de versión nueva del *service worker* (paquete 01): sin hacer.
+- La rueda con el dedo, con VoiceOver y con TalkBack en un móvil real: probada con ratón, teclado y desplazamiento
+  simulado, no con gestos de verdad.
+- El botón «Instalar la app» de 14 solo aparece cuando Chrome ofrece instalar; en las pruebas no lo ofrece.
+- El deslizamiento entre pasos en Safari de un iPhone: probado que se pone en marcha, no cómo se ve en el móvil.
+- La pantalla de arranque del iPhone (`apple-touch-startup-image`) no está: iOS muestra el fondo blanco.

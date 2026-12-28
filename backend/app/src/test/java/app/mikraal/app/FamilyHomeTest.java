@@ -106,7 +106,7 @@ class FamilyHomeTest extends IntegrationTest {
             version |= headers[i].equals("Mikraal-App");
         }
         if (!version) {
-            b.header("Mikraal-App", "android/1.0.0");
+            b.header("Mikraal-App", "1.0.0");
         }
         if (token != null) {
             b.header("Authorization", "Bearer " + token);
@@ -593,7 +593,7 @@ class FamilyHomeTest extends IntegrationTest {
     void who_can_use_the_home_and_who_cannot() throws Exception {
         // Without a session, refused; an old or missing app version, before anything else.
         problem(app("GET", "/v1/family/home", null, null), 401, "unauthenticated");
-        problem(app("GET", "/v1/family/home", familySession("ana", BREZO), null, "Mikraal-App", "android/0.1.0"), 426,
+        problem(app("GET", "/v1/family/home", familySession("ana", BREZO), null, "Mikraal-App", "0.0.9"), 426,
                 "app-version-unsupported");
         HttpRequest noVersion = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/v1/family/home"))
                 .header("Authorization", "Bearer " + familySession("ana", BREZO)).GET().build();

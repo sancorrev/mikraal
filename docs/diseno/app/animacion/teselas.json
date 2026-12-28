@@ -1,0 +1,318 @@
+{
+ "nota": "Mosaico de la bienvenida. Cada baldosa mide 100x100 unidades y recorta lo que se sale. Tiempos en segundos. Ver animacion-bienvenida.md",
+ "columnas": 4,
+ "filas": 5,
+ "formas": {
+  "hoja": {
+   "trazado": "M0 100A100 100 0 0 1 100 0A100 100 0 0 1 0 100Z"
+  },
+  "hoja-partida": {
+   "trazado": "M0 100A100 100 0 0 1 100 0A100 100 0 0 1 0 100Z",
+   "ranura": {
+    "desde": [
+     -10,
+     110
+    ],
+    "hasta": [
+     110,
+     -10
+    ],
+    "grosor": 9,
+    "color": "el del fondo"
+   }
+  },
+  "cuarto": {
+   "trazado": "M0 0H100A100 100 0 0 1 0 100Z"
+  },
+  "aro": {
+   "trazado": "M0 0H42A58 58 0 0 0 100 58V100A100 100 0 0 1 0 0Z"
+  },
+  "media": {
+   "trazado": "M0 50A50 50 0 0 1 100 50Z"
+  },
+  "punto": {
+   "circulo": {
+    "centro": [
+     50,
+     50
+    ],
+    "radio": 30
+   }
+  },
+  "mancha": {
+   "circulo": {
+    "centro": [
+     50,
+     50
+    ],
+    "radio": 72
+   }
+  }
+ },
+ "entrada": {
+  "desdeGrados": -90,
+  "hastaGrados": 0,
+  "duracion": 0.9,
+  "curva": [
+   0.2,
+   0,
+   0,
+   1
+  ]
+ },
+ "curvaBucles": [
+  0.6,
+  0,
+  0.2,
+  1
+ ],
+ "bucles": {
+  "giro": {
+   "duracion": 24,
+   "propiedad": "rotacion",
+   "claves": [
+    [
+     0,
+     0
+    ],
+    [
+     0.04,
+     90
+    ],
+    [
+     0.25,
+     90
+    ],
+    [
+     0.29,
+     180
+    ],
+    [
+     0.5,
+     180
+    ],
+    [
+     0.54,
+     270
+    ],
+    [
+     0.75,
+     270
+    ],
+    [
+     0.79,
+     360
+    ],
+    [
+     1,
+     360
+    ]
+   ]
+  },
+  "latido": {
+   "duracion": 12,
+   "propiedad": "escala",
+   "claves": [
+    [
+     0,
+     1
+    ],
+    [
+     0.4,
+     1
+    ],
+    [
+     0.48,
+     1.55
+    ],
+    [
+     0.88,
+     1.55
+    ],
+    [
+     0.96,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  "mancha": {
+   "duracion": 12,
+   "propiedad": "escala",
+   "antesDelRetardo": 0,
+   "claves": [
+    [
+     0,
+     0
+    ],
+    [
+     0.3,
+     0
+    ],
+    [
+     0.4,
+     1
+    ],
+    [
+     0.75,
+     1
+    ],
+    [
+     0.85,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  }
+ },
+ "teselas": [
+  {
+   "columna": 3,
+   "fila": 0,
+   "fondo": "lila",
+   "forma": "hoja",
+   "color": "morado",
+   "giroInicial": 0,
+   "entradaRetardo": 0.0,
+   "bucle": "giro",
+   "bucleRetardo": 1.6
+  },
+  {
+   "columna": 2,
+   "fila": 1,
+   "fondo": "morado",
+   "forma": "aro",
+   "color": "blanco",
+   "giroInicial": 0,
+   "entradaRetardo": 0.14,
+   "bucle": "giro",
+   "bucleRetardo": 4.1
+  },
+  {
+   "columna": 3,
+   "fila": 1,
+   "fondo": "morado",
+   "forma": "mancha",
+   "color": "morado-oscuro",
+   "giroInicial": 0,
+   "entradaRetardo": 0.07,
+   "bucle": "mancha",
+   "bucleRetardo": 6.6
+  },
+  {
+   "columna": 1,
+   "fila": 2,
+   "fondo": "lila",
+   "forma": "cuarto",
+   "color": "morado",
+   "giroInicial": 0,
+   "entradaRetardo": 0.28,
+   "bucle": "giro",
+   "bucleRetardo": 3.1
+  },
+  {
+   "columna": 2,
+   "fila": 2,
+   "fondo": "morado",
+   "forma": "punto",
+   "color": "lila",
+   "giroInicial": 0,
+   "entradaRetardo": 0.21,
+   "bucle": "latido",
+   "bucleRetardo": 5.6
+  },
+  {
+   "columna": 3,
+   "fila": 2,
+   "fondo": "morado-oscuro",
+   "forma": "hoja-partida",
+   "color": "morado",
+   "giroInicial": 0,
+   "entradaRetardo": 0.14,
+   "bucle": "giro",
+   "bucleRetardo": 2.1
+  },
+  {
+   "columna": 0,
+   "fila": 3,
+   "fondo": "morado",
+   "forma": "hoja-partida",
+   "color": "morado-oscuro",
+   "giroInicial": 90,
+   "entradaRetardo": 0.42,
+   "bucle": "giro",
+   "bucleRetardo": 4.6
+  },
+  {
+   "columna": 1,
+   "fila": 3,
+   "fondo": "morado",
+   "forma": "mancha",
+   "color": "lila",
+   "giroInicial": 0,
+   "entradaRetardo": 0.35,
+   "bucle": "mancha",
+   "bucleRetardo": 7.1
+  },
+  {
+   "columna": 2,
+   "fila": 3,
+   "fondo": "morado-claro"
+  },
+  {
+   "columna": 3,
+   "fila": 3,
+   "fondo": "morado",
+   "forma": "media",
+   "color": "blanco",
+   "giroInicial": 0,
+   "entradaRetardo": 0.21,
+   "bucle": "giro",
+   "bucleRetardo": 3.6
+  },
+  {
+   "columna": 0,
+   "fila": 4,
+   "fondo": "morado",
+   "forma": "cuarto",
+   "color": "lila",
+   "giroInicial": 180,
+   "entradaRetardo": 0.49,
+   "bucle": "giro",
+   "bucleRetardo": 6.1
+  },
+  {
+   "columna": 1,
+   "fila": 4,
+   "fondo": "morado-oscuro",
+   "forma": "aro",
+   "color": "morado",
+   "giroInicial": 90,
+   "entradaRetardo": 0.42,
+   "bucle": "giro",
+   "bucleRetardo": 2.6
+  },
+  {
+   "columna": 2,
+   "fila": 4,
+   "fondo": "lila",
+   "forma": "hoja",
+   "color": "morado",
+   "giroInicial": 90,
+   "entradaRetardo": 0.35,
+   "bucle": "giro",
+   "bucleRetardo": 5.1
+  },
+  {
+   "columna": 3,
+   "fila": 4,
+   "fondo": "morado"
+  }
+ ]
+}

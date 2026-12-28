@@ -68,7 +68,7 @@ class FamilyChildrenAndRightsTest extends IntegrationTest {
     HttpResponse<String> app(String method, String path, String token, String json) throws Exception {
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                 .method(method, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json))
-                .header("Content-Type", "application/json").header("Mikraal-App", "android/1.0.0");
+                .header("Content-Type", "application/json").header("Mikraal-App", "1.0.0");
         if (token != null) {
             b.header("Authorization", "Bearer " + token);
         }

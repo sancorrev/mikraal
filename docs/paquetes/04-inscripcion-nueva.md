@@ -1,6 +1,6 @@
 # 04 · Buscar grupo e inscripción nueva
 
-**Objetivo:** cualquiera descarga la app, encuentra su grupo y pide plaza, para su hijo o para sí si tiene de 18 a 21 años. Decide la coordinación de sección.
+**Objetivo:** cualquiera abre la app, encuentra su grupo y pide plaza, para su hijo o para sí si tiene de 18 a 21 años. Decide la coordinación de sección.
 
 **Depende de:** 03 · **Módulo:** `grupo` · **Sesiones:** 3 (backend · app · web)
 

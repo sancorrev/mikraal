@@ -1,0 +1,28 @@
+import type { NextConfig } from "next";
+
+import { dataSource } from "./lib/data-source";
+import pkg from "./package.json" with { type: "json" };
+
+// `pnpm dev` and `pnpm build` from web/ set MIKRAAL_DEPLOYMENT=local. Anything else is production.
+const data = dataSource(process.env);
+
+const config: NextConfig = {
+  transpilePackages: ["@mikraal/common"],
+  poweredByHeader: false,
+  // Inlined at build time: with `api`, the fake adapters and the fake server are dead code and are left out.
+  env: { NEXT_PUBLIC_MIKRAAL_DATA: data, NEXT_PUBLIC_APP_VERSION: pkg.version },
+  async headers() {
+    return [
+      {
+        // The service worker is always checked for a new version.
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+    ];
+  },
+};
+
+export default config;

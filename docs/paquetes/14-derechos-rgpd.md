@@ -4,7 +4,7 @@
 
 **Depende de:** 02–13 · **Módulos:** todos · **Sesiones:** 2–3
 
-Necesario antes de publicar en las tiendas: si una app permite crear una cuenta, Apple y Google exigen poder eliminarla.
+Necesario antes de abrir la app a familias reales: quien puede crear una cuenta tiene que poder eliminarla.
 
 ## Reglas
 

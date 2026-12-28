@@ -125,7 +125,7 @@ class AccountsAndSessionsTest extends IntegrationTest {
 
     @Test
     void an_old_app_also_gets_426_on_common_routes() throws Exception {
-        problem(get("/v1/accounts/me", token("ana"), "Mikraal-App", "android/0.1.0"), 426, "app-version-unsupported");
+        problem(get("/v1/accounts/me", token("ana"), "Mikraal-App", "0.0.9"), 426, "app-version-unsupported");
     }
 
     // --- My data ---
@@ -292,7 +292,7 @@ class AccountsAndSessionsTest extends IntegrationTest {
         JsonNode with = read(get("/v1/accounts/me/contexts", Tokens.withSecondFactor(SeedData.subject("marta"), sid())));
         assertThat(with.path("secondFactorActive").asBoolean()).isTrue();
         // The family app does not require it.
-        problem(get("/v1/family/does-not-exist", Tokens.of(SeedData.subject("carmen"), sid()), "Mikraal-App", "android/1.0.0"),
+        problem(get("/v1/family/does-not-exist", Tokens.of(SeedData.subject("carmen"), sid()), "Mikraal-App", "1.0.0"),
                 404, "not-found");
     }
 }

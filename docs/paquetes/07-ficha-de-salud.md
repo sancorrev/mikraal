@@ -44,7 +44,7 @@ La tarjeta sanitaria es un documento *aportar* (05).
 - No se puede buscar, ordenar ni exportar.
 - Nunca en eventos, logs, correos, notificaciones, analítica ni mensajes de error. Los eventos llevan el identificador y nada más: ni siquiera «tiene alergias».
 - En el móvil no se guarda en disco, ni como borrador. Si la app se cierra a medias, se pierde lo escrito y se avisa antes.
-- La pantalla se oculta en el selector de apps.
+- La pantalla se oculta al pasar a segundo plano, hasta donde el navegador lo permite, y va con `Cache-Control: no-store`.
 - Cada consulta queda auditada. La familia puede ver quién del grupo la ha consultado.
 
 ## App

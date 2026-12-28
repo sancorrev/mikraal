@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Implementa el paquete $ARGUMENTS de `docs/paquetes/`. Si se indica una parte (por ejemplo, `04 backend` o `04 web`), haz solo esa.
 
-1. Lee el archivo del paquete, `docs/paquetes/README.md`, `docs/decisiones-abiertas.md` y, si hay pantallas, `docs/diseno/guia-familias.md` con las imágenes que cite.
+1. Lee el archivo del paquete, `docs/paquetes/README.md`, `docs/decisiones-abiertas.md` y, si hay pantallas de la app, `docs/diseno/app/guia-app.md` con las imágenes que cite.
 2. Comprueba que los paquetes de los que depende están terminados en el código, no solo en la documentación. Si falta algo, para y dilo.
 3. Propón un plan con: archivos que tocarás, migraciones, endpoints, eventos, pantallas y en qué sesiones lo partirías. Señala cada supuesto del que dependa. Espera mi visto bueno.
 4. Implementa por el orden de `CLAUDE.md`, empezando por el contrato y los tests de los criterios de aceptación.

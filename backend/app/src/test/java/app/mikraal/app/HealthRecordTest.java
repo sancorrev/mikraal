@@ -67,7 +67,7 @@ class HealthRecordTest extends IntegrationTest {
     HttpResponse<String> app(String method, String path, String token, String json) throws Exception {
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                 .method(method, json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json))
-                .header("Content-Type", "application/json").header("Mikraal-App", "android/1.0.0");
+                .header("Content-Type", "application/json").header("Mikraal-App", "1.0.0");
         if (token != null) {
             b.header("Authorization", "Bearer " + token);
         }
@@ -422,10 +422,10 @@ class HealthRecordTest extends IntegrationTest {
         UUID ok = sendOk(f, c);
         assertThat(as("groups_owner", BREZO, "select declaration_wording || ' ' || declaration_sha256 || ' ' || app_version"
                 + " from groups.health_change_request where id = '" + ok + "'"))
-                .isEqualTo("guardian " + d.path("sha256").asString() + " android/1.0.0");
+                .isEqualTo("guardian " + d.path("sha256").asString() + " 1.0.0");
         // The language follows the request, with its fallback: Basque falls back to Spanish (no invented translations).
         HttpResponse<String> eu = get("/v1/family/children/" + f.member() + "/health", f.token(), "Accept-Language", "eu-ES",
-                "Mikraal-App", "android/1.0.0");
+                "Mikraal-App", "1.0.0");
         assertThat(read(eu).path("declaration").path("language").asString()).isEqualTo("es-ES");
     }
 

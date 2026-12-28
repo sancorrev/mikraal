@@ -1,0 +1,19 @@
+{
+  "name": "@mikraal/common",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./src/generated/tokens.css",
+    "./mosaic.css": "./src/generated/mosaic.css",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

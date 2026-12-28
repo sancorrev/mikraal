@@ -1,0 +1,53 @@
+/* Pieces of 02 to 05 not shared with the rest. Measures from docs/diseno/app/fuente. */
+.trio { position: absolute; width: 250px; height: 250px; right: -62px; top: calc(12px + env(safe-area-inset-top)); }
+.heroTitle {
+  position: relative; margin-top: 78px; white-space: pre-line;
+  font-size: 3.25rem; line-height: 3.1875rem;
+}
+.inlineLink {
+  align-self: flex-start; padding: 12px 0;
+  font: 600 0.9375rem/1.5rem var(--font-inter), system-ui, sans-serif; color: var(--color-tinta);
+}
+.titleBlock { display: flex; flex-direction: column; gap: 10px; }
+.fields { display: flex; flex-direction: column; gap: var(--espacio-entre-campos); }
+.checks { display: flex; flex-direction: column; gap: 4px; }
+.legal {
+  color: var(--color-tinta-suave);
+  font: 400 0.9375rem/1.5rem var(--font-inter), system-ui, sans-serif;
+}
+.legal a { font-weight: 600; color: var(--color-tinta); }
+.label { display: block; margin-bottom: 10px; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+
+/* 04 */
+.codeTitle { font-size: 3rem; line-height: 2.9375rem; }
+.email { font-weight: 600; color: var(--color-tinta); overflow-wrap: anywhere; }
+.code { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+.box {
+  min-height: max(72px, 3rem); display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radio-control); background: var(--color-gris); color: var(--color-tinta);
+  font: 700 2rem/1 var(--font-bricolage), sans-serif; font-variation-settings: "opsz" var(--texto-titular-opsz);
+}
+.boxActive { border-radius: 0 0 var(--radio-casilla-activa) 0; background: var(--color-lila); }
+.caret { width: 3px; height: 30px; border-radius: 3px; background: var(--color-morado); }
+.codeBad .box { outline: 2px solid var(--color-tinta); }
+.codeInput {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; outline: 0;
+  background: transparent; color: transparent; caret-color: transparent; font-size: 16px;
+  letter-spacing: 3em; -webkit-text-fill-color: transparent; cursor: text;
+}
+.codeInput::selection { background: transparent; }
+/* The lila box with the caret is the focus indicator of the code: no extra ring. */
+.codeInput:focus-visible { outline: none; }
+.codeRow {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px;
+  font: 500 0.9375rem/1.5rem var(--font-inter), system-ui, sans-serif; color: var(--color-tinta-suave);
+}
+.codeRow a, .resend {
+  padding: 12px 0; border: 0; background: transparent; cursor: pointer;
+  font: 600 0.9375rem/1.5rem var(--font-inter), system-ui, sans-serif; color: var(--color-tinta); text-decoration: underline;
+}
+.resend { text-align: left; }
+.countdown { font-variant-numeric: tabular-nums; }
+.feather04 {
+  position: absolute; width: 250px; height: 712px; right: -96px; bottom: -250px; transform: rotate(28deg);
+}

@@ -38,7 +38,7 @@ Panel completo del kraal, censo con importador, cargos y nombramientos, asistent
 - Todos los criterios de aceptación del paquete tienen un test automático, o una comprobación manual descrita cuando no es posible.
 - Test de fuga entre grupos (datos en el grupo A, actuar como B, esperar cero resultados o rechazo) para cada endpoint y cada consumidor de eventos nuevo.
 - Test de permisos para cada operación: quien puede, quien no y quien no ha iniciado sesión.
-- Pantallas probadas en claro y oscuro, con letra al 200 %, con TalkBack y VoiceOver, y con los estados de carga, vacío, error y sin conexión.
+- Pantallas probadas (la web, en claro y oscuro), con letra al 200 %, con TalkBack y VoiceOver, y con los estados de carga, vacío, error y sin conexión.
 - Ningún dato personal en logs ni trazas (hay un test que lo busca).
 - Contrato OpenAPI y migraciones incluidos; pruebas de arquitectura en verde.
 - Cada operación tiene peticiones de Bruno que pasan ([guía](../bruno.md)).
@@ -47,6 +47,8 @@ Panel completo del kraal, censo con importador, cargos y nombramientos, asistent
 ## Cómo usarlo con Claude Code
 
 **Todo el backend de una vez:** pega el prompt de [docs/prompts/backend.md](../prompts/backend.md). Deja la app y la web para después, y la tabla de arriba lleva la cuenta de cada parte.
+
+**Las pantallas de entrada y solicitud de plaza de la app:** pega el prompt de [docs/prompts/app-entrada.md](../prompts/app-entrada.md).
 
 **Paquete a paquete:** Desde la raíz del repositorio: `/paquete 00`. Claude lee el paquete, propone un plan y espera tu visto bueno. Abre una sesión nueva para cada paquete; los marcados con varias sesiones, pártelos como indican.
 

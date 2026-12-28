@@ -1,0 +1,6 @@
+packages:
+  - family
+  - common
+onlyBuiltDependencies:
+  - sharp
+  - esbuild

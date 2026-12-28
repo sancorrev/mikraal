@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>¿Para quién?</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+button,input,select{font-family:inherit}
+.pill{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:0 24px;border:0;border-radius:8px 8px 0 8px;box-sizing:border-box;font:600 17px/24px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:transform .12s}
+.pill:active{transform:scale(.97)}
+.d{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:700;letter-spacing:-.035em;margin:0;text-wrap:balance}
+.n{font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid #12101C;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.pill{transition:none}}
+.campo{display:block;border-radius:8px 8px 0 8px;background:#F2F1F6;padding:12px 20px 10px;transition:background .12s}
+.campo:focus-within{background:#CFC4FF}
+.campo span{display:block;font-weight:500;font-size:14px;line-height:20px;color:#5D5A6B}
+.campo:focus-within span{color:#12101C}
+.campo input{display:block;width:100%;box-sizing:border-box;height:36px;padding:0;border:0;outline:0;background:transparent;font-weight:600;font-size:20px;color:#12101C}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #FFFFFF; color: #12101C; font-family: Inter, system-ui, sans-serif;">
+<div style="position: relative; padding: 24px 24px 0; display: flex; flex-direction: column; gap: 28px;"><div style="display: flex; align-items: center; gap: 20px;"><a href="NGrupo.dc.html" aria-label="Volver" style="width: 52px; height: 52px; flex: none; border-radius: 8px; background: #F2F1F6; color: #12101C; display: flex; align-items: center; justify-content: center;"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;"><path d="m15 18-6-6 6-6"/></svg></a><div role="img" aria-label="Paso 1 de 5" style="flex-grow: 1; display: flex; gap: 5px;"><span style="flex: 1; height: 5px; border-radius: 9px; background: #6F51F6;"></span><span style="flex: 1; height: 5px; border-radius: 9px; background: #DEDBE8;"></span><span style="flex: 1; height: 5px; border-radius: 9px; background: #DEDBE8;"></span><span style="flex: 1; height: 5px; border-radius: 9px; background: #DEDBE8;"></span><span style="flex: 1; height: 5px; border-radius: 9px; background: #DEDBE8;"></span></div></div><h1 class="d" style="font-size: 44px; line-height: 43px; ">¿Para quién es la plaza?</h1><div role="radiogroup" aria-label="Para quién es la plaza" style="display: flex; flex-direction: column; gap: 12px;"><button role="radio" aria-checked="{{ hijo.on }}" onClick="{{ hijo.pick }}" style="{{ hijo.style }}"><span style="{{ hijo.pl }}"><svg aria-hidden="true" viewBox="34 4 33 94" style="position: absolute; width: 106px; height: 301px; right: 2px; top: -96px; transform: rotate(-24deg);"><g fill="#8A70FF"><path d="M50 6 C58 7 64.5 16 65 28 C65.6 44 61 62 51.3 77 L51.3 16 Z"></path><path d="M50 6 C42 7 36 17 36 32 C36 48 41 63 48.7 77 L48.7 16 Z"></path><path d="M50 74 V95" fill="none" stroke="#8A70FF" stroke-width="4" stroke-linecap="round"></path></g></svg></span><span aria-hidden="true" style="{{ hijo.dot }}"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;"><path d="M20 6 9 17l-5-5"/></svg></span><span style="position: relative;" class="d"><span style="display: block; font-size: 30px; line-height: 34px;">Mi hijo o hija</span></span><span style="position: relative; margin-top: 4px; font-weight: 500; font-size: 15px; line-height: 21px;">También si ya tiene de 18 a 21 años</span></button><button role="radio" aria-checked="{{ yo.on }}" onClick="{{ yo.pick }}" style="{{ yo.style }}"><span style="{{ yo.pl }}"><svg aria-hidden="true" viewBox="34 4 33 94" style="position: absolute; width: 106px; height: 301px; right: 2px; top: -96px; transform: rotate(-24deg);"><g fill="#8A70FF"><path d="M50 6 C58 7 64.5 16 65 28 C65.6 44 61 62 51.3 77 L51.3 16 Z"></path><path d="M50 6 C42 7 36 17 36 32 C36 48 41 63 48.7 77 L48.7 16 Z"></path><path d="M50 74 V95" fill="none" stroke="#8A70FF" stroke-width="4" stroke-linecap="round"></path></g></svg></span><span aria-hidden="true" style="{{ yo.dot }}"><svg aria-hidden="true" viewBox="0 0 24 24" style="width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;"><path d="M20 6 9 17l-5-5"/></svg></span><span style="position: relative;" class="d"><span style="display: block; font-size: 30px; line-height: 34px;">Para mí</span></span><span style="position: relative; margin-top: 4px; font-weight: 500; font-size: 15px; line-height: 21px;">Si tienes de 18 a 21 años</span></button></div></div><p style="margin: 0; position: absolute; left: 24px; right: 24px; bottom: 106px; font-size: 15px; line-height: 21px; color: #5D5A6B;">Son unos 3 minutos. Puedes dejarlo a medias y seguir luego.</p><div style="position: absolute; left: 24px; right: 24px; bottom: 28px; display: flex; flex-direction: column; gap: 10px;"><a class="pill" href="NNombre.dc.html" style="background: #6F51F6; color: #FFFFFF; justify-content: space-between;">Seguir<svg aria-hidden="true" viewBox="0 0 24 24" style="width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { r: 'hijo' }; }
+renderVals() { const mk = (v) => { const on = this.state.r === v; return { on: on ? 'true' : 'false', pick: () => this.setState({ r: v }),
+style: 'position: relative; overflow: hidden; width: 100%; height: 172px; box-sizing: border-box; border: 0; border-radius: 12px 12px 0 12px; padding: 24px; display: flex; flex-direction: column; justify-content: flex-end; text-align: left; cursor: pointer; background: ' + (on ? '#6F51F6' : '#F2F1F6') + '; color: ' + (on ? '#FFFFFF' : '#12101C') + ';',
+pl: 'display: ' + (on ? 'block' : 'none') + ';',
+dot: 'position: absolute; left: 24px; top: 24px; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: ' + (on ? '#FFFFFF' : '#DEDBE8') + '; color: ' + (on ? '#6F51F6' : '#DEDBE8') + ';' }; };
+return { hijo: mk('hijo'), yo: mk('yo') }; }
+}
+</script>
+</body>
+</html>
