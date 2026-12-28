@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { NextRequest } from "next/server";
+import { config, proxy } from "../proxy";
 import { dataSource } from "../lib/data-source";
 import { CODE, DEMO_EMAIL, newEmail, reachDetails, recordRequests, setScenario, startSignUp } from "./account-helpers";
 
@@ -409,5 +411,21 @@ test.describe("configuration", () => {
     expect(dataSource({})).toBe("api");
     expect(dataSource({ MIKRAAL_DEPLOYMENT: "local" })).toBe("fake");
     expect(dataSource({ MIKRAAL_DEPLOYMENT: "local", MIKRAAL_DATA: "api" })).toBe("api");
+  });
+
+  test("the server forwards the API to the backend it is told when running, and nothing without one", () => {
+    const call = () => proxy(new NextRequest("http://localhost:3000/v1/family/groups?text=brezo"));
+    const before = process.env.MIKRAAL_API_URL;
+    try {
+      delete process.env.MIKRAAL_API_URL;
+      expect(call().status).toBe(503);
+      process.env.MIKRAAL_API_URL = "http://backend.example.com:8080";
+      expect(call().headers.get("x-middleware-rewrite")).toBe("http://backend.example.com:8080/v1/family/groups?text=brezo");
+    } finally {
+      if (before === undefined) delete process.env.MIKRAAL_API_URL;
+      else process.env.MIKRAAL_API_URL = before;
+    }
+    // Only the API: no page of the app goes through it.
+    expect(config.matcher).toBe("/v1/:path*");
   });
 });

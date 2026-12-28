@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { access } from "@/lib/access";
+import { useEffect, useRef } from "react";
+import { access, type AccessState } from "@/lib/access";
 import { placeOf } from "@/lib/useAccessState";
 
 /**
@@ -11,10 +11,13 @@ import { placeOf } from "@/lib/useAccessState";
  */
 export function Resume() {
   const router = useRouter();
+  // Asked once: the page the person was going to is only told the first time.
+  const asked = useRef<Promise<AccessState>>(undefined);
   useEffect(() => {
     let live = true;
-    access.state().then(
-      (state) => live && state.stage !== "anonymous" && router.replace(placeOf(state.stage)),
+    asked.current ??= access.state();
+    asked.current.then(
+      (state) => live && state.stage !== "anonymous" && router.replace(state.returnTo ?? placeOf(state.stage)),
       () => {},
     );
     return () => {

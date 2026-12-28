@@ -78,7 +78,7 @@ export function view(s: Session): AccessState {
     resendAvailableAt: s.stage === "verifying" && s.resendAt ? new Date(s.resendAt).toISOString() : undefined,
     account:
       (s.stage === "details" || s.stage === "signed-in") && account
-        ? { name: account.name, surnames: account.surnames, phone: account.phone, language: account.language }
+        ? { id: account.id, name: account.name, surnames: account.surnames, phone: account.phone, language: account.language }
         : undefined,
   };
 }

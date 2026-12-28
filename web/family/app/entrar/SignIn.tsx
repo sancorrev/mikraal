@@ -7,7 +7,7 @@ import { Field, PasswordField } from "@/components/controls";
 import { useT } from "@/components/Locale";
 import { Screen } from "@/components/Screen";
 import { Button, ButtonLink, FeatherTrio, Headline, Notice, SquareLink } from "@/components/ui";
-import { access } from "@/lib/access";
+import { ownPages } from "@/lib/access";
 import { errorMessage } from "@/lib/errors";
 import { ApiError } from "@/lib/http";
 import type { MessageKey } from "@mikraal/common/i18n";
@@ -34,7 +34,7 @@ export function SignIn() {
     if (empty.email || empty.password) return;
     setBusy(true);
     try {
-      const state = await access.signIn(email.trim(), password);
+      const state = await ownPages.signIn(email.trim(), password);
       setPassword("");
       router.replace(state.stage === "details" ? "/crear-cuenta/tus-datos" : "/inicio");
     } catch (e) {

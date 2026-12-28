@@ -7,10 +7,14 @@ import pkg from "./package.json" with { type: "json" };
 const data = dataSource(process.env);
 
 const config: NextConfig = {
+  // Another folder for the tests against the real backend, so they never start a build with the fake data.
+  distDir: process.env.MIKRAAL_DIST ?? ".next",
   transpilePackages: ["@mikraal/common"],
   poweredByHeader: false,
   // Inlined at build time: with `api`, the fake adapters and the fake server are dead code and are left out.
   env: { NEXT_PUBLIC_MIKRAAL_DATA: data, NEXT_PUBLIC_APP_VERSION: pkg.version },
+  // `next dev` prints every address: the way back from the provider carries a code.
+  logging: { incomingRequests: { ignore: [/^\/v1\//] } },
   async headers() {
     return [
       {

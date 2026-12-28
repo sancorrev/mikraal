@@ -4,12 +4,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LANGUAGE_NAMES } from "@mikraal/common/i18n/es-ES";
 import { LOCALES, type Locale, type MessageKey } from "@mikraal/common/i18n";
-import { Field, OptionGroup } from "@/components/controls";
+import { Checkbox, Field, OptionGroup } from "@/components/controls";
+import { LegalLinks } from "@/components/LegalLinks";
 import { useLocale, useT } from "@/components/Locale";
 import { Screen } from "@/components/Screen";
 import { Button, Headline, Notice, SquareLink, StepBar, Subtitle } from "@/components/ui";
-import { access } from "@/lib/access";
+import { access, type CurrentTerms } from "@/lib/access";
 import { errorMessage } from "@/lib/errors";
+import { ApiError } from "@/lib/http";
 import { LOCALE_COOKIE } from "@/lib/locale";
 import { useAccessState } from "@/lib/useAccessState";
 import s from "../../account.module.css";
@@ -25,12 +27,15 @@ function applyLanguage(locale: Locale) {
 
 type Errors = Partial<Record<"name" | "surnames" | "phone", MessageKey>>;
 
-/** 05 · Tus datos. The language applies as soon as it is chosen. */
+/**
+ * 05 · Tus datos. The language applies as soon as it is chosen. Coming from the provider's pages, which do not ask for it,
+ * the account is created here: being an adult and the terms, with the two boxes of 03.
+ */
 export function Details() {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
-  const { state, failed } = useAccessState(["details", "signed-in"]);
+  const { state, failed } = useAccessState(["signup", "details", "signed-in"]);
   const [name, setName] = useState("");
   const [surnames, setSurnames] = useState("");
   const [phone, setPhone] = useState("");
@@ -39,6 +44,14 @@ export function Details() {
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [error, setError] = useState<MessageKey>();
+  const signup = state?.stage === "signup";
+  const [adult, setAdult] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+  const [terms, setTerms] = useState<CurrentTerms>();
+
+  useEffect(() => {
+    if (signup) access.terms().then(setTerms, () => {});
+  }, [signup]);
 
   useEffect(() => {
     if (!state?.account) return;
@@ -54,7 +67,7 @@ export function Details() {
   };
 
   const submit = async () => {
-    if (busy) return;
+    if (busy || (signup && !(adult && accepted))) return;
     const cleanPhone = phone.trim();
     const next: Errors = {
       name: name.trim() ? undefined : "errors.required",
@@ -66,9 +79,18 @@ export function Details() {
     if (next.name || next.surnames || next.phone) return;
     setBusy(true);
     try {
-      await access.saveDetails({ name: name.trim(), surnames: surnames.trim(), phone: cleanPhone || undefined, language });
-      router.push("/buscar-grupo");
+      const acceptance = signup ? { adult, termsVersion: (terms ?? (await access.terms())).version } : undefined;
+      const saved = await access.saveDetails(
+        { name: name.trim(), surnames: surnames.trim(), phone: cleanPhone || undefined, language },
+        acceptance,
+      );
+      router.push(saved.returnTo ?? "/buscar-grupo");
     } catch (e) {
+      if (e instanceof ApiError && e.code === "terms-outdated") {
+        // They changed while this was open: the new ones have to be accepted.
+        setAccepted(false);
+        access.terms().then(setTerms, () => {});
+      }
       setError(errorMessage(e));
       setBusy(false);
     }
@@ -87,9 +109,13 @@ export function Details() {
       actions={
         <>
           {(error || failed !== undefined) && <Notice>{t(error ?? errorMessage(failed))}</Notice>}
-          <Button type="submit" arrow aria-busy={busy} disabled={!state}>
-            {busy ? t("common.busy") : t("details.submit")}
-          </Button>
+          {signup && !(adult && accepted) ? (
+            <Button kind="disabled">{t("signUp.checkBoth")}</Button>
+          ) : (
+            <Button type="submit" arrow aria-busy={busy} disabled={!state}>
+              {busy ? t("common.busy") : t("details.submit")}
+            </Button>
+          )}
         </>
       }
     >
@@ -109,6 +135,15 @@ export function Details() {
         <span id="language-label" className={s.label}>{t("details.language")}</span>
         <OptionGroup labelledBy="language-label" options={OPTIONS} value={language} onChange={chooseLanguage} />
       </div>
+      {signup && (
+        <>
+          <div className={s.checks}>
+            <Checkbox label={t("signUp.adult")} checked={adult} onChange={setAdult} />
+            <Checkbox label={t("signUp.terms")} checked={accepted} onChange={setAccepted} />
+          </div>
+          <LegalLinks terms={terms} />
+        </>
+      )}
     </Screen>
   );
 }

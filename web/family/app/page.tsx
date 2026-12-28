@@ -1,7 +1,9 @@
 import { t } from "@mikraal/common/i18n";
 import { Mosaic } from "@/components/Mosaic";
 import { MosaicButton } from "@/components/MosaicButton";
+import { WelcomeButtons } from "@/components/ProviderEntry";
 import { Resume } from "@/components/Resume";
+import { FAKE_DATA } from "@/lib/config";
 import { getLocale } from "@/lib/locale-server";
 import { ButtonLink, Headline } from "@/components/ui";
 import s from "./welcome.module.css";
@@ -23,8 +25,14 @@ export default async function Welcome() {
       <div className={s.footer}>
         <Headline className={s.title}>{t("welcome.title", locale)}</Headline>
         <div>
-          <ButtonLink href="/crear-cuenta" block>{t("welcome.createAccount", locale)}</ButtonLink>
-          <ButtonLink href="/entrar" kind="text">{t("welcome.haveAccount", locale)}</ButtonLink>
+          {FAKE_DATA ? (
+            <>
+              <ButtonLink href="/crear-cuenta" block>{t("welcome.createAccount", locale)}</ButtonLink>
+              <ButtonLink href="/entrar" kind="text">{t("welcome.haveAccount", locale)}</ButtonLink>
+            </>
+          ) : (
+            <WelcomeButtons />
+          )}
         </div>
       </div>
     </main>

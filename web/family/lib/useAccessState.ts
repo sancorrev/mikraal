@@ -2,11 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { FAKE_DATA } from "./config";
+import { herePath, signInAddress } from "./session-over";
 import { access, type AccessStage, type AccessState } from "./access";
 
 const PLACE: Record<AccessStage, string> = {
-  anonymous: "/crear-cuenta",
+  anonymous: FAKE_DATA ? "/crear-cuenta" : "/entrar",
   verifying: "/crear-cuenta/codigo",
+  signup: "/crear-cuenta/tus-datos",
   details: "/crear-cuenta/tus-datos",
   "signed-in": "/inicio",
 };
@@ -39,6 +42,8 @@ export function useAccessState(allowed: AccessStage[]) {
       (s) => {
         if (!live) return;
         if (allowed.includes(s.stage)) setState(s);
+        // Real data: signs in and comes back to this page. If there was a session, it says it is over.
+        else if (s.stage === "anonymous" && !FAKE_DATA) router.replace(signInAddress(s.ended ? "sesion" : undefined, herePath()));
         else router.replace(placeOf(s.stage));
       },
       (e) => live && setFailed(e),

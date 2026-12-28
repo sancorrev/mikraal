@@ -12,6 +12,7 @@
     "start": "pnpm --filter @mikraal/family start",
     "test": "pnpm generate && pnpm -r test",
     "e2e": "pnpm generate && pnpm --filter @mikraal/family e2e",
+    "e2e:real": "pnpm generate && pnpm --filter @mikraal/family e2e:real",
     "typecheck": "pnpm generate && pnpm -r typecheck"
   }
 }

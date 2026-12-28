@@ -1,14 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { MessageKey } from "@mikraal/common/i18n";
 import { Checkbox, Field, PasswordField } from "@/components/controls";
+import { LegalLinks } from "@/components/LegalLinks";
 import { useLocale, useT } from "@/components/Locale";
 import { Screen } from "@/components/Screen";
 import { Button, Headline, Notice, SquareLink, StepBar, Subtitle } from "@/components/ui";
-import { access, type CurrentTerms } from "@/lib/access";
+import { access, ownPages, type CurrentTerms } from "@/lib/access";
 import { errorMessage, isEmail } from "@/lib/errors";
 import s from "../account.module.css";
 
@@ -47,7 +47,7 @@ export function SignUp() {
     try {
       const current = terms ?? (await access.terms());
       setTerms(current);
-      await access.signUp({ email: email.trim(), password, adult, termsVersion: current.version, language: locale });
+      await ownPages.signUp({ email: email.trim(), password, adult, termsVersion: current.version, language: locale });
       setPassword("");
       router.push("/crear-cuenta/codigo");
     } catch (e) {
@@ -110,13 +110,7 @@ export function SignUp() {
         <Checkbox label={t("signUp.adult")} checked={adult} onChange={setAdult} />
         <Checkbox label={t("signUp.terms")} checked={accepted} onChange={setAccepted} />
       </div>
-      <p className={s.legal}>
-        {t("signUp.legalBefore")}
-        <Link href={terms?.termsUrl ?? "/condiciones"}>{t("signUp.legalTerms")}</Link>
-        {t("signUp.legalAnd")}
-        <Link href={terms?.privacyUrl ?? "/privacidad"}>{t("signUp.legalPrivacy")}</Link>
-        {t("signUp.legalAfter")}
-      </p>
+      <LegalLinks terms={terms} />
     </Screen>
   );
 }

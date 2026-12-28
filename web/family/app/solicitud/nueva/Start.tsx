@@ -25,10 +25,11 @@ export function Start() {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!state) return;
+    if (!state?.account) return;
+    const account = state.account;
     let live = true;
     (async () => {
-      const found = await localDraft.read().catch(() => undefined);
+      const found = await localDraft.read(account.id).catch(() => undefined);
       if (found && (!groupId || found.draft.groupId === groupId)) {
         router.replace(found.step);
         return;
@@ -40,11 +41,12 @@ export function Start() {
       const group = await groupsApi.profile(groupId);
       if (!group.enrollmentOpen) throw Object.assign(new Error("closed"), { closed: true });
       const draft: LocalDraft = {
+        owner: account.id,
         draft: {
           id: uuidv7(),
           groupId: group.id,
           forWhom: "child",
-          guardians: [{ name: state.account?.name ?? "", surnames: state.account?.surnames ?? "", isMe: true }],
+          guardians: [{ name: account.name ?? "", surnames: account.surnames ?? "", isMe: true }],
         },
         group: { id: group.id, name: group.name, roundName: group.roundName, sections: group.sections },
         step: STEPS.forWhom,

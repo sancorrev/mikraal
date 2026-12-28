@@ -14,7 +14,8 @@ export const esES = {
   "errors.offline": "No hay conexión. Cuando vuelva, inténtalo otra vez.",
   "errors.server": "Algo ha fallado por nuestra parte. Inténtalo otra vez en un momento.",
   "errors.tooManyAttempts": "Demasiados intentos. Espera unos minutos y vuelve a probar.",
-  "errors.unavailable": "Todavía no se puede crear una cuenta ni entrar desde la app.",
+  "errors.unavailable": "Ahora mismo no podemos hacerlo. Inténtalo otra vez en un momento.",
+  "errors.termsOutdated": "Las condiciones han cambiado. Léelas y acéptalas otra vez.",
   "errors.required": "Falta este dato.",
   "errors.email": "Escribe un correo completo, como nombre@example.com.",
 
@@ -30,6 +31,12 @@ export const esES = {
   "signIn.submit": "Entrar",
   "signIn.createAccount": "Crear una cuenta",
   "signIn.invalid": "El correo o la contraseña no son correctos.",
+  // Not drawn: signing in at the provider's pages (package 02), and closing the session.
+  "signIn.needed": "Para seguir tienes que entrar con tu cuenta. Si aún no tienes, puedes crearla ahora.",
+  "signIn.sessionOver": "Tu sesión se ha cerrado. Entra otra vez para seguir donde estabas.",
+  "signIn.failed": "No hemos podido abrir tu sesión. Inténtalo otra vez.",
+  "signOut.here": "Cerrar sesión",
+  "signOut.everywhere": "Cerrar sesión en todos los dispositivos",
 
   "signUp.title": "Crea tu cuenta",
   "signUp.subtitle": "Una sola te sirve para todos tus hijos y todos tus grupos.",
@@ -94,6 +101,7 @@ export const esES = {
   "provisional.recover": "Aquí irá recuperar la contraseña. Aún no está diseñado.",
   "provisional.terms": "Aquí irán las condiciones de uso. Mientras las revisa un profesional, son un borrador.",
   "provisional.privacy": "Aquí irá cómo cuidamos tus datos.",
+  "provisional.invitation": "Aquí irá la invitación de tu grupo. Aún no está diseñada.",
   "provisional.forMe": "Aquí irá pedir plaza para ti, si tienes de 18 a 21 años. Aún no está diseñado.",
 
   // Application for a place (08 to 14).

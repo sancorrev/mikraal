@@ -1,0 +1,252 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import {
+  ANA,
+  fillDetails,
+  groupId,
+  JAVIER,
+  moveClock,
+  newPerson,
+  PROVIDER,
+  readableStorage,
+  resetClock,
+  SESSION_COOKIE,
+  signInAtProvider,
+  signUpAtProvider,
+} from "./helpers";
+
+// Package 02 with D8: the app against the real backend, Keycloak and Mailpit of the local environment.
+
+const CHILD = { name: "Nora", surnames: "Vidal Inventada" };
+const next = (page: Page) => page.getByRole("button", { name: "Seguir" }).click();
+
+/** Every answer of the app's domain, to check that no token ever reaches the browser. */
+function recordAnswers(page: Page) {
+  const texts: Promise<string>[] = [];
+  const addresses: string[] = [];
+  page.on("request", (r) => addresses.push(r.url()));
+  page.on("response", (r) => {
+    if (!r.url().includes("localhost:3000/v1/")) return;
+    texts.push(Promise.all([r.allHeaders(), r.text().catch(() => "")]).then(([h, t]) => JSON.stringify(h) + t));
+  });
+  return { all: async () => (await Promise.all(texts)).join("\n"), addresses };
+}
+
+async function nothingPersonal(page: Page, personal: string[], { draft }: { draft: boolean }) {
+  const kept = await readableStorage(page);
+  for (const p of personal) {
+    expect(kept.plain).not.toContain(p);
+    expect(kept.cachedText).not.toContain(p);
+  }
+  expect(kept.plain).not.toContain(SESSION_COOKIE);
+  expect(kept.cached.every((p) => p === "/" || p === "/manifest.webmanifest" || /^\/(_next\/static|brand|icons)\//.test(p))).toBe(true);
+  const stores = Object.entries(kept.databases).filter(([, rows]) => (rows as unknown[]).length);
+  expect(stores.map(([name]) => name)).toEqual(draft ? ["mikraal/drafts"] : []);
+  const cookies = await page.context().cookies("http://localhost:3000");
+  for (const c of cookies.filter((c) => c.name.startsWith("__Host-"))) expect(c).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax", path: "/" });
+}
+
+/** From 07 to 09, with the child's name written. */
+async function applyUpToTheName(page: Page) {
+  await page.getByRole("link", { name: "Pedir plaza" }).click();
+  await page.waitForURL("**/solicitud/para-quien");
+  await next(page);
+  await page.waitForURL("**/solicitud/nombre");
+  await page.getByLabel("Nombre", { exact: true }).fill(CHILD.name);
+  await page.getByLabel("Apellidos").fill(CHILD.surnames);
+}
+
+test.afterEach(() => resetClock());
+
+test("a new person: account, closing the app halfway, their details, group, application sent and out", async ({ page, context }) => {
+  const record = recordAnswers(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  const { email, password } = await signUpAtProvider(page);
+  await expect(page).toHaveURL(/\/crear-cuenta\/tus-datos$/);
+  await expect(page.getByRole("button", { name: "Marca las dos casillas" })).toBeDisabled();
+
+  // Closed at 05 and opened again: the same step.
+  await page.goto("about:blank");
+  await page.goto("/");
+  await fillDetails(page);
+  await expect(page).toHaveURL(/\/buscar-grupo$/);
+  await nothingPersonal(page, [email, "Carla", "Molina Inventada", password], { draft: false });
+
+  await page.getByLabel("Nombre o municipio").fill("brezo");
+  await page.getByRole("link", { name: /Brezo/ }).first().click();
+  await page.waitForURL("**/grupos/*");
+  await applyUpToTheName(page);
+  await next(page);
+  await page.waitForURL("**/solicitud/fecha");
+  await next(page);
+  await page.waitForURL("**/solicitud/tutores");
+  await expect(page.getByText("Carla Molina Inventada")).toBeVisible();
+  await page.getByRole("button", { name: "Decir qué eres de Nora" }).click();
+  await page.getByRole("radio", { name: "Madre" }).click();
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await page.waitForURL("**/solicitud/tutores");
+  await nothingPersonal(page, [email, "Carla", CHILD.surnames], { draft: true });
+  await next(page);
+  await page.waitForURL("**/solicitud/revisar");
+  await page.getByRole("button", { name: "Enviar solicitud" }).click();
+  await page.waitForURL("**/solicitud/enviada");
+  await expect(page.getByRole("heading", { name: "Solicitud en marcha" })).toBeVisible();
+  // On a reload, 14 asks the server.
+  await page.reload();
+  await expect(page.getByText("Nora", { exact: false }).first()).toBeVisible();
+  await nothingPersonal(page, [email, "Carla", CHILD.name, CHILD.surnames], { draft: false });
+
+  await page.getByRole("link", { name: "Ir al inicio" }).click();
+  await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Crear cuenta" })).toBeVisible();
+  expect((await context.cookies("http://localhost:3000")).filter((c) => c.name.startsWith("__Host-"))).toEqual([]);
+
+  // No token in any answer or address, and no personal data in the addresses of the app.
+  expect(await record.all()).not.toMatch(/eyJ[\w-]+\.|access_token|refresh_token|id_token/);
+  const own = record.addresses.filter((a) => a.startsWith("http://localhost:3000"));
+  for (const a of own) expect(a).not.toMatch(/eyJ|token|example\.com|Nora|Carla/);
+});
+
+test("arriving by a group's link, it is kept while signing up, even closing the app halfway", async ({ page }) => {
+  // The id as the group's link would carry it.
+  const other = await page.context().browser()!.newContext({ baseURL: "http://localhost:3000" });
+  const ana = await other.newPage();
+  await ana.goto("/");
+  await ana.getByRole("button", { name: "Ya tengo cuenta" }).click();
+  await signInAtProvider(ana, ANA);
+  await expect(ana).toHaveURL(/\/inicio$/);
+  const brezo = await groupId(ana, "brezo");
+  await other.close();
+
+  await page.goto(`/grupos/${brezo}`);
+  await expect(page).toHaveURL(/\/entrar\?volver=/);
+  await expect(page.getByText("Para seguir tienes que entrar con tu cuenta", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Crear una cuenta" }).click();
+  await expect(page).toHaveURL(PROVIDER);
+  // Closed at the provider's page and opened again from the start.
+  await page.goto("about:blank");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await signUpAtProvider(page);
+  await fillDetails(page);
+  await expect(page).toHaveURL(new RegExp(`/grupos/${brezo}$`));
+  await expect(page.getByRole("link", { name: "Pedir plaza" })).toBeVisible();
+});
+
+test("signing in and out: out means the provider asks for the password again", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ya tengo cuenta" }).click();
+  await signInAtProvider(page, ANA);
+  await expect(page).toHaveURL(/\/inicio$/);
+  // Opening the app again goes straight in.
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/inicio$/);
+  await nothingPersonal(page, [ANA, "Ana", "Campos"], { draft: false });
+
+  await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Ya tengo cuenta" })).toBeVisible();
+  await page.goto("/inicio");
+  await expect(page).toHaveURL(/\/entrar\?volver=%2Finicio$/);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).toHaveURL(PROVIDER);
+  await expect(page.locator("input[name=password]")).toBeVisible();
+});
+
+test("the session expires halfway through an application: a clear message, and the draft is still there", async ({ page }) => {
+  const { email, password } = await newPerson(page);
+  await page.getByLabel("Nombre o municipio").fill("brezo");
+  await page.getByRole("link", { name: /Brezo/ }).first().click();
+  await applyUpToTheName(page);
+
+  // The local provider renews for half an hour without use.
+  await moveClock(40);
+  await next(page);
+  await expect(page).toHaveURL(/\/entrar\?motivo=sesion/);
+  await expect(page.getByText("Tu sesión se ha cerrado. Entra otra vez para seguir donde estabas.")).toBeVisible();
+  await resetClock();
+  await page.getByRole("button", { name: "Entrar" }).click();
+  // The provider's own session may still be open: then it comes straight back.
+  await page.waitForURL((u) => PROVIDER.test(u.href) || u.pathname.startsWith("/solicitud/"));
+  if (PROVIDER.test(page.url())) await signInAtProvider(page, email, password);
+  await expect(page).toHaveURL(/\/solicitud\/nombre$/);
+  await expect(page.getByLabel("Nombre", { exact: true })).toHaveValue(CHILD.name);
+  await expect(page.getByLabel("Apellidos")).toHaveValue(CHILD.surnames);
+  await next(page);
+  await page.waitForURL("**/solicitud/fecha");
+});
+
+test("closed from another device: it says so, and whoever signs in next on this one does not see the draft", async ({ page, browser }) => {
+  const { email, password } = await newPerson(page);
+  await page.getByLabel("Nombre o municipio").fill("brezo");
+  await page.getByRole("link", { name: /Brezo/ }).first().click();
+  await applyUpToTheName(page);
+
+  const other = await browser.newContext({ baseURL: "http://localhost:3000" });
+  const tablet = await other.newPage();
+  await tablet.goto("/entrar");
+  await tablet.getByRole("button", { name: "Entrar" }).click();
+  await signInAtProvider(tablet, email, password);
+  await expect(tablet).toHaveURL(/\/inicio$/);
+  await tablet.getByRole("button", { name: "Cerrar sesión en todos los dispositivos" }).click();
+  await expect(tablet.getByRole("button", { name: "Ya tengo cuenta" })).toBeVisible();
+  await other.close();
+
+  await page.reload();
+  await expect(page).toHaveURL(/\/entrar\?motivo=sesion/);
+  await expect(page.getByText("Tu sesión se ha cerrado", { exact: false })).toBeVisible();
+  const kept = await readableStorage(page);
+  expect(JSON.stringify(kept.databases)).toContain(CHILD.surnames);
+
+  // Javier, on the same device.
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await signInAtProvider(page, JAVIER);
+  await expect(page).toHaveURL(/\/inicio$/);
+  await expect.poll(async () => JSON.stringify((await readableStorage(page)).databases)).not.toContain(CHILD.surnames);
+  await expect(page.getByRole("link", { name: "Seguir con la solicitud" })).toHaveCount(0);
+});
+
+test("a way back nobody started, or to another site, opens nothing", async ({ page }) => {
+  await page.goto("/v1/session/callback?state=made-up&code=made-up");
+  await expect(page).toHaveURL(/\/entrar\?motivo=fallo$/);
+  await expect(page.getByText("No hemos podido abrir tu sesión. Inténtalo otra vez.")).toBeVisible();
+
+  await page.goto("/entrar?volver=//evil.example.com");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await signInAtProvider(page, ANA);
+  await expect(page).toHaveURL("http://localhost:3000/inicio");
+});
+
+test("the browser's back button does not trap the person at the provider", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ya tengo cuenta" }).click();
+  await expect(page).toHaveURL(PROVIDER);
+  await page.goBack();
+  await expect(page).toHaveURL("http://localhost:3000/");
+  await page.getByRole("button", { name: "Ya tengo cuenta" }).click();
+  await expect(page).toHaveURL(PROVIDER);
+});
+
+test("the invented data and the app's own password pages are not in this build", async ({ page }) => {
+  expect((await page.request.get("/simulador")).status()).toBe(404);
+  expect((await page.request.get("/fake/v1/access/state")).status()).toBe(404);
+  for (const path of ["/crear-cuenta", "/crear-cuenta/codigo", "/recuperar"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/entrar$/);
+    await expect(page.locator("input[type=password]")).toHaveCount(0);
+  }
+});
+
+test("/entrar and «Tus datos» have no accessibility violations", async ({ page }) => {
+  const check = async () => {
+    const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+  };
+  await page.goto("/entrar?motivo=sesion");
+  await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible();
+  await check();
+  await page.getByRole("button", { name: "Crear una cuenta" }).click();
+  await signUpAtProvider(page);
+  await expect(page.getByRole("checkbox", { name: "Tengo 18 años o más" })).toBeVisible();
+  await check();
+});

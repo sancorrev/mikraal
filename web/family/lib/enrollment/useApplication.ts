@@ -44,9 +44,9 @@ export function useApplication(step: string | undefined) {
   const current = useRef<LocalDraft>(undefined);
 
   useEffect(() => {
-    if (!state) return;
+    if (!state?.account) return;
     let live = true;
-    localDraft.read().then(
+    localDraft.read(state.account.id).then(
       (found) => {
         if (!live) return;
         if (!found) {

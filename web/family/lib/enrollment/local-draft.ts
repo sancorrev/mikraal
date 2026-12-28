@@ -4,9 +4,11 @@ import type { EnrollmentDraft } from "./types";
 /**
  * The application being filled in, kept on this device so it can be resumed where it was left (package 04).
  * Only in IndexedDB, never in localStorage or the address. It holds no health data. It is erased when the
- * application is sent and when the session is closed.
+ * application is sent and when the session is closed; if the session expires it stays, for the same account only.
  */
 export interface LocalDraft {
+  /** Id of the account filling it in: on a shared device, nobody else sees it. */
+  owner: string;
   draft: EnrollmentDraft;
   /** The group's public profile, to work out the section without asking again. */
   group: Pick<GroupPublicProfile, "id" | "name" | "roundName" | "sections">;
@@ -45,7 +47,13 @@ async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =>
 }
 
 export const localDraft = {
-  read: () => run<LocalDraft | undefined>("readonly", (s) => s.get(KEY)),
+  /** The draft of this account. Somebody else's, left when their session expired, is erased instead. */
+  read: async (owner: string) => {
+    const found = await run<LocalDraft | undefined>("readonly", (s) => s.get(KEY));
+    if (!found || found.owner === owner) return found;
+    await localDraft.clear();
+    return undefined;
+  },
   write: (draft: LocalDraft) => run<IDBValidKey>("readwrite", (s) => s.put(draft, KEY)).then(() => undefined),
   clear: () => run<undefined>("readwrite", (s) => s.delete(KEY)),
 };

@@ -7,7 +7,7 @@ import type { MessageKey } from "@mikraal/common/i18n";
 import { useT } from "@/components/Locale";
 import { Screen } from "@/components/Screen";
 import { Button, Feather, Headline, Notice, SquareLink, StepBar } from "@/components/ui";
-import { access } from "@/lib/access";
+import { ownPages } from "@/lib/access";
 import { errorMessage } from "@/lib/errors";
 import { ApiError } from "@/lib/http";
 import { placeOf, useAccessState } from "@/lib/useAccessState";
@@ -45,7 +45,7 @@ export function Code() {
     setError(undefined);
     setInfo(undefined);
     try {
-      const next = await access.verifyEmail(value);
+      const next = await ownPages.verifyEmail(value);
       router.replace(placeOf(next.stage));
     } catch (e) {
       if (e instanceof ApiError && e.code === "invalid-code") setWrong(true);
@@ -78,7 +78,7 @@ export function Code() {
     setError(undefined);
     setInfo(undefined);
     try {
-      setState(await access.resendCode());
+      setState(await ownPages.resendCode());
       setInfo("code.resent");
       setCode("");
       setWrong(false);

@@ -65,7 +65,9 @@ export async function seedDraft(page: Page, seed: Seed) {
     member: seed.member ?? {},
     guardians: seed.guardians ?? [{ ...CARLA, isMe: true }],
   };
+  const { account } = await call(page, "GET", "/v1/access/state");
   const local = {
+    owner: account?.id,
     draft,
     group: { id: BREZO, name: "Grupo Scout Brezo 214", roundName: "2026–27", sections: SECTIONS },
     step: seed.step,

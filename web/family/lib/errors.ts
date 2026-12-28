@@ -9,6 +9,11 @@ export function errorMessage(error: unknown): MessageKey {
       return "errors.offline";
     case "too-many-attempts":
       return "errors.tooManyAttempts";
+    case "session-closed":
+    case "unauthenticated":
+      return "signIn.sessionOver";
+    case "terms-outdated":
+      return "errors.termsOutdated";
     case "unavailable":
       return "errors.unavailable";
     default:
