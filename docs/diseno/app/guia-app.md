@@ -8,6 +8,7 @@ Estilo aprobado por Santiago en diciembre de 2026. **Manda sobre cualquier otra 
 - [iconos/](iconos/): los de la PWA. El de máscara y el de Apple van a sangre, sin esquinas redondeadas: las pone el sistema.
 - [animacion/animacion-bienvenida.md](animacion/animacion-bienvenida.md): el movimiento de la bienvenida.
 - [propuestas/](propuestas/LEEME.md): pantallas de dentro de la app (15 a 19), **aprobadas el 28 de diciembre de 2026**, con la alternativa A para el inicio. Ahí están también sus reglas y componentes.
+- **Tanda 2 (20 a 26, y las variantes de titular): pendiente de aprobar, no la programes.** Está en la misma carpeta.
 
 Los nombres, correos y grupos de las imágenes son ejemplos.
 
