@@ -72,9 +72,10 @@ test("a document: delivered to the real store, in review, rejected with its reas
   const reason = "No se lee el número de la tarjeta. ¿Puedes subir otra foto?";
   await rejectRequest((await healthCard(family)).openRequest!.id, reason);
   await page.goto("/inicio");
-  await expect(page.getByRole("heading", { name: "Tarjeta sanitaria" })).toBeVisible();
+  await expect(page.getByText("Tarjeta sanitaria", { exact: true })).toBeVisible();
   await expect(page.getByText("Rechazado. Mira el motivo.")).toBeVisible();
-  await page.getByRole("link", { name: "Enviar otra vez" }).click();
+  // First with its button, or a row below when the group has something more urgent open, such as a renewal.
+  await page.getByRole("link", { name: "Enviar otra vez" }).or(page.getByRole("link", { name: /^Tarjeta sanitaria/ })).click();
   await expect(page.getByText(`«${reason}»`)).toBeVisible();
   await page.getByRole("link", { name: "Enviar otra vez" }).click();
   await sendCard(page, 1);
