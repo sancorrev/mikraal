@@ -1,11 +1,11 @@
-# Propuestas: la app por dentro (15 a 19)
+# La app por dentro (15 a 19)
 
-**Pendientes de aprobar (28 dic 2026). Nadie las programa hasta que Santiago dé el visto bueno.** Todas de un vistazo: [conjunto.png](conjunto.png).
+**Aprobadas por Santiago el 28 dic 2026, con la alternativa A para el inicio.** La 15 B está descartada y se guarda solo como referencia: no la programes. Todas de un vistazo: [conjunto.png](conjunto.png).
 
 | # | Pantalla | Imágenes, en [pantallas/](pantallas/) |
 |---|---|---|
-| 15 A | Inicio: una sola cola. Lo primero, en grande y con botón | `15a-inicio`, `15a-inicio-al-dia`, `15a-inicio-sin-cargar` |
-| 15 B | Inicio: una franja de color por persona | `15b-inicio`, `15b-inicio-al-dia`, `15b-inicio-sin-cargar` |
+| 15 A | **Elegida.** Inicio: una sola cola. Lo primero, en grande y con botón | `15a-inicio`, `15a-inicio-al-dia`, `15a-inicio-sin-cargar` |
+| 15 B | *Descartada.* Inicio: una franja de color por persona | `15b-inicio`, `15b-inicio-al-dia`, `15b-inicio-sin-cargar` |
 | 16 | Ficha de Nora | `16-ficha` |
 | 17 | Documentos de Nora, con uno rechazado | `17-documentos` |
 | 18 | Entregar un documento | `18-entregar`, `18-entregar-subiendo`, `18-entregar-error` |
@@ -13,12 +13,12 @@
 
 Cada imagen es lo que se ve al abrir, a 390 × 844 y 2×. Si hay que desplazarse, `…-entera.png` enseña toda la pantalla.
 
-## Qué decide el usuario
+## Decidido
 
-1. **Inicio, A o B.** Recomiendo la **A**: dice qué hacer primero, respeta el orden del paquete 09 (lo vencido y lo más urgente, arriba) y aguanta igual con uno o con cuatro hijos. La B se entiende muy bien con dos, pero esconde qué corre más prisa, crece mucho con tres, obliga a repetir lo que vale para varios hijos («Nora y Mario») y quita el selector que pide el paquete 09. Si gusta la B, hay que cambiar ese paquete.
+1. **Inicio: la A.** Dice qué hacer primero, respeta el orden del paquete 09 (lo vencido y lo más urgente, arriba) y aguanta igual con uno o con cuatro hijos. La B se entiende muy bien con dos, pero esconde qué corre más prisa, crece mucho con tres, obliga a repetir lo que vale para varios hijos («Nora y Mario») y quita el selector que pide el paquete 09.
 2. **Barra inferior con dos destinos: Inicio y Familia.** Es lo que existirá con los paquetes 00 a 06. Los documentos se abren desde el inicio o desde la ficha. Calendario, Pagos y Avisos entrarán con sus paquetes; con cinco, el icono irá encima de la palabra.
-3. **Firmar en dos toques:** elegir respuesta y «Firmar». Evita firmar sin querer; la alternativa es que cada opción firme al tocarla.
-4. **Ficha: enseñar ya «pagar» y «recibir avisos»** entre lo que puede hacer cada tutor, aunque esas partes lleguen después. Propongo que sí: son derechos que el grupo ya fija.
+3. **Firmar en dos toques:** elegir respuesta y «Firmar». Así nadie firma sin querer.
+4. **Ficha: enseñar ya «pagar» y «recibir avisos»** entre lo que puede hacer cada tutor, aunque esas partes lleguen después: son derechos que el grupo ya fija.
 
 ## Reglas que fijan estas pantallas
 
