@@ -35,7 +35,7 @@
 - Puerto `Notificaciones` con canales push (Web Push), correo y tablón. **El correo es el canal que garantiza la entrega**; el push es un añadido. Otros módulos piden una notificación con un evento; no conocen los canales.
 - Cola con reintentos. Los dispositivos que ya no existen se dan de baja solos.
 - Agrupación: varias novedades en poco tiempo llegan como una.
-- Sin envíos entre las 22:00 y las 8:00 en la hora del grupo, salvo los avisos que escribe un scouter. Es un supuesto: confirmarlo.
+- Sin envíos entre las 22:00 y las 8:00 en la hora del grupo, salvo los avisos que escribe un scouter (confirmado el 28 dic 2026).
 - Los permisos de la cuenta de correo se guardan cifrados y solo permiten enviar.
 
 Eventos: `actividades.aviso-enviado.v1`, `actividades.anuncio-publicado.v1`, `actividades.lectura-confirmada.v1`.

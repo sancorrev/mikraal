@@ -162,8 +162,8 @@ aquí antes de usarlo.
 | solicitud de un educando resuelta (sin decir cuál) | member request resolved | `groups.member-request-resolved.v1`; `kind: request-resolved` |
 | texto publicado / documento por caducar | text published / document expiring | `groups.text-published.v1`, `groups.document-expiring.v1` |
 | recordatorio pedido | reminder requested | `groups.renewal-reminder-requested.v1`, `groups.update-reminder-requested.v1`; tarea `FamilyReminders` |
-| dispositivo (móvil que recibe push) | device | `activities.device`; `PUT` y `DELETE /v1/family/devices/{id}` |
-| canal de push | push channel | `PushChannel` en `platform/push`; `LocalPushChannel` y `GET /v1/dev/pushes` solo en local |
+| dispositivo (navegador que recibe push, con su suscripción de Web Push) | device | `activities.device`; `PUT` y `DELETE /v1/family/devices/{id}` |
+| canal de push | push channel | `PushChannel` en `platform/push`; `WebPushChannel` es el real y `PushEndpoints` la lista de servicios permitidos; `LocalPushChannel` y `GET /v1/dev/pushes` solo en local |
 | actividad | activity | |
 | semilla | seed | `make seed` |
 | outbox | outbox | |

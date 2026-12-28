@@ -47,6 +47,8 @@ Los nombres, correos y grupos de las imágenes son ejemplos.
 | 13 | ¿Está todo bien? | Enviar → 14 | Paso 5. Los lápices llevan a 09 y 11 y vuelven aquí. Pulsar dos veces envía una |
 | 14 | Solicitud enviada | Ir al inicio → provisional | Sin volver atrás. Los estados salen de los datos |
 
+**02, 03 y 04 serán páginas del proveedor de identidad** (D8, 28 dic 2026), y recuperar la contraseña también. Estas pantallas son la referencia de su aspecto. 05 sigue en la app.
+
 **Provisional** es una pantalla sencilla, con este estilo, que dice qué irá ahí y permite volver. **Sin diseñar todavía:** recuperar contraseña, escanear QR, «Ya estoy dentro», inscripción «Para mí» y todo lo de dentro de la app. No los inventes.
 
 El borrador de la solicitud se guarda en cada paso y se retoma donde se dejó. El nombre de la persona («Nora») sale en los titulares desde el paso 3.

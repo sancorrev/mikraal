@@ -38,8 +38,8 @@ export interface Details {
 }
 
 /**
- * Creating an account, signing in and verifying the email. How it connects to the identity provider is
- * decision D8, still open, so for now only the fake adapter works. Errors are `ApiError` with these codes:
+ * Creating an account, signing in and verifying the email. Decision D8: with the real
+ * provider these are its own pages and no password reaches the app; until then only the fake adapter works. Errors are `ApiError` with these codes:
  * offline, server, unavailable, invalid-credentials, invalid-code, too-many-attempts, too-soon, invalid-data.
  * Sign-in and sign-up never say whether an address has an account.
  */

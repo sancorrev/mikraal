@@ -31,6 +31,47 @@ fuera del repositorio, un `~/.gradle/init.d/mirror.gradle` que antepone el espej
 
 ---
 
+## Fusión con la PWA y Web Push (28 dic 2026, hecha)
+
+Se ha fusionado `claude/gracious-darwin-18owf9`, la app de familias como PWA. En lo que toca a la app manda esa rama. No
+se ha perdido ningún supuesto ni decisión. `Mikraal-App` lleva solo la versión en contratos, backend, pruebas y Bruno.
+
+**Dispositivos.** `PUT /v1/family/devices/{id}` recibe la suscripción del navegador (`endpoint`, `keys.p256dh`,
+`keys.auth`) en vez de plataforma y token. Migración `activities/V5__web_push_subscriptions.sql`, que borra los registros
+anteriores porque no hay forma de convertirlos. Se mantiene: es de la cuenta, el endpoint es de la última cuenta que lo
+registró, diez por cuenta y baja automática con 404 o 410.
+
+**Direcciones permitidas.** `PushEndpoints`: `https`, lista cerrada de servicios, sin puerto, usuario ni fragmento, y
+escrita como la escribe un navegador. Se mira al registrar y antes de enviar. No se siguen redirecciones.
+
+**Envío real.** `WebPushChannel` cifra (`WebPushEncryption`) y firma (`Vapid`) sin librerías nuevas. Fuera de `local` se
+activa con `mikraal.push.vapid.public-key`, `private-key` y `subject`; sin ellas el push falla, avisa y el correo sale.
+Si un push se da por perdido, lo que no se puede silenciar sale por correo aunque se eligiera solo push (S184).
+
+| Qué se comprueba | Prueba |
+|---|---|
+| Direcciones internas, parecidas o mal escritas, rechazadas | `PushEndpointsTest`, `NoticesTest`, Bruno `family/12-notices/23` |
+| Ejemplo del RFC 8291 byte a byte; un navegador simulado lo abre y otro no | `WebPushChannelTest` |
+| Firma VAPID, 404 y 410, redirecciones no seguidas, errores sin datos | `WebPushChannelTest` |
+| Cambio de manos, tope, renovación, correo si el push se pierde | `NoticesTest` |
+| Ni el endpoint ni las claves en los registros | `LogWithoutPersonalDataTest` |
+
+**Sin probar contra el servicio real:** Web Push solo se ha probado contra un servidor simulado, nunca contra Google,
+Mozilla, Apple ni Microsoft (S182). Faltan las claves VAPID y verificar la lista de servicios (S183).
+
+**Pendiente:** los enlaces `mikraal://` de las invitaciones y de los grupos no abren una PWA (S185).
+
+**Resultados (28 dic 2026):** backend 536 pruebas, sin fallos ni saltadas; contratos 7 y herramientas de Bruno 4; `make up`
+y `make seed` bien; `make bruno` dos veces seguidas, 354 peticiones y 607 comprobaciones cada una; cobertura 155 de 155
+operaciones. App: 26 unitarias, compilación y 272 pruebas en Chromium, sin cambiar ninguna captura. WebKit, sin ejecutar: la
+red bloquea `cdn.playwright.dev`. No se pasó `make load`: nada de esto toca lo que mide.
+
+Pruebas existentes que cambiaron: las que registraban un token registran ahora una suscripción, y la de datos incorrectos
+mira los campos nuevos. Ninguna comprobación se ha relajado.
+
+Supuestos S181 a S185. Qué revisar con más cuidado: `PushEndpoints`, `NotificationsJdbc` (cuándo pasa a correo) y la
+migración V5.
+
 ## Paso de todo el código a inglés (hecho)
 
 Pedido el 19 dic 2026, durante el 04: todo el código en inglés, también 00–03. Los nombres salen de
@@ -153,7 +194,7 @@ Cambios fuera del 11 que conviene saber:
   cuenta del evento en el contexto, porque las tablas por cuenta la necesitan.
 - Los correos de la solicitud y de la invitación salen de catálogos (`enrollment-update`, `invitation`), con el mismo texto.
 
-Sin probar contra el servicio real: **APNs y FCM** (no hay adaptador, solo el puerto y el local; S154). El correo se prueba
+Sin probar contra el servicio real: el push (entonces APNs y FCM; ahora Web Push, S182). El correo se prueba
 con Mailpit. Esta parte no toca el inicio de la familia ni añade trabajo a sus peticiones, así que no se pasó `make load`.
 
 Supuestos S147 a S156. Qué revisar con más cuidado:
@@ -213,8 +254,8 @@ ahora de la cola, así que la prueba la mueve y busca el asunto nuevo; `NoticesT
 admisión también se notifica; `NotificationTemplatesTest` y `TemplateTest` revisan los textos nuevos y los catálogos quitados.
 Ninguna comprobación se ha relajado.
 
-Esta parte no toca el inicio de la familia ni añade trabajo a sus peticiones, así que no se pasó `make load`. APNs y FCM
-siguen sin adaptador ni prueba real (S154).
+Esta parte no toca el inicio de la familia ni añade trabajo a sus peticiones, así que no se pasó `make load`. El push
+seguía sin adaptador ni prueba real (ahora es Web Push, S182).
 
 Supuestos S157 a S167. Qué revisar con más cuidado:
 
@@ -309,8 +350,8 @@ Pruebas y peticiones existentes que cambiaron, y por qué:
 - Bruno: `family/12-notices/26` busca el push por el id de su aviso y `journeys/06-health-record/25` espera al correo
   anterior; las dos fallaban a veces según lo que tardara la cola.
 
-**Sin probar contra el servicio real:** Google y Microsoft (solo un servidor simulado, S180), y APNs y FCM (sin adaptador,
-S154). Fuera del backend quedan la app y la web del 11.
+**Sin probar contra el servicio real:** Google y Microsoft (solo un servidor simulado, S180), y el push (ahora Web
+Push, S182). Fuera del backend quedan la app y la web del 11.
 
 Supuestos S168 a S180. Qué revisar con más cuidado:
 

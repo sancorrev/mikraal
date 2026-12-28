@@ -46,7 +46,8 @@ logotipo, pluma e iconos. Lo generado no se sube: se cambia el JSON o el SVG y s
   cookie `HttpOnly` como irá la real, así que recargar o cerrar la app a mitad retoma el paso, y nada personal queda en
   el navegador. Las contraseñas **no salen del navegador**: el adaptador de mentira no las envía, por eso deja entrar con
   cualquier contraseña a un correo que conoce. Hay una prueba que lo comprueba.
-- Con la API real, `Acceso` responde «todavía no se puede» hasta decidir D8.
+- Con la API real, `Acceso` responde «todavía no se puede» hasta conectar el proveedor (D8, cerrada el 28 de diciembre;
+  ver «Acceso real»).
 - **Al abrir la app** en la bienvenida, si se estaba a mitad de registro o con la sesión abierta, va a ese paso (paquete
   02). Se ve un instante la bienvenida.
 - **Volver en 05** lleva a la bienvenida, no a 04: con el correo ya verificado, el código no tiene sentido. Si se vuelve
@@ -196,7 +197,35 @@ logotipo, pluma e iconos. Lo generado no se sube: se cambia el JSON o el SVG y s
   guardando, faltan datos, lista de espera, error al guardar y al enviar, solo yo, sin conexión, «Qué eres de…» y
   cargando 14.
 
+## Acceso real: lo que falta (diseño breve)
+
+D8 se cerró el 28 de diciembre de 2026: crear cuenta, entrar, verificar el correo y recuperar la contraseña son páginas
+del proveedor, con el diseño de mikraal. Va en otra sesión.
+
+1. «Crear cuenta» y «Ya tengo cuenta» llevan a una ruta del servidor, que guarda `state`, `nonce` y el verificador PKCE en
+   una cookie de corta vida y redirige al proveedor.
+2. El proveedor devuelve a otra ruta del servidor, que comprueba `state`, cambia el código por los tokens y los guarda en el
+   servidor. Al navegador solo llega un identificador de sesión en cookie `HttpOnly`, `Secure` y `SameSite`.
+3. Las llamadas a `/v1/family` van al mismo dominio con la cookie; el servidor pone el token y lo renueva con rotación. Las
+   que cambian algo llevan protección contra peticiones de otras webs.
+4. Al volver, el servidor dice en qué paso está la persona: «Tus datos» (05), que sigue en la app, o Inicio. La invitación o
+   el grupo por el que llegó se conservan durante la ida y la vuelta.
+5. Cerrar sesión la borra en el servidor y en el proveedor, vacía los borradores y quita la suscripción de push.
+
+Las pantallas 02, 03 y 04 de la app pasan a ser la referencia para el tema del proveedor y salen de la app; con ellas,
+`signIn`, `signUp`, `verifyEmail` y `resendCode` de `Acceso`. Depende de D4 (qué proveedor) y del dominio.
+
+## Notificaciones push: lo que falta en la app
+
+El backend ya acepta la suscripción (`PUT /v1/family/devices/{id}`). Falta pedir el permiso cuando aporte algo, nunca al
+entrar; suscribirse con la clave pública VAPID, que llega por configuración; registrarla en cada apertura; y los
+manejadores `push` y `notificationclick` en `sw.js`. El mensaje trae `id`, `title`, `body` y `data` (con `screen` y
+`referenceId`); `id` sirve de `tag` para no enseñarlo dos veces. En el iPhone solo funciona con la app instalada.
+
 ## Pendiente o sin comprobar
+
+- **WebKit no se ha vuelto a probar tras la fusión del 28 de diciembre:** la red bloquea su descarga
+  (`cdn.playwright.dev`). En Chromium, sí.
 
 - Todo lo probado en WebKit es en Linux, no en un iPhone. El teclado real del iPhone tapando el campo o la acción no se
   puede simular: está probado el cálculo, no el teclado.

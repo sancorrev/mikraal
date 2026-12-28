@@ -10,11 +10,11 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 |---|---|---|---|---|---|
 | **Base** | | | | | |
 | 00 | [Monorepo y backend](00-monorepo-y-backend.md) | — | Terminado | — | — |
-| 01 | [App base y sistema de diseño](01-app-base-y-diseno.md) | 00 | Terminado | Pendiente | Pendiente |
+| 01 | [App base y sistema de diseño](01-app-base-y-diseno.md) | 00 | Terminado | En curso ¹ | Pendiente |
 | **Prioridad: entrar, inscribirse y documentar** | | | | | |
-| 02 | [Registro y acceso](02-registro-y-acceso.md) | 00, 01 | Terminado | Pendiente | Pendiente |
+| 02 | [Registro y acceso](02-registro-y-acceso.md) | 00, 01 | Terminado | En curso ² | Pendiente |
 | 03 | [Familia, hijos y derechos](03-familia-hijos-y-derechos.md) | 02 | Terminado | Pendiente | Pendiente |
-| 04 | [Inscripción nueva en el grupo](04-inscripcion-nueva.md) | 03 | Terminado | Pendiente | Pendiente |
+| 04 | [Inscripción nueva en el grupo](04-inscripcion-nueva.md) | 03 | Terminado | En curso ³ | Pendiente |
 | 05 | [Entrega y revisión de documentos](05-entrega-de-documentos.md) | 03 | Terminado | Pendiente | Pendiente |
 | 06 | [Firma y consentimientos](06-firma-y-consentimientos.md) | 05 | Terminado | Pendiente | Pendiente |
 | 07 | [Ficha de salud](07-ficha-de-salud.md) | 05, 06 | Terminado | Pendiente | Pendiente |
@@ -26,6 +26,12 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 | 12 | [Calendario y actividades](12-calendario-y-actividades.md) | 06, 09, 11 | Pendiente | Pendiente | Pendiente |
 | 13 | [Pagos por transferencia](13-pagos.md) | 04, 09, 11, 12 | Pendiente | Pendiente | Pendiente |
 | 14 | [Derechos sobre los datos y baja](14-derechos-rgpd.md) | 02–13 | Pendiente | Pendiente | Pendiente |
+
+Lo que falta en la app (28 dic 2026), con el detalle en [progreso-app.md](../progreso-app.md):
+
+- ¹ **01:** aviso de versión nueva, decir que no hay conexión en la bienvenida, pantalla de arranque del iPhone, y los componentes y la navegación de dentro de la app (barra inferior, pendiente, importe, chip de estado, archivo). Probar en móviles reales.
+- ² **02:** conectar el proveedor de identidad y la sesión en cookie (D4 y D8); hoy todo va contra un servidor de mentira. Recuperar la contraseña, condiciones, privacidad, invitaciones y elegir grupo.
+- ³ **04:** usarla con la API real, que depende del 02. «Para mí», «Ya estoy dentro», escanear el QR, y seguir o retirar una solicitud enviada.
 
 Primera versión que se puede enseñar a una familia: **00 a 06**. Se registra, inscribe a su hija, la admiten, entrega un documento y firma los consentimientos.
 

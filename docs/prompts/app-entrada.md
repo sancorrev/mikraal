@@ -21,7 +21,7 @@ Construye la app de familias de mikraal como **PWA** y, en ella, las 14 pantalla
 - **Instalable:** manifiesto, iconos de `docs/diseno/app/iconos/` (los dos normales, el de máscara y el de Apple), `theme-color` y *service worker* que solo guarda el armazón. Nunca respuestas con datos personales.
 - **Móvil de verdad:** márgenes seguros, `dvh`, teclado que no tapa el campo ni la acción, botón de volver del navegador, gesto de volver del iPhone y zoom sin bloquear.
 - **Datos:** detrás de interfaces. Si los contratos de `contracts/openapi/` ya tienen la operación, usa el cliente real; si no, un adaptador de mentira con datos inventados que también sepa fallar, tardar y quedarse sin conexión. Se elige por configuración, y en producción el de mentira no puede activarse.
-- **Cuenta:** crear cuenta, entrar y verificar el correo van tras la interfaz `Acceso`, solo con el adaptador de mentira. No mandes contraseñas a nuestro backend ni las guardes o registres. Cómo se conecta es la decisión D8, aún abierta.
+- **Cuenta:** crear cuenta, entrar y verificar el correo van tras la interfaz `Acceso`, solo con el adaptador de mentira. No mandes contraseñas a nuestro backend ni las guardes o registres. Cómo se conecta lo cerró D8 el 28 de diciembre de 2026: esas páginas serán del proveedor de identidad, con este diseño.
 - **Borrador** en `IndexedDB`; se borra al enviar y al cerrar sesión. Nada personal en `localStorage` ni en la dirección.
 - Fuera: todo lo marcado como «Provisional» o «sin diseñar» en la guía, las notificaciones y la analítica. Ningún recurso de terceros en tiempo de ejecución: ni fuentes, ni scripts.
 

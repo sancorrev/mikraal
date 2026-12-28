@@ -3,7 +3,7 @@ import type { Access } from "./types";
 
 const unavailable = () => Promise.reject(new ApiError("unavailable", 0));
 
-/** Until D8 is decided there is no real way to create an account or sign in from these screens. */
+/** Until the identity provider is connected (D8: its own pages, reached by redirect) nobody can sign in for real. */
 export const unavailableAccess: Access = {
   state: () => Promise.resolve({ stage: "anonymous" }),
   terms: unavailable,

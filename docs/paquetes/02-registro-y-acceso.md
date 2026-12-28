@@ -15,16 +15,16 @@
 ## Flujo de familias
 
 1. **Bienvenida:** qué es mikraal en una frase. «Crear cuenta» y «Ya tengo cuenta». Si llega con una invitación o un enlace de grupo, lo dice («Te invita el Grupo Scout Brezo 214») y lo conserva durante todo el registro.
-2. **Crear cuenta:** correo y contraseña. Confirma que es mayor de edad y acepta las condiciones; la información de privacidad se enlaza aparte, porque informarse no es consentir.
+2. **Crear cuenta** (página del proveedor, como la 3): correo y contraseña. Confirma que es mayor de edad y acepta las condiciones; la información de privacidad se enlaza aparte, porque informarse no es consentir.
 3. **Verificar el correo.** Se puede reenviar y corregir la dirección.
-4. **Tus datos:** nombre, apellidos, teléfono e idioma.
+4. **Tus datos**, ya en la app: nombre, apellidos, teléfono e idioma.
 5. **Sin vínculos todavía:** «Aún no estás en ningún grupo», con «Buscar mi grupo» (04) y «Tengo una invitación». Si hay una invitación pendiente para ese correo, aparece aquí sin buscar el mensaje.
 
 También: entrar, recuperar la contraseña, cerrar sesión en este dispositivo o en todos.
 
 ## Técnica
 
-- **Pendiente (D8):** las pantallas aprobadas piden correo y contraseña con nuestro diseño, y lo que sigue las pone en la página del proveedor. Hasta decidirlo, van con un adaptador de mentira.
+- **Decidido (D8, 28 dic 2026):** crear cuenta, entrar, verificar el correo y recuperar la contraseña son páginas del proveedor, con el diseño de las pantallas 02 a 04. La contraseña no pasa por la app ni por el backend. Hasta conectarlo, la app las enseña con un adaptador de mentira.
 - OpenID Connect con código de autorización y PKCE, por redirección. El intercambio y los tokens los lleva el servidor; al navegador solo llega la cookie de sesión. Las páginas del proveedor llevan los colores y el logotipo de mikraal.
 - Proveedor tras una interfaz (D4). Ningún módulo salvo `acceso` conoce cuál es.
 - Refresco con rotación. Las sesiones de la app y de la web, en cookie `HttpOnly`, `Secure` y `SameSite`.

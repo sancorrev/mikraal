@@ -75,7 +75,7 @@ Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un re
   deshacer), y envía la fecha límite de la 2027–28 tal como está, para que la ejecución siguiente la encuentre igual. El
   recordatorio sale una vez al día por cuenta: en la segunda ejecución del día no manda ninguno y también está bien.
 - Los avisos de `family/12-notices`, `kraal/14-notices` y `journeys/12-notice-to-a-section` se quedan: no se pueden
-  retirar (S150). Cada ejecución registra un móvil con un token inventado y lo borra. El push se mira en
+  retirar (S150). Cada ejecución registra un móvil con una suscripción inventada y lo borra. El push se mira en
   `GET /v1/dev/pushes`, que solo existe en local, y el correo en Mailpit; se espera hasta 20 s con reintentos.
 - Las notificaciones automáticas también salen por la cola: el correo o el push se esperan con reintentos. El entorno local
   no tiene horas de silencio y agrupa lo de un segundo (`infra/local/compose.yml`, S167), para que Bruno pase a cualquier
