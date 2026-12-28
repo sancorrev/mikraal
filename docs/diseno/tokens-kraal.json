@@ -1,5 +1,5 @@
 {
-  "nota": "Aspecto de la web del kraal: el de la app de familias (28 dic 2026). Aqui no hay ningun color: cada papel apunta a un color de app/tokens-app.json, o a la mezcla de dos. El tema oscuro sale de esos mismos colores y esta pendiente de aprobar (S206). Los espacios, los anchos y los cortes de pantalla siguen en tokens.json.",
+  "nota": "Aspecto de la web del kraal: el de la app de familias (28 dic 2026). Aqui no hay ningun color: cada papel apunta a un color de app/tokens-app.json, o a la mezcla de dos. El tema oscuro sale de esos mismos colores y esta aprobado (S206). Los espacios, los anchos y los cortes de pantalla siguen en tokens.json.",
   "color": {
     "surface": { "claro": "blanco", "oscuro": "tinta", "uso": "Fondo de la pagina, de los dialogos y de lo que va sobre `muted`." },
     "muted": { "claro": "gris", "oscuro": { "de": "tinta", "con": "gris-control", "parte": 16 }, "uso": "Menu, tarjetas, filas, campos y botones discretos. Se separa del fondo por el color, sin borde." },
