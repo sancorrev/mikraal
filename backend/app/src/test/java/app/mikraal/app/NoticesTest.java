@@ -15,6 +15,7 @@ import app.mikraal.platform.clock.AdjustableClock;
 import app.mikraal.platform.id.Ids;
 import app.mikraal.platform.outbox.Dispatcher;
 import app.mikraal.platform.push.PushChannel.Push;
+import app.mikraal.platform.testing.FakeBrowser;
 import app.mikraal.platform.testing.TestDatabase;
 import java.net.URI;
 import java.net.http.HttpRequest;
@@ -177,17 +178,17 @@ class NoticesTest extends IntegrationTest {
                 "{\"rights\":" + rights + ",\"reason\":\"Prueba inventada\"}"));
     }
 
-    record Phone(UUID id, String token) {
+    record Phone(UUID id, String endpoint) {
     }
 
     Phone phone(String session) throws Exception {
-        Phone p = new Phone(Ids.newId(), "token-" + UUID.randomUUID());
-        register(session, p.id(), p.token());
+        Phone p = new Phone(Ids.newId(), FakeBrowser.SERVICE + UUID.randomUUID());
+        register(session, p.id(), p.endpoint());
         return p;
     }
 
-    void register(String session, UUID id, String token) throws Exception {
-        assertThat(app("PUT", "/v1/family/devices/" + id, session, "{\"platform\":\"android\",\"token\":\"" + token + "\"}").statusCode())
+    void register(String session, UUID id, String endpoint) throws Exception {
+        assertThat(app("PUT", "/v1/family/devices/" + id, session, FakeBrowser.registration(endpoint)).statusCode())
                 .isEqualTo(204);
     }
 
@@ -200,8 +201,8 @@ class NoticesTest extends IntegrationTest {
     }
 
     /** Only the notices': the admission of the family is told too (package 11, second part). */
-    List<app.mikraal.platform.push.PushChannel.Push> noticePushes(String token) {
-        return pushes.to(token).stream().filter(p -> "notice".equals(p.data().get("kind"))).toList();
+    List<app.mikraal.platform.push.PushChannel.Push> noticePushes(String endpoint) {
+        return pushes.to(endpoint).stream().filter(p -> "notice".equals(p.data().get("kind"))).toList();
     }
 
     void later(Duration d) {
@@ -259,7 +260,7 @@ class NoticesTest extends IntegrationTest {
         UUID id = sent();
         queue.deliver();
         queue.deliver();
-        assertThat(noticePushes(p.token())).hasSize(1);
+        assertThat(noticePushes(p.endpoint())).hasSize(1);
         assertThat(emailsTo(f.email())).isEqualTo(1);
         JsonNode n = ok(app("GET", "/v1/family/notices/" + id, f.token(), null));
         assertThat(ids(n.path("members"))).containsExactlyInAnyOrder(f.member().toString(), second.toString());
@@ -336,7 +337,7 @@ class NoticesTest extends IntegrationTest {
         UUID id = sent();
         setRights(f, WITHOUT_NOTICES);
         queue.deliver();
-        assertThat(noticePushes(p.token())).isEmpty();
+        assertThat(noticePushes(p.endpoint())).isEmpty();
         assertThat(emailsTo(f.email())).isZero();
         problem(app("GET", "/v1/family/notices/" + id, f.token(), null), 404, "not-found");
         problem(app("POST", "/v1/family/notices/" + id + "/read", f.token(), null), 404, "not-found");
@@ -368,7 +369,7 @@ class NoticesTest extends IntegrationTest {
         queue.deliver();
         ok(send(raul, id, TROOP, TEXT));
         queue.deliver();
-        assertThat(noticePushes(p.token())).hasSize(1);
+        assertThat(noticePushes(p.endpoint())).hasSize(1);
         assertThat(emailsTo(f.email())).isEqualTo(1);
         assertThat(sql("select envelope from activities.outbox where envelope::text like '%" + id + "%'")).hasSize(1);
         problem(send(raul, id, TROOP, "Otro texto"), 409, "conflict");
@@ -388,7 +389,7 @@ class NoticesTest extends IntegrationTest {
         }
         at.forEach(CompletableFuture::join);
         queue.deliver();
-        assertThat(noticePushes(p.token())).hasSize(1);
+        assertThat(noticePushes(p.endpoint())).hasSize(1);
         assertThat(emailsTo(f.email())).isEqualTo(1);
     }
 
@@ -397,20 +398,20 @@ class NoticesTest extends IntegrationTest {
         Family f = family(ALL_RIGHTS);
         Phone works = phone(f.token());
         Phone fails = phone(f.token());
-        pushes.failing.add(fails.token());
+        pushes.failing.add(fails.endpoint());
         sent();
         queue.deliver();
         assertThat(emailsTo(f.email())).isEqualTo(1);
-        assertThat(noticePushes(works.token())).hasSizeLessThanOrEqualTo(1);
+        assertThat(noticePushes(works.endpoint())).hasSizeLessThanOrEqualTo(1);
         // Not before its time.
         pushes.failing.clear();
         for (int i = 0; i < 3; i++) {
             later(Duration.ofMinutes(5));
             queue.deliver();
         }
-        assertThat(noticePushes(works.token())).hasSize(1);
-        assertThat(noticePushes(fails.token())).hasSize(1);
-        assertThat(noticePushes(works.token()).get(0).id()).isEqualTo(noticePushes(fails.token()).get(0).id());
+        assertThat(noticePushes(works.endpoint())).hasSize(1);
+        assertThat(noticePushes(fails.endpoint())).hasSize(1);
+        assertThat(noticePushes(works.endpoint()).get(0).id()).isEqualTo(noticePushes(fails.endpoint()).get(0).id());
         assertThat(emailsTo(f.email())).isEqualTo(1);
     }
 
@@ -446,7 +447,7 @@ class NoticesTest extends IntegrationTest {
         Phone p = phone(f.token());
         UUID id = sent();
         queue.deliver();
-        Push push = noticePushes(p.token()).get(0);
+        Push push = noticePushes(p.endpoint()).get(0);
         String all = push.title() + push.body() + push.data()
                 + emails.to(f.email()).stream().filter(e -> e.subject().startsWith("Nuevo aviso de")).toList();
         assertThat(all).doesNotContain("inhalador").doesNotContain("12,50").doesNotContain("Raúl").doesNotContain("Nora")
@@ -482,15 +483,15 @@ class NoticesTest extends IntegrationTest {
     void a_phone_the_push_service_no_longer_knows_is_deleted_and_not_tried_again() throws Exception {
         Family f = family(ALL_RIGHTS);
         Phone p = phone(f.token());
-        pushes.gone.add(p.token());
+        pushes.gone.add(p.endpoint());
         sent();
         queue.deliver();
         assertThat(devices(f.account())).isZero();
-        assertThat(sql("select account_id from activities.device_token_owner where account_id = '" + f.account() + "'")).isEmpty();
+        assertThat(sql("select account_id from activities.device_endpoint_owner where account_id = '" + f.account() + "'")).isEmpty();
         pushes.gone.clear();
         sent();
         queue.deliver();
-        assertThat(noticePushes(p.token())).isEmpty();
+        assertThat(noticePushes(p.endpoint())).isEmpty();
         assertThat(emailsTo(f.email())).isEqualTo(2);
     }
 
@@ -503,7 +504,7 @@ class NoticesTest extends IntegrationTest {
         }
         sent();
         queue.deliver();
-        assertThat(noticePushes(p.token())).isEmpty();
+        assertThat(noticePushes(p.endpoint())).isEmpty();
         assertThat(devices(f.account())).isZero();
     }
 
@@ -512,35 +513,35 @@ class NoticesTest extends IntegrationTest {
         Family before = family(ALL_RIGHTS);
         Family now = family(ALL_RIGHTS);
         Phone p = phone(before.token());
-        register(now.token(), p.id(), p.token());
+        register(now.token(), p.id(), p.endpoint());
         sent();
         queue.deliver();
-        assertThat(noticePushes(p.token())).hasSize(1);
-        assertThat(sql("select account_id from activities.device_token_owner where device_id = '" + p.id() + "'"))
+        assertThat(noticePushes(p.endpoint())).hasSize(1);
+        assertThat(sql("select account_id from activities.device_endpoint_owner where device_id = '" + p.id() + "'"))
                 .containsExactly(now.account().toString());
         // The previous person removing it does not take it away from the current one.
         assertThat(app("DELETE", "/v1/family/devices/" + p.id(), before.token(), null).statusCode()).isEqualTo(204);
         sent();
         queue.deliver();
-        assertThat(noticePushes(p.token())).hasSize(2);
+        assertThat(noticePushes(p.endpoint())).hasSize(2);
     }
 
     @Test
-    void a_renewed_token_replaces_the_old_one_and_the_oldest_phones_give_way() throws Exception {
+    void a_renewed_subscription_replaces_the_old_one_and_the_oldest_phones_give_way() throws Exception {
         Family f = family(ALL_RIGHTS);
         Phone p = phone(f.token());
-        register(f.token(), p.id(), "renewed-" + p.token());
+        register(f.token(), p.id(), p.endpoint() + "-renewed");
         sent();
         queue.deliver();
-        assertThat(noticePushes(p.token())).isEmpty();
-        assertThat(noticePushes("renewed-" + p.token())).hasSize(1);
+        assertThat(noticePushes(p.endpoint())).isEmpty();
+        assertThat(noticePushes(p.endpoint() + "-renewed")).hasSize(1);
         for (int i = 0; i < 10; i++) {
             later(Duration.ofSeconds(1));
             phone(f.token());
         }
         assertThat(devices(f.account())).isEqualTo(10);
         assertThat(sql("select id from activities.device where id = '" + p.id() + "'")).isEmpty();
-        assertThat(sql("select device_id from activities.device_token_owner where account_id = '" + f.account() + "'")).hasSize(10);
+        assertThat(sql("select device_id from activities.device_endpoint_owner where account_id = '" + f.account() + "'")).hasSize(10);
     }
 
     @Test
@@ -565,19 +566,78 @@ class NoticesTest extends IntegrationTest {
         assertThat(devices(other.account())).isEqualTo(1);
         sent();
         queue.deliver();
-        assertThat(noticePushes(lost.token())).isEmpty();
-        assertThat(noticePushes(fresh.token())).hasSize(1);
-        assertThat(noticePushes(kept.token())).hasSize(1);
+        assertThat(noticePushes(lost.endpoint())).isEmpty();
+        assertThat(noticePushes(fresh.endpoint())).hasSize(1);
+        assertThat(noticePushes(kept.endpoint())).hasSize(1);
     }
 
     @Test
     void a_phone_with_wrong_data_is_refused_field_by_field() throws Exception {
         String ana = familySession("ana", BREZO);
-        assertThat(problem(app("PUT", "/v1/family/devices/" + Ids.newId(), ana, "{\"platform\":\"windows\",\"token\":\" \"}"), 400,
-                "invalid-request").path("fields").toString()).contains("platform").contains("token");
-        problem(app("PUT", "/v1/family/devices/" + Ids.newId(), ana, "{\"platform\":\"ios\",\"token\":\"" + "x".repeat(4097) + "\"}"),
-                400, "invalid-request");
-        problem(app("PUT", "/v1/family/devices/not-an-id", ana, "{\"platform\":\"ios\",\"token\":\"x\"}"), 400, "invalid-request");
+        String path = "/v1/family/devices/" + Ids.newId();
+        FakeBrowser b = new FakeBrowser();
+        String good = FakeBrowser.SERVICE + UUID.randomUUID();
+        for (String body : List.of("{}", FakeBrowser.registration("", " ", "x"), "{\"platform\":\"ios\",\"token\":\"x\"}")) {
+            assertThat(problem(app("PUT", path, ana, body), 400, "invalid-request").path("fields").toString())
+                    .isEqualTo("[\"endpoint\",\"keys.p256dh\",\"keys.auth\"]");
+        }
+        assertThat(problem(app("PUT", path, ana, FakeBrowser.registration(good, b.p256dh(), b.p256dh())), 400, "invalid-request")
+                .path("fields").toString()).isEqualTo("[\"keys.auth\"]");
+        problem(app("PUT", "/v1/family/devices/not-an-id", ana, FakeBrowser.registration(good)), 400, "invalid-request");
+    }
+
+    /** The server makes requests to the endpoint, so nobody can aim it at an internal address (PushEndpointsTest has them all). */
+    @Test
+    void an_endpoint_that_is_not_of_a_push_service_is_refused_and_not_stored() throws Exception {
+        String ana = familySession("ana", BREZO);
+        for (String bad : List.of("https://169.254.169.254/latest/meta-data/", "https://localhost/x", "https://openfga:8080/x",
+                "http://fcm.googleapis.com/fcm/send/x", "https://fcm.googleapis.com:8443/x", "https://fcm.googleapis.com@10.0.0.5/x",
+                "https://fcm.googleapis.com.example.com/x", FakeBrowser.SERVICE + "x".repeat(2048))) {
+            UUID id = Ids.newId();
+            JsonNode p = problem(app("PUT", "/v1/family/devices/" + id, ana, FakeBrowser.registration(bad)), 400, "invalid-request");
+            assertThat(p.path("fields").toString()).as(bad).isEqualTo("[\"endpoint\"]");
+            assertThat(sql("select id from activities.device where id = '" + id + "'")).isEmpty();
+        }
+    }
+
+    /** Email is the channel that guarantees the delivery, also for whoever only asked for push. */
+    @Test
+    void a_push_given_up_goes_by_email_even_if_only_push_was_chosen() throws Exception {
+        Family f = family(ALL_RIGHTS);
+        Phone p = phone(f.token());
+        Phone works = phone(f.token());
+        assertThat(app("PUT", "/v1/family/notification-preferences", f.token(),
+                "{\"preferences\":[{\"type\":\"notices\",\"push\":true,\"email\":false}]}").statusCode()).isEqualTo(200);
+        sent();
+        queue.deliver();
+        assertThat(noticePushes(p.endpoint())).hasSize(1);
+        assertThat(emailsTo(f.email())).isZero();
+        assertThat(app("DELETE", "/v1/family/devices/" + works.id(), f.token(), null).statusCode()).isEqualTo(204);
+        pushes.failing.add(p.endpoint());
+        sent();
+        queue.deliver();
+        assertThat(emailsTo(f.email())).isZero();
+        for (int i = 0; i < 24 && emailsTo(f.email()) == 0; i++) {
+            later(Duration.ofHours(1).plusSeconds(1));
+            queue.deliver();
+        }
+        assertThat(emailsTo(f.email())).isEqualTo(1);
+        // Once: it is not told again.
+        later(Duration.ofHours(2));
+        queue.deliver();
+        assertThat(emailsTo(f.email())).isEqualTo(1);
+
+        // And if while it waits the service says that the phone is gone.
+        sent();
+        queue.deliver();
+        assertThat(emailsTo(f.email())).isEqualTo(1);
+        pushes.failing.clear();
+        pushes.gone.add(p.endpoint());
+        later(Duration.ofMinutes(5));
+        queue.deliver();
+        queue.deliver();
+        assertThat(emailsTo(f.email())).isEqualTo(2);
+        assertThat(devices(f.account())).isZero();
     }
 
     // --- «Un scouter de Lobatos no puede enviar a Tropa» and the other permissions ----------------------------------
@@ -746,9 +806,9 @@ class NoticesTest extends IntegrationTest {
         Phone p = phone(f.token());
         UUID id = sent();
         queue.deliver();
-        JsonNode r = ok(get("/v1/dev/pushes?token=" + p.token(), null)).path("pushes");
+        JsonNode r = ok(get("/v1/dev/pushes?endpoint=" + p.endpoint(), null)).path("pushes");
         assertThat(r).hasSize(1);
         assertThat(r.get(0).path("data").path("referenceId").asString()).isEqualTo(id.toString());
-        assertThat(ok(get("/v1/dev/pushes?token=other", null)).path("pushes")).isEmpty();
+        assertThat(ok(get("/v1/dev/pushes?endpoint=other", null)).path("pushes")).isEmpty();
     }
 }

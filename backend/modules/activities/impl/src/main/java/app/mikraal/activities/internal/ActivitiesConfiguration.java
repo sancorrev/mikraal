@@ -21,6 +21,7 @@ import app.mikraal.platform.outbox.Outbox;
 import app.mikraal.platform.outbox.SchemaRegistry;
 import app.mikraal.platform.pending.PendingProvider;
 import app.mikraal.platform.push.PushChannel;
+import app.mikraal.platform.push.PushEndpoints;
 import java.time.Clock;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -45,8 +46,8 @@ class ActivitiesConfiguration {
     }
 
     @Bean
-    DevicesJdbc devices(@Qualifier("activitiesDb") ModuleDb db, Clock clock) {
-        return new DevicesJdbc(db, clock);
+    DevicesJdbc devices(@Qualifier("activitiesDb") ModuleDb db, PushEndpoints endpoints, Clock clock) {
+        return new DevicesJdbc(db, endpoints, clock);
     }
 
     @Bean

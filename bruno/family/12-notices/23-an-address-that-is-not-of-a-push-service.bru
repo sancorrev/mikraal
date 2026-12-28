@@ -1,5 +1,5 @@
 meta {
-  name: A platform that does not exist
+  name: An address that is not of a push service
   type: http
   seq: 23
 }
@@ -19,13 +19,13 @@ auth:bearer {
 }
 
 body:json {
-  { "platform": "windows", "token": "{{push_token}}" }
+  { "endpoint": "https://169.254.169.254/latest/meta-data/", "keys": { "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4", "auth": "BTBZMqHH6r4Tts7J_aSIgg" } }
 }
 
 assert {
   res.status: eq 400
   res.body.code: eq invalid-request
-  res.body.fields[0]: eq platform
+  res.body.fields[0]: eq endpoint
 }
 
 tests {
@@ -35,5 +35,5 @@ tests {
 }
 
 docs {
-  Package 11.
+  The server makes requests to the endpoint: only those of the known push services, never an internal address. Package 11.
 }

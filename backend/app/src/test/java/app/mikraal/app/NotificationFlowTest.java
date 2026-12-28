@@ -67,12 +67,13 @@ abstract class NotificationFlowTest extends SyntheticGroupTest {
         return g.families().get(i).mother().email();
     }
 
-    /** Registers a phone and returns its token. */
+    /** Registers a phone and returns its endpoint. */
     String phone(String session) throws Exception {
-        String token = "auto-" + UUID.randomUUID();
-        assertThat(app("PUT", "/v1/family/devices/" + Ids.newId(), session, "{\"platform\":\"android\",\"token\":\"" + token + "\"}")
+        String endpoint = app.mikraal.platform.testing.FakeBrowser.SERVICE + UUID.randomUUID();
+        assertThat(app("PUT", "/v1/family/devices/" + Ids.newId(), session,
+                app.mikraal.platform.testing.FakeBrowser.registration(endpoint))
                 .statusCode()).isEqualTo(204);
-        return token;
+        return endpoint;
     }
 
     void later(Duration d) {

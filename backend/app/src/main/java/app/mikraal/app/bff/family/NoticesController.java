@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Package 11. The notices the family received and the phones it receives push on. Nothing of how many others received
+ * Package 11. The notices the family received and the browsers it receives push on. Nothing of how many others received
  * or read them: that is the kraal's.
  */
 @RestController("familyNoticesController")
@@ -41,7 +41,10 @@ class NoticesController {
     record FamilyNotices(List<FamilyNotice> notices, int unread, boolean hasMore) {
     }
 
-    record DeviceRegistration(String platform, String token) {
+    record PushKeys(String p256dh, String auth) {
+    }
+
+    record DeviceRegistration(String endpoint, PushKeys keys) {
     }
 
     record NotificationPreference(String type, boolean push, boolean email, boolean canSilence) {
@@ -88,7 +91,8 @@ class NoticesController {
         if (body == null) {
             throw new BusinessError("invalid-request", 400);
         }
-        devices.register(id, body.platform(), body.token());
+        PushKeys keys = body.keys() == null ? new PushKeys(null, null) : body.keys();
+        devices.register(id, body.endpoint(), keys.p256dh(), keys.auth());
     }
 
     @DeleteMapping("/v1/family/devices/{id}")

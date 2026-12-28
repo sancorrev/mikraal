@@ -340,6 +340,7 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
                         Timestamp.from(pending ? now.plus(backoff(attempts)) : now), pending ? null : Timestamp.from(now),
                         batch, d.notification(), d.channel())
                 .update();
+        emailInstead(d, o.status(), o.code());
     }
 
     /** 10 s, 40 s, 3 min, 11 min, 43 min and then every hour: some three hours in all. */
@@ -427,12 +428,35 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
         return needed ? new Looked(new Live(d, null, null), null) : Looked.skip(NO_LONGER_NEEDED);
     }
 
-    /** What cannot be silenced goes by email if the person only wants push and has no phone to get it on. */
+    /**
+     * Email is the channel that guarantees the delivery: what cannot be silenced goes by email too if the person only
+     * wants push and has no phone to get it on, or the push was given up ({@link #emailInstead}).
+     */
     private boolean wanted(Delivery d) {
         Topic topic = d.template().topic();
         NotificationPreferencesJdbc.Channels c = preferences.of(d.account(), topic);
         return PUSH.equals(d.channel()) ? c.push()
-                : c.email() || (c.push() && !topic.canSilence() && devices.of(d.account()).isEmpty());
+                : c.email() || (c.push() && !topic.canSilence()
+                        && (devices.of(d.account()).isEmpty() || pushMissed(d.notification())));
+    }
+
+    private boolean pushMissed(UUID notification) {
+        return db.jdbc().sql("""
+                select exists (select 1 from notification_delivery where notification_id = ? and channel = 'push'
+                  and (status = 'failed' or outcome = 'no-device'))""").param(notification).query(Boolean.class).single();
+    }
+
+    /**
+     * A push that reached no phone after waiting to be retried: the email had been left out meanwhile because the person
+     * only wants push. It comes back and {@link #wanted} decides again; what they silenced stays silenced.
+     */
+    private void emailInstead(Delivery d, String status, String code) {
+        if (PUSH.equals(d.channel()) && ("failed".equals(status) || "no-device".equals(code))) {
+            db.jdbc().sql("""
+                    update notification_delivery set status = 'pending', outcome = null, finished_at = null, next_attempt_at = ?
+                    where notification_id = ? and channel = 'email' and status = 'skipped' and outcome = 'silenced'""")
+                    .params(Timestamp.from(clock.instant()), d.notification()).update();
+        }
     }
 
     // --- Channels ----------------------------------------------------------------------------------------------
@@ -500,7 +524,7 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
         }
         for (DevicesJdbc.Device device : to) {
             try {
-                PushChannel.Result r = push.send(new PushChannel.Push(id, device.platform(), device.token(), t.title(), t.body(), data));
+                PushChannel.Result r = push.send(new PushChannel.Push(id, device.subscription(), t.title(), t.body(), data));
                 if (r == PushChannel.Result.UNREGISTERED) {
                     devices.forget(d.account(), device);
                 } else {

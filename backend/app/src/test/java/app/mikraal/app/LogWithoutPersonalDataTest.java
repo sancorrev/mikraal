@@ -263,13 +263,14 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
         }
 
         // Package 11: Raúl sends a notice with a made-up health detail; Ana's phone and the email fail, and the failure's
-        // message carries the token and the address.
-        String pushToken = "Logpushtoken-" + sid();
+        // message carries the endpoint and the address.
+        app.mikraal.platform.testing.FakeBrowser browser = new app.mikraal.platform.testing.FakeBrowser();
+        String endpoint = app.mikraal.platform.testing.FakeBrowser.SERVICE + "Logpushendpoint-" + sid();
         String anaPhone = Tokens.of(SeedData.subject("ana"), sid());
         assertThat(submit("PUT", "/v1/session/context", anaPhone, "{\"groupId\":\"" + SeedData.group("brezo") + "\"}").statusCode()).isEqualTo(200);
         assertThat(familyApp("PUT", "/v1/family/devices/" + app.mikraal.platform.id.Ids.newId(), anaPhone,
-                "{\"platform\":\"ios\",\"token\":\"" + pushToken + "\"}").statusCode()).isEqualTo(204);
-        push.failing.add(pushToken);
+                app.mikraal.platform.testing.FakeBrowser.registration(endpoint, browser.p256dh(), browser.auth())).statusCode()).isEqualTo(204);
+        push.failing.add(endpoint);
         emailTest.failing.add(SeedData.account("ana").text("email"));
         String raulKraal = Tokens.withSecondFactor(SeedData.subject("raul"), sid());
         assertThat(submit("PUT", "/v1/session/context", raulKraal, "{\"groupId\":\"" + SeedData.group("brezo") + "\"}").statusCode()).isEqualTo(200);
@@ -351,7 +352,8 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
         assertThat(log).doesNotContainIgnoringCase("tablonprueba").doesNotContain("Codigoprueba").doesNotContain(mailState);
         MAIL.secrets.forEach(x -> assertThat(log).doesNotContain(x));
         assertThat(log).contains("Notification retry channel=push").contains("Notification retry channel=email")
-                .doesNotContain("Avisoprueba").doesNotContain("inhalador").doesNotContain("Logpushtoken");
+                .doesNotContain("Avisoprueba").doesNotContain("inhalador").doesNotContain("Logpushendpoint")
+                .doesNotContain(browser.p256dh()).doesNotContain(browser.auth());
         assertThat(log).doesNotContain("Mayor 0").doesNotContain("Inventado").doesNotContain(g.name())
                 .doesNotContain(g.families().get(0).mother().email());
         assertThat(log).doesNotContain("Renovacionprueba").doesNotContain("Noa").doesNotContain("Hernández Afonso");

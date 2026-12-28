@@ -90,12 +90,14 @@ class ProductionProfileTest {
     @Test
     void there_is_no_local_push_adapter_and_its_route_does_not_exist() throws Exception {
         assertThat(context.getBeansOfType(app.mikraal.platform.push.LocalPushChannel.class)).isEmpty();
-        assertThat(context.getBean("unconfiguredPushChannel", app.mikraal.platform.push.PushChannel.class))
+        assertThat(context.getBean("webPushChannel", app.mikraal.platform.push.PushChannel.class))
                 .satisfies(c -> org.assertj.core.api.Assertions.assertThatThrownBy(() -> c.send(
-                        new app.mikraal.platform.push.PushChannel.Push(UUID.randomUUID(), "android", "t", "a", "b", java.util.Map.of())))
+                        new app.mikraal.platform.push.PushChannel.Push(UUID.randomUUID(),
+                                new app.mikraal.platform.push.PushChannel.Subscription("https://fcm.googleapis.com/x", "k", "a"), "a", "b",
+                                java.util.Map.of())))
                         .isInstanceOf(IllegalStateException.class));
         HttpClient http = HttpClient.newHttpClient();
-        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/v1/dev/pushes?token=x"));
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/v1/dev/pushes?endpoint=x"));
         assertThat(http.send(b.GET().build(), HttpResponse.BodyHandlers.ofString()).statusCode()).isIn(401, 403);
         assertThat(http.send(b.header("Authorization", "Bearer " + Tokens.of(UUID.randomUUID().toString(), "s")).GET().build(),
                 HttpResponse.BodyHandlers.ofString()).statusCode()).isIn(403, 404);

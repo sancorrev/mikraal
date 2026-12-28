@@ -191,8 +191,8 @@ public class TestSetup {
     }
 
     /**
-     * Package 11. Records the pushes and hands them to the local adapter, if there is one. A token can fail (with the
-     * token in the message: it must never reach the log) or be one the push service no longer knows.
+     * Package 11. Records the pushes and hands them to the local adapter, if there is one. An endpoint can fail (with it
+     * in the message: it must never reach the log) or be one the push service no longer knows.
      */
     public static final class RecordingPush implements app.mikraal.platform.push.PushChannel {
         public final java.util.List<Push> sent = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -206,18 +206,18 @@ public class TestSetup {
 
         @Override
         public Result send(Push push) {
-            if (failing.contains(push.token())) {
-                throw new IllegalStateException("forced failure for " + push.token());
+            if (failing.contains(push.to().endpoint())) {
+                throw new IllegalStateException("forced failure for " + push.to().endpoint());
             }
-            if (gone.contains(push.token())) {
+            if (gone.contains(push.to().endpoint())) {
                 return Result.UNREGISTERED;
             }
             sent.add(push);
             return local.map(l -> l.send(push)).orElse(Result.SENT);
         }
 
-        public java.util.List<Push> to(String token) {
-            return sent.stream().filter(p -> p.token().equals(token)).toList();
+        public java.util.List<Push> to(String endpoint) {
+            return sent.stream().filter(p -> p.to().endpoint().equals(endpoint)).toList();
         }
     }
 

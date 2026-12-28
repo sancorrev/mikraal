@@ -32,7 +32,7 @@ script:pre-request {
   bru.setVar("notice_id", uuid7());
   bru.setVar("device_id", uuid7());
   bru.setVar("device_javier_id", uuid7());
-  bru.setVar("push_token", "bruno-" + bru.getVar("device_id"));
+  bru.setVar("push_endpoint", "https://fcm.googleapis.com/fcm/send/bruno-" + bru.getVar("device_id"));
 }
 
 docs {

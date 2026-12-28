@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Profile("local")
 class PushesController {
 
-    record Push(UUID id, String platform, String title, String body, Map<String, String> data) {
+    record Push(UUID id, String title, String body, Map<String, String> data) {
     }
 
     record Pushes(List<Push> pushes) {
@@ -27,7 +27,7 @@ class PushesController {
     }
 
     @GetMapping("/v1/dev/pushes")
-    Pushes to(@RequestParam String token) {
-        return new Pushes(local.to(token).stream().map(p -> new Push(p.id(), p.platform(), p.title(), p.body(), p.data())).toList());
+    Pushes to(@RequestParam String endpoint) {
+        return new Pushes(local.to(endpoint).stream().map(p -> new Push(p.id(), p.title(), p.body(), p.data())).toList());
     }
 }

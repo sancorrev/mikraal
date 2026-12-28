@@ -19,7 +19,7 @@ auth:bearer {
 }
 
 body:json {
-  { "platform": "ios", "token": "journey-{{notice_device}}" }
+  { "endpoint": "https://fcm.googleapis.com/fcm/send/journey-{{notice_device}}", "keys": { "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4", "auth": "BTBZMqHH6r4Tts7J_aSIgg" } }
 }
 
 assert {

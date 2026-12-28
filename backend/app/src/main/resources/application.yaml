@@ -62,6 +62,12 @@ mikraal:
         authorization-url: https://login.microsoftonline.com/common/oauth2/v2.0/authorize
         token-url: https://login.microsoftonline.com/common/oauth2/v2.0/token
         api-url: https://graph.microsoft.com
+  push:
+    # Web Push (package 11). The client says where its push service is and this server makes requests there, so only these
+    # are accepted: Chrome and most others (Google), Firefox (Mozilla), Safari and the iPhone (Apple), Edge (Microsoft).
+    allowed-hosts: "fcm.googleapis.com, updates.push.services.mozilla.com, web.push.apple.com, *.notify.windows.com"
+    # vapid.public-key, vapid.private-key and vapid.subject (mailto: or https:) arrive through the environment's secrets
+    # (MIKRAAL_PUSH_VAPID_PRIVATE_KEY...) and are never written here. Without them there is no push, only email.
   activities:
     board:
       # How often scheduled announcements, reminders and uploads left behind are looked at (package 11). 0 stops it.

@@ -165,13 +165,30 @@ public class PlatformConfiguration {
         return new app.mikraal.platform.push.LocalPushChannel();
     }
 
-    /** Elsewhere APNs and FCM are pending: every push fails, with its retries and its alert, and email goes on. */
+    /** The push services a browser may be registered with (package 11). In every profile, the local one included. */
+    @Bean
+    app.mikraal.platform.push.PushEndpoints pushEndpoints(Environment env) {
+        return new app.mikraal.platform.push.PushEndpoints(
+                List.of(env.getRequiredProperty("mikraal.push.allowed-hosts").strip().split("\\s*,\\s*")));
+    }
+
+    /**
+     * Elsewhere, Web Push with this installation's VAPID keys. Without them every push fails, with its retries and its
+     * alert, and email goes on.
+     */
     @Bean
     @org.springframework.context.annotation.Profile("!local")
-    app.mikraal.platform.push.PushChannel unconfiguredPushChannel() {
-        return push -> {
-            throw new IllegalStateException("No push service configured");
-        };
+    app.mikraal.platform.push.PushChannel webPushChannel(Environment env, app.mikraal.platform.push.PushEndpoints endpoints,
+                                                         JsonMapper json, Clock clock) {
+        String p = "mikraal.push.vapid.";
+        if (env.getProperty(p + "private-key", "").isBlank()) {
+            return push -> {
+                throw new IllegalStateException("No push service configured");
+            };
+        }
+        return new app.mikraal.platform.push.WebPushChannel(endpoints, new app.mikraal.platform.push.Vapid(
+                env.getRequiredProperty(p + "public-key"), env.getRequiredProperty(p + "private-key"),
+                env.getRequiredProperty(p + "subject"), json), json, clock);
     }
 
     /** Helper so each module builds its outbox with the same pieces. */

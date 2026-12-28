@@ -22,6 +22,7 @@ import app.mikraal.platform.id.Ids;
 import app.mikraal.platform.outbox.EventConsumer;
 import app.mikraal.platform.outbox.EventReceived;
 import app.mikraal.platform.push.PushChannel.Push;
+import app.mikraal.platform.testing.FakeBrowser;
 import app.mikraal.platform.testing.TestDatabase;
 import java.net.URI;
 import java.net.http.HttpRequest;
@@ -811,17 +812,17 @@ class AutomaticNotificationsTest extends NotificationFlowTest {
         String first = mother(g, 0);
         String second = mother(g, 1);
         UUID shared = Ids.newId();
-        String token = "auto-" + UUID.randomUUID();
+        String endpoint = FakeBrowser.SERVICE + UUID.randomUUID();
         for (String who : List.of(first, second)) {
-            assertThat(app("PUT", "/v1/family/devices/" + shared, who, "{\"platform\":\"ios\",\"token\":\"" + token + "\"}").statusCode())
+            assertThat(app("PUT", "/v1/family/devices/" + shared, who, FakeBrowser.registration(endpoint)).statusCode())
                     .isEqualTo(204);
         }
-        String count = "select account_id from activities.device where token = '%s'";
-        assertThat(all(count.formatted(token))).containsExactly(g.families().get(1).mother().account().toString());
+        String count = "select account_id from activities.device where endpoint = '%s'";
+        assertThat(all(count.formatted(endpoint))).containsExactly(g.families().get(1).mother().account().toString());
 
         String old = phone(mother(g, 2));
         later(Duration.ofDays(200));
-        assertThat(app("PUT", "/v1/family/devices/" + shared, second, "{\"platform\":\"ios\",\"token\":\"" + token + "\"}").statusCode())
+        assertThat(app("PUT", "/v1/family/devices/" + shared, second, FakeBrowser.registration(endpoint)).statusCode())
                 .isEqualTo(204);
         later(Duration.ofDays(69));
         queue.purge();
@@ -829,7 +830,7 @@ class AutomaticNotificationsTest extends NotificationFlowTest {
         later(Duration.ofDays(2));
         queue.purge();
         assertThat(all(count.formatted(old))).isEmpty();
-        assertThat(all(count.formatted(token))).hasSize(1);
+        assertThat(all(count.formatted(endpoint))).hasSize(1);
     }
 
     // --- Between groups -----------------------------------------------------------------------------------------------
