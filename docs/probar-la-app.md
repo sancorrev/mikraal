@@ -208,7 +208,7 @@ de acceso, y ya no podrás entrar con ellas. Las de la tabla de arriba sí vuelv
 | «Crear cuenta» no lleva a la página de acceso, sino a una de la app | Está con datos inventados: arráncala con las dos variables `MIKRAAL_…` |
 | No consigues entrar | Mira que no sea Safari y que la dirección sea `localhost`, no `127.0.0.1` ni otra |
 | El enlace del correo ha caducado | En la página «Verificación del email», pulsa «Haz clic aquí» y te llega otro. Si ya la cerraste, crea la cuenta con otro correo |
-| Te pide entrar otra vez al rato | Es normal en local: la sesión se cierra tras 30 minutos sin usarla |
+| Te pide entrar otra vez antes de 30 días | Tu Keycloak se creó antes de fijar esa duración, o se ha vuelto a crear desde que entraste. Lo primero se arregla con `docker compose -f infra/local/compose.yml --env-file .env up -d --force-recreate keycloak`; se pierden las cuentas creadas a mano |
 | No sabes qué le pasa al backend | `make logs` enseña lo que va diciendo |
 
 ## Pasar las pruebas

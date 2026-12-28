@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -153,5 +154,8 @@ class SeedAndKeycloakTest {
         assertThat(r.get("revokeRefreshToken").asBoolean()).isTrue();
         assertThat(r.get("refreshTokenMaxReuse").asInt()).isZero();
         assertThat(r.get("passwordPolicy").asString()).isEqualTo("length(12)");
+        // A family stays in for 30 days (S192). It is the realm's: Keycloak does not let one client outlast it.
+        assertThat(r.get("ssoSessionIdleTimeout").asLong()).isEqualTo(Duration.ofDays(30).toSeconds());
+        assertThat(r.get("ssoSessionMaxLifespan").asLong()).isEqualTo(Duration.ofDays(30).toSeconds());
     }
 }

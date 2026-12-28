@@ -26,7 +26,8 @@ decided and the backend only speaks standard OIDC).
 - Email verification is required; emails go to Mailpit (http://localhost:8025).
 - Sign-up asks only for the email (the user profile leaves the name to the administrator: the app asks for it in "Your
   details") and, once verified, for a password of at least 12 characters. The link in the email lasts 5 minutes.
-- A refresh token works once, and a session lasts 30 minutes without use and 10 hours at most (S192).
+- A refresh token works once, and a session lasts 30 days, used or not (S192). It is set in the realm because Keycloak does
+  not let a client outlast it. `bruno` keeps its own shorter one, and so must the client of the kraal web.
 
 ## Running the family app against the real backend
 
