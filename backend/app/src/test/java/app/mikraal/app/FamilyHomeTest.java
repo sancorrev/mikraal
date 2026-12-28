@@ -19,12 +19,14 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
+import java.sql.ResultSet;
 import java.sql.Statement;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -174,6 +176,10 @@ class FamilyHomeTest extends IntegrationTest {
      * right and the father with {@code fatherRights}. Each guardian gets an account.
      */
     Family family(int children, String fatherRights) throws Exception {
+        return family(children, fatherRights, TROOP);
+    }
+
+    Family family(int children, String fatherRights, UUID section) throws Exception {
         UUID mother = Ids.newId();
         UUID father = Ids.newId();
         String surnames = "Inicio " + mother.toString().substring(24);
@@ -182,7 +188,7 @@ class FamilyHomeTest extends IntegrationTest {
         for (int i = 0; i < children; i++) {
             UUID member = Ids.newId();
             String body = "{\"id\":\"" + member + "\",\"name\":\"" + names[i] + "\",\"surnames\":\"" + surnames
-                    + "\",\"birthDate\":\"2014-0" + (i + 2) + "-10\",\"sectionId\":\"" + TROOP + "\",\"guardians\":[{\"id\":\""
+                    + "\",\"birthDate\":\"2014-0" + (i + 2) + "-10\",\"sectionId\":\"" + section + "\",\"guardians\":[{\"id\":\""
                     + mother + "\",\"name\":\"Madre\",\"surnames\":\"" + surnames + "\",\"relationship\":\"mother\",\"rights\":"
                     + ALL_RIGHTS + "},{\"id\":\"" + father + "\",\"name\":\"Padre\",\"surnames\":\"" + surnames
                     + "\",\"relationship\":\"father\",\"rights\":" + fatherRights + "}]}";
@@ -628,6 +634,9 @@ class FamilyHomeTest extends IntegrationTest {
 
     // --- The state of the documents in the list of children (screen 20) ------------------------------------------
 
+    /** Not the troop: other tests count who is in it. */
+    static final UUID CUBS = SeedData.section("brezo", "cubs");
+
     /** The home's pending items that are documents to deliver or sign. */
     static final Set<String> OF_DOCUMENTS = Set.of("document-missing", "document-expired", "document-rejected", "signature-pending");
 
@@ -644,7 +653,7 @@ class FamilyHomeTest extends IntegrationTest {
     Map<String, String> counts(String token) throws Exception {
         JsonNode list = children(token);
         assertThat(list.path("unavailable")).isEmpty();
-        Map<String, String> r = new java.util.LinkedHashMap<>();
+        Map<String, String> r = new LinkedHashMap<>();
         for (JsonNode child : list.path("children")) {
             JsonNode n = child.path("documents");
             String id = child.path("id").asString();
@@ -665,19 +674,19 @@ class FamilyHomeTest extends IntegrationTest {
 
     @Test
     void each_child_says_the_same_as_their_documents_and_the_home_at_every_step() throws Exception {
-        Family f = family(2, ALL_RIGHTS);
+        Family f = family(2, ALL_RIGHTS, CUBS);
         String first = f.children().get(0).toString();
         String second = f.children().get(1).toString();
-        // Brezo asks everyone in the troop for the health card, the rules and the images.
+        // Brezo asks everyone in the cubs for the health card, the rules and the images.
         assertThat(counts(f.mother())).isEqualTo(Map.of(first, "0/3/3", second, "0/3/3"));
 
         UUID request = deliverHealthCard(f.mother(), f.children().get(0), today().plusDays(10));
         assertThat(counts(f.father())).isEqualTo(Map.of(first, "0/3/2", second, "0/3/3"));
-        assertThat(submit("POST", "/v1/kraal/change-requests/" + request + "/reject", session("irene", BREZO),
+        assertThat(submit("POST", "/v1/kraal/change-requests/" + request + "/reject", session("marta", BREZO),
                 "{\"familyMessage\":\"No se lee bien\"}").statusCode()).isEqualTo(200);
         assertThat(counts(f.father()).get(first)).isEqualTo("0/3/3");
         request = deliverHealthCard(f.mother(), f.children().get(0), today().plusDays(10));
-        assertThat(submit("POST", "/v1/kraal/change-requests/" + request + "/approve", session("irene", BREZO), null).statusCode())
+        assertThat(submit("POST", "/v1/kraal/change-requests/" + request + "/approve", session("marta", BREZO), null).statusCode())
                 .isEqualTo(200);
         assertThat(counts(f.mother()).get(first)).isEqualTo("1/3/2");
         sign(f.father(), RULES, f.children(), null);
@@ -696,20 +705,34 @@ class FamilyHomeTest extends IntegrationTest {
 
     @Test
     void what_is_yours_depends_on_your_rights_and_without_viewing_the_record_nothing_is_said() throws Exception {
+        Family f = family(1, "[\"view\"]", CUBS);
+        UUID child = f.children().get(0);
+        UUID father = UUID.fromString(sql("select g.guardian_id from groups.guardianship g join access.account_person a on a.person_id = g.guardian_id"
+                + " where g.member_id = '" + child + "' and a.account_id = '" + accountOf(f.father()) + "'"));
         for (Map.Entry<String, String> right : Map.of("[\"view\"]", "0/3/0", "[\"view\",\"documents\"]", "0/3/1",
                 "[\"view\",\"sign\"]", "0/3/2", "[]", "-", "[\"documents\",\"sign\"]", "-").entrySet()) {
-            Family f = family(1, right.getKey());
+            HttpResponse<String> changed = submit("PUT", "/v1/kraal/members/" + child + "/guardians/" + father + "/rights",
+                    session("marta", BREZO), "{\"rights\":" + right.getKey() + ",\"reason\":\"Prueba\"}");
+            assertThat(changed.statusCode()).as(changed.body()).isEqualTo(200);
             assertThat(counts(f.father()).values()).as(right.getKey()).containsExactly(right.getValue());
             assertThat(counts(f.mother()).values()).containsExactly("0/3/3");
-            JsonNode child = children(f.father()).path("children").get(0);
-            assertThat(child.path("name").asString()).isEqualTo("Alba");
-            assertThat(child.path("section").path("id").asString()).isEqualTo(TROOP.toString());
+            JsonNode seen = children(f.father()).path("children").get(0);
+            assertThat(seen.path("name").asString()).isEqualTo("Alba");
+            assertThat(seen.path("section").path("id").asString()).isEqualTo(CUBS.toString());
+        }
+    }
+
+    static String sql(String query) throws Exception {
+        try (Connection c = TestDatabase.superuser(TestDatabase.url()); Statement s = c.createStatement();
+             ResultSet rs = s.executeQuery(query)) {
+            assertThat(rs.next()).isTrue();
+            return rs.getString(1);
         }
     }
 
     @Test
     void a_right_to_view_withdrawn_takes_the_numbers_away_at_once() throws Exception {
-        Family f = family(1, ALL_RIGHTS);
+        Family f = family(1, ALL_RIGHTS, CUBS);
         permissions.withdraw(List.of(Tuple.of(FgaObject.account(accountOf(f.father())), Relations.CAN_VIEW,
                 FgaObject.member(f.children().get(0)))));
         assertThat(counts(f.father()).values()).containsExactly("-");
@@ -717,7 +740,7 @@ class FamilyHomeTest extends IntegrationTest {
 
     @Test
     void if_it_cannot_be_worked_out_the_children_are_there_and_it_says_so() throws Exception {
-        Family f = family(1, ALL_RIGHTS);
+        Family f = family(1, ALL_RIGHTS, CUBS);
         try (Connection c = TestDatabase.superuser(TestDatabase.url()); Statement s = c.createStatement()) {
             s.execute("revoke select on groups.change_request from groups_app");
             try {
@@ -735,7 +758,7 @@ class FamilyHomeTest extends IntegrationTest {
 
     @Test
     void the_numbers_of_another_groups_children_are_never_told() throws Exception {
-        Family f = family(1, ALL_RIGHTS);
+        Family f = family(1, ALL_RIGHTS, CUBS);
         Map<String, String> ivan = counts(familySession("ivan", DRAGO));
         assertThat(ivan.keySet()).containsExactly(SeedData.person("drago", "noa").toString());
         // Carmen is family in Brezo and has a position in Drago: there, no child of hers.
