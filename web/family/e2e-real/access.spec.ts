@@ -154,6 +154,19 @@ test("arriving by a group's link, it is kept while signing up, even closing the 
   await expect(page.getByRole("link", { name: "Pedir plaza" })).toBeVisible();
 });
 
+test("arriving by an invitation's link, it is kept while signing in, even closing the app halfway", async ({ page }) => {
+  const invitation = "/invitaciones/01900000-0000-7000-8000-000000000001";
+  await page.goto(invitation);
+  await expect(page).toHaveURL(/\/entrar\?volver=/);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).toHaveURL(PROVIDER);
+  await page.goto("about:blank");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ya tengo cuenta" }).click();
+  await signInAtProvider(page, ANA);
+  await expect(page).toHaveURL(new RegExp(`${invitation}$`));
+});
+
 test("signing in and out: out means the provider asks for the password again", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Ya tengo cuenta" }).click();
@@ -250,7 +263,7 @@ test("the browser's back button does not trap the person at the provider", async
   await expect(page).toHaveURL(PROVIDER);
 });
 
-test("the invented data and the app's own password pages are not in this build", async ({ page }) => {
+test("the invented data and the app's own password pages cannot be reached in this build", async ({ page }) => {
   expect((await page.request.get("/simulador")).status()).toBe(404);
   expect((await page.request.get("/fake/v1/access/state")).status()).toBe(404);
   for (const path of ["/crear-cuenta", "/crear-cuenta/codigo", "/recuperar"]) {

@@ -222,10 +222,15 @@ Para arrancarla contra el backend real, paso a paso: [infra/local/keycloak/READM
 
 ```
 make up && make seed          # desde la raíz
-cd web && pnpm e2e:real       # 9 pruebas en Chromium, unos 40 segundos; necesita el puerto 3000 libre
+cd web && pnpm e2e:real       # 10 pruebas en Chromium, unos 40 segundos; necesita el puerto 3000 libre
 ```
 
 `pnpm e2e` sigue sin necesitar Docker. Cada ejecución de `e2e:real` deja unas cuantas cuentas inventadas en el entorno local.
+
+**Resultados (28 dic 2026, Chromium):** 273 pruebas con datos de mentira y 10 contra el backend real, estas dos veces
+seguidas, todas en verde. Las reales prueban: cuenta nueva con el correo de Mailpit hasta enviar la solicitud y salir;
+llegar por el enlace de un grupo o una invitación; entrar y salir; sesión caducada y cerrada desde otro dispositivo; y que
+no queda nada personal en el almacenamiento, la caché ni las cookies legibles. `pnpm dev` contra el backend real, probado.
 
 ### Parte 2: lo que falta
 
