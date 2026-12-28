@@ -1,0 +1,27 @@
+meta {
+  name: Marta publishes it
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{url}}/v1/kraal/announcements/{{board_id}}/publish
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_board_coordinator}}
+}
+
+body:json {
+  { "version": 1 }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Setup. Package 11.
+}

@@ -15,7 +15,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,6 +33,9 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 class HomeController {
+
+    /** Pinned announcements shown here; the rest, on the board. */
+    private static final int PINNED = 3;
 
     private static final Logger log = LoggerFactory.getLogger(HomeController.class);
 
@@ -59,9 +64,15 @@ class HomeController {
     record HomeInReview(String kind, List<HomeMember> members, HomeReference reference, Instant since, HomeTarget target) {
     }
 
+    record HomeAnnouncement(UUID id, String title, LocalDate date, boolean read) {
+    }
+
+    record HomeBoard(List<HomeAnnouncement> pinned, int pinnedTotal, int unreadAnnouncements, int unreadNotices) {
+    }
+
     record FamilyHome(String greetingName, HomeGroup group, List<HomePerson> people, boolean showSelector,
                       UUID selectedMemberId, HomePending pending, List<HomeInReview> inGroupHands, boolean complete,
-                      List<String> unavailable, boolean upToDate, Instant generatedAt) {
+                      List<String> unavailable, HomeBoard board, boolean upToDate, Instant generatedAt) {
     }
 
     private static final Comparator<PendingProvider.Pending> ORDER = Comparator
@@ -99,6 +110,7 @@ class HomeController {
         List<PendingProvider.Pending> pending = new ArrayList<>();
         List<PendingProvider.InReview> inReview = new ArrayList<>();
         List<String> unavailable = new ArrayList<>();
+        HomeBoard board = null;
         for (PendingProvider provider : providers) {
             PendingProvider.Snapshot s;
             try {
@@ -108,6 +120,9 @@ class HomeController {
                 log.warn("Pending provider {} failed: {}", provider.key(), e.getClass().getSimpleName());
                 unavailable.add(provider.key());
                 continue;
+            }
+            if (s.board() != null) {
+                board = board(s.board(), byId, memberId);
             }
             s.pending().stream().filter(p -> allowed(p.member(), p.requiredRight(), byId, memberId)).forEach(pending::add);
             s.inReview().stream().filter(r -> allowed(r.member(), r.requiredRight(), byId, memberId)).forEach(inReview::add);
@@ -124,7 +139,7 @@ class HomeController {
         boolean complete = unavailable.isEmpty();
         return new FamilyHome(name, group, people.stream().map(p -> new HomePerson(p.id(), p.name(), p.isMe())).toList(),
                 people.size() > 1, memberId, new HomePending(items.size(), items), hands, complete, unavailable,
-                complete && items.isEmpty(), clock.instant());
+                board, complete && items.isEmpty(), clock.instant());
     }
 
     /**
@@ -139,11 +154,21 @@ class HomeController {
         if (who.id() == null) {
             return PendingProvider.OWNER.equals(right) && filter == null;
         }
-        Families.Managed m = people.get(who.id());
-        if (m == null || (filter != null && !filter.equals(who.id()))) {
-            return false;
-        }
-        return m.rights().contains(right);
+        return allowed(who.id(), right, people, filter);
+    }
+
+    private static boolean allowed(UUID member, String right, Map<UUID, Families.Managed> people, UUID filter) {
+        Families.Managed m = people.get(member);
+        return m != null && (filter == null || filter.equals(member)) && m.rights().contains(right);
+    }
+
+    /** Checked again too: only what is about someone whose notices the account receives (package 11). */
+    private static HomeBoard board(PendingProvider.Board b, Map<UUID, Families.Managed> people, UUID filter) {
+        Predicate<Set<UUID>> shown = members -> members.stream().anyMatch(m -> allowed(m, PendingProvider.NOTICES, people, filter));
+        List<PendingProvider.Pinned> pinned = b.pinned().stream().filter(p -> shown.test(p.members())).toList();
+        return new HomeBoard(pinned.stream().limit(PINNED).map(p -> new HomeAnnouncement(p.id(), p.title(), p.date(), p.read())).toList(),
+                pinned.size(), (int) pinned.stream().filter(p -> !p.read()).count(),
+                (int) b.unreadNotices().stream().filter(shown).count());
     }
 
     /** Items of several people with the same kind and the same document (or period) make one row. */

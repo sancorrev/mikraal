@@ -25,6 +25,10 @@ type group
     # Plan the next round, mark who stays in their section and open its renewal (package 10): only the group
     # coordination.
     define manage_rounds: coordinator
+    # Write, publish and withdraw what the board says, and see who confirmed (package 11): only the group coordination.
+    define publish_announcements: coordinator
+    # Connect the mailbox the group's email leaves from (package 11): only the group coordination.
+    define manage_email_account: coordinator
 
 type section
   relations

@@ -1,0 +1,24 @@
+meta {
+  name: Marta withdraws the scheduled one
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{url}}/v1/kraal/announcements/{{board_scheduled}}/withdraw
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq withdrawn
+}
+
+docs {
+  Package 11.
+}

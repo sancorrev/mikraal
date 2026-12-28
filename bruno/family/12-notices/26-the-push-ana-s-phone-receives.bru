@@ -19,18 +19,19 @@ script:pre-request {
   const url = `${bru.getEnvVar("url")}/v1/dev/pushes?token=${bru.getVar("push_token")}`;
   for (let i = 0; i < 40; i++) {
     const r = await axios.get(url, {}).catch(() => null);
-    if (r && r.data.pushes.length > 0) break;
+    if (r && r.data.pushes.some((p) => p.data.referenceId === bru.getVar("notice_2_id"))) break;
     await bru.sleep(500);
   }
 }
 
 tests {
   test("one, generic: neither the text, nor the child, nor who sent it", function () {
-    expect(res.body.pushes).to.have.length(1);
-    const p = res.body.pushes[0];
-    expect(p.data.referenceId).to.eql(bru.getVar("notice_2_id"));
+    // The first notice may have left after she registered the phone: this one, once.
+    const mine = res.body.pushes.filter((p) => p.data.referenceId === bru.getVar("notice_2_id"));
+    expect(mine).to.have.length(1);
+    const p = mine[0];
     expect(p.title).to.contain("Tropa");
-    for (const w of ["inhalador", "12,50", "Lucía", "Raúl"]) expect(JSON.stringify(p)).to.not.contain(w);
+    for (const w of ["inhalador", "12,50", "Lucía", "Raúl"]) expect(JSON.stringify(res.body)).to.not.contain(w);
   });
 }
 

@@ -1,0 +1,28 @@
+meta {
+  name: Marta connects it (local-ok)
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{url}}/v1/kraal/email-account/complete
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "state": "{{mailbox_state}}", "code": "local-ok" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq connected
+}
+
+docs {
+  Package 11.
+}

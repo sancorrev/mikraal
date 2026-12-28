@@ -1,0 +1,32 @@
+meta {
+  name: Marta starts connecting it
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{url}}/v1/kraal/email-account/connect
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "provider": "local" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.authorizationUrl: isString
+}
+
+script:post-response {
+  bru.setVar("mailbox_state", res.body.authorizationUrl.match(/[?&]state=([^&]+)/)[1]);
+}
+
+docs {
+  Returns the provider's page, valid 10 minutes. Package 11.
+}

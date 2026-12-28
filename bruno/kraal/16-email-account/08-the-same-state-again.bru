@@ -1,0 +1,28 @@
+meta {
+  name: The same state again
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{url}}/v1/kraal/email-account/complete
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "state": "{{mailbox_state}}", "code": "local-ok" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq email-connection-expired
+}
+
+docs {
+  Package 11.
+}

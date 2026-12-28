@@ -1,0 +1,31 @@
+meta {
+  name: Leak: Tomás lists his own
+  type: http
+  seq: 39
+}
+
+get {
+  url: {{url}}/v1/kraal/announcements
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Drago's, never Brezo's", function () {
+    const ids = res.body.announcements.map((a) => a.id);
+    expect(ids).to.include("019af232-b2f3-7c03-8c13-3c4d5e6f7a03");
+    expect(ids).to.not.include(bru.getVar("board_id"));
+  });
+}
+
+docs {
+  Package 11.
+}

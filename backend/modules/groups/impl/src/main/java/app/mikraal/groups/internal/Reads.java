@@ -214,6 +214,31 @@ class Reads {
                 .params(account, now, now).query(UUID.class).optional();
     }
 
+    /**
+     * Whether something of the account's own (its record or its children's) is sent and not reviewed. A single query, for
+     * the home: nearly always there is nothing, and then who they are and what the account can do need not be looked at.
+     */
+    boolean anySent(SentRequests in, UUID account, Set<UUID> me) {
+        Timestamp now = now();
+        return db.jdbc().sql("""
+                select exists (select 1 from %s r where r.status = 'submitted' and (
+                  r.member_id in (select g.member_id from guardianship g where g.guardian_id = any(?) and g.valid_from <= ?
+                    and (g.valid_to is null or g.valid_to > ?))
+                  or r.member_id in (select h.person_id from holdership h where h.account_id = ? and h.valid_from <= ?
+                    and (h.valid_to is null or h.valid_to > ?))))""".formatted(in.table))
+                .params(me.toArray(UUID[]::new), now, now, account, now, now).query(Boolean.class).single();
+    }
+
+    enum SentRequests {
+        HEALTH("health_change_request"), DATA("member_data_change_request");
+
+        private final String table;
+
+        SentRequests(String table) {
+            this.table = table;
+        }
+    }
+
     private static CurrentGuardian guardian(ResultSet rs, int n) throws SQLException {
         Timestamp from = rs.getTimestamp(9);
         return new CurrentGuardian(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),

@@ -4,8 +4,10 @@ import app.mikraal.access.api.FgaObject;
 import app.mikraal.access.api.Permissions;
 import app.mikraal.access.api.Relations;
 import app.mikraal.platform.pending.PendingProvider;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -46,6 +48,19 @@ final class PendingScope {
 
     Map<UUID, PendingProvider.Member> people() {
         return people;
+    }
+
+    /** Asks for those relations over everyone in a single trip, for a provider that will need nearly all of them. */
+    PendingScope asking(String... relations) {
+        List<Permissions.Check> checks = new ArrayList<>();
+        for (UUID member : people.keySet()) {
+            for (String relation : relations) {
+                checks.add(new Permissions.Check(relation, FgaObject.member(member)));
+            }
+        }
+        Set<Permissions.Check> yes = permissions.allowed(account, checks);
+        checks.forEach(c -> cache.put(c.object().id() + "/" + c.relation(), yes.contains(c)));
+        return this;
     }
 
     boolean can(UUID member, String relation) {

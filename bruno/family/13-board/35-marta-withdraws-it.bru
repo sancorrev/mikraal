@@ -1,0 +1,24 @@
+meta {
+  name: Marta withdraws it
+  type: http
+  seq: 35
+}
+
+post {
+  url: {{url}}/v1/kraal/announcements/{{board_id}}/withdraw
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_board_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq withdrawn
+}
+
+docs {
+  Clean-up. Package 11.
+}

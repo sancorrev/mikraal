@@ -10,10 +10,9 @@ import app.mikraal.platform.encryption.FieldEncryption;
 import app.mikraal.platform.errors.BusinessError;
 import app.mikraal.platform.files.FileLinks;
 import app.mikraal.platform.files.FileStore;
-import app.mikraal.platform.files.FileTypes;
+import app.mikraal.platform.files.UploadedFiles;
 import app.mikraal.platform.outbox.GroupSource;
 import java.sql.Timestamp;
-import java.text.Normalizer;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -35,11 +34,6 @@ import org.slf4j.LoggerFactory;
 class DocumentFilesJdbc implements DocumentFiles, AutoCloseable {
 
     private static final Logger LOG = LoggerFactory.getLogger(DocumentFilesJdbc.class);
-
-    static final long MAX_BYTES = 10L * 1024 * 1024;
-    static final Duration UPLOAD_VALIDITY = Duration.ofMinutes(10);
-    static final Duration LINK_VALIDITY = Duration.ofMinutes(5);
-    static final Duration UNSENT_RETENTION = Duration.ofHours(24);
 
     record FileRow(UUID id, UUID accountId, UUID memberId, UUID typeId, UUID roundId, String status, String declaredMime,
                    long declaredSize, String mimeType, String name, UUID changeRequestId) {
@@ -75,16 +69,7 @@ class DocumentFilesJdbc implements DocumentFiles, AutoCloseable {
 
     /** Inside the transaction, with the family's access already checked. Idempotent by id. */
     Documents.Upload startUpload(UUID account, Documents.NewUpload u, DocumentData.Membership m) {
-        String mime = u.mimeType() == null ? "" : u.mimeType().toLowerCase(java.util.Locale.ROOT).trim();
-        if (!FileTypes.ALLOWED.contains(mime)) {
-            throw notAllowed();
-        }
-        if (u.size() > MAX_BYTES) {
-            throw tooLarge();
-        }
-        if (u.size() < 1) {
-            throw new BusinessError("invalid-request", 400);
-        }
+        String mime = UploadedFiles.declared(u.mimeType(), u.size());
         reads.block(u.id());
         Optional<FileRow> existing = file(u.id());
         if (existing.isPresent()) {
@@ -98,12 +83,12 @@ class DocumentFilesJdbc implements DocumentFiles, AutoCloseable {
                     insert into document_file (id, tenant_id, account_id, member_id, document_type_id, round_id, status,
                       declared_mime, declared_size, name, created_at)
                     values (?, nullif(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)""")
-                    .params(u.id(), account, u.memberId(), u.documentTypeId(), m.roundId(), mime, u.size(), cleanName(u.name()),
+                    .params(u.id(), account, u.memberId(), u.documentTypeId(), m.roundId(), mime, u.size(), UploadedFiles.cleanName(u.name()),
                             reads.now())
                     .update();
         }
-        return new Documents.Upload(u.id(), store.uploadUrl(uploadKey(u.id()), mime, UPLOAD_VALIDITY),
-                Map.of("Content-Type", mime), clock.instant().plus(UPLOAD_VALIDITY));
+        return new Documents.Upload(u.id(), store.uploadUrl(uploadKey(u.id()), mime, UploadedFiles.UPLOAD_VALIDITY),
+                Map.of("Content-Type", mime), clock.instant().plus(UploadedFiles.UPLOAD_VALIDITY));
     }
 
     /**
@@ -137,28 +122,19 @@ class DocumentFilesJdbc implements DocumentFiles, AutoCloseable {
         if (!store.exists(uploadKey(f.id()))) {
             throw new BusinessError("file-not-uploaded", 409);
         }
-        byte[] raw = store.read(uploadKey(f.id()));
-        Optional<String> real = FileTypes.detect(raw);
-        if (raw.length > MAX_BYTES) {
-            reject(f);
-            throw tooLarge();
-        }
-        byte[] clean;
+        UploadedFiles.Clean clean;
         try {
-            if (real.isEmpty()) {
-                throw new FileTypes.Malformed();
-            }
-            clean = FileTypes.clean(raw, real.get());
-        } catch (FileTypes.Malformed e) {
+            clean = UploadedFiles.check(store.read(uploadKey(f.id())));
+        } catch (BusinessError e) {
             reject(f);
-            throw notAllowed();
+            throw e;
         }
-        byte[] sealed = encryption.encryptBytes(f.roundId(), clean, location(f.id()));
+        byte[] sealed = encryption.encryptBytes(f.roundId(), clean.content(), location(f.id()));
         store.save(storedKey(f.id()), sealed, "application/octet-stream");
         store.delete(uploadKey(f.id()));
         db.jdbc().sql("""
                 update document_file set status = 'stored', mime_type = ?, size = ?, stored_at = ? where id = ?""")
-                .params(real.get(), clean.length, reads.now(), f.id()).update();
+                .params(clean.mimeType(), clean.content().length, reads.now(), f.id()).update();
     }
 
     /** A rejected file is deleted at once and is not accepted again: the app uploads it with a new id. */
@@ -198,7 +174,7 @@ class DocumentFilesJdbc implements DocumentFiles, AutoCloseable {
         if (DocumentAccess.MEDICAL.equals(r.category())) {
             audit.register("document.medical", "read", f.memberId(), "file-link");
         }
-        FileLinks.Claims c = links.issue(f.id(), CurrentContext.tenantRequired(), account, LINK_VALIDITY);
+        FileLinks.Claims c = links.issue(f.id(), CurrentContext.tenantRequired(), account, UploadedFiles.LINK_VALIDITY);
         return new Documents.Link(links.token(c), c.expiresAt());
     }
 
@@ -251,7 +227,7 @@ class DocumentFilesJdbc implements DocumentFiles, AutoCloseable {
     }
 
     private int purgeGroup() {
-        Timestamp limit = Timestamp.from(clock.instant().minus(UNSENT_RETENTION));
+        Timestamp limit = Timestamp.from(clock.instant().minus(UploadedFiles.UNSENT_RETENTION));
         List<UUID> ids = db.jdbc().sql("""
                 select id from document_file where change_request_id is null and status in ('pending', 'stored', 'rejected')
                   and created_at < ? for update skip locked""")
@@ -299,39 +275,6 @@ class DocumentFilesJdbc implements DocumentFiles, AutoCloseable {
 
     private static FieldEncryption.Location location(UUID id) {
         return new FieldEncryption.Location("document_file", "content", id);
-    }
-
-    /** Last segment, without control characters or anything but letters, digits and a few signs; at most 100. */
-    static String cleanName(String name) {
-        if (name == null) {
-            return "document";
-        }
-        String n = name.replace('\\', '/');
-        n = n.substring(n.lastIndexOf('/') + 1);
-        n = Normalizer.normalize(n, Normalizer.Form.NFC);
-        StringBuilder b = new StringBuilder();
-        n.codePoints().forEach(cp -> {
-            if (Character.isLetterOrDigit(cp) || cp == ' ' || cp == '.' || cp == '-' || cp == '_' || cp == '(' || cp == ')') {
-                b.appendCodePoint(cp);
-            } else if (!Character.isISOControl(cp)) {
-                b.append('_');
-            }
-        });
-        String r = b.toString().replaceAll("\\s+", " ").replaceAll("^[ .]+", "").trim();
-        if (r.length() > 100) {
-            int dot = r.lastIndexOf('.');
-            String ext = dot > 0 && r.length() - dot <= 6 ? r.substring(dot) : "";
-            r = r.substring(0, 100 - ext.length()) + ext;
-        }
-        return r.isEmpty() ? "document" : r;
-    }
-
-    static BusinessError notAllowed() {
-        return new BusinessError("file-type-not-allowed", 415, Map.of("allowed", List.of(FileTypes.PDF, FileTypes.JPEG, FileTypes.PNG)));
-    }
-
-    static BusinessError tooLarge() {
-        return new BusinessError("file-too-large", 413, Map.of("maxBytes", MAX_BYTES));
     }
 
     static BusinessError expired() {

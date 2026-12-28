@@ -385,3 +385,43 @@ codes:
     audience: family
     package: "11"
     description: That type of notification cannot be silenced, only its channel chosen, so push and email cannot both be off (detail `types`). Nothing is saved.
+  announcement-changed:
+    status: 409
+    audience: common
+    package: "11"
+    description: The announcement changed since it was read (detail `version`, the current one). It is read again before editing, publishing or confirming; nothing was saved.
+  announcement-withdrawn:
+    status: 409
+    audience: kraal
+    package: "11"
+    description: The announcement was withdrawn, so it can no longer be edited, scheduled or published.
+  announcement-field-fixed:
+    status: 409
+    audience: kraal
+    package: "11"
+    description: The announcement is published, so its sections, whether it asks for confirmation and a reminder already sent no longer change (detail `fields`). Nothing is saved.
+  confirmation-not-requested:
+    status: 409
+    audience: family
+    package: "11"
+    description: The announcement does not ask to confirm that it was read.
+  email-provider-not-available:
+    status: 409
+    audience: kraal
+    package: "11"
+    description: This installation has not set up that email provider, so the group's mailbox cannot be connected with it.
+  email-connection-expired:
+    status: 409
+    audience: kraal
+    package: "11"
+    description: The connection of the group's mailbox was not started by this person in this group, was already used or is older than 10 minutes. It is started again.
+  email-connection-rejected:
+    status: 409
+    audience: kraal
+    package: "11"
+    description: The provider did not accept the connection (detail `reason`, `code` or `permission`). Nothing is stored; it is started again.
+  email-provider-unavailable:
+    status: 503
+    audience: kraal
+    package: "11"
+    description: The email provider does not answer now. Nothing changed; it can be retried.

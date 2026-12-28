@@ -5,14 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.mikraal.access.api.FgaObject;
 import app.mikraal.access.api.Relations;
 import app.mikraal.access.api.Tuple;
-import app.mikraal.activities.api.NotificationQueue;
 import app.mikraal.app.testing.SeedData;
-import app.mikraal.app.testing.SyntheticGroupTest;
 import app.mikraal.app.testing.SyntheticGroups;
 import app.mikraal.app.testing.SyntheticGroups.Adult;
 import app.mikraal.app.testing.SyntheticGroups.Family;
 import app.mikraal.app.testing.SyntheticGroups.Group;
-import app.mikraal.app.testing.TestSetup;
 import app.mikraal.app.testing.Tokens;
 import app.mikraal.groups.api.ComingOfAgeReview;
 import app.mikraal.groups.api.FamilyReminders;
@@ -46,8 +43,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
@@ -57,7 +52,7 @@ import tools.jackson.databind.JsonNode;
  * quiet hours, the reminders of the calendar and the purge. On whole made-up groups, with the clock at noon unless the
  * hour is the point. Made-up data only.
  */
-class AutomaticNotificationsTest extends SyntheticGroupTest {
+class AutomaticNotificationsTest extends NotificationFlowTest {
 
     static final ZoneId CANARY = ZoneId.of("Atlantic/Canary");
     static final UUID BREZO = SeedData.group("brezo");
@@ -66,8 +61,6 @@ class AutomaticNotificationsTest extends SyntheticGroupTest {
     static final String PREFERENCES = "/v1/family/notification-preferences";
 
     @Autowired
-    NotificationQueue queue;
-    @Autowired
     FamilyReminders reminders;
     @Autowired
     RoundTurnover turnover;
@@ -75,100 +68,6 @@ class AutomaticNotificationsTest extends SyntheticGroupTest {
     ComingOfAgeReview comingOfAge;
     @Autowired
     List<EventConsumer> consumers;
-    @Autowired
-    TestSetup.RecordingEmail emails;
-    @Autowired
-    TestSetup.RecordingPush pushes;
-
-    final List<Group> created = new ArrayList<>();
-
-    @BeforeEach
-    void noon() {
-        goTo(today(MADRID), MADRID);
-    }
-
-    @AfterEach
-    void forget() throws Exception {
-        ((AdjustableClock) clock).reset();
-        pushes.failing.clear();
-        emails.failing.clear();
-        SyntheticGroups.remove(created);
-    }
-
-    // --- Helpers ----------------------------------------------------------------------------------------------
-
-    Group group(int families) throws Exception {
-        return group(families, today(MADRID).plusDays(10), MADRID);
-    }
-
-    Group group(int families, LocalDate start, ZoneId zone) throws Exception {
-        Group g = SyntheticGroups.create(permissions, 1, families, start, zone).get(0);
-        created.add(g);
-        return g;
-    }
-
-    String mother(Group g, int i) throws Exception {
-        return session(g.families().get(i).mother(), g.id());
-    }
-
-    String email(Group g, int i) {
-        return g.families().get(i).mother().email();
-    }
-
-    /** Registers a phone and returns its token. */
-    String phone(String session) throws Exception {
-        String token = "auto-" + UUID.randomUUID();
-        assertThat(app("PUT", "/v1/family/devices/" + Ids.newId(), session, "{\"platform\":\"android\",\"token\":\"" + token + "\"}")
-                .statusCode()).isEqualTo(204);
-        return token;
-    }
-
-    void later(Duration d) {
-        ((AdjustableClock) clock).set(clock.instant().plus(d));
-    }
-
-    void events() {
-        while (dispatcher.dispatch() > 0) {
-            // Until none is left.
-        }
-    }
-
-    void send() {
-        while (queue.deliver() > 0) {
-            // Until nothing is due.
-        }
-    }
-
-    /** The events are handled, the grouping minutes go by and what is due leaves. */
-    void flow() {
-        events();
-        later(Duration.ofMinutes(4));
-        send();
-    }
-
-    /** As the superuser: it sees every group. */
-    static List<String> all(String sql) throws Exception {
-        try (Connection c = TestDatabase.superuser(TestDatabase.url()); Statement s = c.createStatement()) {
-            List<String> r = new ArrayList<>();
-            if (s.execute(sql)) {
-                try (ResultSet rs = s.getResultSet()) {
-                    while (rs.next()) {
-                        r.add(rs.getString(1));
-                    }
-                }
-            }
-            return r;
-        }
-    }
-
-    static List<String> outcomes(Adult who, String kind) throws Exception {
-        return all("select distinct coalesce(d.outcome, d.status) from activities.notification n join activities.notification_delivery d"
-                + " on d.notification_id = n.id where n.account_id = '" + who.account() + "' and n.kind = '" + kind + "'");
-    }
-
-    static String kinds(Adult who) throws Exception {
-        return String.join(",", all("select kind from activities.notification where account_id = '" + who.account() + "' order by kind"));
-    }
 
     static UUID type(Group g) throws Exception {
         return UUID.fromString(all("select id from groups.document_type where tenant_id = '" + g.id() + "' and answer_kind = 'acknowledge'"

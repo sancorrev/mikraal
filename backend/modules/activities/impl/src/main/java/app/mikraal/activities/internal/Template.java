@@ -14,6 +14,10 @@ enum Template {
     /** Written by a person, who chooses when: at any hour and each on its own. */
     NOTICE("notice", Topic.NOTICES, Audience.FAMILY, "notice", Set.of(Field.GROUP, Field.SECTION)),
 
+    /** Written by a person too, but published by the group for everyone, perhaps on its own: it waits for the morning. */
+    ANNOUNCEMENT("announcement", Topic.NOTICES, Audience.FAMILY, "announcement", Set.of(Field.GROUP)),
+    ANNOUNCEMENT_REMINDER("announcement-reminder", Topic.REMINDERS, Audience.FAMILY, "announcement", Set.of(Field.GROUP)),
+
     ENROLLMENT_UPDATE("enrollment-update", Topic.RESOLUTIONS, Audience.APPLICANT, "enrollment", Set.of(Field.GROUP)),
     /** The same for a document, some data or the health record: it does not know which one it was. */
     REQUEST_RESOLVED("request-resolved", Topic.RESOLUTIONS, Audience.FAMILY, "child", Set.of(Field.GROUP)),
@@ -34,6 +38,9 @@ enum Template {
     /** A change of a record waits. The email does not say it is a record's: only that there is something to review. */
     REVIEW_NEEDED("review-needed", Topic.REVIEW, Audience.COORDINATION, null, Set.of(Field.GROUP)),
     SECTION_TO_REVIEW("section-to-review", Topic.REVIEW, Audience.COORDINATION, null, Set.of(Field.GROUP)),
+
+    /** The provider stopped accepting the group's mailbox. It leaves from mikraal's address, never from that one. */
+    EMAIL_ACCOUNT_DISCONNECTED("email-account-disconnected", Topic.MAILBOX, Audience.COORDINATION, null, Set.of(Field.GROUP)),
 
     /** Not queued: what leaves when several of a topic go together. */
     SEVERAL("several", null, Audience.FAMILY, "home", Set.of(Field.GROUP)),
@@ -117,7 +124,7 @@ enum Template {
         return audience == Audience.COORDINATION ? Set.of(EMAIL) : Set.of(PUSH, EMAIL);
     }
 
-    /** Sent by mikraal and not by a person: it waits for the morning and goes with others of its topic. */
+    /** Everything but a scouter's notice to their section: it waits for the morning and goes with others of its topic. */
     boolean automatic() {
         return this != NOTICE;
     }

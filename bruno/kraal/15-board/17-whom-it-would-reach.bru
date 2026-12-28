@@ -1,0 +1,26 @@
+meta {
+  name: Whom it would reach
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{url}}/v1/kraal/announcements/{{board_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.audience.families: gte 1
+  res.body.followUp.read: eq 0
+  res.body.confirmations.length: eq 0
+}
+
+docs {
+  Package 11.
+}

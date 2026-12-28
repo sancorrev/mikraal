@@ -6,14 +6,20 @@ import app.mikraal.activities.api.Notices;
 import app.mikraal.groups.api.Groups;
 import app.mikraal.groups.api.NoticeAudiences;
 import app.mikraal.groups.api.NotificationAudiences;
+import app.mikraal.platform.audit.Audit;
 import app.mikraal.platform.db.ModuleDbFactory;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.email.EmailChannel;
+import app.mikraal.platform.email.MailboxProviders;
+import app.mikraal.platform.encryption.FieldEncryption;
+import app.mikraal.platform.files.FileLinks;
+import app.mikraal.platform.files.FileStore;
 import app.mikraal.platform.language.TextCatalog;
 import app.mikraal.platform.outbox.EventErrors;
 import app.mikraal.platform.outbox.GroupSource;
 import app.mikraal.platform.outbox.Outbox;
 import app.mikraal.platform.outbox.SchemaRegistry;
+import app.mikraal.platform.pending.PendingProvider;
 import app.mikraal.platform.push.PushChannel;
 import java.time.Clock;
 import java.time.Duration;
@@ -23,7 +29,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Activities module. Package 11: notices, the notifications queue and the devices. */
+/** Activities module. Package 11: notices, the board, the notifications queue, the devices and the group's mailbox. */
 @Configuration(proxyBeanMethods = false)
 class ActivitiesConfiguration {
 
@@ -52,13 +58,13 @@ class ActivitiesConfiguration {
     NotificationsJdbc notifications(@Qualifier("activitiesDb") ModuleDb db, DevicesJdbc devices, Accounts accounts,
             Permissions permissions, Groups groups, NoticeAudiences audiences,
             NotificationAudiences recipients, NotificationPreferencesJdbc preferences, GroupSource source, PushChannel push,
-            EmailChannel email, TextCatalog texts, Clock clock, Environment env) {
+            EmailChannel email, GroupMailbox mailbox, TextCatalog texts, Clock clock, Environment env) {
         NotificationsJdbc.Settings settings = new NotificationsJdbc.Settings(
                 Duration.ofMillis(env.getProperty("mikraal.activities.notifications.grouping-ms", Long.class,
                         Duration.ofMinutes(3).toMillis())),
                 QuietHours.parse(env.getProperty("mikraal.activities.notifications.quiet-hours", "22:00-08:00")));
         NotificationsJdbc n = new NotificationsJdbc(db, devices, accounts, permissions, groups, audiences, recipients,
-                preferences, source, push, email, texts, clock, settings);
+                preferences, source, push, email, mailbox, texts, clock, settings);
         long ms = env.getProperty("mikraal.activities.notifications.interval-ms", Long.class, 2000L);
         // Not while seeding: that process only loads data and exits.
         if (ms > 0 && !env.getProperty("mikraal.seed.exit", Boolean.class, false)) {
@@ -78,5 +84,34 @@ class ActivitiesConfiguration {
     Notices notices(@Qualifier("activitiesDb") ModuleDb db, @Qualifier("activitiesOutbox") Outbox outbox,
             NotificationsJdbc notifications, NoticeAudiences audiences, Permissions permissions, Clock clock) {
         return new NoticesJdbc(db, outbox, notifications, audiences, permissions, clock);
+    }
+
+    @Bean
+    GroupMailbox groupMailbox(@Qualifier("activitiesDb") ModuleDb db, MailboxProviders providers, FieldEncryption encryption,
+            Permissions permissions, Groups groups, Audit audit, Clock clock) {
+        return new GroupMailbox(db, providers, encryption, permissions, groups, audit, clock);
+    }
+
+    @Bean
+    AnnouncementFilesJdbc announcementFiles(@Qualifier("activitiesDb") ModuleDb db, FileStore store, FieldEncryption encryption,
+            GroupSource source, Clock clock) {
+        return new AnnouncementFilesJdbc(db, store, encryption, source, clock);
+    }
+
+    @Bean(destroyMethod = "close")
+    AnnouncementsJdbc announcements(@Qualifier("activitiesDb") ModuleDb db, @Qualifier("activitiesOutbox") Outbox outbox,
+            NotificationsJdbc notifications, AnnouncementFilesJdbc files, NoticeAudiences audiences, Groups groups,
+            Permissions permissions, FileLinks links, GroupSource source, Clock clock, Environment env) {
+        AnnouncementsJdbc a = new AnnouncementsJdbc(db, outbox, notifications, files, audiences, groups, permissions, links, source, clock);
+        long ms = env.getProperty("mikraal.activities.board.interval-ms", Long.class, 30000L);
+        if (ms > 0 && !env.getProperty("mikraal.seed.exit", Boolean.class, false)) {
+            a.start(Duration.ofMillis(ms));
+        }
+        return a;
+    }
+
+    @Bean
+    PendingProvider boardPending(AnnouncementsJdbc announcements) {
+        return new BoardPendingProvider(announcements);
     }
 }

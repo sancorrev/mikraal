@@ -421,7 +421,9 @@ class NoticesTest extends IntegrationTest {
         UUID id = sent();
         String status = "select d.status from activities.notification_delivery d join activities.notification n on n.id = d.notification_id"
                 + " where d.channel = 'email' and n.reference_id = '" + id + "' and n.account_id = '" + f.account() + "'";
-        for (int i = 0; i < 12; i++) {
+        // Twice what one needs: by day this family also has an automatic email failing, and only one of a channel is tried
+        // in each pass once it fails.
+        for (int i = 0; i < 24; i++) {
             queue.deliver();
             later(Duration.ofMinutes(61));
         }

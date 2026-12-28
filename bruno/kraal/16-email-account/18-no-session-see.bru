@@ -1,0 +1,19 @@
+meta {
+  name: No session: see
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{url}}/v1/kraal/email-account
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 11.
+}

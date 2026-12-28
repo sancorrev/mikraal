@@ -73,6 +73,9 @@ services:
 
   mailpit:
     image: axllent/mailpit:v1.35.1
+    environment:
+      # By default it keeps 500 and drops the oldest: a few runs of Bruno, which counts them.
+      MP_MAX_MESSAGES: "10000"
     ports: ["1025:1025", "8025:8025"]
     healthcheck:
       test: ["CMD", "/mailpit", "readyz"]
@@ -104,6 +107,7 @@ services:
       # Only here, so that Bruno passes at any hour and soon: no quiet hours and one second to gather several (package 11).
       MIKRAAL_ACTIVITIES_NOTIFICATIONS_QUIET_HOURS: "off"
       MIKRAAL_ACTIVITIES_NOTIFICATIONS_GROUPING_MS: "1000"
+      MIKRAAL_ACTIVITIES_BOARD_INTERVAL_MS: "1000"
       KEYCLOAK_BACKEND_SECRET: "${KEYCLOAK_BACKEND_SECRET:?Missing in .env, copy .env.example}"
     ports: ["8080:8080"]
     depends_on:

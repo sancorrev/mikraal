@@ -1,0 +1,31 @@
+meta {
+  name: Marta starts connecting (local-ok)
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{url}}/v1/kraal/email-account/connect
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "provider": "local" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("mailbox_state", res.body.authorizationUrl.match(/[?&]state=([^&]+)/)[1]);
+}
+
+docs {
+  Package 11.
+}

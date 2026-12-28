@@ -1,0 +1,36 @@
+meta {
+  name: Marta finishes connecting it
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{url}}/v1/kraal/email-account/complete
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "state": "{{mailbox_state}}", "code": "local-ok" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq connected
+  res.body.address: eq grupo.de.prueba@example.com
+}
+
+tests {
+  test("never the credential", function () {
+    expect(JSON.stringify(res.body)).to.not.contain("credential");
+    expect(JSON.stringify(res.body)).to.not.contain("local-ok");
+  });
+}
+
+docs {
+  Package 11.
+}

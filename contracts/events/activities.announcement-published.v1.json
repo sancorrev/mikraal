@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "activities.announcement-published.v1",
+  "description": "An announcement appeared on the group's board, at once or when it was scheduled for (package 11). Identifiers only: never its title, text, date, attachments nor who wrote it.",
+  "type": "object",
+  "required": [
+    "announcementId",
+    "allSections",
+    "sectionIds"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "announcementId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "allSections": {
+      "type": "boolean"
+    },
+    "sectionIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "description": "Empty if it is for the whole group"
+    }
+  }
+}

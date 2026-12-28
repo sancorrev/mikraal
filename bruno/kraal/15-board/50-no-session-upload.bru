@@ -1,0 +1,23 @@
+meta {
+  name: No session: upload
+  type: http
+  seq: 50
+}
+
+post {
+  url: {{url}}/v1/kraal/announcement-files
+  body: json
+  auth: none
+}
+
+body:json {
+  { "id": "{{board_bad_file}}", "mimeType": "application/pdf", "size": 10, "name": "a.pdf" }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 11.
+}

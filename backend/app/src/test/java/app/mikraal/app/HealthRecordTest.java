@@ -33,6 +33,8 @@ import tools.jackson.databind.json.JsonMapper;
  * coordinator is Irene), except where it reads the seed. The content is made up; each test uses its own marker so
  * that it can look for it in the database, the events, the dump and the answers.
  */
+/* Early: it reads the seeded records before other classes change them. */
+@org.junit.jupiter.api.Order(2)
 class HealthRecordTest extends IntegrationTest {
 
     static final JsonMapper JSON = JsonMapper.builder().build();

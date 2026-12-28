@@ -70,7 +70,8 @@ final class PendingProviders {
             }
             Set<UUID> me = access.myPeople();
             return db.tx().readOnly(() -> {
-                PendingScope scope = PendingScope.of(account, me, reads, permissions);
+                PendingScope scope = PendingScope.of(account, me, reads, permissions)
+                        .asking(Relations.CAN_SIGN, Relations.CAN_SUBMIT_DOCUMENTS, Relations.CAN_VIEW);
                 List<Pending> pending = new ArrayList<>();
                 List<InReview> inReview = new ArrayList<>();
                 Map<UUID, List<DocumentData.Item>> items = data.items(data.memberships(scope.people().keySet()));
@@ -140,11 +141,11 @@ final class PendingProviders {
             }
             Set<UUID> me = access.myPeople();
             return db.tx().readOnly(() -> {
-                PendingScope scope = PendingScope.of(account, me, reads, permissions);
-                List<InReview> inReview = new ArrayList<>();
-                if (scope.people().isEmpty()) {
+                if (!reads.anySent(Reads.SentRequests.HEALTH, account, me)) {
                     return Snapshot.empty();
                 }
+                PendingScope scope = PendingScope.of(account, me, reads, permissions);
+                List<InReview> inReview = new ArrayList<>();
                 db.jdbc().sql("select member_id, submitted_at from health_change_request where status = 'submitted' and member_id = any(?)")
                         .param(scope.people().keySet().toArray(UUID[]::new))
                         .query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getTimestamp(2).toInstant()}).list()
@@ -188,10 +189,10 @@ final class PendingProviders {
             }
             Set<UUID> me = access.myPeople();
             return db.tx().readOnly(() -> {
-                PendingScope scope = PendingScope.of(account, me, reads, permissions);
-                if (scope.people().isEmpty()) {
+                if (!reads.anySent(Reads.SentRequests.DATA, account, me)) {
                     return Snapshot.empty();
                 }
+                PendingScope scope = PendingScope.of(account, me, reads, permissions);
                 List<InReview> inReview = new ArrayList<>();
                 db.jdbc().sql("""
                                 select id, member_id, submitted_at from member_data_change_request

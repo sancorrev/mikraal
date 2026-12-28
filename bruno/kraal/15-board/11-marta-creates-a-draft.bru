@@ -1,0 +1,31 @@
+meta {
+  name: Marta creates a draft
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{url}}/v1/kraal/announcements
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "id": "{{board_id}}", "title": "Bruno: acampada (muestra)", "text": "Traed saco (texto de muestra)", "allSections": true, "date": "{{board_date}}", "startTime": "17:30", "endTime": "19:00", "place": "Local (muestra)", "requestConfirmation": true, "reminderOn": "{{board_reminder}}", "fileIds": ["{{board_file}}"] }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq draft
+  res.body.version: eq 1
+  res.body.attachments.length: eq 1
+  res.body.pinned: eq false
+}
+
+docs {
+  Idempotent by id. Package 11.
+}

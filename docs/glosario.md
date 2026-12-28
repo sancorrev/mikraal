@@ -140,7 +140,13 @@ aquí antes de usarlo.
 | cola de revisión (lo que espera una decisión) | review queue | Interfaz `ReviewQueueProvider` en `platform/pending`; `count`, `oldestSince`, `inbox` (bandeja y filtro) |
 | tesorería / pago / justificante / recibo | treasury / payment / proof of payment / receipt | |
 | aviso (de un scouter a su sección) | notice | Paquete 11. `activities.notice`; `/v1/family/notices`, `/v1/kraal/notices` |
-| tablón / anuncio | board / announcement | Paquete 11, parte 3 |
+| tablón / anuncio | board / announcement | `activities.announcement`; `/v1/family/announcements`, `/v1/kraal/announcements` |
+| fijado | pinned | Hasta el final de su fecha en la hora del grupo |
+| borrador / programado / publicado / retirado (un anuncio) | draft / scheduled / published / withdrawn | `status`; `AnnouncementStateMachine` |
+| confirmación de lectura | reading confirmation | `requestConfirmation`; `POST …/confirm`; `activities.announcement_reading`; pendiente `reading-confirmation` |
+| adjunto | attachment | `activities.announcement_file`; `POST /v1/kraal/announcement-files` |
+| añadir al calendario | calendar entry | `calendar` del anuncio |
+| cuenta de correo del grupo | group email account / mailbox | `/v1/kraal/email-account`; `activities.group_email_account`; `GroupMailbox`, `MailboxProvider` |
 | a quién llega un aviso | notice audience | `GET /v1/kraal/notice-audiences`: `families`, `recipients` (cuentas), `membersNotReached` (educandos por los que no lo recibe nadie) |
 | quien lo envía / quien lo recibe | sender / recipient | `activities.notice_recipient`; fijados al enviar |
 | marcar como leído / sin leer | mark as read / unread | `POST /v1/family/notices/{id}/read`; `read`, `unread` |
@@ -208,6 +214,8 @@ aquí antes de usarlo.
 | `gestionar_rondas` | `manage_rounds` |
 | `enviar_avisos` | `send_notices` |
 | `ver_avisos` (en el kraal) | `view_notices` |
+| `publicar_anuncios` | `publish_announcements` |
+| `gestionar_cuenta_correo` | `manage_email_account` |
 | `revisar_como_coordinacion_seccion`, `…_secretaria`, `…_coordinacion_grupo` | `review_as_section_coordinator`, `review_as_secretary`, `review_as_group_coordinator` |
 
 ## Makefile
@@ -311,6 +319,14 @@ aquí antes de usarlo.
 | renovacion-no-abierta | renewal-not-open |
 | educando-dado-de-baja | member-withdrawn |
 | aviso-sin-destinatarios | notice-without-recipients |
+| anuncio-cambiado | announcement-changed |
+| anuncio-retirado | announcement-withdrawn |
+| dato-del-anuncio-fijo | announcement-field-fixed |
+| confirmacion-no-pedida | confirmation-not-requested |
+| proveedor-de-correo-no-disponible | email-provider-not-available |
+| conexion-de-correo-caducada | email-connection-expired |
+| conexion-de-correo-rechazada | email-connection-rejected |
+| proveedor-de-correo-sin-respuesta | email-provider-unavailable |
 
 ## Eventos
 
@@ -343,3 +359,5 @@ aquí antes de usarlo.
 | `grupo.educando-cambiado-de-seccion.v1` | `groups.member-section-changed.v1` |
 | `acceso.sesiones-cerradas.v1` | `access.sessions-closed.v1` (cuenta; evento de cuenta, sin grupo) |
 | `actividades.aviso-enviado.v1` | `activities.notice-sent.v1` (aviso y sección) |
+| `actividades.anuncio-publicado.v1` | `activities.announcement-published.v1` |
+| `actividades.lectura-confirmada.v1` | `activities.reading-confirmed.v1` |

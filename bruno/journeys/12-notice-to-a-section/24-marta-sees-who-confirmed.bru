@@ -1,0 +1,30 @@
+meta {
+  name: Marta sees who confirmed
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{url}}/v1/kraal/announcements/{{journey_ann}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.followUp.confirmed: eq 1
+}
+
+tests {
+  test("Javier", function () {
+    expect(res.body.confirmations[0].person.name).to.eql("Javier");
+  });
+}
+
+docs {
+  Package 11.
+}

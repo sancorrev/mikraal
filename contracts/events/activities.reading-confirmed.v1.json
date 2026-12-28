@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "activities.reading-confirmed.v1",
+  "description": "An account confirmed that it read an announcement that asked for it (package 11). Identifiers only.",
+  "type": "object",
+  "required": [
+    "announcementId",
+    "accountId",
+    "version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "announcementId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "accountId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "version": {
+      "type": "integer",
+      "description": "Of the content confirmed"
+    }
+  }
+}

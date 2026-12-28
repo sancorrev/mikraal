@@ -1,0 +1,23 @@
+meta {
+  name: No session: connect
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{url}}/v1/kraal/email-account/connect
+  body: json
+  auth: none
+}
+
+body:json {
+  { "provider": "local" }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 11.
+}

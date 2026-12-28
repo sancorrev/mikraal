@@ -48,6 +48,8 @@ public final class Relations {
     // Package 11
     public static final String SEND_NOTICES = "send_notices";
     public static final String VIEW_NOTICES = "view_notices";
+    public static final String PUBLISH_ANNOUNCEMENTS = "publish_announcements";
+    public static final String MANAGE_EMAIL_ACCOUNT = "manage_email_account";
 
     /** The six rights of a guardian, with their API name, and their relation in the model. */
     public static final java.util.Map<String, String> OF_RIGHT = java.util.Map.of(

@@ -31,14 +31,4 @@ class ChangeRequestStateMachineTest {
                     assertThat(e.details()).containsEntry("changeRequestStatus", "approved");
                 });
     }
-
-    @Test
-    void file_names_are_cleaned_and_never_carry_a_path() {
-        assertThat(DocumentFilesJdbc.cleanName("../../etc/passwd")).isEqualTo("passwd");
-        assertThat(DocumentFilesJdbc.cleanName("C:\\Users\\x\\tarjeta sanitaria.JPG")).isEqualTo("tarjeta sanitaria.JPG");
-        assertThat(DocumentFilesJdbc.cleanName("a\u0000b\nc<script>.pdf")).isEqualTo("abc_script_.pdf");
-        assertThat(DocumentFilesJdbc.cleanName("...")).isEqualTo("document");
-        assertThat(DocumentFilesJdbc.cleanName(null)).isEqualTo("document");
-        assertThat(DocumentFilesJdbc.cleanName("x".repeat(300) + ".pdf")).hasSize(100).endsWith(".pdf");
-    }
 }

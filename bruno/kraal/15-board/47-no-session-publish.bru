@@ -1,0 +1,23 @@
+meta {
+  name: No session: publish
+  type: http
+  seq: 47
+}
+
+post {
+  url: {{url}}/v1/kraal/announcements/{{board_id}}/publish
+  body: json
+  auth: none
+}
+
+body:json {
+  { "version": 1 }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 11.
+}

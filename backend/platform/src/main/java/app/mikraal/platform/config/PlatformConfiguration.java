@@ -121,9 +121,41 @@ public class PlatformConfiguration {
 
     @Bean
     EmailChannel emailChannel(Environment env) {
+        return smtp(env);
+    }
+
+    private static SmtpEmailChannel smtp(Environment env) {
         return new SmtpEmailChannel(env.getRequiredProperty("mikraal.email.smtp.host"),
                 env.getProperty("mikraal.email.smtp.port", Integer.class, 25),
                 env.getRequiredProperty("mikraal.email.sender"));
+    }
+
+    /**
+     * Where a group can connect its own mailbox (package 11): each provider only if this installation has its client id
+     * and secret, which are never in the repository. The local one, only in the local profile.
+     */
+    @Bean
+    app.mikraal.platform.email.MailboxProviders mailboxProviders(Environment env, JsonMapper json, Clock clock) {
+        String p = "mikraal.email.mailbox.";
+        List<app.mikraal.platform.email.MailboxProvider> all = new java.util.ArrayList<>();
+        if (!env.getProperty(p + "google.client-id", "").isBlank()) {
+            all.add(new app.mikraal.platform.email.GoogleMailbox(env.getRequiredProperty(p + "google.client-id"),
+                    env.getRequiredProperty(p + "google.client-secret"), uri(env, "redirect-uri"), uri(env, "google.authorization-url"),
+                    uri(env, "google.token-url"), uri(env, "google.revocation-url"), uri(env, "google.api-url"), json, clock));
+        }
+        if (!env.getProperty(p + "microsoft.client-id", "").isBlank()) {
+            all.add(new app.mikraal.platform.email.MicrosoftMailbox(env.getRequiredProperty(p + "microsoft.client-id"),
+                    env.getRequiredProperty(p + "microsoft.client-secret"), uri(env, "redirect-uri"),
+                    uri(env, "microsoft.authorization-url"), uri(env, "microsoft.token-url"), uri(env, "microsoft.api-url"), json, clock));
+        }
+        if (env.acceptsProfiles(org.springframework.core.env.Profiles.of("local"))) {
+            all.add(new app.mikraal.platform.email.LocalMailbox(smtp(env), uri(env, "redirect-uri")));
+        }
+        return new app.mikraal.platform.email.MailboxProviders(all);
+    }
+
+    private static java.net.URI uri(Environment env, String key) {
+        return java.net.URI.create(env.getRequiredProperty("mikraal.email.mailbox." + key));
     }
 
     /** The phone of the local environment (package 11). */

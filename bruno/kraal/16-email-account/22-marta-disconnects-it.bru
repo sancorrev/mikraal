@@ -1,0 +1,24 @@
+meta {
+  name: Marta disconnects it
+  type: http
+  seq: 22
+}
+
+delete {
+  url: {{url}}/v1/kraal/email-account
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq none
+}
+
+docs {
+  Its credential is deleted. Clean-up. Package 11.
+}

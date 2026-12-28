@@ -40,7 +40,7 @@ Cada petición lleva un bloque `docs` con qué hace, quién puede usarla y qué 
 | 09 | Rover de 19 años: se gestiona solo, su familia también actúa por él, responde él mismo a sus derechos de imagen y le retira la firma |
 | 10 | Actividad de pago: inscripción, firma, justificante, verificación y recibo |
 | 11 | Lista de espera de una actividad y plaza ofrecida |
-| 12 | Aviso a una sección: a quién llega, push en el móvil de la madre y correo al padre, los dos genéricos, lectura en la app y totales para el scouter. El anuncio y la confirmación de lectura, con la parte 3 del 11 |
+| 12 | Aviso a una sección: a quién llega, push en el móvil de la madre y correo al padre, los dos genéricos, lectura en la app y totales para el scouter. Después, un anuncio que sale de la cuenta de correo del grupo, su lectura confirmada, y esa cuenta que deja de funcionar: el correo sigue saliendo de mikraal y la coordinación recibe el aviso |
 | 13 | Descargar los datos, pedir la baja y eliminar la cuenta |
 | 14 | Aislamiento: una persona del grupo Drago intenta cada operación sensible sobre Brezo |
 
@@ -80,6 +80,11 @@ Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un re
 - Las notificaciones automáticas también salen por la cola: el correo o el push se esperan con reintentos. El entorno local
   no tiene horas de silencio y agrupa lo de un segundo (`infra/local/compose.yml`, S167), para que Bruno pase a cualquier
   hora. `family/12-notices` deja las preferencias de Ana como estaban.
+- Los anuncios de `family/13-board`, `kraal/15-board` y `journeys/12-notice-to-a-section` se retiran al final, y
+  `kraal/16-email-account` y el recorrido dejan el grupo sin cuenta de correo. Usan el proveedor `local`, que no llama a
+  nadie: el código `local-ok` conecta una que funciona y `local-revoked`, una que falla al enviar. No existe fuera de local.
+- Mailpit guarda 10 000 mensajes (`infra/local/compose.yml`); por defecto son 500 y borra los más antiguos, lo que
+  estropeaba las peticiones que cuentan correos. Mejor comparar el id del más reciente que un recuento.
 - El reloj local no se mueve al 1 de septiembre de 2027 ni más allá: ese día empiezan las rondas nuevas de la semilla y
   la tarea del paso de ronda (cada 5 minutos) las abriría sin vuelta atrás. `journeys/00-environment` usa el 1 de junio.
 - Los archivos de muestra están en `bruno/samples/` y son inventados (ver su README): una foto de tarjeta sanitaria con

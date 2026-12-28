@@ -212,10 +212,10 @@ final class RenewalsJdbc implements Renewals {
         return db.tx().inGroup(() -> rounds.withRenewalOpen().filter(this::open).map(r -> {
             Map<UUID, Boolean> mine = membersOf(account, me);
             Map<UUID, Row> rows = rows(r.id(), mine.keySet());
-            return new ToRenew(r, rounds.placed(r, mine.keySet()).stream()
-                    .filter(p -> p.renews() && !p.withdrawn()
-                            && List.of(PENDING, IN_PROGRESS).contains(status(rows.get(p.member().id())))
-                            && access.can(account, Relations.CAN_SUBMIT_DOCUMENTS, p.member().id())).toList(),
+            List<RoundsJdbc.Placed> left = rounds.placed(r, mine.keySet()).stream().filter(p -> p.renews() && !p.withdrawn()
+                    && List.of(PENDING, IN_PROGRESS).contains(status(rows.get(p.member().id())))).toList();
+            Set<UUID> can = access.which(account, Relations.CAN_SUBMIT_DOCUMENTS, left.stream().map(p -> p.member().id()).toList());
+            return new ToRenew(r, left.stream().filter(p -> can.contains(p.member().id())).toList(),
                     mine.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey)
                             .collect(java.util.stream.Collectors.toSet()));
         }));

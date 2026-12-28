@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: mikraal · groups module
-  version: 0.13.0
+  version: 0.14.0
   description: |
     People, guardians, sections and rounds (package 03 onwards). The group being worked on is always the
     session's active group (`PUT /v1/session/context`): no parameter changes it.
@@ -869,7 +869,7 @@ paths:
       x-public: common
       x-package: "05"
       tags: [groups]
-      summary: Open a file through a link from `/v1/family/files/{id}/link` or `/v1/kraal/files/{id}/link`
+      summary: Open a file through a link from the operations that end in `/link`
       description: |
         Without a token: the link itself is the credential, signed by the server, bound to the account and the group,
         valid for a few minutes. The permission is checked again when it is opened. Answers with `Cache-Control:
@@ -3709,9 +3709,29 @@ components:
         pending: { $ref: "#/components/schemas/HomePending" }
         inGroupHands: { type: array, items: { $ref: "#/components/schemas/HomeInReview" }, description: Sent and not resolved, oldest first }
         complete: { type: boolean, description: Every provider answered }
-        unavailable: { type: array, items: { type: string }, description: "Providers that failed: documents, enrollments, health, data-changes, update-periods (more with later packages)" }
+        unavailable: { type: array, items: { type: string }, description: "Providers that failed: documents, enrollments, health, data-changes, update-periods, renewal, board (more with later packages)" }
+        board: { oneOf: [{ $ref: "#/components/schemas/HomeBoard" }, { type: "null" }], description: "What the group says (package 11). Null without an active group or if `board` is unavailable: never zeros that are not known" }
         upToDate: { type: boolean, description: Nothing pending and every provider answered }
         generatedAt: { type: string, format: date-time, description: Server time of this answer, for the offline copy }
+    HomeBoard:
+      x-public: family
+      type: object
+      required: [pinned, pinnedTotal, unreadAnnouncements, unreadNotices]
+      description: "Only for whoever has the `notices` right over the person chosen. What asks for a confirmation is also in `pending`"
+      properties:
+        pinned: { type: array, maxItems: 3, items: { $ref: "#/components/schemas/HomeAnnouncement" }, description: "The soonest ones; the rest, on the board" }
+        pinnedTotal: { type: integer }
+        unreadAnnouncements: { type: integer, description: Pinned and not read }
+        unreadNotices: { type: integer, description: Notices of the sections not read }
+    HomeAnnouncement:
+      x-public: family
+      type: object
+      required: [id, title, date, read]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        date: { type: string, format: date }
+        read: { type: boolean }
     HomeGroup:
       x-public: family
       type: object
@@ -3755,7 +3775,7 @@ components:
       required: [screen, memberIds, forMe]
       description: Where the row leads, with the person already chosen
       properties:
-        screen: { type: string, description: "document, signature, enrollment, health, data-change, update-period or renewal (more with later packages)" }
+        screen: { type: string, description: "document, signature, enrollment, health, data-change, update-period, renewal or announcement (more with later packages)" }
         memberIds: { type: array, items: { type: string, format: uuid } }
         referenceId: { type: [string, "null"], format: uuid, description: "The document type (document, signature), the enrollment application or the update period" }
         forMe: { type: boolean, description: "The account's own record (holder), so the app uses the /me routes" }
@@ -3764,7 +3784,7 @@ components:
       type: object
       required: [kind, members, overdue, mandatory, target]
       properties:
-        kind: { type: string, description: "document-missing, document-expired, document-rejected, signature-pending, update-confirmation (review the data in an update period; no reference, the period in target.referenceId, its deadline in deadline), renewal (renew for the next round; no reference, the round in target.referenceId, the renewal deadline in deadline) or enrollment-draft; later packages add more" }
+        kind: { type: string, description: "document-missing, document-expired, document-rejected, signature-pending, update-confirmation (review the data in an update period; no reference, the period in target.referenceId, its deadline in deadline), renewal (renew for the next round; no reference, the round in target.referenceId, the renewal deadline in deadline), reading-confirmation (an announcement that asks to confirm it was read; its title in reference, its date in deadline) or enrollment-draft; later packages add more" }
         members: { type: array, items: { $ref: "#/components/schemas/HomeMember" } }
         reference: { oneOf: [{ $ref: "#/components/schemas/HomeReference" }, { type: "null" }] }
         deadline: { type: [string, "null"], format: date, description: In the group's time zone }

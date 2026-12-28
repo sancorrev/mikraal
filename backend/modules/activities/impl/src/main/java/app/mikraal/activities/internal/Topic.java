@@ -11,7 +11,9 @@ enum Topic {
     REMINDERS("reminders", true),
     MEMBERSHIP("membership", false),
     /** What waits for the section's coordination: by email and without preferences. Not a type of the family's API. */
-    REVIEW(null, false);
+    REVIEW(null, false),
+    /** That the group's mailbox needs attention. On its own, so that it is never lost among what waits for a review. */
+    MAILBOX(null, false);
 
     private final String type;
     private final boolean canSilence;

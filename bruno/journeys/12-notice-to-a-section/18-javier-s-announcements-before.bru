@@ -1,0 +1,29 @@
+meta {
+  name: Javier's announcements before
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{mailbox}}/api/v1/search?query=to:"javier.herrero@example.com" subject:"Nuevo anuncio"
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("ann_before", res.body.messages.length > 0 ? res.body.messages[0].ID : "none");
+}
+
+tests {
+  test("the newest there is, if any", function () {
+    expect(res.body.messages).to.be.an("array");
+  });
+}
+
+docs {
+  Local Mailpit. Package 11.
+}

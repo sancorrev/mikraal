@@ -1,0 +1,19 @@
+meta {
+  name: No session: withdraw
+  type: http
+  seq: 48
+}
+
+post {
+  url: {{url}}/v1/kraal/announcements/{{board_id}}/withdraw
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 11.
+}

@@ -1,0 +1,24 @@
+meta {
+  name: Marta withdraws the second
+  type: http
+  seq: 36
+}
+
+post {
+  url: {{url}}/v1/kraal/announcements/{{journey_ann_2}}/withdraw
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq withdrawn
+}
+
+docs {
+  Clean-up. Package 11.
+}

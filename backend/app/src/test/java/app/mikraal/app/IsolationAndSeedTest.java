@@ -41,6 +41,8 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+/* First: other classes purge what the seed left finished. */
+@org.junit.jupiter.api.Order(1)
 class IsolationAndSeedTest extends IntegrationTest {
 
     static final List<String> SCHEMAS = List.of("platform", "access", "groups", "treasury", "activities");

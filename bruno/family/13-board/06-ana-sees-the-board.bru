@@ -1,0 +1,45 @@
+meta {
+  name: Ana sees the board
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{url}}/v1/family/announcements
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.unread: gte 1
+}
+
+script:post-response {
+  bru.setVar("lucia", res.body.pinned.find((x) => x.id === bru.getVar("board_id")).members.find((m) => m.name === "Lucía").id);
+}
+
+tests {
+  test("it is pinned and not read", function () {
+    const a = res.body.pinned.find((x) => x.id === bru.getVar("board_id"));
+    expect(a.read).to.eql(false);
+    expect(a.pinned).to.eql(true);
+    expect(a.members.map((m) => m.name)).to.include("Lucía");
+  });
+  test("never the kraal's fields", function () {
+    const body = JSON.stringify(res.body);
+    for (const w of ["author", "followUp", "reminder", "confirmations", "status"]) expect(body).to.not.contain(`"${w}`);
+  });
+}
+
+docs {
+  Package 11.
+}

@@ -1,0 +1,28 @@
+meta {
+  name: The sections can no longer change
+  type: http
+  seq: 20
+}
+
+put {
+  url: {{url}}/v1/kraal/announcements/{{board_id}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "version": {{board_version}}, "title": "Bruno: acampada (muestra)", "text": "Traed saco (texto de muestra)", "allSections": false, "sectionIds": ["019af232-b205-7355-8064-6c220aedf656"], "date": "{{board_date}}", "requestConfirmation": true, "reminderOn": "{{board_reminder}}" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq announcement-field-fixed
+}
+
+docs {
+  Package 11.
+}

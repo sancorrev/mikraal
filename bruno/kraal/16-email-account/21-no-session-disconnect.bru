@@ -1,0 +1,19 @@
+meta {
+  name: No session: disconnect
+  type: http
+  seq: 21
+}
+
+delete {
+  url: {{url}}/v1/kraal/email-account
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 11.
+}

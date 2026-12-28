@@ -48,7 +48,25 @@ mikraal:
   events:
     interval-ms: 500
     max-attempts: 10
+  email:
+    mailbox:
+      # A group's own mailbox (package 11). Each provider exists only with its client-id and client-secret, which arrive
+      # through the environment's secrets (MIKRAAL_EMAIL_MAILBOX_GOOGLE_CLIENT_ID...) and are never written here.
+      # The page of the kraal web the provider goes back to; it has to be registered in each provider.
+      redirect-uri: https://kraal.mikraal.app/settings/email-account
+      google:
+        authorization-url: https://accounts.google.com/o/oauth2/v2/auth
+        token-url: https://oauth2.googleapis.com/token
+        revocation-url: https://oauth2.googleapis.com/revoke
+        api-url: https://gmail.googleapis.com
+      microsoft:
+        authorization-url: https://login.microsoftonline.com/common/oauth2/v2.0/authorize
+        token-url: https://login.microsoftonline.com/common/oauth2/v2.0/token
+        api-url: https://graph.microsoft.com
   activities:
+    board:
+      # How often scheduled announcements, reminders and uploads left behind are looked at (package 11). 0 stops it.
+      interval-ms: 30000
     notifications:
       # How often the queue of push and email is looked at (package 11). 0 stops it.
       interval-ms: 2000

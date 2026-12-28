@@ -444,6 +444,11 @@ final class RoundsJdbc implements Rounds {
         return scope(round, Set.of());
     }
 
+    /** Those members, or everyone if none is given. Two texts, so that asking for a few uses the index. */
+    private static String among(String column, Set<UUID> members) {
+        return members.isEmpty() ? "cardinality(?::uuid[]) = 0" : column + " = any(?::uuid[])";
+    }
+
     /** Only those members, if any is given: a family's requests do not go through the whole group. */
     private Scope scope(Row round, Set<UUID> only) {
         List<RenewalRules.SectionAges> sections = db.jdbc().sql("""
@@ -459,13 +464,12 @@ final class RoundsJdbc implements Rounds {
                   join round ro on ro.id = pe.round_id and ro.status in ('open', 'closed') and ro.valid_from < ?
                   join person p on p.id = pe.person_id and p.deleted_at is null
                   left join withdrawal w on w.membership_id = pe.id
-                  where pe.role = 'member' and pe.valid_from <= ?
-                    and (cardinality(?::uuid[]) = 0 or pe.person_id = any(?::uuid[]))
+                  where pe.role = 'member' and pe.valid_from <= ? and %s
                     and (pe.valid_to is null or pe.valid_to > ? or w.registered_at >= ? or exists (
                       select 1 from renewal re where re.round_id = ? and re.member_id = p.id and re.status = 'completed'))
                   order by p.id, pe.valid_from desc) m
-                order by name, surnames, id""")
-                .params(round.validFrom(), now, only.toArray(UUID[]::new), only.toArray(UUID[]::new), since, since, round.id())
+                order by name, surnames, id""".formatted(among("pe.person_id", only)))
+                .params(round.validFrom(), now, only.toArray(UUID[]::new), since, since, round.id())
                 .query((rs, n) -> new Current(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
                         rs.getObject(4, LocalDate.class), rs.getObject(5, UUID.class), rs.getObject(6, LocalDate.class))).list();
         return new Scope(members, sections);
@@ -504,8 +508,8 @@ final class RoundsJdbc implements Rounds {
         Map<UUID, UUID> r = new HashMap<>();
         db.jdbc().sql("""
                 select member_id, target_section_id from renewal
-                where round_id = ? and status = 'completed' and (cardinality(?::uuid[]) = 0 or member_id = any(?::uuid[]))""")
-                .params(round, members.toArray(UUID[]::new), members.toArray(UUID[]::new))
+                where round_id = ? and status = 'completed' and %s""".formatted(among("member_id", members)))
+                .params(round, members.toArray(UUID[]::new))
                 .query((rs, n) -> r.put(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class))).list();
         return r;
     }

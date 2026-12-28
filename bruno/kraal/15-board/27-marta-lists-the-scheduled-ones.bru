@@ -1,0 +1,30 @@
+meta {
+  name: Marta lists the scheduled ones
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{url}}/v1/kraal/announcements?status=scheduled
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("only scheduled, with this one", function () {
+    expect(res.body.announcements.map((a) => a.id)).to.include(bru.getVar("board_scheduled"));
+    res.body.announcements.forEach((a) => expect(a.status).to.eql("scheduled"));
+  });
+}
+
+docs {
+  Package 11.
+}

@@ -1,5 +1,6 @@
 package app.mikraal.app.common;
 
+import app.mikraal.activities.api.Announcements;
 import app.mikraal.groups.api.DocumentFiles;
 import java.nio.charset.StandardCharsets;
 import org.springframework.http.CacheControl;
@@ -12,22 +13,30 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Package 05. Opens a file with a short-lived link from {@code /v1/family/files/{id}/link} or
- * {@code /v1/kraal/files/{id}/link}. No token: the link is the credential, so it is never logged and the answer is
+ * Package 05. Opens a file with a short-lived link from the operations that end in {@code /link}. No token: the link is the credential, so it is never logged and the answer is
  * never cached.
  */
 @RestController
 class FileContentController {
 
-    private final DocumentFiles files;
+    private record Content(byte[] bytes, String mimeType, String name) {
+    }
 
-    FileContentController(DocumentFiles files) {
+    private final DocumentFiles files;
+    private final Announcements announcements;
+
+    FileContentController(DocumentFiles files, Announcements announcements) {
         this.files = files;
+        this.announcements = announcements;
     }
 
     @GetMapping(path = "/v1/files/content")
     ResponseEntity<byte[]> open(@RequestParam String token) {
-        DocumentFiles.Opened f = files.open(token);
+        // The link says which file, not whose: an announcement's attachment (package 11) or a family's document.
+        Content f = announcements.open(token).map(a -> new Content(a.content(), a.mimeType(), a.name())).orElseGet(() -> {
+            DocumentFiles.Opened d = files.open(token);
+            return new Content(d.content(), d.mimeType(), d.name());
+        });
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(f.mimeType()))
                 .cacheControl(CacheControl.noStore())
@@ -36,6 +45,6 @@ class FileContentController {
                 .header("X-Content-Type-Options", "nosniff")
                 .header("Content-Security-Policy", "sandbox; default-src 'none'")
                 .header("Referrer-Policy", "no-referrer")
-                .body(f.content());
+                .body(f.bytes());
     }
 }

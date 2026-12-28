@@ -161,6 +161,18 @@ groups:
         recipients:
           - { account: ana, member: lucia, notification: 019af232-b2e2-7b92-8e82-2b3c4d5e6f02, read: "true" }
           - { account: javier, member: lucia, notification: 019af232-b2e3-7c93-8f83-3c4d5e6f7a13 }
+    # Package 11: an announcement Marta published for everyone, with an attachment; Ana read it.
+    announcements:
+      - id: 019af232-b2f1-7a01-8a11-1a2b3c4d5e01
+        title: "Campamento de verano (muestra)"
+        text: "Os contamos el plan del campamento en el documento adjunto (texto de muestra)."
+        date: "2027-06-12"
+        start_time: "17:30"
+        end_time: "19:00"
+        place: "Local del grupo"
+        author: marta
+        file: { id: 019af232-b2f2-7b02-8b12-2b3c4d5e6f02, name: "plan-del-campamento.pdf" }
+        readers: [ana]
   - key: drago
     id: 019af232-b225-70da-92cb-9038314e15ad
     name: "Grupo Scout Drago 77"
@@ -273,6 +285,16 @@ groups:
         text: "El domingo hay salida al monte. Salimos a las 9:00 (texto de muestra)."
         recipients:
           - { account: ivan, member: noa, notification: 019af232-b2e5-7e95-8b85-5e6f7a8b9c35 }
+    # Package 11: an announcement Tomás published for the cubs, with an attachment; Iván read it.
+    announcements:
+      - id: 019af232-b2f3-7c03-8c13-3c4d5e6f7a03
+        title: "Fiesta de fin de ronda (muestra)"
+        text: "Quedamos en la playa. El plan va en el documento adjunto (texto de muestra)."
+        section: cubs
+        date: "2027-06-19"
+        author: tomas
+        file: { id: 019af232-b2f4-7d04-8d14-4d5e6f7a8b04, name: "plan-de-la-fiesta.pdf" }
+        readers: [ivan]
 
 # Accounts: one per person across the platform. idp_subject is the user id in the local Keycloak.
 # Those with a position also have the second factor (TOTP) with the seed's test secret.

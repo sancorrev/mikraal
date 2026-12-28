@@ -1,0 +1,24 @@
+meta {
+  name: Pablo cannot open the attachment
+  type: http
+  seq: 38
+}
+
+get {
+  url: {{url}}/v1/kraal/announcements/{{board_id}}/attachments/{{board_file}}/link
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  Package 11.
+}

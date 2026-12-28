@@ -1,0 +1,28 @@
+meta {
+  name: Raúl cannot edit
+  type: http
+  seq: 34
+}
+
+put {
+  url: {{url}}/v1/kraal/announcements/{{board_id}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+body:json {
+  { "version": {{board_version}}, "title": "Bruno: acampada (muestra)", "text": "Traed saco (texto de muestra)", "allSections": true, "date": "{{board_date}}" }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  Package 11.
+}

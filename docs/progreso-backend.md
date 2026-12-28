@@ -16,14 +16,14 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 08 | Cambios de datos y periodo de actualización | Terminado (en dos partes) | `feat(08): solicitudes de cambio de datos (parte 1 de 2)` y `feat(08): periodos de actualización (parte 2 de 2)` |
 | 09 | Inicio y pendientes | Terminado (en dos partes) | `feat(09): inicio de la app de familias y proveedores de pendientes (parte 1 de 2)` y `feat(09): resumen del kraal y datos por confirmar (parte 2 de 2)` |
 | 10 | Renovación de ronda | Terminado (en tres partes) | `feat(10): planificar la ronda y abrir la renovación (parte 1 de 3)`, `feat(10): renovación de la familia y seguimiento (parte 2 de 3)` y `feat(10): baja, paso de ronda y carga (parte 3 de 3)` |
-| 11 | Avisos, tablón y notificaciones | En curso (partes 1 y 2 de 3 hechas) | `feat(11): avisos de sección, cola de notificaciones y dispositivos (parte 1 de 3)` y `feat(11): notificaciones automáticas, preferencias y purga (parte 2 de 3)` |
+| 11 | Avisos, tablón y notificaciones | Terminado (en tres partes) | `feat(11): avisos de sección, cola de notificaciones y dispositivos (parte 1 de 3)`, `feat(11): notificaciones automáticas, preferencias y purga (parte 2 de 3)` y `feat(11): tablón, adjuntos y cuenta de correo del grupo (parte 3 de 3)` |
 | 12–14 | | Sin empezar | |
 
-**Para continuar:** abre una sesión nueva para la **parte 3 del paquete 11 (tablón, adjuntos y cuenta de correo del
-grupo)**. Lo previsto está abajo, en «11 · parte 3: lo que falta».
+**Para continuar:** abre una sesión nueva para el **paquete 12 (calendario y actividades)**. Los anuncios ya dan los datos
+para «Añadir al calendario»; el calendario del grupo empieza ahí.
 
 Lee este fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y
-`docs/paquetes/11-avisos-y-notificaciones.md`; después `make up && make seed && make test && make bruno`. La siguiente parada obligatoria es tras el 14.
+`docs/paquetes/12-calendario-y-actividades.md`; después `make up && make seed && make test && make bruno`. La siguiente parada obligatoria es tras el 14.
 
 **Entorno de la nube (22 dic 2026):** Maven Central respondió 429 a Gradle. Se usó, solo en la máquina de la sesión y
 fuera del repositorio, un `~/.gradle/init.d/mirror.gradle` que antepone el espejo de Google
@@ -86,8 +86,8 @@ El paquete marca 3 sesiones. Se parte en tres, cada una cerrada con `make test`,
 | Parte | Qué | Estado |
 |---|---|---|
 | 1 | Puerto y cola de notificaciones con reintentos (push y correo, con adaptadores locales), avisos de un scouter a su sección, lectura en la app, totales para el kraal, dispositivos y su baja, prueba de todas las plantillas | Hecha |
-| 2 | Notificaciones automáticas a partir de los eventos, preferencias por tipo y canal, agrupación, horas de silencio, recordatorios y purga | Pendiente |
-| 3 | Tablón y anuncios, confirmación de lectura, adjuntos, cuenta de correo del grupo (Google y Microsoft) y avisos en el inicio de la familia | Pendiente |
+| 2 | Notificaciones automáticas a partir de los eventos, preferencias por tipo y canal, agrupación, horas de silencio, recordatorios y purga | Hecha |
+| 3 | Tablón y anuncios, confirmación de lectura, adjuntos, cuenta de correo del grupo (Google y Microsoft) y avisos en el inicio de la familia | Hecha |
 
 Dónde va cada cosa que dejaron los paquetes anteriores:
 
@@ -103,7 +103,7 @@ Dónde va cada cosa que dejaron los paquetes anteriores:
 | S118 y S145, renovación abierta **con la fecha límite vigente, no la del evento**; S144, recordatorio de renovación | 2 |
 | S37, mayoría de edad; `groups.person-withdrawn.v1` y `groups.member-section-changed.v1` (10) | 2 |
 | S34, enlace web universal de la invitación | Depende del dominio (infraestructura): fuera del 11 |
-| S40, subir archivos desde el kraal (adjuntos de anuncios) | 3 |
+| S40, subir archivos desde el kraal (adjuntos de anuncios) | 3, hecho; el documento de custodia sigue pendiente |
 
 ### 11 · parte 1: avisos, cola y dispositivos (hecha)
 
@@ -139,7 +139,7 @@ ya enviado en cada grupo.
 | Fuga entre grupos de cada endpoint y consumidor | `from_another_group_nothing_is_seen_read_or_sent`, `a_notice_of_one_group_queues_nothing_in_the_other`, `a_phone_is_only_seen_and_removed_by_its_account`, `IsolationAndSeedTest` |
 | Permisos: puede, no puede, sin sesión | `the_kraal_that_follows_the_section_sees_its_notices_and_nobody_else`, `every_operation_needs_a_session_and_the_kraals_the_second_factor` |
 | Ningún dato personal en el log | `LogWithoutPersonalDataTest` (push y correo que fallan con el token y la dirección en el mensaje del error) |
-| Un anuncio deja de estar fijado al pasar su fecha; cuenta de correo del grupo desconectada | Parte 3 |
+| Un anuncio deja de estar fijado al pasar su fecha; cuenta de correo del grupo desconectada | Parte 3, abajo |
 
 Resultados (26 dic 2026): `make test`: 369 pruebas del backend, 0 fallos, 0 omitidas (28 en `NoticesTest`, 3 en
 `NotificationTemplatesTest`, 3 en `TemplateTest`), contratos 7/7, herramientas 4/4. `make bruno`, dos ejecuciones completas
@@ -222,20 +222,101 @@ Supuestos S157 a S167. Qué revisar con más cuidado:
 2. S52: la familia que pide plaza ya no recibe el correo al instante; espera unos minutos y, de noche, a las 8:00.
 3. `NotificationsJdbc.next` y `with`: qué se bloquea y qué se junta.
 
-### 11 · parte 3: lo que falta
+### 11 · parte 3: tablón y cuenta de correo del grupo (hecha)
 
-- **Tablón:** `announcement` con secciones o todo el grupo, estados borrador, programado, publicado y retirado, fecha
-  hasta la que está fijado en la zona del grupo (probar Canarias), un recordatorio y datos para el calendario. Permiso nuevo
-  `publish_announcements` (quién lo tiene, por decidir: lo prudente es la coordinación de grupo). Evento
-  `activities.announcement-published.v1`, solo con ids.
-- **Confirmación de lectura:** opcional por anuncio, `activities.reading-confirmed.v1`; aquí el kraal sí ve quién confirmó.
-- **Adjuntos:** hace falta subir archivos desde el kraal (S40), con las comprobaciones del 05.
-- **Cuenta de correo del grupo:** interfaz con adaptadores de Google y Microsoft y uno local; permiso solo de envío,
-  credencial cifrada con el cifrado por campo. Si se desconecta, se avisa a la coordinación y el push sigue. Sin
-  credenciales reales no se podrá dar por probado. Otros proveedores: sin decidir.
-- **Inicio de la familia:** avisos sin leer y lo fijado, con un proveedor de pendientes. **Pasar `make load`**: el p95
-  está en 480 ms para un objetivo de 500.
-- **Adaptadores reales de APNs y FCM**, cuando haya credenciales.
+**Tablón.** `AnnouncementsJdbc` (en `activities`), con `AnnouncementStateMachine`: borrador, programado, publicado y
+retirado. Quién ve un anuncio se decide al mirar, con el derecho a recibir avisos de hoy (S169). `BoardTask` (cada 30 s)
+publica lo programado y manda el recordatorio; bloquea cada fila, así que dos instancias no repiten.
+
+**Adjuntos.** `AnnouncementFilesJdbc`. Las comprobaciones del 05 se han movido a `platform/files/UploadedFiles` y las usan
+los dos. El contenido va cifrado con una clave del grupo.
+
+**Cuenta de correo del grupo.** Puerto `MailboxProvider` en `platform/email`, con adaptadores de Google, Microsoft y uno
+local. `GroupMailbox` guarda la credencial cifrada por campo y es el único que la lee, para enviar.
+
+**Inicio de la familia.** Proveedor `board`: hasta tres anuncios fijados, cuántos quedan sin leer y cuántos avisos sin leer.
+Confirmar una lectura pedida es un pendiente más (`reading-confirmation`).
+
+**Contrato:** `activities.yaml` 0.4.0 (17 operaciones nuevas) y `groups.yaml` 0.14.0 (`board` en el inicio), ocho códigos de
+error. **Eventos, solo con ids:** `activities.announcement-published.v1` y `activities.reading-confirmed.v1`. **Migración:**
+`activities` V4. **Permisos:** `publish_announcements` y `manage_email_account`, los dos de la coordinación de grupo.
+
+| Qué se pedía | Prueba (`BoardTest` si no se dice otra) |
+|---|---|
+| Lo ven las familias de sus secciones y se avisa una vez | `a_published_announcement_is_on_the_board_of_its_sections_families_and_told_once`, `who_changes_section_sees_the_new_ones_and_who_loses_the_right_sees_none` |
+| Deja de estar fijado al pasar su fecha, en la hora del grupo (Canarias) | `it_is_pinned_until_its_date_ends_in_the_group_also_in_the_canary_islands` |
+| Programado, Canarias y cambio de hora | `a_scheduled_one_appears_at_its_hour_in_the_group_and_once_with_two_instances`, `the_day_the_clock_changes_it_appears_at_the_hour_that_was_written` |
+| Recordatorio | `the_reminder_leaves_once_at_nine_on_its_day_by_the_groups_clock` |
+| Retirado: no se ve ni manda lo pendiente | `withdrawing_it_takes_it_off_the_board_and_stops_what_was_waiting_and_the_reminder`, `a_reminder_already_waiting_is_not_sent_once_withdrawn_nor_a_scheduled_one_published` |
+| Confirmación de lectura | `confirming_is_of_what_was_read_and_the_kraal_sees_who` |
+| Adjuntos | `an_attachment_is_checked_like_a_document_kept_encrypted_and_opened_only_by_who_sees_the_announcement`, `what_is_not_what_it_says_too_big_or_never_uploaded_is_refused_and_what_is_left_over_goes`, `UploadedFilesTest` |
+| Cuenta desconectada: se avisa a la coordinación por otra vía y el push sigue | `EmailAccountTest.when_it_is_lost_the_coordination_is_told_from_another_address_and_everything_goes_on` (Google y Microsoft simulados); Bruno `journeys/12-notice-to-a-section/25-34` |
+| Solo permiso de envío, credencial cifrada y nunca a la vista | `EmailAccountTest.the_families_email_leaves_from_the_groups_mailbox_and_its_credentials_stay_hidden`, `…without_the_permission_to_send_or_with_a_wrong_code_it_is_not_connected`, `MailboxProvidersTest` |
+| Fuga entre grupos | `from_another_group_nothing_is_seen_written_or_told`, `EmailAccountTest.one_groups_mailbox_never_sends_anothers_email`, `IsolationAndSeedTest` |
+| Permisos | `only_the_group_coordination_writes_on_the_board_and_every_operation_needs_a_session`, `EmailAccountTest.only_the_group_coordination_manages_it_with_a_session_and_the_second_factor` |
+| Ninguna plantilla ni log con datos | `NotificationTemplatesTest`, `TemplateTest`, `LogWithoutPersonalDataTest` |
+
+**Criterios de aceptación del paquete, las tres partes:**
+
+| Criterio | Dónde está su prueba |
+|---|---|
+| Un aviso a tropa llega a los tutores de tropa con ese derecho, y a nadie más | Parte 1: `NoticesTest.a_notice_reaches_exactly_the_accounts_with_the_right_in_that_section` |
+| Un scouter de manada no puede enviar a tropa | Parte 1: `NoticesTest.only_a_scouter_of_that_section_can_send_to_it` |
+| Reintentar un envío no lo duplica | Partes 1 y 2, en sus tablas |
+| Una prueba recorre todas las plantillas | `NotificationTemplatesTest`, también con las tres nuevas |
+| Con las notificaciones denegadas, todo se consulta en la app | Parte 1: `NoticesTest.without_any_phone_it_goes_by_email_and_is_read_in_the_app`; los anuncios se leen en `/v1/family/announcements` sin depender del envío |
+| Un anuncio deja de estar fijado al pasar su fecha | Parte 3, arriba |
+| Cuenta del grupo desconectada: se avisa y el push sigue | Parte 3, arriba |
+
+#### Carga
+
+`make load`, mismo escenario y mismos umbrales. Contenedor de la nube con 4 procesadores y 15 GB, compartidos por backend,
+PostgreSQL, OpenFGA y el cliente; 200 grupos, 16 000 educandos, 32 usuarios a la vez. p95 en ms, 28 dic 2026:
+
+| p95 (ms) | Antes, al empezar | Antes, repetida al final | Después, primera versión | Después, definitiva |
+|---|---|---|---|---|
+| **Lecturas** (objetivo < 500) | 390 | 419 | 422 | **419** |
+| **Escrituras** (objetivo < 1000) | 318 | 332 | 329 | **335** |
+| Inicio de la familia | 511 | 540 | 532 | **514** |
+| Renovación | 273 | 287 | 281 | 274 |
+| Guardar un paso | 340 | 354 | 350 | 357 |
+
+La prueba pasa, porque mide todas las lecturas juntas. **El inicio por sí solo no baja de 500 ms de p95**, ni antes (511 y
+540) ni ahora (514); en la última medición del 10 fueron 480. Entre dos pasadas del mismo código hay unos 30 ms de
+diferencia, así que esta parte no lo empeora, pero tampoco se puede decir que lo mejore. Con un solo usuario, el tablón le
+añade unos 0,3 ms a una petición de unos 16.
+
+Para compensar: las comprobaciones de OpenFGA de `documents` van en una llamada; `health`, `data-changes` y
+`update-periods` no miran nada más si no hay nada enviado o abierto; y la renovación de una familia usa el índice en vez de
+recorrer el grupo (de 4,3 a 2,9 ms). Lo siguiente sería calcular una sola vez por petición las personas de la cuenta, que
+hoy repiten `documents`, `renewal` y el propio inicio.
+
+#### Resultados
+
+28 dic 2026. `make test`: 453 pruebas del backend, 0 fallos, 0 omitidas (20 en `BoardTest`, 11 en `EmailAccountTest`, 15 en
+`MailboxProvidersTest`), contratos 7/7, herramientas 4/4. `make up && make seed` y `make bruno`, dos ejecuciones completas
+seguidas en verde y con los mismos números: familia 392 peticiones y 804 asserts, kraal 595 y 1154, recorridos 354 y 607.
+`make bruno-coverage`: 155/155 operaciones, 1341 peticiones.
+
+Pruebas y peticiones existentes que cambiaron, y por qué:
+
+- `NoticesTest.when_every_retry_fails_…` da 24 vueltas a la cola en vez de 12: según la hora, otro correo de la misma
+  familia ocupaba parte de los intentos. Comprueba lo mismo.
+- Las clases que leen la semilla tal cual (`IsolationAndSeedTest`, `HealthRecordTest`) van primero y
+  `LogWithoutPersonalDataTest` la última: comparten base de datos y otras clases cambian o purgan la semilla.
+- `AutomaticNotificationsTest` comparte ahora sus ayudas con las nuevas en `NotificationFlowTest`; las comprobaciones de
+  ficheros de `ChangeRequestStateMachineTest` se han movido a `UploadedFilesTest`.
+- Bruno: `family/12-notices/26` busca el push por el id de su aviso y `journeys/06-health-record/25` espera al correo
+  anterior; las dos fallaban a veces según lo que tardara la cola.
+
+**Sin probar contra el servicio real:** Google y Microsoft (solo un servidor simulado, S180), y APNs y FCM (sin adaptador,
+S154). Fuera del backend quedan la app y la web del 11.
+
+Supuestos S168 a S180. Qué revisar con más cuidado:
+
+1. S168 y S172: quién publica, y que un anuncio publicado de noche no avise hasta las 8:00.
+2. `GroupMailbox`: qué se da por perdido y qué se reintenta.
+3. La consulta `VISIBLE` de `AnnouncementsJdbc`, que decide quién ve cada anuncio y sus adjuntos.
 
 ## 10 · Renovación de ronda
 

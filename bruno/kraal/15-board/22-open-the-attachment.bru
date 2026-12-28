@@ -1,0 +1,25 @@
+meta {
+  name: Open the attachment
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{board_link}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("it is the PDF", function () {
+    expect(res.getHeader("content-type")).to.contain("application/pdf");
+  });
+}
+
+docs {
+  Valid 5 minutes; the permission is checked again. Package 11.
+}

@@ -1,0 +1,24 @@
+meta {
+  name: Leak: Tomás sees his own
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{url}}/v1/kraal/email-account
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq none
+}
+
+docs {
+  Package 11.
+}

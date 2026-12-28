@@ -124,6 +124,11 @@ class DocumentAccess {
         return new Reviewable(account);
     }
 
+    /** In a single trip. */
+    Set<UUID> which(UUID account, String relation, java.util.Collection<UUID> members) {
+        return permissions.membersWith(account, relation, members);
+    }
+
     boolean can(UUID account, String relation, UUID member) {
         return permissions.can(account, relation, FgaObject.member(member));
     }

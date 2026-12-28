@@ -1,6 +1,7 @@
 package app.mikraal.app.testing;
 
 import app.mikraal.app.MikraalApplication;
+import app.mikraal.platform.testing.FakeMailProviders;
 import app.mikraal.platform.testing.TestDatabase;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -27,6 +28,11 @@ import org.testcontainers.openfga.OpenFGAContainer;
             "mikraal.groups.round-turnover.interval-ms=0",
             // The notifications queue only moves when a test asks for it (package 11).
             "mikraal.activities.notifications.interval-ms=0",
+            "mikraal.activities.board.interval-ms=0",
+            "mikraal.email.mailbox.google.client-id=" + FakeMailProviders.CLIENT_ID,
+            "mikraal.email.mailbox.google.client-secret=" + FakeMailProviders.CLIENT_SECRET,
+            "mikraal.email.mailbox.microsoft.client-id=" + FakeMailProviders.CLIENT_ID,
+            "mikraal.email.mailbox.microsoft.client-secret=" + FakeMailProviders.CLIENT_SECRET,
             "mikraal.files.create-bucket=true",
             "mikraal.files.access-key=test",
             "mikraal.files.secret-key=test-secret",
@@ -65,6 +71,9 @@ public abstract class IntegrationTest {
                     .withExposedPorts(9000)
                     .waitingFor(org.testcontainers.containers.wait.strategy.Wait.forListeningPort());
 
+    /** Answers like Google and Microsoft (package 11). It is not them. */
+    public static final FakeMailProviders MAIL = new FakeMailProviders();
+
     static {
         OPENFGA.start();
         S3.start();
@@ -80,6 +89,13 @@ public abstract class IntegrationTest {
         r.add("mikraal.permissions.openfga.url", OPENFGA::getHttpEndpoint);
         r.add("mikraal.files.endpoint", IntegrationTest::s3Url);
         r.add("mikraal.files.public-endpoint", IntegrationTest::s3Url);
+        for (String provider : new String[] {"google", "microsoft"}) {
+            String p = "mikraal.email.mailbox." + provider + ".";
+            r.add(p + "authorization-url", () -> MAIL.url("/" + provider + "/auth"));
+            r.add(p + "token-url", () -> MAIL.url("/" + provider + "/token"));
+            r.add(p + "api-url", () -> MAIL.url("/" + provider));
+        }
+        r.add("mikraal.email.mailbox.google.revocation-url", () -> MAIL.url("/google/revoke"));
     }
 
     @LocalServerPort

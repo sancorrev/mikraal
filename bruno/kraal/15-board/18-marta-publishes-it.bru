@@ -1,0 +1,34 @@
+meta {
+  name: Marta publishes it
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{url}}/v1/kraal/announcements/{{board_id}}/publish
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "version": 2 }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq published
+  res.body.pinned: eq true
+  res.body.author.name: eq Marta
+}
+
+script:post-response {
+  bru.setVar("board_version", res.body.version);
+}
+
+docs {
+  Package 11.
+}

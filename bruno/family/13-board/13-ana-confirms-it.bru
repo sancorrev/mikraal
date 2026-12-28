@@ -1,0 +1,33 @@
+meta {
+  name: Ana confirms it
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{url}}/v1/family/announcements/{{board_id}}/confirm
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "version": {{board_version}} }
+}
+
+assert {
+  res.status: eq 200
+  res.body.confirmedAt: isString
+  res.body.changedSinceConfirmed: eq false
+}
+
+docs {
+  Package 11.
+}

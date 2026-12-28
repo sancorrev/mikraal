@@ -1,15 +1,22 @@
 openapi: 3.1.0
 info:
   title: mikraal · activities module
-  version: 0.3.0
+  version: 0.4.0
   description: |
     Notices, board and notifications (package 11). Communication goes in a single direction: there is no chat and no
     answers. Part 1: the notice a scouter sends to the families of their section, and the devices push goes to. Part 2:
-    the automatic notifications (something resolved, something to do, reminders) and each account's preferences.
+    the automatic notifications (something resolved, something to do, reminders) and each account's preferences. Part 3:
+    the board (announcements, with their attachments, reading confirmation and reminder) and the group's own mailbox.
 
     What leaves the server (push and email) is generic: the group, the section and the last day to answer, never the
     text of the notice, a person's name, health data, an amount, a decision or a reason. The locked screen of a phone
-    is seen by anyone; the content is read in the app, also with notifications denied.
+    is seen by anyone; the content is read in the app, also with notifications denied. The same for an announcement:
+    neither its title, its text, its date nor the names of its attachments (`kind: announcement` and
+    `announcement-reminder`, `screen: announcement`).
+
+    Email to the families leaves from the group's own mailbox (Google or Microsoft) while it is connected, and from
+    mikraal's address otherwise. If the provider stops accepting it, the group coordination is told by an email of
+    mikraal's, that one goes out from mikraal's address and push goes on as usual.
 
     Automatic notifications have no operation of their own: they come from the other modules' events. Several about the
     same topic within a few minutes leave as one, and none leaves between 22:00 and 8:00 in the group's time zone
@@ -237,6 +244,358 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+  /v1/family/announcements:
+    get:
+      operationId: listMyAnnouncements
+      x-public: family
+      x-package: "11"
+      tags: [activities]
+      summary: The board of my group, with what is pinned and what already passed
+      description: |
+        The published announcements for the whole group or for the sections where the account has members whose notices it
+        receives today (the `notices` right, or being the holder). Unlike a notice, the board is not a list fixed when it was
+        sent: whoever joins the section sees it, and whoever leaves it or loses the right does not. `pinned` has those whose
+        date has not passed in the group's time zone, soonest first, only in the first page; `earlier`, the rest, newest first,
+        50 at a time (`before` = the last `id`). `unread` counts the pinned ones. `memberId` filters by one member (404
+        `not-found` if the account does not receive their notices). A withdrawn one is not shown.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: memberId, in: query, required: false, schema: { type: string, format: uuid }, description: Only what is for this member }
+        - { name: before, in: query, required: false, schema: { type: string, format: uuid }, description: The last announcement of the previous page }
+      responses:
+        "200": { description: Board, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyBoard" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/announcements/{id}:
+    get:
+      operationId: viewMyAnnouncement
+      x-public: family
+      x-package: "11"
+      tags: [activities]
+      summary: One announcement, for example from its notification
+      description: |
+        Reading it does not mark it as read. One that is not for the account, or was withdrawn, answers like a missing one (404
+        `not-found`).
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Announcement, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyAnnouncement" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/announcements/{id}/read:
+    post:
+      operationId: markAnnouncementRead
+      x-public: family
+      x-package: "11"
+      tags: [activities]
+      summary: Mark an announcement as read
+      description: |
+        For this account only. Idempotent, the first time counts. The kraal sees how many read it, never who.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Announcement, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyAnnouncement" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/announcements/{id}/confirm:
+    post:
+      operationId: confirmAnnouncementReading
+      x-public: family
+      x-package: "11"
+      tags: [activities]
+      summary: Confirm that I have read an announcement that asks for it
+      description: |
+        Here the kraal does see who confirmed. For this account only: the other guardian confirms on their own. `version` is the
+        one the app showed: if the announcement changed since, 409 `announcement-changed` and nothing is saved. Idempotent; after
+        a later change it can be confirmed again. 409 `confirmation-not-requested` if it does not ask for it. Event
+        `activities.reading-confirmed.v1` (ids only).
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ReadingConfirmation" } } }
+      responses:
+        "200": { description: Announcement, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyAnnouncement" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/announcements/{id}/attachments/{fileId}/link:
+    get:
+      operationId: familyAnnouncementFileLink
+      x-public: family
+      x-package: "11"
+      tags: [activities]
+      summary: A link to open an attachment, valid for a few minutes
+      description: |
+        Only whoever can see the announcement (404 `not-found` otherwise), checked again when the link is opened with `GET
+        /v1/files/content`. One link per call, never logged.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: fileId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Link, content: { application/json: { schema: { $ref: "#/components/schemas/FileLink" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/kraal/announcements:
+    get:
+      operationId: listAnnouncements
+      x-public: kraal
+      x-package: "11"
+      tags: [activities]
+      summary: The group's announcements in every status, newest first
+      description: |
+        Whoever publishes on the board (`publish_announcements`: the group coordination); 403 for the rest. Pages of 50:
+        `before` is the last `id`.
+      parameters:
+        - { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/AnnouncementStatus" } }
+        - { name: before, in: query, required: false, schema: { type: string, format: uuid }, description: The last announcement of the previous page }
+      responses:
+        "200": { description: Announcements, content: { application/json: { schema: { $ref: "#/components/schemas/KraalAnnouncements" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createAnnouncement
+      x-public: kraal
+      x-package: "11"
+      tags: [activities]
+      summary: Write an announcement, as a draft
+      description: |
+        Nobody sees it and nothing is sent until it is published. Idempotent by `id`: a retry with the same content returns it;
+        with another, 409 `conflict`. The attachments were uploaded before with `POST /v1/kraal/announcement-files`; here each one
+        is checked like a family's document (real type, size, location removed) and stored encrypted.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewAnnouncement" } } }
+      responses:
+        "200": { description: Announcement, content: { application/json: { schema: { $ref: "#/components/schemas/KraalAnnouncement" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/announcements/{id}:
+    get:
+      operationId: viewAnnouncement
+      x-public: kraal
+      x-package: "11"
+      tags: [activities]
+      summary: One announcement, how it is going and who confirmed
+      description: |
+        Before it is published, `audience` is whom it would reach now; afterwards, whom it was sent to. Delivered and read, as
+        totals only; `confirmations`, by name, only if it asks for them.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Announcement, content: { application/json: { schema: { $ref: "#/components/schemas/KraalAnnouncementDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: editAnnouncement
+      x-public: kraal
+      x-package: "11"
+      tags: [activities]
+      summary: Edit an announcement, also a published one
+      description: |
+        The whole content, with the `version` it was read with: 409 `announcement-changed` if someone else changed it since. Once
+        published, its sections and whether it asks for confirmation no longer change, nor the reminder once sent: 409
+        `announcement-field-fixed` (detail `fields`). An edit sends nothing: the families see the new content on the board. 409
+        `announcement-withdrawn` if it was withdrawn.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AnnouncementEdit" } } }
+      responses:
+        "200": { description: Announcement, content: { application/json: { schema: { $ref: "#/components/schemas/KraalAnnouncement" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/announcements/{id}/publish:
+    post:
+      operationId: publishAnnouncement
+      x-public: kraal
+      x-package: "11"
+      tags: [activities]
+      summary: Publish it now, or schedule it
+      description: |
+        With `publishAt`, a date and time by the group's clock, it is scheduled (or scheduled again) and appears on its own; a
+        time the clock skips when it changes is taken an hour later, and one it repeats, the first time. Without it, now. Its
+        push and email are generic, wait for 8:00 at night, and never repeat. Publishing again one already published changes
+        nothing. 409 `announcement-changed` with another `version`. Event `activities.announcement-published.v1` (ids only).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AnnouncementPublication" } } }
+      responses:
+        "200": { description: Announcement, content: { application/json: { schema: { $ref: "#/components/schemas/KraalAnnouncement" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/announcements/{id}/withdraw:
+    post:
+      operationId: withdrawAnnouncement
+      x-public: kraal
+      x-package: "11"
+      tags: [activities]
+      summary: Withdraw an announcement, or discard a draft
+      description: |
+        The families stop seeing it, its attachments no longer open for them and whatever was still waiting to be sent, its
+        reminder included, is not. What already left cannot be called back. It cannot be undone; idempotent.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Announcement, content: { application/json: { schema: { $ref: "#/components/schemas/KraalAnnouncement" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/announcements/{id}/attachments/{fileId}/link:
+    get:
+      operationId: kraalAnnouncementFileLink
+      x-public: kraal
+      x-package: "11"
+      tags: [activities]
+      summary: A link to open an attachment, valid for a few minutes
+      description: |
+        Whoever publishes on the board. One link per call, never logged.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: fileId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Link, content: { application/json: { schema: { $ref: "#/components/schemas/FileLink" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/announcement-files:
+    post:
+      operationId: startAnnouncementFileUpload
+      x-public: kraal
+      x-package: "11"
+      tags: [activities]
+      summary: Ask for a signed URL to upload an attachment
+      description: |
+        Whoever publishes on the board. PDF, JPEG or PNG of up to 10 MB, like the families' documents. Repeating it with the same
+        `id` returns a new URL for the same upload. The web then sends the bytes with `PUT` to `uploadUrl`. Nobody sees the file
+        until an announcement names it. Uploads not used are deleted after 24 hours.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewAnnouncementFile" } } }
+      responses:
+        "200": { description: Upload URL, content: { application/json: { schema: { $ref: "#/components/schemas/AnnouncementFileUpload" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/email-account:
+    get:
+      operationId: viewEmailAccount
+      x-public: kraal
+      x-package: "11"
+      tags: [activities]
+      summary: The mailbox the group's email leaves from
+      description: |
+        The group coordination (`manage_email_account`). Never any credential. `providers` are those this installation can
+        connect; none may be available.
+      responses:
+        "200": { description: Mailbox, content: { application/json: { schema: { $ref: "#/components/schemas/EmailAccount" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: disconnectEmailAccount
+      x-public: kraal
+      x-package: "11"
+      tags: [activities]
+      summary: Disconnect the group's mailbox
+      description: |
+        The credential is deleted here at once and, where the provider allows it, revoked there. The email to the families goes on
+        from mikraal's address. Idempotent.
+      responses:
+        "200": { description: Mailbox, content: { application/json: { schema: { $ref: "#/components/schemas/EmailAccount" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/email-account/connect:
+    post:
+      operationId: connectEmailAccount
+      x-public: kraal
+      x-package: "11"
+      tags: [activities]
+      summary: Start connecting the group's mailbox
+      description: |
+        Returns the provider's page where the group signs in and allows mikraal to send, and only to send. The provider then goes
+        back to the web with a `code` and the `state`, which are finished with `POST /v1/kraal/email-account/complete` within 10
+        minutes. What was connected keeps working until then. 409 `email-provider-not-available` if this installation has not set
+        that provider up.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/EmailAccountRequest" } } }
+      responses:
+        "200": { description: Where to go, content: { application/json: { schema: { $ref: "#/components/schemas/EmailAccountAuthorization" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/email-account/complete:
+    post:
+      operationId: completeEmailAccount
+      x-public: kraal
+      x-package: "11"
+      tags: [activities]
+      summary: Finish connecting it with what the provider returned
+      description: |
+        Only the person who started it, in the same group and once. 409 `email-connection-expired` if it is unknown, used or older
+        than 10 minutes; 409 `email-connection-rejected` (detail `reason`: `code`, or `permission` if the permission to send was not
+        given or a wider one came with it) and nothing is stored. 503 `email-provider-unavailable` if the provider does not answer:
+        it can be tried again.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/EmailAccountCompletion" } } }
+      responses:
+        "200": { description: Mailbox, content: { application/json: { schema: { $ref: "#/components/schemas/EmailAccount" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
 components:
   schemas:
     NoticeSection:
@@ -294,9 +653,9 @@ components:
       type: string
       enum: [notices, resolutions, requests, reminders, membership]
       description: |
-        `notices`: what a scouter writes to the section. `resolutions`: news of my own requests and applications.
+        `notices`: what a scouter writes to the section and what the group publishes on the board. `resolutions`: news of my own requests and applications.
         `requests`: something new the group asks for (a document, a text to sign, reviewing data, the renewal).
-        `reminders`: something still to do, or a document about to expire. `membership`: a change of section, a
+        `reminders`: something still to do, a document about to expire or the reminder of an announcement. `membership`: a change of section, a
         withdrawal or coming of age.
     NotificationPreference:
       x-public: family
@@ -374,3 +733,228 @@ components:
       properties:
         notices: { type: array, items: { $ref: "#/components/schemas/KraalNotice" } }
         hasMore: { type: boolean }
+    AnnouncementStatus:
+      x-public: kraal
+      type: string
+      enum: [draft, scheduled, published, withdrawn]
+    AnnouncementAttachment:
+      x-public: common
+      type: object
+      required: [id, name, mimeType, size]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        mimeType: { type: string, enum: [application/pdf, image/jpeg, image/png] }
+        size: { type: integer }
+    AnnouncementCalendar:
+      x-public: common
+      type: object
+      required: [title, allDay, date, timeZone]
+      description: What «Add to the calendar» needs. The app creates the event; nothing is sent to any calendar service.
+      properties:
+        title: { type: string }
+        allDay: { type: boolean, description: "Without a time: only `date`" }
+        date: { type: string, format: date }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time, description: Only if the announcement says when it ends }
+        timeZone: { type: string, description: "The group's, such as Atlantic/Canary" }
+        place: { type: string }
+    FamilyAnnouncement:
+      x-public: family
+      type: object
+      required: [id, version, title, text, allSections, sections, date, pinned, publishedAt, calendar, attachments, members, read, confirmationRequested, changedSinceConfirmed]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, description: Of its content. Goes back in the confirmation }
+        title: { type: string }
+        text: { type: string }
+        allSections: { type: boolean }
+        sections: { type: array, items: { $ref: "#/components/schemas/NoticeSection" }, description: Empty if it is for the whole group }
+        date: { type: string, format: date, description: "Pinned until this day ends, by the group's clock" }
+        pinned: { type: boolean }
+        publishedAt: { type: string, format: date-time }
+        calendar: { $ref: "#/components/schemas/AnnouncementCalendar" }
+        attachments: { type: array, items: { $ref: "#/components/schemas/AnnouncementAttachment" } }
+        members: { type: array, items: { $ref: "#/components/schemas/NoticeMember" }, description: "Of mine, those it is for" }
+        read: { type: boolean }
+        confirmationRequested: { type: boolean }
+        confirmedAt: { type: string, format: date-time }
+        changedSinceConfirmed: { type: boolean, description: I confirmed an earlier content }
+    FamilyBoard:
+      x-public: family
+      type: object
+      required: [pinned, earlier, unread, hasMore]
+      properties:
+        pinned: { type: array, items: { $ref: "#/components/schemas/FamilyAnnouncement" } }
+        earlier: { type: array, items: { $ref: "#/components/schemas/FamilyAnnouncement" } }
+        unread: { type: integer }
+        hasMore: { type: boolean }
+    ReadingConfirmation:
+      x-public: family
+      type: object
+      required: [version]
+      properties:
+        version: { type: integer }
+    NewAnnouncement:
+      x-public: kraal
+      type: object
+      required: [id, title, text, allSections, date]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string, minLength: 1, maxLength: 120 }
+        text: { type: string, minLength: 1, maxLength: 4000 }
+        allSections: { type: boolean }
+        sectionIds: { type: array, items: { type: string, format: uuid }, description: "At least one, unless it is for the whole group (then none)" }
+        date: { type: string, format: date, description: "Today or later, by the group's clock" }
+        startTime: { type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$" }
+        endTime: { type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$", description: "Later than `startTime`, which it needs" }
+        place: { type: string, maxLength: 200 }
+        requestConfirmation: { type: boolean, default: false }
+        reminderOn: { type: string, format: date, description: "The day of its only reminder, at 9:00 by the group's clock: after the day it is published and no later than `date`" }
+        fileIds: { type: array, maxItems: 5, items: { type: string, format: uuid } }
+    AnnouncementEdit:
+      x-public: kraal
+      type: object
+      required: [version, title, text, allSections, date]
+      properties:
+        version: { type: integer }
+        title: { type: string, minLength: 1, maxLength: 120 }
+        text: { type: string, minLength: 1, maxLength: 4000 }
+        allSections: { type: boolean }
+        sectionIds: { type: array, items: { type: string, format: uuid } }
+        date: { type: string, format: date }
+        startTime: { type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$" }
+        endTime: { type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$" }
+        place: { type: string, maxLength: 200 }
+        requestConfirmation: { type: boolean, default: false }
+        reminderOn: { type: string, format: date }
+        fileIds: { type: array, maxItems: 5, items: { type: string, format: uuid } }
+    AnnouncementPublication:
+      x-public: kraal
+      type: object
+      required: [version]
+      properties:
+        version: { type: integer }
+        publishAt: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-2][0-9]:[0-5][0-9]$", description: "By the group's clock, with no zone: 2027-03-28T09:00" }
+    AnnouncementAudience:
+      x-public: kraal
+      type: object
+      required: [families, recipients, membersNotReached]
+      properties:
+        families: { type: integer }
+        recipients: { type: integer, description: Accounts }
+        membersNotReached: { type: integer }
+    KraalAnnouncement:
+      x-public: kraal
+      type: object
+      required: [id, version, status, title, text, allSections, sections, date, pinned, requestConfirmation, attachments]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer }
+        status: { $ref: "#/components/schemas/AnnouncementStatus" }
+        title: { type: string }
+        text: { type: string }
+        allSections: { type: boolean }
+        sections: { type: array, items: { $ref: "#/components/schemas/NoticeSection" } }
+        date: { type: string, format: date }
+        startTime: { type: string }
+        endTime: { type: string }
+        place: { type: string }
+        pinned: { type: boolean, description: Published and its date has not passed }
+        requestConfirmation: { type: boolean }
+        reminderOn: { type: string, format: date }
+        reminderSentAt: { type: string, format: date-time }
+        publishAt: { type: string, description: "When it is scheduled for, by the group's clock" }
+        publishedAt: { type: string, format: date-time }
+        withdrawnAt: { type: string, format: date-time }
+        author: { $ref: "#/components/schemas/NoticeSender" }
+        attachments: { type: array, items: { $ref: "#/components/schemas/AnnouncementAttachment" } }
+    KraalAnnouncements:
+      x-public: kraal
+      type: object
+      required: [announcements, hasMore]
+      properties:
+        announcements: { type: array, items: { $ref: "#/components/schemas/KraalAnnouncement" } }
+        hasMore: { type: boolean }
+    AnnouncementConfirmation:
+      x-public: kraal
+      type: object
+      required: [confirmedAt, changedSince]
+      properties:
+        person: { $ref: "#/components/schemas/NoticeSender" }
+        confirmedAt: { type: string, format: date-time }
+        changedSince: { type: boolean, description: They confirmed an earlier content }
+    AnnouncementFollowUp:
+      x-public: kraal
+      type: object
+      required: [delivered, undelivered, inProgress, read, confirmed]
+      properties:
+        delivered: { type: integer, description: Accounts reached by at least one channel }
+        undelivered: { type: integer }
+        inProgress: { type: integer }
+        read: { type: integer, description: "Whoever joined later counts too, so it can be more than `recipients`" }
+        confirmed: { type: integer }
+    KraalAnnouncementDetail:
+      x-public: kraal
+      type: object
+      required: [announcement, audience, followUp, confirmations]
+      properties:
+        announcement: { $ref: "#/components/schemas/KraalAnnouncement" }
+        audience: { $ref: "#/components/schemas/AnnouncementAudience" }
+        followUp: { $ref: "#/components/schemas/AnnouncementFollowUp" }
+        confirmations: { type: array, items: { $ref: "#/components/schemas/AnnouncementConfirmation" } }
+    NewAnnouncementFile:
+      x-public: kraal
+      type: object
+      required: [id, mimeType, size]
+      properties:
+        id: { type: string, format: uuid }
+        mimeType: { type: string }
+        size: { type: integer, minimum: 1 }
+        name: { type: string, maxLength: 255 }
+    AnnouncementFileUpload:
+      x-public: kraal
+      type: object
+      required: [id, uploadUrl, method, headers, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        uploadUrl: { type: string, format: uri, description: Never log it }
+        method: { type: string, enum: [PUT] }
+        headers: { type: object, additionalProperties: { type: string } }
+        expiresAt: { type: string, format: date-time }
+    EmailProvider:
+      x-public: kraal
+      type: string
+      enum: [google, microsoft, local]
+      description: "`local` only exists in the local environment: it stands in for the other two and sends to the test mailbox"
+    EmailAccount:
+      x-public: kraal
+      type: object
+      required: [status, providers]
+      properties:
+        status: { type: string, enum: [none, connected, disconnected], description: "`disconnected`: the provider stopped accepting it. It has to be connected again" }
+        provider: { $ref: "#/components/schemas/EmailProvider" }
+        address: { type: string }
+        connectedAt: { type: string, format: date-time }
+        disconnectedAt: { type: string, format: date-time }
+        providers: { type: array, items: { $ref: "#/components/schemas/EmailProvider" } }
+    EmailAccountRequest:
+      x-public: kraal
+      type: object
+      required: [provider]
+      properties:
+        provider: { $ref: "#/components/schemas/EmailProvider" }
+    EmailAccountAuthorization:
+      x-public: kraal
+      type: object
+      required: [authorizationUrl, expiresAt]
+      properties:
+        authorizationUrl: { type: string, format: uri, description: Carries the `state`. Never log it }
+        expiresAt: { type: string, format: date-time }
+    EmailAccountCompletion:
+      x-public: kraal
+      type: object
+      required: [state, code]
+      properties:
+        state: { type: string, maxLength: 200 }
+        code: { type: string, maxLength: 4096, description: "A credential, used once: never logged" }

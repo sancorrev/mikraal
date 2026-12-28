@@ -1,0 +1,25 @@
+meta {
+  name: Open the attachment
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{board_link}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("it is the PDF", function () {
+    expect(res.getHeader("content-type")).to.contain("application/pdf");
+  });
+}
+
+docs {
+  Common to both APIs. Valid 5 minutes. Package 11.
+}

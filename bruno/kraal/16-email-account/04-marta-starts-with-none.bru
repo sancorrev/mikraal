@@ -1,0 +1,24 @@
+meta {
+  name: Marta starts with none
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{url}}/v1/kraal/email-account
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq none
+}
+
+docs {
+  Idempotent. Package 11.
+}

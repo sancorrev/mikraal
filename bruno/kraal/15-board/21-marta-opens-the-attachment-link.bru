@@ -1,0 +1,28 @@
+meta {
+  name: Marta opens the attachment link
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{url}}/v1/kraal/announcements/{{board_id}}/attachments/{{board_file}}/link
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.url: isString
+}
+
+script:post-response {
+  bru.setVar("board_link", res.body.url);
+}
+
+docs {
+  Package 11.
+}

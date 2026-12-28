@@ -161,7 +161,7 @@ paths:
       x-package: "05"
       tags:
         - groups
-      summary: Open a file through a link from `/v1/family/files/{id}/link` or `/v1/kraal/files/{id}/link`
+      summary: Open a file through a link from the operations that end in `/link`
       description: |
         Without a token: the link itself is the credential, signed by the server, bound to the account and the group,
         valid for a few minutes. The permission is checked again when it is opened. Answers with `Cache-Control:
@@ -284,6 +284,321 @@ paths:
         "409":
           $ref: "#/components/responses/Problem"
         "410":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/announcement-files:
+    post:
+      operationId: startAnnouncementFileUpload
+      x-public: kraal
+      x-package: "11"
+      tags:
+        - activities
+      summary: Ask for a signed URL to upload an attachment
+      description: |
+        Whoever publishes on the board. PDF, JPEG or PNG of up to 10 MB, like the families' documents. Repeating it with the same
+        `id` returns a new URL for the same upload. The web then sends the bytes with `PUT` to `uploadUrl`. Nobody sees the file
+        until an announcement names it. Uploads not used are deleted after 24 hours.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewAnnouncementFile"
+      responses:
+        "200":
+          description: Upload URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnnouncementFileUpload"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "413":
+          $ref: "#/components/responses/Problem"
+        "415":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/announcements:
+    get:
+      operationId: listAnnouncements
+      x-public: kraal
+      x-package: "11"
+      tags:
+        - activities
+      summary: The group's announcements in every status, newest first
+      description: |
+        Whoever publishes on the board (`publish_announcements`: the group coordination); 403 for the rest. Pages of 50:
+        `before` is the last `id`.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/AnnouncementStatus"
+        - name: before
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: The last announcement of the previous page
+      responses:
+        "200":
+          description: Announcements
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalAnnouncements"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createAnnouncement
+      x-public: kraal
+      x-package: "11"
+      tags:
+        - activities
+      summary: Write an announcement, as a draft
+      description: |
+        Nobody sees it and nothing is sent until it is published. Idempotent by `id`: a retry with the same content returns it;
+        with another, 409 `conflict`. The attachments were uploaded before with `POST /v1/kraal/announcement-files`; here each one
+        is checked like a family's document (real type, size, location removed) and stored encrypted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewAnnouncement"
+      responses:
+        "200":
+          description: Announcement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalAnnouncement"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "413":
+          $ref: "#/components/responses/Problem"
+        "415":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/announcements/{id}:
+    get:
+      operationId: viewAnnouncement
+      x-public: kraal
+      x-package: "11"
+      tags:
+        - activities
+      summary: One announcement, how it is going and who confirmed
+      description: |
+        Before it is published, `audience` is whom it would reach now; afterwards, whom it was sent to. Delivered and read, as
+        totals only; `confirmations`, by name, only if it asks for them.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Announcement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalAnnouncementDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: editAnnouncement
+      x-public: kraal
+      x-package: "11"
+      tags:
+        - activities
+      summary: Edit an announcement, also a published one
+      description: |
+        The whole content, with the `version` it was read with: 409 `announcement-changed` if someone else changed it since. Once
+        published, its sections and whether it asks for confirmation no longer change, nor the reminder once sent: 409
+        `announcement-field-fixed` (detail `fields`). An edit sends nothing: the families see the new content on the board. 409
+        `announcement-withdrawn` if it was withdrawn.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnnouncementEdit"
+      responses:
+        "200":
+          description: Announcement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalAnnouncement"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "413":
+          $ref: "#/components/responses/Problem"
+        "415":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/announcements/{id}/attachments/{fileId}/link:
+    get:
+      operationId: kraalAnnouncementFileLink
+      x-public: kraal
+      x-package: "11"
+      tags:
+        - activities
+      summary: A link to open an attachment, valid for a few minutes
+      description: |
+        Whoever publishes on the board. One link per call, never logged.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileLink"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/announcements/{id}/publish:
+    post:
+      operationId: publishAnnouncement
+      x-public: kraal
+      x-package: "11"
+      tags:
+        - activities
+      summary: Publish it now, or schedule it
+      description: |
+        With `publishAt`, a date and time by the group's clock, it is scheduled (or scheduled again) and appears on its own; a
+        time the clock skips when it changes is taken an hour later, and one it repeats, the first time. Without it, now. Its
+        push and email are generic, wait for 8:00 at night, and never repeat. Publishing again one already published changes
+        nothing. 409 `announcement-changed` with another `version`. Event `activities.announcement-published.v1` (ids only).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnnouncementPublication"
+      responses:
+        "200":
+          description: Announcement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalAnnouncement"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/announcements/{id}/withdraw:
+    post:
+      operationId: withdrawAnnouncement
+      x-public: kraal
+      x-package: "11"
+      tags:
+        - activities
+      summary: Withdraw an announcement, or discard a draft
+      description: |
+        The families stop seeing it, its attachments no longer open for them and whatever was still waiting to be sent, its
+        reminder included, is not. What already left cannot be called back. It cannot be undone; idempotent.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Announcement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalAnnouncement"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
           $ref: "#/components/responses/Problem"
   /v1/kraal/change-requests:
     get:
@@ -776,6 +1091,123 @@ paths:
         "403":
           $ref: "#/components/responses/Problem"
         "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/email-account:
+    get:
+      operationId: viewEmailAccount
+      x-public: kraal
+      x-package: "11"
+      tags:
+        - activities
+      summary: The mailbox the group's email leaves from
+      description: |
+        The group coordination (`manage_email_account`). Never any credential. `providers` are those this installation can
+        connect; none may be available.
+      responses:
+        "200":
+          description: Mailbox
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailAccount"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: disconnectEmailAccount
+      x-public: kraal
+      x-package: "11"
+      tags:
+        - activities
+      summary: Disconnect the group's mailbox
+      description: |
+        The credential is deleted here at once and, where the provider allows it, revoked there. The email to the families goes on
+        from mikraal's address. Idempotent.
+      responses:
+        "200":
+          description: Mailbox
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailAccount"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/email-account/complete:
+    post:
+      operationId: completeEmailAccount
+      x-public: kraal
+      x-package: "11"
+      tags:
+        - activities
+      summary: Finish connecting it with what the provider returned
+      description: |
+        Only the person who started it, in the same group and once. 409 `email-connection-expired` if it is unknown, used or older
+        than 10 minutes; 409 `email-connection-rejected` (detail `reason`: `code`, or `permission` if the permission to send was not
+        given or a wider one came with it) and nothing is stored. 503 `email-provider-unavailable` if the provider does not answer:
+        it can be tried again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailAccountCompletion"
+      responses:
+        "200":
+          description: Mailbox
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailAccount"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/email-account/connect:
+    post:
+      operationId: connectEmailAccount
+      x-public: kraal
+      x-package: "11"
+      tags:
+        - activities
+      summary: Start connecting the group's mailbox
+      description: |
+        Returns the provider's page where the group signs in and allows mikraal to send, and only to send. The provider then goes
+        back to the web with a `code` and the `state`, which are finished with `POST /v1/kraal/email-account/complete` within 10
+        minutes. What was connected keeps working until then. 409 `email-provider-not-available` if this installation has not set
+        that provider up.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailAccountRequest"
+      responses:
+        "200":
+          description: Where to go
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailAccountAuthorization"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
@@ -2662,6 +3094,179 @@ components:
                 uniqueItems: true
                 items:
                   $ref: "#/components/schemas/Right"
+    AnnouncementAttachment:
+      x-public: common
+      type: object
+      required:
+        - id
+        - name
+        - mimeType
+        - size
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        mimeType:
+          type: string
+          enum:
+            - application/pdf
+            - image/jpeg
+            - image/png
+        size:
+          type: integer
+    AnnouncementAudience:
+      x-public: kraal
+      type: object
+      required:
+        - families
+        - recipients
+        - membersNotReached
+      properties:
+        families:
+          type: integer
+        recipients:
+          type: integer
+          description: Accounts
+        membersNotReached:
+          type: integer
+    AnnouncementConfirmation:
+      x-public: kraal
+      type: object
+      required:
+        - confirmedAt
+        - changedSince
+      properties:
+        person:
+          $ref: "#/components/schemas/NoticeSender"
+        confirmedAt:
+          type: string
+          format: date-time
+        changedSince:
+          type: boolean
+          description: They confirmed an earlier content
+    AnnouncementEdit:
+      x-public: kraal
+      type: object
+      required:
+        - version
+        - title
+        - text
+        - allSections
+        - date
+      properties:
+        version:
+          type: integer
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        text:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        allSections:
+          type: boolean
+        sectionIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+          pattern: ^[0-2][0-9]:[0-5][0-9]$
+        endTime:
+          type: string
+          pattern: ^[0-2][0-9]:[0-5][0-9]$
+        place:
+          type: string
+          maxLength: 200
+        requestConfirmation:
+          type: boolean
+          default: false
+        reminderOn:
+          type: string
+          format: date
+        fileIds:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            format: uuid
+    AnnouncementFileUpload:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - uploadUrl
+        - method
+        - headers
+        - expiresAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        uploadUrl:
+          type: string
+          format: uri
+          description: Never log it
+        method:
+          type: string
+          enum:
+            - PUT
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+    AnnouncementFollowUp:
+      x-public: kraal
+      type: object
+      required:
+        - delivered
+        - undelivered
+        - inProgress
+        - read
+        - confirmed
+      properties:
+        delivered:
+          type: integer
+          description: Accounts reached by at least one channel
+        undelivered:
+          type: integer
+        inProgress:
+          type: integer
+        read:
+          type: integer
+          description: Whoever joined later counts too, so it can be more than `recipients`
+        confirmed:
+          type: integer
+    AnnouncementPublication:
+      x-public: kraal
+      type: object
+      required:
+        - version
+      properties:
+        version:
+          type: integer
+        publishAt:
+          type: string
+          pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-2][0-9]:[0-5][0-9]$
+          description: "By the group's clock, with no zone: 2027-03-28T09:00"
+    AnnouncementStatus:
+      x-public: kraal
+      type: string
+      enum:
+        - draft
+        - scheduled
+        - published
+        - withdrawn
     AnsweredBlocks:
       x-public: common
       description: The answer given, block by block. The health block only for whoever can view the member's health record.
@@ -3165,6 +3770,78 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DocumentType"
+    EmailAccount:
+      x-public: kraal
+      type: object
+      required:
+        - status
+        - providers
+      properties:
+        status:
+          type: string
+          enum:
+            - none
+            - connected
+            - disconnected
+          description: "`disconnected`: the provider stopped accepting it. It has to be connected again"
+        provider:
+          $ref: "#/components/schemas/EmailProvider"
+        address:
+          type: string
+        connectedAt:
+          type: string
+          format: date-time
+        disconnectedAt:
+          type: string
+          format: date-time
+        providers:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmailProvider"
+    EmailAccountAuthorization:
+      x-public: kraal
+      type: object
+      required:
+        - authorizationUrl
+        - expiresAt
+      properties:
+        authorizationUrl:
+          type: string
+          format: uri
+          description: Carries the `state`. Never log it
+        expiresAt:
+          type: string
+          format: date-time
+    EmailAccountCompletion:
+      x-public: kraal
+      type: object
+      required:
+        - state
+        - code
+      properties:
+        state:
+          type: string
+          maxLength: 200
+        code:
+          type: string
+          maxLength: 4096
+          description: "A credential, used once: never logged"
+    EmailAccountRequest:
+      x-public: kraal
+      type: object
+      required:
+        - provider
+      properties:
+        provider:
+          $ref: "#/components/schemas/EmailProvider"
+    EmailProvider:
+      x-public: kraal
+      type: string
+      enum:
+        - google
+        - microsoft
+        - local
+      description: "`local` only exists in the local environment: it stands in for the other two and sends to the test mailbox"
     EmergencyContact:
       x-public: common
       type: object
@@ -3713,6 +4390,106 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/KraalInvitation"
+    KraalAnnouncement:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - version
+        - status
+        - title
+        - text
+        - allSections
+        - sections
+        - date
+        - pinned
+        - requestConfirmation
+        - attachments
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        status:
+          $ref: "#/components/schemas/AnnouncementStatus"
+        title:
+          type: string
+        text:
+          type: string
+        allSections:
+          type: boolean
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/NoticeSection"
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+        endTime:
+          type: string
+        place:
+          type: string
+        pinned:
+          type: boolean
+          description: Published and its date has not passed
+        requestConfirmation:
+          type: boolean
+        reminderOn:
+          type: string
+          format: date
+        reminderSentAt:
+          type: string
+          format: date-time
+        publishAt:
+          type: string
+          description: When it is scheduled for, by the group's clock
+        publishedAt:
+          type: string
+          format: date-time
+        withdrawnAt:
+          type: string
+          format: date-time
+        author:
+          $ref: "#/components/schemas/NoticeSender"
+        attachments:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnnouncementAttachment"
+    KraalAnnouncementDetail:
+      x-public: kraal
+      type: object
+      required:
+        - announcement
+        - audience
+        - followUp
+        - confirmations
+      properties:
+        announcement:
+          $ref: "#/components/schemas/KraalAnnouncement"
+        audience:
+          $ref: "#/components/schemas/AnnouncementAudience"
+        followUp:
+          $ref: "#/components/schemas/AnnouncementFollowUp"
+        confirmations:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnnouncementConfirmation"
+    KraalAnnouncements:
+      x-public: kraal
+      type: object
+      required:
+        - announcements
+        - hasMore
+      properties:
+        announcements:
+          type: array
+          items:
+            $ref: "#/components/schemas/KraalAnnouncement"
+        hasMore:
+          type: boolean
     KraalChangeRequest:
       x-public: kraal
       type: object
@@ -4634,6 +5411,81 @@ components:
           type: string
         surnames:
           type: string
+    NewAnnouncement:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - title
+        - text
+        - allSections
+        - date
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        text:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        allSections:
+          type: boolean
+        sectionIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: At least one, unless it is for the whole group (then none)
+        date:
+          type: string
+          format: date
+          description: Today or later, by the group's clock
+        startTime:
+          type: string
+          pattern: ^[0-2][0-9]:[0-5][0-9]$
+        endTime:
+          type: string
+          pattern: ^[0-2][0-9]:[0-5][0-9]$
+          description: Later than `startTime`, which it needs
+        place:
+          type: string
+          maxLength: 200
+        requestConfirmation:
+          type: boolean
+          default: false
+        reminderOn:
+          type: string
+          format: date
+          description: "The day of its only reminder, at 9:00 by the group's clock: after the day it is published and no later than `date`"
+        fileIds:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            format: uuid
+    NewAnnouncementFile:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - mimeType
+        - size
+      properties:
+        id:
+          type: string
+          format: uuid
+        mimeType:
+          type: string
+        size:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+          maxLength: 255
     NewDocumentRequest:
       x-public: kraal
       type: object
@@ -5932,3 +6784,24 @@ x-error-codes:
   notice-without-recipients:
     status: 409
     description: Nobody in the section would receive the notice (no guardian or holder with an account and the `notices` right), so it is not sent.
+  announcement-changed:
+    status: 409
+    description: The announcement changed since it was read (detail `version`, the current one). It is read again before editing, publishing or confirming; nothing was saved.
+  announcement-withdrawn:
+    status: 409
+    description: The announcement was withdrawn, so it can no longer be edited, scheduled or published.
+  announcement-field-fixed:
+    status: 409
+    description: The announcement is published, so its sections, whether it asks for confirmation and a reminder already sent no longer change (detail `fields`). Nothing is saved.
+  email-provider-not-available:
+    status: 409
+    description: This installation has not set up that email provider, so the group's mailbox cannot be connected with it.
+  email-connection-expired:
+    status: 409
+    description: The connection of the group's mailbox was not started by this person in this group, was already used or is older than 10 minutes. It is started again.
+  email-connection-rejected:
+    status: 409
+    description: The provider did not accept the connection (detail `reason`, `code` or `permission`). Nothing is stored; it is started again.
+  email-provider-unavailable:
+    status: 503
+    description: The email provider does not answer now. Nothing changed; it can be retried.

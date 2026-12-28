@@ -29,6 +29,8 @@ class OpenFgaClient {
     }
 
     static final int WRITE_ATTEMPTS = 5;
+    /** What OpenFGA accepts in a batch by default. */
+    static final int BATCH = 50;
 
     private final URI base;
     private final String storeName;
@@ -92,6 +94,34 @@ class OpenFgaClient {
         body.put("authorization_model_id", modelId);
         body.set("tuple_key", key(key));
         return post("stores/" + store + "/check", body).path("allowed").asBoolean(false);
+    }
+
+    /** Several at once, in the same order. Anything but a clear answer to each one fails closed. */
+    List<Boolean> check(List<Key> keys) {
+        if (keys.size() == 1) {
+            return List.of(check(keys.get(0)));
+        }
+        List<Boolean> r = new ArrayList<>();
+        for (int i = 0; i < keys.size(); i += BATCH) {
+            List<Key> chunk = keys.subList(i, Math.min(i + BATCH, keys.size()));
+            ObjectNode body = json.createObjectNode();
+            body.put("authorization_model_id", modelId);
+            ArrayNode checks = body.putArray("checks");
+            for (int j = 0; j < chunk.size(); j++) {
+                ObjectNode c = checks.addObject();
+                c.set("tuple_key", key(chunk.get(j)));
+                c.put("correlation_id", "c" + j);
+            }
+            JsonNode result = post("stores/" + store + "/batch-check", body).path("result");
+            for (int j = 0; j < chunk.size(); j++) {
+                JsonNode one = result.path("c" + j);
+                if (one.isMissingNode() || one.has("error")) {
+                    throw new PermissionsUnavailable("OpenFGA left a check of a batch without an answer");
+                }
+                r.add(one.path("allowed").asBoolean(false));
+            }
+        }
+        return r;
     }
 
     List<String> listObjects(String user, String relation, String type) {

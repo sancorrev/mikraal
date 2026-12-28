@@ -28,14 +28,17 @@ class OpenFgaClientTest {
     final AtomicInteger calls = new AtomicInteger();
     volatile int failures;
     volatile int status;
+    /** How the batches are answered, or null for the rest. */
+    volatile java.util.function.IntFunction<String> batch;
 
     @BeforeEach
     void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.createContext("/", exchange -> {
-            exchange.getRequestBody().readAllBytes();
+            String sent = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             boolean fails = calls.incrementAndGet() <= failures;
-            byte[] body = (fails ? "{\"code\":\"Aborted\"}" : "{\"allowed\":true}").getBytes(StandardCharsets.UTF_8);
+            byte[] body = (fails ? "{\"code\":\"Aborted\"}" : batch == null ? "{\"allowed\":true}"
+                    : batch.apply(sent.split("correlation_id", -1).length - 1)).getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(fails ? status : 200, body.length);
             exchange.getResponseBody().write(body);
             exchange.close();
@@ -71,5 +74,29 @@ class OpenFgaClientTest {
         status = 500;
         assertThatThrownBy(() -> client.write(TUPLE, List.of())).isInstanceOf(PermissionsUnavailable.class);
         assertThat(calls).hasValue(1);
+    }
+
+    static List<OpenFgaClient.Key> keys(int n) {
+        return java.util.stream.IntStream.range(0, n).mapToObj(i -> new OpenFgaClient.Key("account:a", "view", "member:" + i)).toList();
+    }
+
+    @Test
+    void many_checks_go_in_batches_and_come_back_in_order() {
+        batch = n -> "{\"result\":{" + java.util.stream.IntStream.range(0, n).mapToObj(i -> "\"c" + (n - 1 - i) + "\":{\"allowed\":"
+                + ((n - 1 - i) % 3 == 0) + "}").collect(java.util.stream.Collectors.joining(",")) + "}}";
+        List<Boolean> r = client.check(keys(OpenFgaClient.BATCH + 7));
+        assertThat(calls).hasValue(2);
+        assertThat(r).hasSize(OpenFgaClient.BATCH + 7);
+        assertThat(r.subList(0, 4)).containsExactly(true, false, false, true);
+        assertThat(r.subList(OpenFgaClient.BATCH, OpenFgaClient.BATCH + 4)).containsExactly(true, false, false, true);
+    }
+
+    @Test
+    void a_check_without_an_answer_or_with_an_error_fails_closed() {
+        for (String answer : List.of("{\"result\":{\"c0\":{\"allowed\":true}}}", "{}",
+                "{\"result\":{\"c0\":{\"allowed\":true},\"c1\":{\"error\":{\"message\":\"x\"}}}}")) {
+            batch = n -> answer;
+            assertThatThrownBy(() -> client.check(keys(2))).as(answer).isInstanceOf(PermissionsUnavailable.class);
+        }
     }
 }

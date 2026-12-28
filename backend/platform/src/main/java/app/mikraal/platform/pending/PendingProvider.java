@@ -3,6 +3,7 @@ package app.mikraal.platform.pending;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -22,6 +23,7 @@ public interface PendingProvider {
     String DOCUMENTS = "documents";
     String SIGN = "sign";
     String PAY = "pay";
+    String NOTICES = "notices";
     /** For an item that only its owner sees (an enrollment draft of the account): no guardian right applies. */
     String OWNER = "owner";
 
@@ -50,7 +52,24 @@ public interface PendingProvider {
                     Target target) {
     }
 
-    record Snapshot(List<Pending> pending, List<InReview> inReview) {
+    /**
+     * What the group says (package 11), already limited to the members whose notices the account receives.
+     *
+     * @param pinned        announcements still pinned, soonest first
+     * @param unreadNotices per notice not read yet, the members it is about
+     */
+    record Board(List<Pinned> pinned, List<Set<UUID>> unreadNotices) {
+    }
+
+    record Pinned(UUID id, String title, LocalDate date, boolean read, Set<UUID> members) {
+    }
+
+    /** @param board null in every provider but the board's */
+    record Snapshot(List<Pending> pending, List<InReview> inReview, Board board) {
+        public Snapshot(List<Pending> pending, List<InReview> inReview) {
+            this(pending, inReview, null);
+        }
+
         public static Snapshot empty() {
             return new Snapshot(List.of(), List.of());
         }

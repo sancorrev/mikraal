@@ -1,0 +1,28 @@
+meta {
+  name: A type that is not allowed
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{url}}/v1/kraal/announcement-files
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "id": "{{board_bad_file}}", "mimeType": "image/heic", "size": 10, "name": "foto.heic" }
+}
+
+assert {
+  res.status: eq 415
+  res.body.code: eq file-type-not-allowed
+}
+
+docs {
+  Package 11.
+}

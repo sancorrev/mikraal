@@ -34,6 +34,8 @@ other type without a group goes to `platform.event_errors`.
 | `groups.member-section-changed.v1` | 10 | group |
 | `activities.notice-sent.v1` | 11 | group |
 | `access.sessions-closed.v1` | 11 | account |
+| `activities.announcement-published.v1` | 11 | group |
+| `activities.reading-confirmed.v1` | 11 | group |
 | `groups.member-request-resolved.v1` | 11 | group |
 | `groups.text-published.v1` | 11 | group |
 | `groups.document-expiring.v1` | 11 | group |

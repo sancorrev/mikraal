@@ -1,0 +1,29 @@
+meta {
+  name: Marta schedules it
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{url}}/v1/kraal/announcements/{{board_scheduled}}/publish
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "version": 1, "publishAt": "{{board_publish_at}}" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq scheduled
+  res.body.publishAt: eq {{board_publish_at}}
+}
+
+docs {
+  In the group's local time. Package 11.
+}

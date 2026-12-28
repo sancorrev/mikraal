@@ -2,7 +2,9 @@ package app.mikraal.access.api;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Single permission decision point (OpenFGA behind it). No module decides with role {@code if}s: it asks
@@ -17,6 +19,19 @@ public interface Permissions {
         if (accountId == null || !can(accountId, relation, object)) {
             throw new Forbidden();
         }
+    }
+
+    /** One question among several asked at once. */
+    record Check(String relation, FgaObject object) {
+    }
+
+    /** Which of those the account can do: the same answers as {@link #can} one by one, in a single trip. */
+    Set<Check> allowed(UUID accountId, Collection<Check> checks);
+
+    /** Those members, and only those, on which the account has the relation. */
+    default Set<UUID> membersWith(UUID accountId, String relation, Collection<UUID> members) {
+        Set<Check> yes = allowed(accountId, members.stream().map(m -> new Check(relation, FgaObject.member(m))).toList());
+        return members.stream().filter(m -> yes.contains(new Check(relation, FgaObject.member(m)))).collect(Collectors.toSet());
     }
 
     /** Ids of the objects of the type on which the account has the relation. */

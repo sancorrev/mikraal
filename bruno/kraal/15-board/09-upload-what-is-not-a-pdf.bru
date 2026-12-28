@@ -1,0 +1,23 @@
+meta {
+  name: Upload what is not a PDF
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{board_bad_upload}}
+  body: file
+  auth: none
+}
+
+body:file {
+  file: @file(../samples/not-a-pdf.pdf) @contentType(application/pdf)
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Straight to the storage, outside the API. Package 11.
+}

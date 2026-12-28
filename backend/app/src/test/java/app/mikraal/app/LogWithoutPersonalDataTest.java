@@ -21,6 +21,8 @@ import org.springframework.test.context.TestPropertySource;
  */
 @ExtendWith(OutputCaptureExtension.class)
 @TestPropertySource(properties = "mikraal.test.own-context=log")
+/* Last: it goes through everything and changes seeded records on its way. */
+@org.junit.jupiter.api.Order(Integer.MAX_VALUE)
 class LogWithoutPersonalDataTest extends IntegrationTest {
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -295,8 +297,59 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
         push.failing.clear();
         emailTest.failing.clear();
         assertThat(familyApp("GET", "/v1/family/notices/" + notice, anaPhone, null).body()).contains("Avisoprueba");
+        // Third part: Marta publishes an announcement with an attachment and connects a mailbox, once with a wrong code; its
+        // provider fails when sending. Ana reads and confirms it. Neither what was written, the attachment's name, the
+        // address nor any credential in the log.
+        java.util.UUID plan = app.mikraal.platform.id.Ids.newId();
+        java.net.http.HttpResponse<String> planUpload = submit("POST", "/v1/kraal/announcement-files", marta, "{\"id\":\"" + plan
+                + "\",\"mimeType\":\"application/pdf\",\"size\":" + pdf.length + ",\"name\":\"Tablonprueba plan.pdf\"}");
+        assertThat(planUpload.statusCode()).as(planUpload.body()).isEqualTo(200);
+        http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(mapper.readTree(planUpload.body()).path("uploadUrl").asString()))
+                .header("Content-Type", "application/pdf").PUT(java.net.http.HttpRequest.BodyPublishers.ofByteArray(pdf)).build(),
+                java.net.http.HttpResponse.BodyHandlers.ofString());
+        java.util.UUID announcement = app.mikraal.platform.id.Ids.newId();
+        String writing = "{\"id\":\"" + announcement + "\",\"title\":\"Tablonprueba titular\",\"text\":\"Tablonprueba: traed el inhalador\","
+                + "\"allSections\":true,\"date\":\"%s\",\"place\":\"Tablonprueba lugar\",\"requestConfirmation\":true,\"fileIds\":[\"" + plan + "\"]}";
+        assertThat(submit("POST", "/v1/kraal/announcements", marta, writing.formatted("2020-01-01")).statusCode()).isEqualTo(400);
+        assertThat(submit("POST", "/v1/kraal/announcements", marta, writing.formatted("2030-01-01")).statusCode()).isEqualTo(200);
+        String mailState = "";
+        for (String wrong : new String[] {"Codigoprueba-malo", null}) {
+            java.net.URI consent = java.net.URI.create(mapper.readTree(submit("POST", "/v1/kraal/email-account/connect", marta,
+                    "{\"provider\":\"google\"}").body()).path("authorizationUrl").asString());
+            mailState = app.mikraal.platform.testing.FakeMailProviders.fields(consent.getRawQuery()).get("state");
+            String code = wrong != null ? wrong
+                    : MAIL.consent(consent, "tablonprueba@example.com", app.mikraal.platform.testing.FakeMailProviders.GOOGLE_SEND);
+            assertThat(submit("POST", "/v1/kraal/email-account/complete", marta, "{\"state\":\"" + mailState + "\",\"code\":\"" + code
+                    + "\"}").statusCode()).isEqualTo(wrong == null ? 200 : 409);
+        }
+        assertThat(submit("POST", "/v1/kraal/announcements/" + announcement + "/publish", marta, "{\"version\":1}").statusCode()).isEqualTo(200);
+        MAIL.fail(500, "{\"error\":\"Tablonprueba for tablonprueba@example.com\"}", 1);
+        ((AdjustableClock) clock).set(LocalDate.now(ZoneId.of("Europe/Madrid")).plusDays(2).atTime(12, 0)
+                .atZone(ZoneId.of("Europe/Madrid")).toInstant());
+        try {
+            notifications.deliver();
+            MAIL.removePermission("tablonprueba@example.com");
+            ((AdjustableClock) clock).set(clock.instant().plus(java.time.Duration.ofHours(1)));
+            notifications.deliver();
+            assertThat(familyApp("GET", "/v1/family/announcements/" + announcement, anaPhone, null).body()).contains("Tablonprueba");
+            assertThat(familyApp("POST", "/v1/family/announcements/" + announcement + "/confirm", anaPhone, "{\"version\":1}").statusCode())
+                    .isEqualTo(200);
+            String planLink = mapper.readTree(familyApp("GET", "/v1/family/announcements/" + announcement + "/attachments/" + plan + "/link",
+                    anaPhone, null).body()).path("url").asString();
+            assertThat(http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(planLink)).GET().build(),
+                    java.net.http.HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+            assertThat(submit("POST", "/v1/kraal/announcements/" + announcement + "/withdraw", marta, null).statusCode()).isEqualTo(200);
+        } finally {
+            ((AdjustableClock) clock).reset();
+            MAIL.reset();
+            submit("DELETE", "/v1/kraal/email-account", marta, null);
+        }
+        assertThat(emailTest.sent.toString() + push.sent).doesNotContain("Tablonprueba").doesNotContain("inhalador");
 
         String log = output.getAll();
+        assertThat(log).contains("The provider no longer accepts the mailbox of a group");
+        assertThat(log).doesNotContainIgnoringCase("tablonprueba").doesNotContain("Codigoprueba").doesNotContain(mailState);
+        MAIL.secrets.forEach(x -> assertThat(log).doesNotContain(x));
         assertThat(log).contains("Notification retry channel=push").contains("Notification retry channel=email")
                 .doesNotContain("Avisoprueba").doesNotContain("inhalador").doesNotContain("Logpushtoken");
         assertThat(log).doesNotContain("Mayor 0").doesNotContain("Inventado").doesNotContain(g.name())

@@ -122,6 +122,7 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
     private final GroupSource source;
     private final PushChannel push;
     private final EmailChannel email;
+    private final GroupMailbox mailbox;
     private final TextCatalog texts;
     private final Clock clock;
     private final Settings settings;
@@ -129,8 +130,8 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
 
     NotificationsJdbc(ModuleDb db, DevicesJdbc devices, Accounts accounts, Permissions permissions, Groups groups,
                       NoticeAudiences audiences, NotificationAudiences recipients, NotificationPreferencesJdbc preferences,
-                      GroupSource source, PushChannel push, EmailChannel email, TextCatalog texts, Clock clock,
-                      Settings settings) {
+                      GroupSource source, PushChannel push, EmailChannel email, GroupMailbox mailbox,
+                      TextCatalog texts, Clock clock, Settings settings) {
         this.db = db;
         this.devices = devices;
         this.accounts = accounts;
@@ -142,6 +143,7 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
         this.source = source;
         this.push = push;
         this.email = email;
+        this.mailbox = mailbox;
         this.texts = texts;
         this.clock = clock;
         this.settings = settings;
@@ -311,7 +313,8 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
                     and n.account_id = ? and d.channel = ? and d.batch_id = ? order by n.created_at, n.id for update of d""")
                     .params(first.account(), first.channel(), first.batch()).query(NotificationsJdbc::delivery).list();
         }
-        String[] kinds = Arrays.stream(Template.values()).filter(t -> t.topic() == first.template().topic())
+        // Without what a person sends when they choose to: it shares the topic with the board, but it does not wait.
+        String[] kinds = Arrays.stream(Template.values()).filter(t -> t.automatic() && t.topic() == first.template().topic())
                 .map(Template::kind).toArray(String[]::new);
         return db.jdbc().sql(DELIVERIES + """
                 and n.account_id = ? and d.channel = ? and n.kind = any(?) and d.attempts = 0 and d.batch_id is null
@@ -364,7 +367,7 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
             case FAMILY -> family(d);
             case APPLICANT -> recipients.applicant(d.reference()).filter(a -> a.accountId().equals(d.account()))
                     .map(a -> new Looked(new Live(d, null, a.email()), null)).orElse(Looked.skip("no-longer-applies"));
-            case COORDINATION -> coordination(d);
+            case COORDINATION -> d.template() == Template.EMAIL_ACCOUNT_DISCONNECTED ? mailbox(d) : coordination(d);
         };
     }
 
@@ -379,8 +382,30 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
             case UPDATE_PERIOD_OPENED, UPDATE_REMINDER -> toDo(d, recipients.updatePeriod(d.reference(), members));
             case DOCUMENT_REQUESTED, TEXT_TO_SIGN, DOCUMENT_EXPIRING -> recipients.documentToDo(d.reference(), members).isEmpty()
                     ? Looked.skip(NO_LONGER_NEEDED) : new Looked(new Live(d, null, null), null);
+            case ANNOUNCEMENT, ANNOUNCEMENT_REMINDER -> announcement(d, members);
             default -> new Looked(new Live(d, null, null), null);
         };
+    }
+
+    /** Still published, for a day that has not passed and for a section where one of its members is today. */
+    private Looked announcement(Delivery d, List<UUID> members) {
+        LocalDate today = LocalDate.ofInstant(clock.instant(), groups.timeZone(CurrentContext.tenantRequired()).orElseThrow());
+        Optional<Set<UUID>> sections = db.jdbc().sql("""
+                select section_ids from announcement where id = ? and status = 'published' and date >= ? and deleted_at is null""")
+                .params(d.reference(), today)
+                .query((rs, n) -> Set.of((UUID[]) rs.getArray(1).getArray())).optional();
+        if (sections.isEmpty()) {
+            return Looked.skip(NO_LONGER_NEEDED);
+        }
+        boolean there = audiences.sectionsOf(members).values().stream().anyMatch(s -> sections.get().isEmpty() || sections.get().contains(s));
+        return there ? new Looked(new Live(d, null, null), null) : Looked.skip("no-longer-receives");
+    }
+
+    private Looked mailbox(Delivery d) {
+        if (!permissions.can(d.account(), Relations.MANAGE_EMAIL_ACCOUNT, FgaObject.group(CurrentContext.tenantRequired()))) {
+            return Looked.skip("no-longer-coordinates");
+        }
+        return mailbox.stillDisconnected(d.reference()) ? new Looked(new Live(d, null, null), null) : Looked.skip(NO_LONGER_NEEDED);
     }
 
     private static final String NO_LONGER_NEEDED = "no-longer-needed";
@@ -431,11 +456,34 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
                     yield Outcome.skipped("no-address");
                 }
                 Template.Text t = template.email(texts, language, values(one));
-                email.send(new EmailChannel.Email(address, t.title(), t.body()));
+                email(d, new EmailChannel.Email(address, t.title(), t.body()));
                 yield Outcome.SENT;
             }
             default -> throw new IllegalStateException("Unknown channel");
         };
+    }
+
+    /**
+     * To the families, from the group's mailbox while it works. To the coordination, always from mikraal's address: what
+     * tells them that the mailbox is lost cannot depend on it.
+     */
+    private void email(Delivery d, EmailChannel.Email message) {
+        if (d.template().audience() == Template.Audience.COORDINATION) {
+            email.send(message);
+            return;
+        }
+        GroupMailbox.Result r = mailbox.send(message);
+        if (r.failure() != null && d.attempts() + 1 < MAX_ATTEMPTS) {
+            throw r.failure();
+        }
+        if (r.lost() != null) {
+            Map<UUID, Set<UUID>> to = new HashMap<>();
+            recipients.groupCoordination().forEach(a -> to.put(a, Set.of()));
+            enqueue(new Request(Template.EMAIL_ACCOUNT_DISCONNECTED, "email-account/" + r.lost(), r.lost(), null, to));
+        }
+        if (!r.sent()) {
+            email.send(message);
+        }
     }
 
     private Outcome push(UUID id, List<Live> live, Template template, UUID reference, Language language) {
@@ -478,6 +526,25 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
         return r;
     }
 
+    // --- Follow-up ---------------------------------------------------------------------------------------------
+
+    /** Accounts reached by at least one channel, by none, and still waiting. */
+    record Reached(int delivered, int undelivered, int inProgress) {
+    }
+
+    /** Inside a transaction, while they have not been purged. */
+    Reached reached(Template template, UUID reference) {
+        return db.jdbc().sql("""
+                with reached as (
+                  select n.account_id, bool_or(d.status = 'sent') as sent, bool_or(d.status = 'pending') as pending
+                  from notification n join notification_delivery d on d.notification_id = n.id
+                  where n.kind = ? and n.reference_id = ? group by n.account_id)
+                select count(*) filter (where sent), count(*) filter (where not sent and not pending),
+                  count(*) filter (where not sent and pending) from reached""")
+                .params(template.kind(), reference)
+                .query((rs, n) -> new Reached(rs.getInt(1), rs.getInt(2), rs.getInt(3))).single();
+    }
+
     // --- Purge -------------------------------------------------------------------------------------------------
 
     @Override
@@ -494,24 +561,29 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
         return n + devices.purge(clock.instant().minus(KEEP_DEVICES));
     }
 
-    /** The totals of a notice are kept in it before what they were counted from goes. */
+    /** The totals of a notice or an announcement are kept in it before what they were counted from goes. */
     private int purgeGroup(Timestamp before) {
-        db.jdbc().sql("""
-                with reached as (
-                  select n.reference_id, n.account_id, bool_or(d.status = 'sent') as sent, bool_or(d.status = 'pending') as pending
-                  from notification n join notification_delivery d on d.notification_id = n.id
-                  where n.kind = 'notice' and n.created_at < ? group by n.reference_id, n.account_id),
-                totals as (
-                  select reference_id, count(*) filter (where sent) as delivered, count(*) filter (where not sent) as undelivered
-                  from reached group by reference_id having not bool_or(pending))
-                update notice set delivered = t.delivered, undelivered = t.undelivered
-                from totals t where notice.id = t.reference_id and notice.delivered is null""")
-                .param(before).update();
+        for (Template t : List.of(Template.NOTICE, Template.ANNOUNCEMENT)) {
+            // Each has its table, of the same name.
+            db.jdbc().sql("""
+                    with reached as (
+                      select n.reference_id, n.account_id, bool_or(d.status = 'sent') as sent, bool_or(d.status = 'pending') as pending
+                      from notification n join notification_delivery d on d.notification_id = n.id
+                      where n.kind = ? and n.created_at < ? group by n.reference_id, n.account_id),
+                    totals as (
+                      select reference_id, count(*) filter (where sent) as delivered, count(*) filter (where not sent) as undelivered
+                      from reached group by reference_id having not bool_or(pending))
+                    update %1$s set delivered = t.delivered, undelivered = t.undelivered
+                    from totals t where %1$s.id = t.reference_id and %1$s.delivered is null""".formatted(t.kind()))
+                    .params(t.kind(), before).update();
+        }
         List<UUID> old = db.jdbc().sql("""
                 select n.id from notification n
                 where n.created_at < ?
                   and not exists (select 1 from notification_delivery d where d.notification_id = n.id and d.status = 'pending')
-                  and (n.kind <> 'notice' or exists (select 1 from notice x where x.id = n.reference_id and x.delivered is not null))
+                  and (n.kind not in ('notice', 'announcement')
+                    or exists (select 1 from notice x where x.id = n.reference_id and x.delivered is not null)
+                    or exists (select 1 from announcement x where x.id = n.reference_id and x.delivered is not null))
                 order by n.created_at limit ? for update skip locked""")
                 .params(before, PURGE_BATCH).query(UUID.class).list();
         UUID[] ids = old.toArray(UUID[]::new);

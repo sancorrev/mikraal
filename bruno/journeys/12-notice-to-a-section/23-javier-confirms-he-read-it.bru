@@ -1,0 +1,32 @@
+meta {
+  name: Javier confirms he read it
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{url}}/v1/family/announcements/{{journey_ann}}/confirm
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_javier}}
+}
+
+body:json {
+  { "version": {{ann_version}} }
+}
+
+assert {
+  res.status: eq 200
+  res.body.confirmedAt: isString
+}
+
+docs {
+  Package 11.
+}

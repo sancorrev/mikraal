@@ -194,11 +194,16 @@ class DocumentReviewController {
     @GetMapping(path = "/v1/kraal/files/{id}/link", produces = "application/json")
     FileLink link(@PathVariable UUID id) {
         Documents.Link l = review.link(id);
-        return new FileLink(ServletUriComponentsBuilder.fromCurrentContextPath().path("/v1/files/content")
-                .queryParam("token", l.token()).build().toUri(), l.expiresAt());
+        return new FileLink(url(l.token()), l.expiresAt());
     }
 
     // --- mapping ---
+
+    /** The link to the common route that opens the file. It is a credential: never logged. */
+    static URI url(String token) {
+        return ServletUriComponentsBuilder.fromCurrentContextPath().path("/v1/files/content").queryParam("token", token)
+                .build().toUri();
+    }
 
     private static DocumentType type(Documents.TypeInfo t) {
         return new DocumentType(t.id(), t.key(), t.name(), t.explanation(), t.documentClass(), t.category(),

@@ -1,0 +1,29 @@
+meta {
+  name: Without the permission to send
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{url}}/v1/kraal/email-account/complete
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "state": "{{mailbox_state}}", "code": "local-no-permission" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq email-connection-rejected
+  res.body.reason: eq permission
+}
+
+docs {
+  Package 11.
+}

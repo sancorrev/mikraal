@@ -31,6 +31,8 @@ mikraal:
     smtp:
       host: localhost
       port: 1025
+    mailbox:
+      redirect-uri: http://localhost:3000/settings/email-account
   security:
     issuer: http://localhost:8180/realms/mikraal
     jwks: http://localhost:8180/realms/mikraal/protocol/openid-connect/certs

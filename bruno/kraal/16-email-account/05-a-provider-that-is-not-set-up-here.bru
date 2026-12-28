@@ -1,0 +1,28 @@
+meta {
+  name: A provider that is not set up here
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{url}}/v1/kraal/email-account/connect
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "provider": "google" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq email-provider-not-available
+}
+
+docs {
+  Package 11.
+}

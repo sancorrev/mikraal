@@ -1,0 +1,27 @@
+meta {
+  name: Marta writes another
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{url}}/v1/kraal/announcements
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "id": "{{journey_ann_2}}", "title": "Bruno: acampada (muestra)", "text": "Traed saco (texto de muestra)", "allSections": false, "sectionIds": ["019af232-b205-7355-8064-6c220aedf656"], "date": "{{board_date}}" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Package 11.
+}

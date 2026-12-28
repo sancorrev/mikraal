@@ -154,6 +154,211 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /v1/family/announcements:
+    get:
+      operationId: listMyAnnouncements
+      x-public: family
+      x-package: "11"
+      tags:
+        - activities
+      summary: The board of my group, with what is pinned and what already passed
+      description: |
+        The published announcements for the whole group or for the sections where the account has members whose notices it
+        receives today (the `notices` right, or being the holder). Unlike a notice, the board is not a list fixed when it was
+        sent: whoever joins the section sees it, and whoever leaves it or loses the right does not. `pinned` has those whose
+        date has not passed in the group's time zone, soonest first, only in the first page; `earlier`, the rest, newest first,
+        50 at a time (`before` = the last `id`). `unread` counts the pinned ones. `memberId` filters by one member (404
+        `not-found` if the account does not receive their notices). A withdrawn one is not shown.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: memberId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Only what is for this member
+        - name: before
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: The last announcement of the previous page
+      responses:
+        "200":
+          description: Board
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyBoard"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/announcements/{id}:
+    get:
+      operationId: viewMyAnnouncement
+      x-public: family
+      x-package: "11"
+      tags:
+        - activities
+      summary: One announcement, for example from its notification
+      description: |
+        Reading it does not mark it as read. One that is not for the account, or was withdrawn, answers like a missing one (404
+        `not-found`).
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Announcement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyAnnouncement"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/announcements/{id}/attachments/{fileId}/link:
+    get:
+      operationId: familyAnnouncementFileLink
+      x-public: family
+      x-package: "11"
+      tags:
+        - activities
+      summary: A link to open an attachment, valid for a few minutes
+      description: |
+        Only whoever can see the announcement (404 `not-found` otherwise), checked again when the link is opened with `GET
+        /v1/files/content`. One link per call, never logged.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileLink"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/announcements/{id}/confirm:
+    post:
+      operationId: confirmAnnouncementReading
+      x-public: family
+      x-package: "11"
+      tags:
+        - activities
+      summary: Confirm that I have read an announcement that asks for it
+      description: |
+        Here the kraal does see who confirmed. For this account only: the other guardian confirms on their own. `version` is the
+        one the app showed: if the announcement changed since, 409 `announcement-changed` and nothing is saved. Idempotent; after
+        a later change it can be confirmed again. 409 `confirmation-not-requested` if it does not ask for it. Event
+        `activities.reading-confirmed.v1` (ids only).
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReadingConfirmation"
+      responses:
+        "200":
+          description: Announcement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyAnnouncement"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/announcements/{id}/read:
+    post:
+      operationId: markAnnouncementRead
+      x-public: family
+      x-package: "11"
+      tags:
+        - activities
+      summary: Mark an announcement as read
+      description: |
+        For this account only. Idempotent, the first time counts. The kraal sees how many read it, never who.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Announcement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyAnnouncement"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
   /v1/family/change-requests:
     post:
       operationId: submitChangeRequest
@@ -1913,7 +2118,7 @@ paths:
       x-package: "05"
       tags:
         - groups
-      summary: Open a file through a link from `/v1/family/files/{id}/link` or `/v1/kraal/files/{id}/link`
+      summary: Open a file through a link from the operations that end in `/link`
       description: |
         Without a token: the link itself is the credential, signed by the server, bound to the account and the group,
         valid for a few minutes. The permission is checked again when it is opened. Answers with `Cache-Control:
@@ -2197,6 +2402,58 @@ components:
         province:
           type: string
           maxLength: 100
+    AnnouncementAttachment:
+      x-public: common
+      type: object
+      required:
+        - id
+        - name
+        - mimeType
+        - size
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        mimeType:
+          type: string
+          enum:
+            - application/pdf
+            - image/jpeg
+            - image/png
+        size:
+          type: integer
+    AnnouncementCalendar:
+      x-public: common
+      type: object
+      required:
+        - title
+        - allDay
+        - date
+        - timeZone
+      description: What «Add to the calendar» needs. The app creates the event; nothing is sent to any calendar service.
+      properties:
+        title:
+          type: string
+        allDay:
+          type: boolean
+          description: "Without a time: only `date`"
+        date:
+          type: string
+          format: date
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+          description: Only if the announcement says when it ends
+        timeZone:
+          type: string
+          description: The group's, such as Atlantic/Canary
+        place:
+          type: string
     AnsweredBlocks:
       x-public: common
       description: The answer given, block by block. The health block only for whoever can view the member's health record.
@@ -2685,6 +2942,94 @@ components:
         - admitted
         - rejected
         - withdrawn
+    FamilyAnnouncement:
+      x-public: family
+      type: object
+      required:
+        - id
+        - version
+        - title
+        - text
+        - allSections
+        - sections
+        - date
+        - pinned
+        - publishedAt
+        - calendar
+        - attachments
+        - members
+        - read
+        - confirmationRequested
+        - changedSinceConfirmed
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          description: Of its content. Goes back in the confirmation
+        title:
+          type: string
+        text:
+          type: string
+        allSections:
+          type: boolean
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/NoticeSection"
+          description: Empty if it is for the whole group
+        date:
+          type: string
+          format: date
+          description: Pinned until this day ends, by the group's clock
+        pinned:
+          type: boolean
+        publishedAt:
+          type: string
+          format: date-time
+        calendar:
+          $ref: "#/components/schemas/AnnouncementCalendar"
+        attachments:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnnouncementAttachment"
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/NoticeMember"
+          description: Of mine, those it is for
+        read:
+          type: boolean
+        confirmationRequested:
+          type: boolean
+        confirmedAt:
+          type: string
+          format: date-time
+        changedSinceConfirmed:
+          type: boolean
+          description: I confirmed an earlier content
+    FamilyBoard:
+      x-public: family
+      type: object
+      required:
+        - pinned
+        - earlier
+        - unread
+        - hasMore
+      properties:
+        pinned:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyAnnouncement"
+        earlier:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyAnnouncement"
+        unread:
+          type: integer
+        hasMore:
+          type: boolean
     FamilyChangeRequest:
       x-public: family
       type: object
@@ -3082,7 +3427,12 @@ components:
           type: array
           items:
             type: string
-          description: "Providers that failed: documents, enrollments, health, data-changes, update-periods (more with later packages)"
+          description: "Providers that failed: documents, enrollments, health, data-changes, update-periods, renewal, board (more with later packages)"
+        board:
+          oneOf:
+            - $ref: "#/components/schemas/HomeBoard"
+            - type: "null"
+          description: "What the group says (package 11). Null without an active group or if `board` is unavailable: never zeros that are not known"
         upToDate:
           type: boolean
           description: Nothing pending and every provider answered
@@ -3730,6 +4080,49 @@ components:
           description: As the family writes it
         carriesIt:
           type: boolean
+    HomeAnnouncement:
+      x-public: family
+      type: object
+      required:
+        - id
+        - title
+        - date
+        - read
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        date:
+          type: string
+          format: date
+        read:
+          type: boolean
+    HomeBoard:
+      x-public: family
+      type: object
+      required:
+        - pinned
+        - pinnedTotal
+        - unreadAnnouncements
+        - unreadNotices
+      description: Only for whoever has the `notices` right over the person chosen. What asks for a confirmation is also in `pending`
+      properties:
+        pinned:
+          type: array
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/HomeAnnouncement"
+          description: The soonest ones; the rest, on the board
+        pinnedTotal:
+          type: integer
+        unreadAnnouncements:
+          type: integer
+          description: Pinned and not read
+        unreadNotices:
+          type: integer
+          description: Notices of the sections not read
     HomeGroup:
       x-public: family
       type: object
@@ -3815,7 +4208,7 @@ components:
       properties:
         kind:
           type: string
-          description: document-missing, document-expired, document-rejected, signature-pending, update-confirmation (review the data in an update period; no reference, the period in target.referenceId, its deadline in deadline), renewal (renew for the next round; no reference, the round in target.referenceId, the renewal deadline in deadline) or enrollment-draft; later packages add more
+          description: document-missing, document-expired, document-rejected, signature-pending, update-confirmation (review the data in an update period; no reference, the period in target.referenceId, its deadline in deadline), renewal (renew for the next round; no reference, the round in target.referenceId, the renewal deadline in deadline), reading-confirmation (an announcement that asks to confirm it was read; its title in reference, its date in deadline) or enrollment-draft; later packages add more
         members:
           type: array
           items:
@@ -3883,7 +4276,7 @@ components:
       properties:
         screen:
           type: string
-          description: document, signature, enrollment, health, data-change, update-period or renewal (more with later packages)
+          description: document, signature, enrollment, health, data-change, update-period, renewal or announcement (more with later packages)
         memberIds:
           type: array
           items:
@@ -4360,9 +4753,9 @@ components:
         - reminders
         - membership
       description: |
-        `notices`: what a scouter writes to the section. `resolutions`: news of my own requests and applications.
+        `notices`: what a scouter writes to the section and what the group publishes on the board. `resolutions`: news of my own requests and applications.
         `requests`: something new the group asks for (a document, a text to sign, reviewing data, the renewal).
-        `reminders`: something still to do, or a document about to expire. `membership`: a change of section, a
+        `reminders`: something still to do, a document about to expire or the reminder of an announcement. `membership`: a change of section, a
         withdrawal or coming of age.
     PendingInvitation:
       x-public: common
@@ -4420,6 +4813,14 @@ components:
           type: string
           description: Identifier to find an internal error in the log.
       additionalProperties: true
+    ReadingConfirmation:
+      x-public: family
+      type: object
+      required:
+        - version
+      properties:
+        version:
+          type: integer
     RenewalActor:
       x-public: family
       type: object
@@ -5197,3 +5598,9 @@ x-error-codes:
   notification-channel-required:
     status: 400
     description: That type of notification cannot be silenced, only its channel chosen, so push and email cannot both be off (detail `types`). Nothing is saved.
+  announcement-changed:
+    status: 409
+    description: The announcement changed since it was read (detail `version`, the current one). It is read again before editing, publishing or confirming; nothing was saved.
+  confirmation-not-requested:
+    status: 409
+    description: The announcement does not ask to confirm that it was read.

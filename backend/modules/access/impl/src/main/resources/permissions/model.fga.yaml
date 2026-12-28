@@ -260,22 +260,22 @@ tests:
     check:
       - user: "account:marta"
         object: "group:brezo"
-        assertions: { manage_rounds: true }
+        assertions: { manage_rounds: true, publish_announcements: true, manage_email_account: true }
       - user: "account:pablo"
         object: "group:brezo"
-        assertions: { manage_rounds: false }
+        assertions: { manage_rounds: false, publish_announcements: false, manage_email_account: false }
       - user: "account:irene"
         object: "group:brezo"
-        assertions: { manage_rounds: false }
+        assertions: { manage_rounds: false, publish_announcements: false, manage_email_account: false }
       - user: "account:elena"
         object: "group:brezo"
-        assertions: { manage_rounds: false }
+        assertions: { manage_rounds: false, publish_announcements: false, manage_email_account: false }
       - user: "account:ana"
         object: "group:brezo"
-        assertions: { manage_rounds: false }
+        assertions: { manage_rounds: false, publish_announcements: false, manage_email_account: false }
       - user: "account:tomas"
         object: "group:brezo"
-        assertions: { manage_rounds: false }
+        assertions: { manage_rounds: false, publish_announcements: false, manage_email_account: false }
   - name: after a withdrawal the kraal keeps only the record, for the secretary and the group coordinator (package 10)
     check:
       - user: "account:marta"

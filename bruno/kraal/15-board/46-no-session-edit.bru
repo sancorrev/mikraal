@@ -1,0 +1,23 @@
+meta {
+  name: No session: edit
+  type: http
+  seq: 46
+}
+
+put {
+  url: {{url}}/v1/kraal/announcements/{{board_id}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "version": {{board_version}}, "title": "Bruno: acampada (muestra)", "text": "Traed saco (texto de muestra)", "allSections": true, "date": "{{board_date}}" }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 11.
+}

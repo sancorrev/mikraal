@@ -4,7 +4,9 @@ import app.mikraal.access.api.FgaObject;
 import app.mikraal.access.api.Permissions;
 import app.mikraal.access.api.Tuple;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /** {@link Permissions} on OpenFGA. */
@@ -22,6 +24,24 @@ class OpenFgaPermissions implements Permissions {
             return false;
         }
         return fga.check(new OpenFgaClient.Key(FgaObject.account(accountId).toString(), relation, object.toString()));
+    }
+
+    @Override
+    public Set<Check> allowed(UUID accountId, Collection<Check> checks) {
+        if (accountId == null || checks.isEmpty()) {
+            return Set.of();
+        }
+        List<Check> all = checks.stream().distinct().toList();
+        String user = FgaObject.account(accountId).toString();
+        List<Boolean> answers = fga.check(all.stream()
+                .map(c -> new OpenFgaClient.Key(user, c.relation(), c.object().toString())).toList());
+        Set<Check> r = new HashSet<>();
+        for (int i = 0; i < all.size(); i++) {
+            if (answers.get(i)) {
+                r.add(all.get(i));
+            }
+        }
+        return r;
     }
 
     @Override

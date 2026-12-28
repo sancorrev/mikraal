@@ -1,0 +1,23 @@
+meta {
+  name: Upload it to the signed URL
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{board_upload}}
+  body: file
+  auth: none
+}
+
+body:file {
+  file: @file(../samples/identity-document.pdf) @contentType(application/pdf)
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Straight to the storage, outside the API. Package 11.
+}

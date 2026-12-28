@@ -1,8 +1,8 @@
 package app.mikraal.platform.email;
 
 /**
- * Sending email. Locally, a test mailbox (Mailpit) over SMTP. The group's email with Google or
- * Microsoft remains pending behind this same interface. An email never carries health data.
+ * Sending email from mikraal's own address. Locally, a test mailbox (Mailpit) over SMTP. The group's mailbox, with
+ * Google or Microsoft, is {@link MailboxProvider}. An email never carries health data.
  */
 public interface EmailChannel {
 

@@ -1,0 +1,28 @@
+meta {
+  name: The provider does not answer
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{url}}/v1/kraal/email-account/complete
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "state": "{{mailbox_state}}", "code": "local-down" }
+}
+
+assert {
+  res.status: eq 503
+  res.body.code: eq email-provider-unavailable
+}
+
+docs {
+  Package 11.
+}

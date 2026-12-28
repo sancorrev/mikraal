@@ -136,9 +136,9 @@ final class UpdatePeriodsJdbc implements UpdatePeriods {
         List<Gathered> gathered = db.tx().inGroup(() -> {
             List<Row> open = db.jdbc().sql(COLUMNS + "where closed_at is null and deadline >= ? order by opened_at desc, id")
                     .param(reads.today()).query(UpdatePeriodsJdbc::row).list();
-            return gather(account, me, open);
+            return open.isEmpty() ? List.<Gathered>of() : gather(account, me, open);
         });
-        return familyView(account, me, gathered);
+        return gathered.isEmpty() ? List.of() : familyView(account, me, gathered);
     }
 
     /** The account's members in each period that it can see, with what it can do. */

@@ -1,0 +1,47 @@
+meta {
+  name: Start uploading an attachment
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{url}}/v1/kraal/announcement-files
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "id": "{{board_file}}", "mimeType": "application/pdf", "size": 464, "name": "plan.pdf" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.method: eq PUT
+  res.body.uploadUrl: isString
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    const x = (n) => Array.from({ length: n }, r).join("");
+    return `${h.slice(0, 8)}-${h.slice(8)}-7${x(3)}-a${x(3)}-${x(12)}`;
+  }
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  for (const v of ["board_file", "board_bad_file", "board_id", "board_draft", "board_scheduled"]) bru.setVar(v, uuid7());
+  bru.setVar("board_date", day(60));
+  bru.setVar("board_reminder", day(50));
+  bru.setVar("board_publish_at", day(30) + "T10:00");
+}
+
+script:post-response {
+  bru.setVar("board_upload", res.body.uploadUrl);
+}
+
+docs {
+  Signed upload URL valid 10 minutes, with the rules of the documents of package 05. Package 11.
+}

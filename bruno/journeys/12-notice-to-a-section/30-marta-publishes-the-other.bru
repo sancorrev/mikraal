@@ -1,0 +1,27 @@
+meta {
+  name: Marta publishes the other
+  type: http
+  seq: 30
+}
+
+post {
+  url: {{url}}/v1/kraal/announcements/{{journey_ann_2}}/publish
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "version": 1 }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Package 11.
+}

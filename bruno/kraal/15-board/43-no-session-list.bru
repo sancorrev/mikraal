@@ -1,0 +1,19 @@
+meta {
+  name: No session: list
+  type: http
+  seq: 43
+}
+
+get {
+  url: {{url}}/v1/kraal/announcements
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 11.
+}

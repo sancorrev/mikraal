@@ -48,6 +48,9 @@ public interface NotificationAudiences {
     /** The accounts that coordinate the member's section; the group coordination's if it has nobody. */
     Set<UUID> coordination(UUID memberId);
 
+    /** The accounts of the group coordination. */
+    Set<UUID> groupCoordination();
+
     /** Whether that change of a record is still waiting for the coordination. */
     boolean awaitsCoordination(UUID changeRequestId);
 

@@ -1,0 +1,23 @@
+meta {
+  name: No session: complete
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{url}}/v1/kraal/email-account/complete
+  body: json
+  auth: none
+}
+
+body:json {
+  { "state": "x", "code": "x" }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 11.
+}

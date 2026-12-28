@@ -1,0 +1,35 @@
+meta {
+  name: Javier no longer sees them
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{url}}/v1/family/announcements
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: android/{{app_version}}
+}
+
+auth:bearer {
+  token: {{token_javier}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("gone", function () {
+    const ids = res.body.pinned.map((x) => x.id);
+    expect(ids).to.not.include(bru.getVar("journey_ann"));
+    expect(ids).to.not.include(bru.getVar("journey_ann_2"));
+  });
+}
+
+docs {
+  Package 11.
+}

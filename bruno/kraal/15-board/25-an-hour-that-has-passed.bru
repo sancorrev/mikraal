@@ -1,0 +1,28 @@
+meta {
+  name: An hour that has passed
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{url}}/v1/kraal/announcements/{{board_scheduled}}/publish
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "version": 1, "publishAt": "2020-01-01T10:00" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+docs {
+  Package 11.
+}

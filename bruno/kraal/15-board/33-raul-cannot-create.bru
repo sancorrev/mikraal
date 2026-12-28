@@ -1,0 +1,28 @@
+meta {
+  name: Raúl cannot create
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{url}}/v1/kraal/announcements
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+body:json {
+  { "id": "{{board_draft}}", "title": "Bruno: acampada (muestra)", "text": "Traed saco (texto de muestra)", "allSections": true, "date": "{{board_date}}" }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  Writing to a section is a notice. Package 11.
+}

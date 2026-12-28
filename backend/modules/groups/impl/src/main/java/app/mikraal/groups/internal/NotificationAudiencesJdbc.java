@@ -100,6 +100,11 @@ class NotificationAudiencesJdbc implements NotificationAudiences {
         });
     }
 
+    @Override
+    public Set<UUID> groupCoordination() {
+        return db.tx().inGroup(() -> holding("group-coordinator", null));
+    }
+
     private Set<UUID> holding(String position, UUID section) {
         Timestamp now = reads.now();
         List<UUID> people = db.jdbc().sql("""
