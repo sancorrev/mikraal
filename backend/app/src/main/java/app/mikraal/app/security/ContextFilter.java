@@ -15,7 +15,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Sets the request {@link Context} from the already validated token and the server-side session: account and
- * active group. The group never comes from a parameter, a header or the request body.
+ * active group, that of the web it comes from. The group never comes from a parameter, a header or the request body.
  */
 class ContextFilter extends OncePerRequestFilter {
 
@@ -45,7 +45,8 @@ class ContextFilter extends OncePerRequestFilter {
             chain.doFilter(req, res);
             return;
         }
-        Sessions.ResolvedSession s = sessions.resolve(token.getToken().getSubject(), token.getToken().getClaimAsString("sid"));
+        Sessions.ResolvedSession s = sessions.resolve(token.getToken().getSubject(), token.getToken().getClaimAsString("sid"),
+                SessionCookieFilter.web(req).map(Webs.Web::name));
         if (s.closed()) {
             reject(res, org.springframework.http.HttpStatus.UNAUTHORIZED, SESSION_CLOSED_CODE);
             return;

@@ -182,10 +182,14 @@ paths:
       x-public: common
       x-package: "02"
       tags: [access]
-      summary: Sets the active group of this session
+      summary: Sets the active group of this session, in this web
       description: |
         Only a group where the account has a current link (`not-linked-to-group`). It is the only
         way to change group: a group sent in any other request is ignored.
+
+        Each web has its own active group: changing it in the family app does not change it in the kraal web of the same
+        browser, nor the other way round. The web is the one of the session cookie. A session with a token in the header
+        has its own group too.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/ContextChange" } } }
@@ -251,7 +255,7 @@ components:
       type: object
       required: [contexts, secondFactorActive]
       properties:
-        activeGroupId: { type: string, format: uuid }
+        activeGroupId: { type: string, format: uuid, description: The active group of this web; missing until one is chosen }
         secondFactorActive:
           type: boolean
           description: The session logged in with a second factor. Without it the kraal web answers `second-factor-required`.

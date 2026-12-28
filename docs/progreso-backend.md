@@ -31,6 +31,28 @@ fuera del repositorio, un `~/.gradle/init.d/mirror.gradle` que antepone el espej
 
 ---
 
+## 02 · Un grupo activo por web (28 dic 2026, hecha)
+
+Quien es familia en un grupo y scouter en otro ya puede tener abiertas las dos webs en el mismo navegador, cada una en su
+grupo (S212). La ruta y la respuesta no cambian: `PUT /v1/session/context` y `activeGroupId`.
+
+- `Sessions.resolve` y `Sessions.setGroup` reciben la web. La saben por la cookie con la que se ha entrado
+  (`SessionCookieFilter`), **nunca por un parámetro de la petición**. Con `Bearer` no hay web y vale el grupo de `access.session`.
+- Tabla `access.session_web_group` (`V5__active_group_per_web.sql`), con RLS forzado por cuenta, como `access.session`: es de
+  donde sale el grupo, así que se lee antes de tenerlo. Está en `backend/tables-without-group.yaml` con su motivo.
+- Se borra con la sesión. No se copia el grupo que hubiera elegido: se elige una vez más.
+
+| Qué se comprueba | Prueba |
+|---|---|
+| Cambiar en una web no cambia en la otra, con Keycloak real | `WebSessionTest.changing_group_in_one_web_does_not_change_it_in_the_other_of_the_same_browser` y Bruno `journeys/16-both-webs` |
+| Cada web y el `Bearer`, el suyo | `SessionAndContextTest.each_web_and_the_token_have_their_own_group` |
+| Permisos: solo en una sesión propia y abierta, y en un grupo donde se está | `SessionAndContextTest.in_a_web_too_only_ones_own_session_open_and_in_a_group_one_is_in` |
+| Fuga: solo lo ve su cuenta, ni siquiera ese grupo | `IsolationAndSeedTest.the_active_group_of_each_web_is_visible_only_to_its_account_not_even_to_that_group` |
+
+`make load` pasa (ms): lecturas p50 143, p95 310, p99 396; escrituras 193, 396 y 527. Entra con `Bearer`: no mide la cookie.
+
+---
+
 ## 02 · Sesión del navegador (28 dic 2026, hecha)
 
 La app entra en las páginas del proveedor y vuelve con la sesión en una cookie. Contrato en `contracts/openapi/access.yaml`:

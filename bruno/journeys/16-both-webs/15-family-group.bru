@@ -1,0 +1,30 @@
+meta {
+  name: In the family app she chooses Brezo
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{url}}/v1/session/context
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{family_cookie}}
+  Origin: {{web}}
+}
+
+body:json {
+  {
+    "groupId": "{{carmen_family_group}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  After choosing Drago in the kraal web. Package 02 (S212).
+}

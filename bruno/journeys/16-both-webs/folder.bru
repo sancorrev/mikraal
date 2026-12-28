@@ -18,6 +18,7 @@ script:pre-request {
 docs {
   Carmen is family in Brezo and scouter in Drago. She signs in to the family app and then, in the same browser, to the
   kraal web, which asks for her password and her code again although the provider remembers her. Neither session serves
-  for the other web, and signing out of one closes both. Cookies are written by hand, as in 15. How long each session
-  lasts is tested in the backend, which can move the clock (`WebSessionTest`). Package 02 (S191, S192).
+  for the other web, each web keeps the group chosen in it, and signing out of one closes both. Cookies are written by
+  hand, as in 15. How long each session lasts is tested in the backend, which can move the clock (`WebSessionTest`).
+  Package 02 (S191, S192, S212).
 }

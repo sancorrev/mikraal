@@ -117,7 +117,7 @@ class OidcWebSessions implements WebSessions {
             revoke(to.registration(), in.tokens().refresh());
             throw new SignInFailed();
         }
-        if (sessions.resolve(in.identity().subject(), in.identity().sid()).closed()) {
+        if (sessions.resolve(in.identity().subject(), in.identity().sid(), Optional.of(web)).closed()) {
             // It was closed but the provider kept its own open: it is ended now and the person signs in again.
             endAtProvider(in.identity().sid());
             throw new SignInFailed();

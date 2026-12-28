@@ -563,6 +563,48 @@ class WebSessionTest extends IntegrationTest {
         problem(signIn(browser(), ANA).call("GET", "/v1/kraal/summary", null), 401, "unauthenticated");
     }
 
+    static int setGroup(Browser b, String group) throws Exception {
+        return b.call("PUT", "/v1/session/context", "{\"groupId\":\"" + SeedData.group(group) + "\"}").statusCode();
+    }
+
+    static String activeGroup(Browser b) throws Exception {
+        return read(b.call("GET", "/v1/accounts/me/contexts", null)).path("activeGroupId").asString("none");
+    }
+
+    @Test
+    void changing_group_in_one_web_does_not_change_it_in_the_other_of_the_same_browser() throws Exception {
+        // Carmen is family in Brezo and scouter in Drago.
+        String brezo = SeedData.group("brezo").toString(), drago = SeedData.group("drago").toString();
+        Browser family = signInWithCode(browser(), CARMEN);
+        Browser kraal = signInWithCode(family.at(KRAAL), CARMEN);
+        assertThat(setGroup(family, "brezo")).isEqualTo(200);
+        assertThat(activeGroup(kraal)).isEqualTo("none");
+        problem(kraal.call("GET", "/v1/kraal/workspace", null), 409, "no-active-group");
+
+        assertThat(setGroup(kraal, "drago")).isEqualTo(200);
+        assertThat(activeGroup(family)).isEqualTo(brezo);
+        assertThat(kraal.call("GET", "/v1/kraal/workspace", null).statusCode()).isEqualTo(200);
+        String hugo = SeedData.person("brezo", "hugo").toString();
+        assertThat(family.call("GET", "/v1/family/children", null).body()).contains(hugo);
+
+        // The other way round, and each works in its own: in Brezo she has no position.
+        assertThat(setGroup(kraal, "brezo")).isEqualTo(200);
+        assertThat(setGroup(family, "drago")).isEqualTo(200);
+        problem(kraal.call("GET", "/v1/kraal/workspace", null), 403, "not-linked-to-group");
+        assertThat(family.call("GET", "/v1/family/children", null).body()).doesNotContain(hugo);
+        assertThat(activeGroup(kraal)).isEqualTo(brezo);
+        assertThat(activeGroup(family)).isEqualTo(drago);
+
+        // Saying another web or group in the request changes nothing.
+        assertThat(kraal.call("PUT", "/v1/session/context?web=family", "{\"groupId\":\"" + brezo + "\",\"web\":\"family\"}",
+                "X-Web", "family").statusCode()).isIn(200, 400);
+        assertThat(activeGroup(family)).isEqualTo(drago);
+
+        // It outlasts signing in again while the provider keeps its session.
+        family.navigate(start(family, "sign-in", null));
+        assertThat(activeGroup(family)).isEqualTo(drago);
+    }
+
     // --- How long it lasts in each web, and the provider's single sign-on (S192) ---
 
     static int me(Browser b) throws Exception {

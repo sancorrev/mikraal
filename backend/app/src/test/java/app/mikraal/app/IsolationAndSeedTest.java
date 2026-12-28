@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.mikraal.access.api.FgaObject;
 import app.mikraal.access.api.Permissions;
+import app.mikraal.access.api.Sessions;
 import app.mikraal.app.testing.SeedData;
 import app.mikraal.app.testing.IntegrationTest;
 import app.mikraal.platform.audit.Audit;
@@ -34,6 +35,7 @@ import java.sql.Statement;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -57,6 +59,8 @@ class IsolationAndSeedTest extends IntegrationTest {
     Audit audit;
     @Autowired
     Permissions permissions;
+    @Autowired
+    Sessions sessions;
     @Autowired
     List<Seeder> seeders;
 
@@ -118,6 +122,21 @@ class IsolationAndSeedTest extends IntegrationTest {
             assertThat(count(c, accountId("ana"), null, "select count(*) from access.session where sid = '" + sid + "'")).isEqualTo(1);
             assertThat(count(c, accountId("javier"), null, "select count(*) from access.session where sid = '" + sid + "'")).isZero();
             assertThat(count(c, null, group("brezo"), "select count(*) from access.session")).isZero();
+        }
+    }
+
+    @Test
+    void the_active_group_of_each_web_is_visible_only_to_its_account_not_even_to_that_group() throws Exception {
+        String sid = sid();
+        sessions.resolve(SeedData.subject("ana"), sid, Optional.of("family"));
+        sessions.setGroup(accountId("ana"), sid, Optional.of("family"), group("brezo"));
+        String mine = "select count(*) from access.session_web_group where sid = '" + sid + "'";
+        try (Connection c = DriverManager.getConnection(TestDatabase.url(), "access_app", "access_app")) {
+            c.setAutoCommit(false);
+            assertThat(count(c, accountId("ana"), null, mine)).isEqualTo(1);
+            assertThat(count(c, accountId("javier"), null, mine)).isZero();
+            assertThat(count(c, accountId("javier"), group("brezo"), mine)).isZero();
+            assertThat(count(c, null, group("brezo"), mine)).isZero();
         }
     }
 

@@ -1,0 +1,30 @@
+meta {
+  name: The kraal web is still in Drago
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{url}}/v1/accounts/me/contexts
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{kraal_cookie}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("with its own active group", function () {
+    expect(bru.getVar("carmen_family_group")).to.not.equal(bru.getVar("carmen_kraal_group"));
+    expect(res.body.activeGroupId).to.equal(bru.getVar("carmen_kraal_group"));
+  });
+}
+
+docs {
+  Changing group in the family app does not change it here. Package 02 (S212).
+}

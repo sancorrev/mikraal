@@ -4,6 +4,8 @@ import app.mikraal.access.api.Terms;
 import app.mikraal.access.api.Accounts;
 import app.mikraal.access.api.Sessions;
 import app.mikraal.app.security.SecondFactor;
+import app.mikraal.app.security.SessionCookieFilter;
+import app.mikraal.app.security.Webs;
 import app.mikraal.groups.api.Groups;
 import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.errors.BusinessError;
@@ -11,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -113,12 +116,15 @@ class AccountsController {
     }
 
     @PutMapping(path = "/v1/session/context", consumes = "application/json", produces = "application/json")
-    Map<String, Object> setGroup(@AuthenticationPrincipal Jwt jwt, @RequestBody ContextChange change) {
+    Map<String, Object> setGroup(@AuthenticationPrincipal Jwt jwt, @RequestBody ContextChange change,
+                                 HttpServletRequest request) {
         if (change == null || change.groupId() == null) {
             throw new BusinessError("invalid-request", 400);
         }
         UUID account = accounts.me().id();
-        sessions.setGroup(account, jwt.getClaimAsString("sid"), change.groupId());
+        // Which web it is comes from its validated cookie, never from the body.
+        sessions.setGroup(account, jwt.getClaimAsString("sid"), SessionCookieFilter.web(request).map(Webs.Web::name),
+                change.groupId());
         // The response already reflects the group just set.
         return CurrentContext.with(app.mikraal.platform.context.Context.ofAccount(account, change.groupId()),
                 () -> contexts(jwt));

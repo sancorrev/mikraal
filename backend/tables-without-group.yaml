@@ -62,6 +62,10 @@
   reason: Server-side session (by sid) with the active group (S2). Read before the group is set.
   rls: account
 
+- table: access.session_web_group
+  reason: "Active group of each web of a session (S212). As access.session, it is what says the group, so it is read before the group is set. Only the account itself sees it, not even that group."
+  rls: account
+
 - table: activities.device
   reason: "The browsers of an account, with their Web Push subscription (package 11). They belong to the account in all its groups. Only the account itself sees them."
   rls: account

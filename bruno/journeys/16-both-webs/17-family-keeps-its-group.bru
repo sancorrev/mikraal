@@ -1,0 +1,30 @@
+meta {
+  name: And the family app is in Brezo
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{url}}/v1/accounts/me/contexts
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{family_cookie}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("with its own active group", function () {
+    expect(bru.getVar("carmen_family_group")).to.not.equal(bru.getVar("carmen_kraal_group"));
+    expect(res.body.activeGroupId).to.equal(bru.getVar("carmen_family_group"));
+  });
+}
+
+docs {
+  Each web of the browser has its own active group. Package 02 (S212).
+}

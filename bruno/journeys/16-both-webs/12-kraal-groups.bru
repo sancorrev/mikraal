@@ -21,6 +21,7 @@ assert {
 
 script:post-response {
   bru.setVar("carmen_kraal_group", res.body.contexts.find((c) => c.kraal).groupId);
+  bru.setVar("carmen_family_group", res.body.contexts.find((c) => c.family).groupId);
 }
 
 docs {
