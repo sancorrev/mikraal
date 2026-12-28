@@ -1,0 +1,103 @@
+/* Propuestas 15 a 19. Referencia de diseño, no código para portar. Colores, radios y textos de ../../tokens-app.json. */
+@font-face { font-family: "Bricolage Grotesque"; src: url("../../../../../web/family/app/fonts/BricolageGrotesque.woff2") format("woff2"); font-weight: 200 800; }
+@font-face { font-family: Inter; src: url("../../../../../web/family/app/fonts/Inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --morado: #6F51F6; --morado-oscuro: #3E27B8; --morado-claro: #8A70FF; --morado-suave: #A794FF; --lila: #CFC4FF;
+  --gris: #F2F1F6; --gris-medio: #DEDBE8; --gris-control: #8B879B; --gris-punto: #CBC7D8;
+  --tinta: #12101C; --tinta-suave: #5D5A6B; --blanco: #FFFFFF;
+  --recta: 8px 8px 0 8px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--gris); color: var(--tinta); font: 400 1.0625rem/1.5rem Inter, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+h1, h2, h3, p, ul, dl, dd, figure { margin: 0; padding: 0; }
+ul { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
+svg { flex: none; }
+.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.app { position: relative; max-width: 430px; min-height: 100dvh; margin: 0 auto; background: var(--blanco); display: flex; flex-direction: column; overflow-x: clip; }
+.d { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-weight: 700; letter-spacing: -.035em; text-wrap: balance; overflow-wrap: break-word; }
+.t44 { font-size: min(2.75rem, 15vw); line-height: .98; }
+.t52 { font-size: min(3.25rem, 17vw); line-height: .98; }
+.t34 { font-size: min(2.125rem, 13vw); line-height: 1.09; }
+.t27 { font-size: min(1.6875rem, 11vw); line-height: 1.12; }
+.n { font-variant-numeric: tabular-nums; }
+.f { font-weight: 600; }
+.ayuda { font-size: .9375rem; line-height: 1.3125rem; }
+.suave { color: var(--tinta-suave); }
+.margen { padding-inline: 24px; }
+.col { display: flex; flex-direction: column; }
+.crece { flex: 1; min-width: 0; }
+
+/* Botones y cuadrados, como en 02 a 13 */
+.boton { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 60px; padding: 12px 24px; border-radius: var(--recta); font-weight: 600; background: var(--morado); color: var(--blanco); }
+.boton.centro { justify-content: center; text-align: center; }
+.boton.blanco { background: var(--blanco); color: var(--tinta); }
+.boton.gris { background: var(--gris); color: var(--tinta); }
+.boton.lila { background: var(--lila); color: var(--tinta); }
+.boton.apagado { background: var(--gris-medio); color: var(--tinta-suave); justify-content: center; text-align: center; }
+.cuadro { width: 52px; height: 52px; flex: none; border-radius: 8px; background: var(--gris); display: flex; align-items: center; justify-content: center; }
+.cuadro.blanco { background: var(--blanco); color: var(--tinta); }
+.cuadro.lila { background: var(--lila); }
+.cuadro.morado { background: var(--morado); color: var(--blanco); }
+.cuadro.d { font-size: 19px; }
+.enlace { display: inline-flex; align-items: center; min-height: 48px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.pie { position: sticky; bottom: 0; margin-top: auto; padding: 16px 24px 28px; background: var(--blanco); display: flex; flex-direction: column; gap: 10px; }
+
+/* Zona morada con la pluma cortada */
+.zona { position: relative; overflow: hidden; background: var(--morado); color: var(--blanco); padding: 24px; }
+.zona > :not(.pluma) { position: relative; }
+.zona.cierra { border-radius: 0 0 16px 16px; }
+.pluma { position: absolute; pointer-events: none; }
+.hoja { position: relative; margin-top: -16px; padding: 28px 24px 32px; border-radius: 16px 16px 0 0; background: var(--blanco); }
+
+/* Barra inferior: se separa por color, sin linea */
+.barra { position: sticky; bottom: 0; margin-top: auto; padding: 10px 24px 24px; background: var(--gris); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.barra a { min-height: 52px; padding: 6px 8px; border-radius: var(--recta); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 10px; font-weight: 600; font-size: 1rem; }
+.barra a[aria-current] { background: var(--lila); }
+
+/* Selector de persona */
+.selector { display: flex; flex-wrap: wrap; gap: 8px; }
+.selector button { flex: 1 1 auto; min-height: 52px; padding: 8px 14px; border-radius: var(--recta); background: var(--morado-oscuro); color: var(--blanco); font-weight: 600; text-align: center; }
+.selector [aria-checked=true] { background: var(--blanco); color: var(--tinta); }
+
+/* Lo que te toca lleva fondo; lo que esta en manos del grupo, no */
+.fila { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 12px 16px 12px 12px; border-radius: var(--recta); background: var(--gris); }
+.fila.blanca { background: var(--blanco); color: var(--tinta); padding-left: 20px; }
+.fila.sin { background: none; padding: 8px 0; min-height: 60px; }
+.fila .f, .fila .ayuda { display: block; }
+
+.tramos { display: flex; gap: 5px; }
+.tramos span { flex: 1; height: 10px; border-radius: 9px; background: var(--gris-medio); }
+.tramos .si { background: var(--morado); }
+
+.franja { position: relative; overflow: hidden; padding: 28px 24px 44px; border-radius: 16px 16px 0 0; }
+.franja + .franja { margin-top: -16px; padding-bottom: 28px; }
+.franja > :not(.pluma) { position: relative; }
+.franja.morada { background: var(--morado); color: var(--blanco); }
+.franja.lila { background: var(--lila); }
+
+.campo { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 78px; padding: 12px 20px 10px; border-radius: var(--recta); background: var(--gris); }
+.campo small { display: block; font-weight: 500; font-size: .875rem; line-height: 1.25rem; color: var(--tinta-suave); }
+.campo b { display: block; font-weight: 600; font-size: 1.25rem; line-height: 1.75rem; }
+
+.paginas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pagina { position: relative; min-width: 0; }
+.foto { display: block; width: 100%; aspect-ratio: 165 / 196; border-radius: 12px; overflow: hidden; background: var(--gris-control); }
+.foto svg { display: block; width: 100%; height: 100%; }
+.pagina .quitar { position: absolute; right: 8px; top: 8px; width: 48px; height: 48px; border-radius: 8px; background: var(--blanco); display: flex; align-items: center; justify-content: center; }
+.progreso { height: 5px; border-radius: 9px; background: var(--gris-medio); overflow: hidden; }
+.progreso i { display: block; height: 100%; border-radius: 9px; background: var(--morado); }
+
+.lectura { font-size: 1.125rem; line-height: 1.75rem; display: flex; flex-direction: column; gap: 14px; }
+.respuestas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 10px; }
+.respuestas button { min-height: 96px; padding: 14px 16px; border-radius: var(--recta); background: var(--gris); display: flex; flex-direction: column; justify-content: space-between; gap: 10px; font-weight: 600; }
+.respuestas .punto { width: 28px; height: 28px; border-radius: 50%; background: var(--gris-control); display: flex; align-items: center; justify-content: center; }
+.respuestas [aria-checked=true] { background: var(--morado); color: var(--blanco); }
+.respuestas [aria-checked=true] .punto { background: var(--blanco); color: var(--morado); }
+.par { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+.par dd { font-weight: 600; }
+/* Pantalla baja o letra grande: lo de abajo deja de ir fijo para no tapar el contenido */
+@media (max-height: 34em) { .pie, .barra { position: static; } }
+@media (max-width: 17em) { .fila > .i:last-child, .pluma { display: none; } .paginas { grid-template-columns: 1fr; } .barra { grid-template-columns: 1fr; } }
