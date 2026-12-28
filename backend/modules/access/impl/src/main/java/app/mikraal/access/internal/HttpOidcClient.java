@@ -9,6 +9,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -50,7 +51,7 @@ class HttpOidcClient implements OidcClient {
     }
 
     @Override
-    public URI authorizationUrl(Registration web, boolean signUp, String state, String nonce, String codeChallenge) {
+    public URI authorizationUrl(Registration web, Request request, String state, String nonce, String codeChallenge) {
         Map<String, String> q = new LinkedHashMap<>();
         q.put("response_type", "code");
         q.put("client_id", web.clientId());
@@ -62,9 +63,14 @@ class HttpOidcClient implements OidcClient {
         q.put("code_challenge_method", "S256");
         q.put("ui_locales", Language.current().chain().stream().map(Language::locale)
                 .flatMap(l -> Stream.of(l.toLanguageTag(), l.getLanguage())).distinct().collect(Collectors.joining(" ")));
-        if (signUp) {
+        // Always sent: with it the provider also has to say when the person identified themselves (auth_time).
+        q.put("max_age", String.valueOf(request.maxAge().toSeconds()));
+        if (request.signUp()) {
             // "Initiating User Registration via OpenID Connect 1.0".
             q.put("prompt", "create");
+        } else if (request.maxAge().isZero()) {
+            // max_age counts in whole seconds: with 0, somebody who has just signed in to another web would not be asked.
+            q.put("prompt", "login");
         }
         return URI.create(endpoints.authorization() + "?" + form(q));
     }
@@ -83,11 +89,12 @@ class HttpOidcClient implements OidcClient {
                 .validate(id).getErrors().isEmpty();
         String azp = id.getClaimAsString("azp");
         String sid = id.getClaimAsString("sid");
+        Instant identifiedAt = id.getClaimAsInstant("auth_time");
         if (!ours || (azp != null && !azp.equals(web.clientId())) || !nonce.equals(id.getClaimAsString("nonce"))
-            || id.getSubject() == null || sid == null) {
+            || id.getSubject() == null || sid == null || identifiedAt == null || id.getIssuedAt() == null) {
             throw new Rejected();
         }
-        return new SignedIn(new Identity(id.getSubject(), sid), tokens(answer));
+        return new SignedIn(new Identity(id.getSubject(), sid), Duration.between(identifiedAt, id.getIssuedAt()), tokens(answer));
     }
 
     @Override

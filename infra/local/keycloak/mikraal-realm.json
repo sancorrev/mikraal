@@ -12,8 +12,8 @@
   "bruteForceProtected": true,
   "failureFactor": 10,
   "accessTokenLifespan": 300,
-  "ssoSessionIdleTimeout": 1800,
-  "ssoSessionMaxLifespan": 36000,
+  "ssoSessionIdleTimeout": 2678400,
+  "ssoSessionMaxLifespan": 2678400,
   "revokeRefreshToken": true,
   "refreshTokenMaxReuse": 0,
   "otpPolicyType": "totp",
@@ -69,6 +69,46 @@
         }
       ],
       "secret": "${KEYCLOAK_APP_SECRET}"
+    },
+    {
+      "clientId": "mikraal-kraal",
+      "name": "Kraal web: the backend signs people in on its behalf",
+      "enabled": true,
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "redirectUris": [
+        "http://localhost:3001/v1/session/callback"
+      ],
+      "webOrigins": [],
+      "protocolMappers": [
+        {
+          "name": "mikraal-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "mikraal-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "amr",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-amr-mapper",
+          "config": {
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "secret": "${KEYCLOAK_KRAAL_SECRET}"
     },
     {
       "clientId": "bruno",

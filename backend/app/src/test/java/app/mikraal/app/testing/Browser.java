@@ -29,7 +29,7 @@ public final class Browser {
     private final String web;
     private final int backendPort;
     private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
-    private final Map<String, Map<String, String>> cookies = new LinkedHashMap<>();
+    private Map<String, Map<String, String>> cookies = new LinkedHashMap<>();
     /** Every {@code Set-Cookie} of the backend, whole. */
     public final List<String> setCookies = new ArrayList<>();
     /** Every address opened. */
@@ -38,6 +38,17 @@ public final class Browser {
     public Browser(String web, int backendPort) {
         this.web = web;
         this.backendPort = backendPort;
+    }
+
+    /**
+     * Another web open in this same browser: they share the provider's cookies and, as on {@code localhost}, where cookies
+     * do not tell ports apart, their own too.
+     */
+    public Browser at(String otherWeb) {
+        Browser b = new Browser(otherWeb, backendPort);
+        b.cookies = cookies;
+        cookies.put(otherWeb, cookies());
+        return b;
     }
 
     public Map<String, String> cookies() {
@@ -122,6 +133,9 @@ public final class Browser {
                 .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
         for (int i = 0; i < headers.size(); i += 2) {
             b.header(headers.get(i), headers.get(i + 1));
+        }
+        if (ours) {
+            b.header("X-Forwarded-Host", to.getAuthority());
         }
         Map<String, String> jar = cookies.computeIfAbsent(site, k -> new LinkedHashMap<>());
         if (!jar.isEmpty()) {

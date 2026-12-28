@@ -63,6 +63,7 @@ services:
       SEED_TOTP: "${SEED_TOTP:?Missing .env, copy .env.example}"
       KEYCLOAK_BACKEND_SECRET: "${KEYCLOAK_BACKEND_SECRET:?Missing in .env, copy .env.example}"
       KEYCLOAK_APP_SECRET: "${KEYCLOAK_APP_SECRET:?Missing in .env, copy .env.example}"
+      KEYCLOAK_KRAAL_SECRET: "${KEYCLOAK_KRAAL_SECRET:?Missing in .env, copy .env.example}"
     ports: ["8180:8080"]
     volumes:
       - ./keycloak/mikraal-realm.json:/opt/keycloak/data/import/mikraal-realm.json:ro
@@ -113,6 +114,7 @@ services:
       MIKRAAL_ACTIVITIES_BOARD_INTERVAL_MS: "1000"
       KEYCLOAK_BACKEND_SECRET: "${KEYCLOAK_BACKEND_SECRET:?Missing in .env, copy .env.example}"
       KEYCLOAK_APP_SECRET: "${KEYCLOAK_APP_SECRET:?Missing in .env, copy .env.example}"
+      KEYCLOAK_KRAAL_SECRET: "${KEYCLOAK_KRAAL_SECRET:?Missing in .env, copy .env.example}"
     ports: ["8080:8080"]
     depends_on:
       postgres: { condition: service_healthy }

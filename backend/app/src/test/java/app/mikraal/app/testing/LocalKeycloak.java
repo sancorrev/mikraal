@@ -32,9 +32,9 @@ public final class LocalKeycloak {
     public static final String PASSWORD = "only-for-this-test-run";
     public static final String TOTP_SECRET = "only-for-this-test-totp";
     public static final String APP_SECRET = "only-for-this-test-app";
+    public static final String KRAAL_SECRET = "only-for-this-test-kraal";
     public static final String BACKEND_SECRET = "only-for-this-test-backend";
     public static final String FAMILY = "http://localhost:3000";
-    /** The kraal web does not exist yet: only here, to check that the same session works for it. */
     public static final String KRAAL = "http://localhost:3001";
 
     private static final Network NETWORK = Network.newNetwork();
@@ -43,7 +43,8 @@ public final class LocalKeycloak {
     private static final GenericContainer<?> KEYCLOAK = new GenericContainer<>("keycloak/keycloak:26.8.3")
             .withNetwork(NETWORK).withExposedPorts(8080).withCommand("start-dev", "--import-realm")
             .withEnv("SEED_PASSWORD", PASSWORD).withEnv("SEED_TOTP", TOTP_SECRET)
-            .withEnv("KEYCLOAK_APP_SECRET", APP_SECRET).withEnv("KEYCLOAK_BACKEND_SECRET", BACKEND_SECRET)
+            .withEnv("KEYCLOAK_APP_SECRET", APP_SECRET).withEnv("KEYCLOAK_KRAAL_SECRET", KRAAL_SECRET)
+            .withEnv("KEYCLOAK_BACKEND_SECRET", BACKEND_SECRET)
             .withCopyToContainer(Transferable.of(realm()), "/opt/keycloak/data/import/mikraal-realm.json")
             .waitingFor(Wait.forHttp("/realms/mikraal").forPort(8080).withStartupTimeout(Duration.ofMinutes(4)));
     private static final HttpClient HTTP = HttpClient.newHttpClient();
@@ -75,17 +76,12 @@ public final class LocalKeycloak {
     private LocalKeycloak() {
     }
 
-    /** The repository's realm, plus the made-up kraal web's address and one person with a position but no second factor. */
+    /** The repository's realm, plus one person with a position but no second factor. */
     private static String realm() {
         try {
             String realm = Files.readString(Path.of(System.getProperty("mikraal.root"), "infra/local/keycloak/mikraal-realm.json"));
             tools.jackson.databind.json.JsonMapper json = tools.jackson.databind.json.JsonMapper.builder().build();
             tools.jackson.databind.node.ObjectNode n = (tools.jackson.databind.node.ObjectNode) json.readTree(realm);
-            n.get("clients").forEach(c -> {
-                if (c.get("clientId").asString().equals("mikraal-app")) {
-                    ((tools.jackson.databind.node.ArrayNode) c.get("redirectUris")).add(KRAAL + "/v1/session/callback");
-                }
-            });
             n.get("users").forEach(u -> {
                 if (u.get("username").asString().startsWith("pablo.")) {
                     ((tools.jackson.databind.node.ArrayNode) u.get("credentials")).remove(1);

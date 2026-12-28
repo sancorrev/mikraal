@@ -8,4 +8,7 @@ public interface IdentityProvider {
 
     /** Revokes every session and refresh token of the subject. */
     void closeSessions(String idpSubject);
+
+    /** Ends one session, for every web that shares it: the next one to sign in there identifies themselves. Already over is fine. */
+    void closeSession(String sid);
 }

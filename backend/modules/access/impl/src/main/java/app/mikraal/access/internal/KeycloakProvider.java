@@ -33,16 +33,26 @@ class KeycloakProvider implements IdentityProvider {
 
     @Override
     public void closeSessions(String idpSubject) {
-        String token = token();
-        HttpRequest r = HttpRequest.newBuilder(URI.create(base + "/admin/realms/" + realm + "/users/"
-                        + URLEncoder.encode(idpSubject, StandardCharsets.UTF_8) + "/logout"))
-                .timeout(Duration.ofSeconds(10))
-                .header("Authorization", "Bearer " + token)
-                .POST(HttpRequest.BodyPublishers.noBody()).build();
-        int status = submit(r).statusCode();
+        int status = admin("POST", "/users/" + URLEncoder.encode(idpSubject, StandardCharsets.UTF_8) + "/logout");
         if (status != 204 && status != 200) {
             throw new IllegalStateException("Keycloak responded " + status + " when closing sessions");
         }
+    }
+
+    @Override
+    public void closeSession(String sid) {
+        int status = admin("DELETE", "/sessions/" + URLEncoder.encode(sid, StandardCharsets.UTF_8));
+        // 404: it had already ended.
+        if (status != 204 && status != 200 && status != 404) {
+            throw new IllegalStateException("Keycloak responded " + status + " when closing a session");
+        }
+    }
+
+    private int admin(String method, String path) {
+        return submit(HttpRequest.newBuilder(URI.create(base + "/admin/realms/" + realm + path))
+                .timeout(Duration.ofSeconds(10))
+                .header("Authorization", "Bearer " + token())
+                .method(method, HttpRequest.BodyPublishers.noBody()).build()).statusCode();
     }
 
     private String token() {

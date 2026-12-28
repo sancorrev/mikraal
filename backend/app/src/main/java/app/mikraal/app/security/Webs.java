@@ -1,5 +1,6 @@
 package app.mikraal.app.security;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,22 @@ public class Webs {
 
     public List<Web> all() {
         return all;
+    }
+
+    /**
+     * The web this request came through, as its server says when it forwards it. Only to choose between the cookies of
+     * several webs on the same domain with different ports, as locally: anybody can write this header, so it allows nothing.
+     */
+    public Optional<Web> forwardedBy(HttpServletRequest request) {
+        String host = request.getHeader("X-Forwarded-Host");
+        return all.stream().filter(w -> URI.create(w.origin()).getAuthority().equals(host)).findFirst();
+    }
+
+    /** Those that have this cookie in the request, without the ones that are not the web it came through, if known. */
+    public List<Web> withCookie(SessionCookies cookie, HttpServletRequest request) {
+        Optional<Web> through = forwardedBy(request);
+        return all.stream().filter(w -> through.isEmpty() || through.get().equals(w))
+                .filter(w -> cookie.read(request, w).isPresent()).toList();
     }
 
     public Optional<Web> ofOrigin(String origin) {

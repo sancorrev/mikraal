@@ -45,7 +45,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Package 02, D8: signing in from a browser with a real Keycloak (the local environment's realm), the session in a cookie
- * and the tokens on the server. The kraal web of these tests does not exist: it checks that the same session serves it.
+ * and the tokens on the server; and how long it lasts in each web (S192).
  */
 @ExtendWith(OutputCaptureExtension.class)
 @TestPropertySource(properties = {
@@ -54,9 +54,7 @@ import tools.jackson.databind.json.JsonMapper;
     "mikraal.web-session.family.origin=" + FAMILY,
     "mikraal.web-session.family.client-secret=" + LocalKeycloak.APP_SECRET,
     "mikraal.web-session.kraal.origin=" + KRAAL,
-    "mikraal.web-session.kraal.landing=/landing",
-    "mikraal.web-session.kraal.client-id=mikraal-app",
-    "mikraal.web-session.kraal.client-secret=" + LocalKeycloak.APP_SECRET,
+    "mikraal.web-session.kraal.client-secret=" + LocalKeycloak.KRAAL_SECRET,
     "mikraal.idp.keycloak.secret=" + LocalKeycloak.BACKEND_SECRET
 })
 class WebSessionTest extends IntegrationTest {
@@ -65,6 +63,8 @@ class WebSessionTest extends IntegrationTest {
     static final String COOKIE = "__Host-mikraal-family";
     static final String ANA = "ana.campos@example.com";
     static final String JAVIER = "javier.herrero@example.com";
+    static final String MARTA = "marta.gil@example.com";
+    static final String CARMEN = "carmen.vidal@example.com";
     static final String LANDING = FAMILY + "/entrando";
 
     @DynamicPropertySource
@@ -125,6 +125,17 @@ class WebSessionTest extends IntegrationTest {
     static Browser signIn(Browser b, String email) throws Exception {
         b.submit(b.navigate(start(b, "sign-in", null)), credentials(email));
         assertThat(b.last()).isEqualTo(LANDING);
+        assertThat(stage(b)).isEqualTo("signed-in");
+        return b;
+    }
+
+    /** With password and second factor, both asked for now. */
+    static Browser signInWithCode(Browser b, String email) throws Exception {
+        HttpResponse<String> password = b.navigate(start(b, "sign-in", null));
+        assertThat(password.body()).contains("name=\"password\"");
+        HttpResponse<String> code = b.submit(password, credentials(email));
+        assertThat(code.body()).contains("name=\"otp\"");
+        b.submit(code, Map.of("otp", Browser.totp(LocalKeycloak.TOTP_SECRET)));
         assertThat(stage(b)).isEqualTo("signed-in");
         return b;
     }
@@ -370,9 +381,9 @@ class WebSessionTest extends IntegrationTest {
         }
         problem(browser().call("GET", "/v1/accounts/me", null), 401, "unauthenticated");
 
-        // Keycloak renews for 30 minutes without use.
+        // The families' lasts 30 days.
         Browser expired = signIn(browser(), ANA);
-        later(Duration.ofMinutes(31));
+        later(Duration.ofDays(30).plusSeconds(1));
         problem(expired.call("GET", "/v1/accounts/me", null), 401, "session-closed");
         JsonNode s = state(expired);
         assertThat(s.path("stage").asString()).isEqualTo("anonymous");
@@ -521,12 +532,10 @@ class WebSessionTest extends IntegrationTest {
         // Pablo has a position and here has no second factor.
         Browser pablo = new Browser(KRAAL, port);
         pablo.submit(pablo.navigate(start(pablo, "sign-in", null)), credentials("pablo.ruiz@example.com"));
-        assertThat(pablo.last()).isEqualTo(KRAAL + "/landing");
+        assertThat(pablo.last()).isEqualTo(KRAAL + "/entrando");
         problem(pablo.call("GET", "/v1/kraal/summary", null), 403, "second-factor-required");
 
-        Browser marta = new Browser(KRAAL, port);
-        HttpResponse<String> otp = marta.submit(marta.navigate(start(marta, "sign-in", null)), credentials("marta.gil@example.com"));
-        marta.submit(otp, Map.of("otp", Browser.totp(LocalKeycloak.TOTP_SECRET)));
+        Browser marta = signInWithCode(new Browser(KRAAL, port), MARTA);
         assertThat(read(marta.call("GET", "/v1/accounts/me/contexts", null)).path("secondFactorActive").asBoolean()).isTrue();
         assertThat(marta.call("PUT", "/v1/session/context", "{\"groupId\":\"" + SeedData.group("brezo") + "\"}").statusCode()).isEqualTo(200);
         assertThat(marta.call("GET", "/v1/kraal/summary", null).statusCode()).isEqualTo(200);
@@ -537,6 +546,163 @@ class WebSessionTest extends IntegrationTest {
         renamed.cookies().put(COOKIE, marta.cookies().get("__Host-mikraal-kraal"));
         problem(renamed.call("GET", "/v1/family/home", null), 401, "session-closed");
         problem(signIn(browser(), ANA).call("GET", "/v1/kraal/summary", null), 401, "unauthenticated");
+    }
+
+    // --- How long it lasts in each web, and the provider's single sign-on (S192) ---
+
+    static int me(Browser b) throws Exception {
+        return b.call("GET", "/v1/accounts/me", null).statusCode();
+    }
+
+    @Test
+    void the_kraal_lasts_two_hours_without_use_and_ten_since_signing_in() throws Exception {
+        Browser unused = signInWithCode(new Browser(KRAAL, port), MARTA);
+        assertThat(unused.setCookies.getLast()).doesNotContain("Max-Age=2592000");
+        assertThat(unused.setCookies).anyMatch(c -> c.startsWith("__Host-mikraal-kraal=") && c.contains("Max-Age=36000"));
+        Browser used = signInWithCode(new Browser(KRAAL, port), CARMEN);
+        later(Duration.ofMinutes(119));
+        assertThat(me(used)).isEqualTo(200);
+        later(Duration.ofMinutes(2));
+        problem(unused.call("GET", "/v1/accounts/me", null), 401, "session-closed");
+        assertThat(state(unused).path("ended").asBoolean()).isTrue();
+        // Used every so often, it goes on: 121 minutes so far. Until ten hours, however much it is used.
+        for (int minutes = 121; minutes < 590; minutes += 110) {
+            assertThat(me(used)).as("minute " + minutes).isEqualTo(200);
+            later(Duration.ofMinutes(110));
+        }
+        ((AdjustableClock) clock).reset();
+        later(Duration.ofMinutes(598));
+        assertThat(me(used)).isEqualTo(200);
+        later(Duration.ofMinutes(3));
+        problem(used.call("GET", "/v1/accounts/me", null), 401, "session-closed");
+    }
+
+    @Test
+    void a_familys_lasts_thirty_days_with_or_without_use() throws Exception {
+        Browser b = signIn(browser(), ANA);
+        assertThat(b.setCookies).anyMatch(c -> c.startsWith(COOKIE + "=") && c.contains("Max-Age=2592000"));
+        later(Duration.ofDays(29));
+        assertThat(me(b)).isEqualTo(200);
+        later(Duration.ofDays(1).plusSeconds(1));
+        problem(b.call("GET", "/v1/accounts/me", null), 401, "session-closed");
+    }
+
+    static java.time.Instant expiry(String person) throws Exception {
+        try (Connection c = DriverManager.getConnection(TestDatabase.url(), "access_owner", "access_owner");
+             Statement s = c.createStatement(); ResultSet rs = s.executeQuery("select max(expires_at) from access.web_session "
+                     + "where web = 'kraal' and idp_subject = '" + SeedData.subject(person) + "'")) {
+            rs.next();
+            return rs.getTimestamp(1).toInstant();
+        }
+    }
+
+    @Test
+    void the_use_is_noted_down_once_a_minute_at_most_and_what_needs_no_session_does_not_count() throws Exception {
+        Browser b = signInWithCode(new Browser(KRAAL, port), MARTA);
+        java.time.Instant opened = expiry("marta");
+        later(Duration.ofSeconds(30));
+        assertThat(me(b)).isEqualTo(200);
+        assertThat(expiry("marta")).isEqualTo(opened);
+        later(Duration.ofSeconds(60));
+        // Setting off to sign in again does not use the session.
+        start(b, "sign-in", null);
+        assertThat(expiry("marta")).isEqualTo(opened);
+        assertThat(me(b)).isEqualTo(200);
+        assertThat(Duration.between(opened, expiry("marta"))).isBetween(Duration.ofSeconds(89), Duration.ofSeconds(110));
+    }
+
+    @Test
+    void with_the_family_app_open_the_kraal_asks_for_the_password_and_the_second_factor_again() throws Exception {
+        Browser family = signInWithCode(browser(), MARTA);
+        Browser kraal = family.at(KRAAL);
+        assertThat(stage(kraal)).isEqualTo("anonymous");
+        String url = start(kraal, "sign-in", null);
+        assertThat(Browser.query(url)).containsEntry("client_id", "mikraal-kraal").containsEntry("prompt", "login")
+                .containsEntry("max_age", "0").containsEntry("redirect_uri", KRAAL + "/v1/session/callback");
+        problem(kraal.call("GET", "/v1/kraal/summary", null), 401, "unauthenticated");
+        signInWithCode(kraal, MARTA);
+        assertThat(kraal.call("PUT", "/v1/session/context", "{\"groupId\":\"" + SeedData.group("brezo") + "\"}").statusCode()).isEqualTo(200);
+        assertThat(kraal.call("GET", "/v1/kraal/summary", null).statusCode()).isEqualTo(200);
+        // Both cookies travel to both, as on localhost: each web gets its own.
+        assertThat(family.cookies()).containsKeys(COOKIE, "__Host-mikraal-kraal");
+        assertThat(stage(family)).isEqualTo("signed-in");
+        assertThat(family.call("GET", "/v1/family/home", null).statusCode()).isNotEqualTo(401);
+        problem(family.call("GET", "/v1/kraal/summary", null), 401, "unauthenticated");
+        problem(kraal.call("GET", "/v1/family/home", null), 401, "unauthenticated");
+    }
+
+    @Test
+    void removing_from_the_address_that_the_kraal_asks_again_opens_nothing() throws Exception {
+        Browser family = signInWithCode(browser(), MARTA);
+        Thread.sleep(2500);
+        for (String without : List.of("&prompt=login", "&max_age=0", "&prompt=login|&max_age=0")) {
+            Browser kraal = family.at(KRAAL);
+            String url = start(kraal, "sign-in", null);
+            for (String p : without.split("\\|")) {
+                assertThat(url).contains(p);
+                url = url.replace(p, "");
+            }
+            HttpResponse<String> r = kraal.navigate(url);
+            if (r.statusCode() == 200) {
+                // The provider still asks.
+                assertThat(r.body()).as(without).contains("name=\"password\"");
+                continue;
+            }
+            assertThat(kraal.last()).as(without).isEqualTo(KRAAL + "/entrando?error=sign-in-failed");
+            assertThat(kraal.cookies()).doesNotContainKey("__Host-mikraal-kraal");
+            assertThat(without).contains("prompt");
+        }
+        assertThat(stage(family)).isEqualTo("signed-in");
+    }
+
+    @Test
+    void after_signing_in_to_the_kraal_the_family_app_opens_without_asking_for_a_while() throws Exception {
+        Browser kraal = signInWithCode(new Browser(KRAAL, port), MARTA);
+        Browser family = kraal.at(FAMILY);
+        String url = start(family, "sign-in", null);
+        assertThat(Browser.query(url)).containsEntry("max_age", "1800").doesNotContainKey("prompt");
+        family.navigate(url);
+        assertThat(family.last()).isEqualTo(LANDING);
+        assertThat(stage(family)).isEqualTo("signed-in");
+    }
+
+    @Test
+    void closing_one_web_closes_the_other_of_that_browser_and_neither_gets_stuck() throws Exception {
+        Browser family = signInWithCode(browser(), MARTA);
+        Browser kraal = signInWithCode(family.at(KRAAL), MARTA);
+        Browser elsewhere = signInWithCode(browser(), MARTA);
+        assertThat(kraal.call("DELETE", "/v1/session", null).statusCode()).isEqualTo(204);
+        problem(family.call("GET", "/v1/accounts/me", null), 401, "session-closed");
+        assertThat(state(family).path("ended").asBoolean()).isTrue();
+        assertThat(stage(elsewhere)).isEqualTo("signed-in");
+        signInWithCode(family, MARTA);
+        signInWithCode(kraal, MARTA);
+    }
+
+    @Test
+    void when_the_kraal_expires_the_provider_forgets_the_person_unless_the_family_app_is_open() throws Exception {
+        // What other tests left, some of it used hours later.
+        later(Duration.ofDays(31));
+        sessions.removeExpired();
+        assertThat(count("web_session")).isZero();
+        ((AdjustableClock) clock).reset();
+        Browser shared = signInWithCode(new Browser(KRAAL, port), MARTA);
+        Browser family = signInWithCode(browser(), CARMEN);
+        signInWithCode(family.at(KRAAL), CARMEN);
+        later(Duration.ofMinutes(121));
+        provider.fail = true;
+        try {
+            sessions.removeExpired();
+        } finally {
+            provider.fail = false;
+        }
+        assertThat(count("web_session where web = 'kraal' and idp_subject = '" + SeedData.subject("marta") + "'")).isPositive();
+        sessions.removeExpired();
+        assertThat(count("web_session where web = 'kraal'")).isZero();
+        assertThat(me(family)).isEqualTo(200);
+        // Somebody else on that computer.
+        signInWithCode(shared, CARMEN);
+        assertThat(state(shared).path("account").path("email").asString()).isEqualTo(CARMEN);
     }
 
     // --- What is kept and what is written ---
@@ -562,6 +728,9 @@ class WebSessionTest extends IntegrationTest {
         later(Duration.ofMinutes(61));
         assertThat(sessions.removeExpired()).isPositive();
         assertThat(count("sign_in_attempt")).isZero();
+        assertThat(b.call("GET", "/v1/accounts/me", null).statusCode()).isEqualTo(200);
+        later(Duration.ofDays(30));
+        assertThat(sessions.removeExpired()).isPositive();
         assertThat(count("web_session")).isZero();
     }
 

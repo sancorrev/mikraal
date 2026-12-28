@@ -17,11 +17,21 @@ interface OidcClient {
     record Tokens(String access, String refresh, Duration accessExpiresIn, Duration refreshExpiresIn) {
     }
 
+    /**
+     * What is asked of the provider's pages.
+     *
+     * @param maxAge how long ago the person may have identified themselves there, at most, not to be asked again
+     *               ({@code max_age}); zero always asks ({@code prompt=login})
+     */
+    record Request(boolean signUp, Duration maxAge) {
+    }
+
     /** Who signed in, from the already validated ID token. */
     record Identity(String subject, String sid) {
     }
 
-    record SignedIn(Identity identity, Tokens tokens) {
+    /** @param identifiedAgo time since they identified themselves ({@code auth_time}), by the provider's own clock */
+    record SignedIn(Identity identity, Duration identifiedAgo, Tokens tokens) {
     }
 
     /** The provider answered that the code or the refresh token is not valid. */
@@ -42,9 +52,12 @@ interface OidcClient {
         }
     }
 
-    URI authorizationUrl(Registration web, boolean signUp, String state, String nonce, String codeChallenge);
+    URI authorizationUrl(Registration web, Request request, String state, String nonce, String codeChallenge);
 
-    /** Exchanges the code and validates the ID token: signature, issuer, audience, expiry and nonce. */
+    /**
+     * Exchanges the code and validates the ID token: signature, issuer, audience, expiry and nonce. One that does not say
+     * when the person identified themselves is rejected.
+     */
     SignedIn exchange(Registration web, String code, String verifier, String nonce) throws Rejected;
 
     Tokens renew(Registration web, String refreshToken) throws Rejected;

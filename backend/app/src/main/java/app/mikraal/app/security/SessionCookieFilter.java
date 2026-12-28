@@ -65,10 +65,10 @@ public class SessionCookieFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        List<Web> candidates = webs.all().stream().filter(w -> hasCookie(request, w)).filter(w -> serves(w, path)).toList();
+        List<Web> candidates = webs.withCookie(SessionCookies.SESSION, request).stream().filter(w -> serves(w, path)).toList();
         String origin = request.getHeader(HttpHeaders.ORIGIN);
         if (candidates.size() > 1) {
-            // Only possible with several webs on the same domain, as locally.
+            // Only possible with several webs on the same domain, as locally, and called without their server in between.
             candidates = candidates.stream().filter(w -> w.origin().equals(origin)).toList();
             if (candidates.isEmpty()) {
                 reject(response, HttpStatus.BAD_REQUEST, "invalid-request");
@@ -104,10 +104,6 @@ public class SessionCookieFilter extends OncePerRequestFilter {
             // The provider does not answer. What needs no session goes on; the rest gets this and not a 401.
             request.setAttribute(STATUS, Status.UNAVAILABLE);
         }
-    }
-
-    private static boolean hasCookie(HttpServletRequest request, Web web) {
-        return SessionCookies.SESSION.read(request, web).isPresent();
     }
 
     /** A web's session is only for its own API and the common one. */

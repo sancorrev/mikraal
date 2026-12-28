@@ -2282,7 +2282,8 @@ paths:
         - access
       summary: Closes the session of this browser
       description: |
-        Here and at the identity provider. Without a cookie there is nothing to close (204). If the provider does not
+        Here and at the identity provider, and with it the session of the other web in the same browser: on a shared
+        computer nothing is left open. Without a cookie there is nothing to close (204). If the provider does not
         answer, 503 `unavailable`: the session no longer works here, and repeating the request finishes closing it.
       security:
         - {}
@@ -2375,6 +2376,10 @@ paths:
         Returns the provider's address, where the web takes the person (authorization code with PKCE, `state` and
         `nonce`). Only from one of mikraal's webs, by its `Origin`. `returnTo` is kept for the way back, also if the
         app is closed halfway; anything that is not a path of the web is ignored.
+
+        How long the session lasts depends on the web, by its real use and since signing in: the family app, 30 days
+        and 30 days; the kraal web, 2 hours and 10 hours. The kraal web always asks for the password and the second
+        factor again, even if the person has just signed in to the family app of the same browser.
       security: []
       parameters:
         - $ref: "#/components/parameters/AcceptLanguage"

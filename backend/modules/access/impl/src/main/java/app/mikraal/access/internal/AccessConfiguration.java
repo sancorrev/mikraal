@@ -62,9 +62,7 @@ class AccessConfiguration {
     IdentityProvider identityProvider(Environment env, JsonMapper json) {
         String url = env.getProperty("mikraal.idp.keycloak.url");
         if (url == null || url.isBlank()) {
-            return subject -> {
-                throw new IllegalStateException("No identity provider configured (D4)");
-            };
+            return new NoIdentityProvider();
         }
         return new KeycloakProvider(url, env.getRequiredProperty("mikraal.idp.keycloak.realm"),
                 env.getRequiredProperty("mikraal.idp.keycloak.client"), env.getRequiredProperty("mikraal.idp.keycloak.secret"), json);
@@ -83,23 +81,26 @@ class AccessConfiguration {
 
     /** Without {@code mikraal.web-session.webs} nobody signs in with a browser; the API with a token works the same. */
     @Bean
-    WebSessions webSessions(@Qualifier("accessDb") ModuleDb db, WebSessionStore store, Sessions sessions, JsonMapper json,
-                            Clock clock, Environment env) {
+    WebSessions webSessions(@Qualifier("accessDb") ModuleDb db, WebSessionStore store, Sessions sessions,
+                            IdentityProvider identities, JsonMapper json, Clock clock, Environment env) {
         String p = "mikraal.web-session.";
-        Map<String, OidcClient.Registration> webs = new HashMap<>();
+        Map<String, OidcWebSessions.Web> webs = new HashMap<>();
         for (String web : env.getProperty(p + "webs", String[].class, new String[0])) {
-            webs.put(web, new OidcClient.Registration(env.getRequiredProperty(p + web + ".client-id"),
-                    env.getRequiredProperty(p + web + ".client-secret"),
-                    URI.create(env.getRequiredProperty(p + web + ".origin") + WebSessions.CALLBACK_PATH)));
+            webs.put(web, new OidcWebSessions.Web(
+                    new OidcClient.Registration(env.getRequiredProperty(p + web + ".client-id"),
+                            env.getRequiredProperty(p + web + ".client-secret"),
+                            URI.create(env.getRequiredProperty(p + web + ".origin") + WebSessions.CALLBACK_PATH)),
+                    new OidcWebSessions.Limits(
+                            Duration.ofMinutes(env.getRequiredProperty(p + web + ".idle-minutes", Long.class)),
+                            Duration.ofHours(env.getRequiredProperty(p + web + ".max-hours", Long.class)),
+                            Duration.ofMinutes(env.getRequiredProperty(p + web + ".sign-in-minutes", Long.class)))));
         }
         OidcClient provider = webs.isEmpty() ? null : new HttpOidcClient(new HttpOidcClient.Endpoints(
                 env.getRequiredProperty("mikraal.security.issuer"), URI.create(env.getRequiredProperty(p + "authorization-url")),
                 URI.create(env.getRequiredProperty(p + "token-url")), URI.create(env.getRequiredProperty(p + "revocation-url")),
                 URI.create(env.getRequiredProperty("mikraal.security.jwks"))), json);
-        return new OidcWebSessions(webs, provider, new SignInAttempts(db), store, sessions, clock, new OidcWebSessions.Settings(
-                Duration.ofMinutes(env.getProperty(p + "attempt-minutes", Long.class, 60L)),
-                Duration.ofHours(env.getProperty(p + "max-hours", Long.class, 720L)),
-                Duration.ofMinutes(env.getProperty(p + "idle-minutes", Long.class, 30L))));
+        return new OidcWebSessions(webs, provider, identities, new SignInAttempts(db), store, sessions, clock,
+                Duration.ofMinutes(env.getProperty(p + "attempt-minutes", Long.class, 60L)));
     }
 
     @Bean(destroyMethod = "close")
