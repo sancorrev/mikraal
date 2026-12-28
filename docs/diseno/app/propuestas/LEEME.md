@@ -52,9 +52,9 @@ Las fotos de la 18 son dibujos sin datos. Para repetir las capturas: `node fuent
 
 ---
 
-# Tanda 2 (20 a 26): pendiente de aprobar
+# Tanda 2 (20 a 26, y titular)
 
-**Santiago aún no la ha aprobado (28 dic 2026): no la programes.** Todas de un vistazo: [conjunto-2.png](conjunto-2.png).
+**Aprobada por Santiago el 28 dic 2026, tal como está.** Todas de un vistazo: [conjunto-2.png](conjunto-2.png).
 
 | # | Pantalla | Imágenes, en [pantallas/](pantallas/) |
 |---|---|---|
@@ -67,7 +67,7 @@ Las fotos de la 18 son dibujos sin datos. Para repetir las capturas: `node fuent
 | 26 | Inicio sin grupo | `26-sin-grupo`, `-invitacion`, `-solicitud` |
 | 16 y 20 | Titular de su propia ficha | `20-titular`, `16-titular`, `16-titular-quien-actua` |
 
-## Qué decide Santiago
+## Decidido en la tanda 2
 
 1. **Los hijos, en tarjetas moradas grandes, todas iguales.** Es lo que evita que Familia parezca una lista de ajustes. Con cuatro hijos hay que desplazarse para llegar a «Tu cuenta».
 2. **«Tus datos e idioma» en una sola pantalla**, como en 05. El idioma cambia al tocarlo; lo demás, al guardar.
@@ -76,7 +76,7 @@ Las fotos de la 18 son dibujos sin datos. Para repetir las capturas: `node fuent
 5. **Titular sin hijos: su ficha y su cuenta son una sola pantalla**, la pestaña «Mi ficha». Si además tiene hijos, la pestaña sigue siendo «Familia», su tarjeta es «Yo» y abre `16-titular`.
 6. **«Recogerme» no sale entre lo que alguien puede hacer por una persona adulta.** El derecho existe en el contrato, así que la app debe devolverlo tal como estaba.
 
-## Reglas que propone
+## Reglas que fija
 
 - **20.** Sin permiso para ver una ficha: nombre, sección y quién lo gestiona, sin motivos. Si el estado de los documentos no carga, se dice en la tarjeta; nunca «al día».
 - **22.** De los hijos, solo nombre y apellidos. «No son mis hijos» vale para la invitación entera. Al unirse se va a Inicio. Si es para llevar la propia ficha, dice «Podrás llevar tu propia ficha» y «No soy yo», y después pide confirmar quién puede actuar por ti.
