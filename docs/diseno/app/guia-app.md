@@ -7,6 +7,7 @@ Estilo aprobado por Santiago en diciembre de 2026. **Manda sobre cualquier otra 
 - [tokens-app.json](tokens-app.json), [pluma.svg](pluma.svg) y los logotipos acabados en `-morado` de [logos/](../logos/LEEME.md).
 - [iconos/](iconos/): los de la PWA. El de máscara y el de Apple van a sangre, sin esquinas redondeadas: las pone el sistema.
 - [animacion/animacion-bienvenida.md](animacion/animacion-bienvenida.md): el movimiento de la bienvenida.
+- [propuestas/](propuestas/LEEME.md): pantallas de dentro de la app (15 a 19), **pendientes de aprobar**. No las programes todavía.
 
 Los nombres, correos y grupos de las imágenes son ejemplos.
 
