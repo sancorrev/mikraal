@@ -43,14 +43,18 @@ Cada petición lleva un bloque `docs` con qué hace, quién puede usarla y qué 
 | 12 | Aviso a una sección: a quién llega, push en el móvil de la madre y correo al padre, los dos genéricos, lectura en la app y totales para el scouter. Después, un anuncio que sale de la cuenta de correo del grupo, su lectura confirmada, y esa cuenta que deja de funcionar: el correo sigue saliendo de mikraal y la coordinación recibe el aviso |
 | 13 | Descargar los datos, pedir la baja y eliminar la cuenta |
 | 14 | Aislamiento: una persona del grupo Drago intenta cada operación sensible sobre Brezo |
+| 15 | Entrar como un navegador: Ana pasa por el formulario de Keycloak, vuelve con la sesión en cookie, cambia algo desde la app y no desde otra web, sale, y ni la cookie antigua ni el proveedor la dejan entrar sin contraseña (02) |
 
 Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un reloj que se puede mover **solo en el perfil local**. Un test comprueba que ese endpoint no existe en producción.
 
 ## Entrar
 
-- El inicio de sesión real usa el navegador y PKCE, que no se puede encadenar cómodamente. En el Keycloak **local** hay un cliente `bruno` que admite usuario y contraseña. No puede existir en ningún otro entorno: la configuración de producción no lo incluye y un test lo comprueba.
+- El inicio de sesión real usa el navegador y PKCE; solo lo hace `journeys/15-browser-session`. Para lo demás, en el Keycloak **local** hay un cliente `bruno` que admite usuario y contraseña. No puede existir en ningún otro entorno: la configuración de producción no lo incluye y un test lo comprueba.
 - El segundo paso obligatorio de los cargos no se desactiva para Bruno: el cliente local genera el código con un secreto de prueba de la semilla. El realm local acepta también el código del intervalo siguiente, para que un código calculado al filo de los 30 s no falle (S73).
 - La primera carpeta de cada colección entra con las personas de la semilla y guarda sus tokens: `token_ana`, `token_javier`, `token_troop_coordinator`, `token_secretary`, `token_drago`…
+- **Cookies:** `make bruno` desactiva las que Bruno guarda por su cuenta (`--disable-cookies`), porque irían junto a los
+  tokens y el backend rechaza las dos cosas a la vez. Las peticiones que usan la sesión del navegador la escriben en una
+  cabecera. A mano, en la aplicación de Bruno, conviene desactivar también el envío de cookies.
 - Para verificar un correo nuevo, el recorrido lee el mensaje en el buzón de pruebas local por su API.
 - Las personas nuevas de cada ejecución (quien pide plaza, las familias de los recorridos) se crean con la cuenta de servicio local del backend (`backend_secret`, de `KEYCLOAK_BACKEND_SECRET` en `.env`) por la API de administración de Keycloak, ya con el correo verificado, y se borran al final. El registro completo por el formulario está en `journeys/01-new-family`.
 

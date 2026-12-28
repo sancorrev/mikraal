@@ -19,7 +19,8 @@ pnpm install
 pnpm dev            # http://localhost:3000, con /galeria
 pnpm build && pnpm start   # versión de producción en el puerto 3000, también visible desde la red local
 pnpm test           # pruebas de la función del mosaico (Vitest)
-pnpm e2e            # Playwright en Chromium y WebKit, contra la versión de producción
+pnpm e2e            # Playwright en Chromium y WebKit, contra la versión de producción, con datos de mentira
+pnpm e2e:real       # Playwright en Chromium contra el backend de verdad (antes, make up && make seed)
 ```
 
 `pnpm dev` y `pnpm build` desde `web/` fijan `MIKRAAL_DEPLOYMENT=local`, que enciende los **datos de mentira**. Sin esa
@@ -46,8 +47,7 @@ logotipo, pluma e iconos. Lo generado no se sube: se cambia el JSON o el SVG y s
   cookie `HttpOnly` como irá la real, así que recargar o cerrar la app a mitad retoma el paso, y nada personal queda en
   el navegador. Las contraseñas **no salen del navegador**: el adaptador de mentira no las envía, por eso deja entrar con
   cualquier contraseña a un correo que conoce. Hay una prueba que lo comprueba.
-- Con la API real, `Acceso` responde «todavía no se puede» hasta conectar el proveedor (D8, cerrada el 28 de diciembre;
-  ver «Acceso real»).
+- Con la API real se entra en las páginas del proveedor (D8; ver «Acceso real»).
 - **Al abrir la app** en la bienvenida, si se estaba a mitad de registro o con la sesión abierta, va a ese paso (paquete
   02). Se ve un instante la bienvenida.
 - **Volver en 05** lleva a la bienvenida, no a 04: con el correo ya verificado, el código no tiene sentido. Si se vuelve
@@ -197,23 +197,50 @@ logotipo, pluma e iconos. Lo generado no se sube: se cambia el JSON o el SVG y s
   guardando, faltan datos, lista de espera, error al guardar y al enviar, solo yo, sin conexión, «Qué eres de…» y
   cargando 14.
 
-## Acceso real: lo que falta (diseño breve)
+## Acceso real
 
-D8 se cerró el 28 de diciembre de 2026: crear cuenta, entrar, verificar el correo y recuperar la contraseña son páginas
-del proveedor, con el diseño de mikraal. Va en otra sesión.
+**Parte 1, hecha el 28 de diciembre de 2026.** Con datos reales, «Crear cuenta» y «Ya tengo cuenta» llevan al proveedor y se
+vuelve con la sesión abierta. La sesión y los tokens son del backend (S189): la app solo tiene una cookie que no puede leer.
 
-1. «Crear cuenta» y «Ya tengo cuenta» llevan a una ruta del servidor, que guarda `state`, `nonce` y el verificador PKCE en
-   una cookie de corta vida y redirige al proveedor.
-2. El proveedor devuelve a otra ruta del servidor, que comprueba `state`, cambia el código por los tokens y los guarda en el
-   servidor. Al navegador solo llega un identificador de sesión en cookie `HttpOnly`, `Secure` y `SameSite`.
-3. Las llamadas a `/v1/family` van al mismo dominio con la cookie; el servidor pone el token y lo renueva con rotación. Las
-   que cambian algo llevan protección contra peticiones de otras webs.
-4. Al volver, el servidor dice en qué paso está la persona: «Tus datos» (05), que sigue en la app, o Inicio. La invitación o
-   el grupo por el que llegó se conservan durante la ida y la vuelta.
-5. Cerrar sesión la borra en el servidor y en el proveedor, vacía los borradores y quita la suscripción de push.
+- `proxy.ts` reenvía `/v1/**` al backend (`MIKRAAL_API_URL`, que se lee al arrancar y no al compilar). Sin esa variable, 503.
+- `lib/access` tiene ahora tres piezas: `Access` (paso, «Tus datos» y cerrar sesión, igual en los dos casos), `Provider`
+  (ir al proveedor, real) y `OwnPages` (las pantallas 02 a 04, solo con datos de mentira). `unavailableAccess` ya no existe.
+- `/entrando` es la vuelta del proveedor: el servidor dice el paso y adónde iba. `/entrar`, con datos reales, dice por qué se
+  está ahí (sesión cerrada, no se pudo abrir) y tiene los dos botones. No sale sola hacia el proveedor, para que el botón
+  de volver del navegador no la atrape.
+- **05 crea la cuenta** cuando se viene del proveedor, con las dos casillas de la 03 (S193).
+- **Sesión caducada o cerrada desde otro dispositivo:** cualquier llamada que lo diga lleva a `/entrar` con el mensaje, y al
+  entrar se vuelve a la misma pantalla con el borrador. El borrador es de una cuenta: otra persona no lo ve (S196).
+- Cerrar sesión, aquí o en todos los dispositivos, está en el Inicio provisional. `/invitaciones/{id}` es provisional.
 
-Las pantallas 02, 03 y 04 de la app pasan a ser la referencia para el tema del proveedor y salen de la app; con ellas,
-`signIn`, `signUp`, `verifyEmail` y `resendCode` de `Acceso`. Depende de D4 (qué proveedor) y del dominio.
+**Sin diseño, hecho con los componentes que hay:** `/entrar` con datos reales, `/entrando`, las casillas en 05, los botones
+de cerrar sesión y `/invitaciones/{id}`.
+
+**Contra el contrato:** las pantallas 06 a 14 funcionan con el backend real sin cambiar `/v1/family`.
+
+Para arrancarla contra el backend real, paso a paso: [infra/local/keycloak/README.md](../infra/local/keycloak/README.md).
+
+```
+make up && make seed          # desde la raíz
+cd web && pnpm e2e:real       # 9 pruebas en Chromium, unos 40 segundos; necesita el puerto 3000 libre
+```
+
+`pnpm e2e` sigue sin necesitar Docker. Cada ejecución de `e2e:real` deja unas cuantas cuentas inventadas en el entorno local.
+
+### Parte 2: lo que falta
+
+El diseño de mikraal en las páginas del proveedor, y quitar 02, 03 y 04 de la app con `OwnPages`. Lo que Keycloak 26.8.3
+permite de serie, comprobado en el local:
+
+- **Verificar el correo es con un enlace**, no con un código. El código de seis cifras de la pantalla 04 exige programar una
+  acción propia para Keycloak, u otro proveedor. El enlace dura 5 minutos (configurable) y el correo dice «5 minutos minutos».
+- **El registro pide primero el correo y la contraseña después de verificarlo**, no los dos juntos como la pantalla 03. Así
+  nadie deja preparada una cuenta con el correo de otro. Se puede volver a pedir junta con una opción del registro.
+- **Abrir el enlace en otro navegador** termina en Keycloak, sin volver a la app (S199).
+- **El registro dice «El email ya existe»** (S31), contra el criterio del paquete 02. Evitarlo también exige programar. La
+  recuperación sí responde igual exista o no la cuenta.
+- El aspecto se cambia con un tema (plantillas, CSS y textos). En local salen castellano, catalán y euskera; valenciano, no.
+- La barra «Paso 3 de 3» de 05 ya no cuadra con lo anterior: hay que decidirla con el diseño.
 
 ## Notificaciones push: lo que falta en la app
 
@@ -224,8 +251,9 @@ manejadores `push` y `notificationclick` en `sw.js`. El mensaje trae `id`, `titl
 
 ## Pendiente o sin comprobar
 
-- **WebKit no se ha vuelto a probar tras la fusión del 28 de diciembre:** la red bloquea su descarga
-  (`cdn.playwright.dev`). En Chromium, sí.
+- **WebKit no se ha vuelto a probar desde la fusión del 28 de diciembre**, tampoco con el acceso real: la red bloquea su
+  descarga (`cdn.playwright.dev`). En Chromium, sí. Además, Safari no guarda cookies `Secure` en `http://localhost` (S200).
+- El acceso real en móviles, y con la app instalada en un iPhone: al ir al proveedor y volver cambia de ventana.
 
 - Todo lo probado en WebKit es en Linux, no en un iPhone. El teclado real del iPhone tapando el campo o la acción no se
   puede simular: está probado el cálculo, no el teclado.

@@ -30,8 +30,8 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 Lo que falta en la app (28 dic 2026), con el detalle en [progreso-app.md](../progreso-app.md):
 
 - ¹ **01:** aviso de versión nueva, decir que no hay conexión en la bienvenida, pantalla de arranque del iPhone, y los componentes y la navegación de dentro de la app (barra inferior, pendiente, importe, chip de estado, archivo). Probar en móviles reales.
-- ² **02:** conectar el proveedor de identidad y la sesión en cookie (D4 y D8); hoy todo va contra un servidor de mentira. Recuperar la contraseña, condiciones, privacidad, invitaciones y elegir grupo.
-- ³ **04:** usarla con la API real, que depende del 02. «Para mí», «Ya estoy dentro», escanear el QR, y seguir o retirar una solicitud enviada.
+- ² **02:** entrar con el proveedor y la sesión en cookie ya funcionan en local. Faltan el diseño de mikraal en las páginas del proveedor y retirar las pantallas 02 a 04 (parte 2), elegir el proveedor de producción (D4), condiciones, privacidad, invitaciones y elegir grupo.
+- ³ **04:** ya funciona con la API real, desde buscar grupo hasta enviar la solicitud. «Para mí», «Ya estoy dentro», escanear el QR, y seguir o retirar una solicitud enviada.
 
 Primera versión que se puede enseñar a una familia: **00 a 06**. Se registra, inscribe a su hija, la admiten, entrega un documento y firma los consentimientos.
 

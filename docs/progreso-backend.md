@@ -31,6 +31,66 @@ fuera del repositorio, un `~/.gradle/init.d/mirror.gradle` que antepone el espej
 
 ---
 
+## 02 · Sesión del navegador (28 dic 2026, hecha)
+
+La app entra en las páginas del proveedor y vuelve con la sesión en una cookie. Contrato en `contracts/openapi/access.yaml`:
+
+| Operación | Ruta |
+|---|---|
+| En qué paso está este navegador | `GET /v1/session` |
+| Empezar a entrar o a crear la cuenta | `POST /v1/session/sign-in` |
+| Vuelta del proveedor | `GET /v1/session/callback` |
+| Cerrar esta sesión, aquí y en el proveedor | `DELETE /v1/session` |
+
+**Dónde está.** `access` tiene la interfaz `WebSessions` y, dentro, `OidcWebSessions` (el recorrido), `HttpOidcClient` (OIDC
+estándar, nada propio de Keycloak), `WebSessionStore` y `SignInAttempts` (tablas nuevas, `V3__web_sessions.sql`).
+`app/security/SessionCookieFilter` cambia la cookie por su token **antes** de validarlo, así que hay un solo camino: firma,
+sesión cerrada y segundo paso se miran igual que con `Bearer`. `Webs` lee qué webs hay; hoy solo la de familias.
+`platform/encryption/OpaqueSecret` cifra con una clave que solo tiene el navegador (S189).
+
+| Qué se comprueba, con un Keycloak y un Mailpit reales en contenedores | Prueba de `WebSessionTest` |
+|---|---|
+| Registro completo, correo de Mailpit, «Tus datos» y vuelta al grupo | `a_new_person_signs_up_…`, `if_the_app_is_closed_halfway_…` |
+| Identificador opaco, distinto en cada entrada; el puesto de antemano no vale | `the_browser_only_gets_an_opaque_identifier_…` |
+| `state`, `nonce`, PKCE y emisor que no cuadran; código e intento usados dos veces; intento caducado | `a_state_that_is_not_…`, `a_nonce_or_a_code_verifier_…`, `a_code_works_once_…`, `an_attempt_expires_…` |
+| Sin redirecciones abiertas | `the_way_back_is_only_ever_a_path_of_the_web` |
+| CSRF, y cookie con `Bearer` a la vez | `with_the_cookie_only_its_own_web_…`, `a_cookie_and_a_token_at_once_…` |
+| Cookie inventada, caducada y cerrada; cerrar aquí, todas y con el proveedor caído | `a_made_up_an_expired_…`, `closing_this_session_…`, `closing_all_sessions_…`, `if_the_provider_does_not_answer_…`, `if_closing_all_did_not_reach_…` |
+| 16 peticiones a la vez con el token caducado: una renovación y ninguna pierde la sesión | `many_requests_at_once_…`; cerrar mientras se renueva: `closing_while_it_is_being_renewed_…` |
+| Una cuenta no ve la sesión de otra; fuga entre grupos | `each_session_is_its_accounts_…` |
+| Sin segundo paso no se llega a `/v1/kraal` tampoco con cookie | `without_second_factor_…` |
+| Ni tokens, ni correos, ni identificadores en registros, base de datos o direcciones | `neither_the_log_nor_the_database_…` |
+| Limpieza de lo caducado | `what_has_expired_is_deleted_…` |
+
+Además, `OpaqueSecretTest` y una prueba nueva del realm en `SeedAndKeycloakTest`. Ninguna prueba de arquitectura se ha tocado.
+
+**Bruno.** Las cuatro operaciones en `family/02-account` y `kraal/02-account`, y el recorrido `journeys/15-browser-session`,
+que entra por el formulario de Keycloak. `make bruno` ya no guarda cookies por su cuenta: van escritas en cada petición.
+
+**Qué revisar con más cuidado:** `SessionCookieFilter` (qué cookie vale en cada ruta), `OidcWebSessions.accessToken` (la
+renovación) y `HttpOidcClient` (la validación del token de identidad).
+
+**Configuración de producción:** `mikraal.web-session.webs` y, por web, `origin`, `landing`, `client-id` y `client-secret`;
+más las direcciones de autorización, tokens y revocación. Sin ellas el backend arranca y no deja entrar con cookie.
+
+**Resultados** (tras fusionar la rama): `make test`, 594 pruebas del backend en 67 clases, 0 fallos. `make bruno`, dos veces
+seguidas en verde con las mismas cifras: familia 401 peticiones y 820 comprobaciones, kraal 607 y 1178, recorridos 370 y 632.
+`make bruno-coverage`: 163 de 163, 1378 peticiones.
+
+`make load`, en la misma máquina, antes y después (ms). La prueba entra con `Bearer`: dice que ese camino no se ha
+encarecido. **No mide la cookie**, que añade una consulta a la base de datos por petición.
+
+| | p50 | p95 | p99 | máx. |
+|---|---|---|---|---|
+| Lecturas, antes | 164 | 333 | 429 | 639 |
+| Lecturas, después | 163 | 327 | 406 | 647 |
+| Escrituras, antes | 223 | 397 | 508 | 763 |
+| Escrituras, después | 219 | 402 | 494 | 762 |
+
+Supuestos S189 a S200.
+
+---
+
 ## Fusión con la PWA y Web Push (28 dic 2026, hecha)
 
 Se ha fusionado `claude/gracious-darwin-18owf9`, la app de familias como PWA. En lo que toca a la app manda esa rama. No
@@ -1420,8 +1480,8 @@ Además:
 Resultados (19 dic 2026): `make test`: 110 pruebas del backend en 25 clases, 0 fallos (`cleanTest`, desde cero); contratos 7/7; herramientas 4/4. `make bruno`, dos veces seguidas con el mismo resultado: familia 25
 peticiones y 65 asserts, kraal 25 y 63, recorridos 38 y 87. `make bruno-coverage`: 19/19 operaciones, 88 peticiones.
 
-Supuestos S24 a S31. Pendiente: las pantallas del proveedor con la marca de mikraal y la cookie de sesión de la
-web (son de la web y del proveedor, D4); desbloqueo con huella o cara (app).
+Supuestos S24 a S31. Pendiente: las pantallas del proveedor con la marca de mikraal (parte 2; la cookie de
+sesión se hizo el 28 de diciembre, ver «Sesión del navegador»); desbloqueo con huella o cara (app).
 
 ---
 

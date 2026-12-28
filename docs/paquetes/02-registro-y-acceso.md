@@ -24,7 +24,7 @@ También: entrar, recuperar la contraseña, cerrar sesión en este dispositivo o
 
 ## Técnica
 
-- **Decidido (D8, 28 dic 2026):** crear cuenta, entrar, verificar el correo y recuperar la contraseña son páginas del proveedor, con el diseño de las pantallas 02 a 04. La contraseña no pasa por la app ni por el backend. Hasta conectarlo, la app las enseña con un adaptador de mentira.
+- **Decidido (D8, 28 dic 2026):** crear cuenta, entrar, verificar el correo y recuperar la contraseña son páginas del proveedor, con el diseño de las pantallas 02 a 04. La contraseña no pasa por la app ni por el backend. Conectado el 28 de diciembre de 2026; las pantallas 02 a 04 de la app solo quedan con datos de mentira, hasta la parte 2.
 - OpenID Connect con código de autorización y PKCE, por redirección. El intercambio y los tokens los lleva el servidor; al navegador solo llega la cookie de sesión. Las páginas del proveedor llevan los colores y el logotipo de mikraal.
 - Proveedor tras una interfaz (D4). Ningún módulo salvo `acceso` conoce cuál es.
 - Refresco con rotación. Las sesiones de la app y de la web, en cookie `HttpOnly`, `Secure` y `SameSite`.
@@ -36,6 +36,8 @@ También: entrar, recuperar la contraseña, cerrar sesión en este dispositivo o
 | Mi cuenta y mis datos de contacto | `GET`, `PATCH /v1/cuentas/yo` |
 | Mis contextos (familia o kraal, por grupo) | `GET /v1/cuentas/yo/contextos` |
 | Fijar el grupo activo | `PUT /v1/sesion/contexto` |
+| En qué paso está el navegador, y cerrar esta sesión | `GET`, `DELETE /v1/session` |
+| Ir al proveedor y volver | `POST /v1/session/sign-in`, `GET /v1/session/callback` |
 | Cerrar todas las sesiones | `DELETE /v1/cuentas/yo/sesiones` |
 
 Evento: `acceso.cuenta-creada.v1`.
