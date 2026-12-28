@@ -4,9 +4,20 @@ import { PERSONA_COOKIE, SCENARIO_COOKIE, type PersonaId, type Scenario } from "
 
 export const SAMPLES = "/galeria/marco";
 
+interface Screen {
+  path: string;
+  ready: string;
+  /** Who has to be working to see it, if it is not whoever coordinates the group. */
+  persona?: PersonaId;
+}
+
 /** Every screen there is, and the text that says it has finished loading. */
-export const SCREENS = {
-  inicio: { path: "/", ready: "Aún no hay nada que gestionar" },
+const ALL_SCREENS = {
+  // Only for whoever has nothing to do here yet: the rest go straight to their first destination.
+  inicio: { path: "/", ready: "Aún no hay nada que gestionar", persona: "treasurer" },
+  inscripciones: { path: "/solicitudes/inscripciones", ready: "Nora Quintana Gil" },
+  "lista-de-espera": { path: "/solicitudes/lista-de-espera", ready: "Bruno Vidal Sanz" },
+  documentos: { path: "/solicitudes/documentos", ready: "Lucía Herrero" },
   censo: { path: `${SAMPLES}/censo`, ready: "8 educandos" },
   solicitudes: { path: `${SAMPLES}/solicitudes`, ready: "Carmen Vega" },
   familias: { path: `${SAMPLES}/familias`, ready: "Aún no hay familias" },
@@ -16,12 +27,14 @@ export const SCREENS = {
   cargando: { path: `${SAMPLES}/pagos`, ready: "Cargando…" },
   "segundo-paso": { path: `${SAMPLES}/ajustes`, ready: "Hay que entrar" },
   galeria: { path: "/galeria", ready: "Lo ya cargado sigue a la vista." },
-} as const;
-export type ScreenName = keyof typeof SCREENS;
+} as const satisfies Record<string, Screen>;
+export type ScreenName = keyof typeof ALL_SCREENS;
+export const SCREENS: Readonly<Record<ScreenName, Screen>> = ALL_SCREENS;
 export const SCREEN_NAMES = Object.keys(SCREENS) as ScreenName[];
 
 export async function open(page: Page, name: ScreenName) {
-  const { path, ready } = SCREENS[name];
+  const { path, ready, persona } = SCREENS[name];
+  if (persona) await simulate(page, { persona });
   await page.goto(path);
   if (name !== "galeria") await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByText(ready, { exact: true }).first()).toBeVisible();
@@ -51,3 +64,13 @@ export async function expectNoAxeProblems(page: Page) {
 
 export const expectNoSidewaysScroll = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+/** Counts what the browser asks the server for, by method and path. */
+export function recordRequests(page: Page) {
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(`${request.method()} ${new URL(request.url()).pathname}`));
+  return (pattern: RegExp) => asked.filter((one) => pattern.test(one)).length;
+}
+
+/** One of the people or documents that wait, in the list. */
+export const waiting = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(name) });

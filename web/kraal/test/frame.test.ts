@@ -43,41 +43,66 @@ describe("the bell", () => {
   });
 });
 
-describe("the workspace from the real API", () => {
-  const group = { id: "0193f1a0-0000-7000-8000-000000000214", name: "Brezo 214", timeZone: "Europe/Madrid" };
-  const account = { id: group.id, email: "marta@example.com", name: "Marta", surnames: "Ibáñez", language: "es-ES", terms: {}, version: 1 };
+describe("the way into the real API", () => {
+  const id = (n: number) => `0193f1a0-0000-7000-8000-00000000000${n}`;
+  const group = { id: id(1), name: "Brezo 214", timeZone: "Atlantic/Canary" };
+  const account = { id: id(9), email: "marta@example.com", name: "Marta", surnames: "Ibáñez", language: "es-ES", terms: {}, version: 1 };
+  const context = (n: number, kraal = true) => ({ groupId: id(n), groupName: `Group ${n}`, family: !kraal, kraal });
   const problem = (status: number, code: string) =>
     Response.json({ status, code }, { status, headers: { "Content-Type": "application/problem+json" } });
+  const workspace: Schemas["KraalWorkspace"] = {
+    group,
+    round: { id: id(2), name: "2026–27" },
+    roles: [{ role: "secretary" }, { role: "scouter", section: { id: id(3), name: "Tropa", type: "troop" } }],
+    destinations: ["roster", "documents"],
+  };
 
-  function load(workspace: () => Response) {
-    const send = vi.fn(async (request: Request) =>
-      request.url.endsWith("/v1/kraal/workspace") ? workspace() : Response.json(account),
-    );
-    return apiWorkspaceSource(createKraalApi(createTransport({ send }), "https://kraal.example.com")).workspace(new AbortController().signal);
+  function enter(contexts: Schemas["Contexts"] | Response, work: Schemas["KraalWorkspace"] = workspace) {
+    const asked: string[] = [];
+    const send = vi.fn(async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      asked.push(`${request.method} ${path}`);
+      if (path.endsWith("/contexts")) return contexts instanceof Response ? contexts : Response.json(contexts);
+      if (path.endsWith("/session/context")) return Response.json({ contexts: [], secondFactorActive: true });
+      return Response.json(path.endsWith("/workspace") ? work : account);
+    });
+    const source = apiWorkspaceSource(createKraalApi(createTransport({ send }), "https://kraal.example.com"));
+    return { asked, entry: source.enter(new AbortController().signal) };
   }
 
-  it("takes the group, the round, the positions and the destinations as the server says them", async () => {
-    const roles: Schemas["WorkspaceRole"][] = [
-      { role: "secretary" },
-      { role: "scouter", section: { id: group.id, name: "Tropa", type: "troop" } },
-    ];
-    const answer: Schemas["KraalWorkspace"] = {
-      group, round: { id: group.id, name: "2026–27" }, roles, destinations: ["roster", "documents"],
-    };
-    expect(await load(() => Response.json(answer))).toEqual({
-      group: { name: "Brezo 214", round: "2026–27" },
-      person: { name: "Marta Ibáñez", roles },
-      destinations: ["roster", "documents"],
+  it("takes the group, its time zone, the round, the positions and the destinations as the server says them", async () => {
+    const { entry } = enter({ activeGroupId: id(1), secondFactorActive: true, contexts: [context(1), context(4, false)] });
+    expect(await entry).toEqual({
+      kind: "working",
+      workspace: {
+        group: { ...group, round: "2026–27" },
+        person: { accountId: id(9), name: "Marta Ibáñez", roles: workspace.roles },
+        destinations: ["roster", "documents"],
+        groups: [{ id: id(1), name: "Group 1" }],
+      },
     });
   });
-  it("without an open round there is none, and without destinations none is made up", async () => {
-    const answer: Schemas["KraalWorkspace"] = { group, roles: [{ role: "treasurer" }], destinations: [] };
-    const known = await load(() => Response.json(answer));
-    expect(known.group.round).toBeUndefined();
-    expect(known.destinations).toEqual([]);
+  it("without an open round there is none", async () => {
+    const { entry } = enter({ activeGroupId: id(1), secondFactorActive: true, contexts: [context(1)] }, { ...workspace, round: undefined });
+    expect((await entry)).toMatchObject({ workspace: { group: { round: undefined } } });
   });
-  it("does not let a family in, and asks for the group if none is active", async () => {
-    await expect(load(() => problem(403, "not-linked-to-group"))).rejects.toMatchObject({ code: "not-linked-to-group" });
-    await expect(load(() => problem(409, "no-active-group"))).rejects.toMatchObject({ code: "no-active-group" });
+  it("does not let a family in, and asks for nothing of any group", async () => {
+    const family = enter({ activeGroupId: id(1), secondFactorActive: false, contexts: [context(1, false)] });
+    expect(await family.entry).toEqual({ kind: "not-kraal" });
+    expect(family.asked).toEqual(["GET /v1/accounts/me/contexts"]);
+    expect(await enter(problem(404, "signup-pending")).entry).toEqual({ kind: "not-kraal" });
+  });
+  it("stops whoever came in without the second factor before asking for anything of the group", async () => {
+    const { entry, asked } = enter({ activeGroupId: id(1), secondFactorActive: false, contexts: [context(1)] });
+    expect(await entry).toEqual({ kind: "second-factor" });
+    expect(asked).toHaveLength(1);
+  });
+  it("chooses the only group by itself, and asks which one among several", async () => {
+    const one = enter({ secondFactorActive: true, contexts: [context(1), context(4, false)] });
+    expect(await one.entry).toMatchObject({ kind: "working" });
+    expect(one.asked).toContain("PUT /v1/session/context");
+    const several = enter({ activeGroupId: id(4), secondFactorActive: true, contexts: [context(1), context(2), context(4, false)] });
+    expect(await several.entry).toMatchObject({ kind: "choose-group", groups: [{ id: id(1) }, { id: id(2) }] });
+    expect(several.asked).toHaveLength(1);
   });
 });

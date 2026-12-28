@@ -1,0 +1,32 @@
+import type { Resource } from "../resource";
+import type { Summary } from "../workspace/types";
+
+/** The parts of «Solicitudes» that have a screen, by their key in the summary and in the order they are attended. */
+export const REQUEST_AREAS = {
+  enrollments: "/solicitudes/inscripciones",
+  waitlist: "/solicitudes/lista-de-espera",
+  documents: "/solicitudes/documentos",
+} as const;
+export type RequestArea = keyof typeof REQUEST_AREAS;
+
+export const isRequestArea = (key: string): key is RequestArea => Object.hasOwn(REQUEST_AREAS, key);
+
+export interface OpenArea {
+  key: RequestArea;
+  href: string;
+  /** Missing when the server could not count them. */
+  count?: number;
+}
+
+/** The ones this person decides, as the server says: also those it could not count, which are not «nothing». */
+export function openAreas({ areas, unavailable }: Summary): OpenArea[] {
+  return (Object.keys(REQUEST_AREAS) as RequestArea[]).flatMap((key) => {
+    const area = areas.find((one) => one.key === key);
+    if (!area && !unavailable.includes(key)) return [];
+    return [{ key, href: REQUEST_AREAS[key], count: area?.count }];
+  });
+}
+
+/** How many wait in the areas with a screen. Unknown until the server has answered. */
+export const waitingRequests = (summary: Resource<Summary>): number | undefined =>
+  summary.status === "ready" ? openAreas(summary.data).reduce((sum, { count = 0 }) => sum + count, 0) : undefined;

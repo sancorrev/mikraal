@@ -33,7 +33,7 @@ export function SampleReview({ rejectFails = false }: { rejectFails?: boolean })
     );
   }
   return (
-    <ReviewTray label="Solicitudes por revisar" items={items} openId={openId} onOpen={setOpenId}>
+    <ReviewTray label="Solicitudes por revisar" groups={[{ id: "all", items }]} openId={openId} onOpen={setOpenId}>
       {open && (
         <div className="flex flex-col gap-5">
           <ReviewHeader title={`Cambio de datos de ${open.title}`}>

@@ -3,13 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "generate": "node scripts/generate-api.mjs",
+    "generate": "node scripts/generate-api.mjs && node scripts/copy-pdf-reader.mjs",
     "dev": "pnpm generate && next dev -p 3001",
     "build": "pnpm generate && next build",
     "start": "next start -p 3001",
-    "typecheck": "pnpm generate && tsc --noEmit",
+    "typecheck": "pnpm generate && next typegen && tsc --noEmit",
     "test": "pnpm generate && vitest run",
     "e2e": "playwright test",
+    "e2e:real": "playwright test --config playwright.real.config.ts",
     "check:production": "pnpm generate && next build && node scripts/check-production.mjs"
   },
   "dependencies": {
@@ -19,6 +20,7 @@
     "lucide-react": "1.96.0",
     "next": "16.5.3",
     "openapi-fetch": "0.17.0",
+    "pdfjs-dist": "6.5.438",
     "radix-ui": "1.10.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

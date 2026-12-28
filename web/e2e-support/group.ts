@@ -1,28 +1,29 @@
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { totp } from "./totp";
 
 /**
- * What the group does, through its API: the kraal has no screens yet. And a made-up family ready to use, as the Bruno
+ * What the group does, through its API, for the tests of the family app. And a made-up family ready to use, as the Bruno
  * journeys 04 and 05 make it, so each test has its own and the seed stays as it is. Everything here is local.
  * It is outside both applications on purpose: neither of them, tests included, calls the other's API.
  */
-const BACKEND = process.env.MIKRAAL_API_URL ?? "http://localhost:8080";
+export const BACKEND = process.env.MIKRAAL_API_URL ?? "http://localhost:8080";
 const REALM = "http://localhost:8180/realms/mikraal";
-const BREZO = "019af232-b201-75ae-ba82-4d79846cb045";
+export const BREZO = "019af232-b201-75ae-ba82-4d79846cb045";
 const MARTA = "marta.gil@example.com";
 const IRENE = "irene.molina@example.com";
 
 const env = readFileSync(join(__dirname, "../../.env"), "utf8");
-const setting = (name: string) => {
+export const setting = (name: string) => {
   const value = env.match(new RegExp(`^${name}=(.+)$`, "m"))?.[1]?.trim();
   if (!value) throw new Error(`Missing ${name} in .env: run make up`);
   return value;
 };
 
-const SEED_PASSWORD = setting("SEED_PASSWORD");
+export const SEED_PASSWORD = setting("SEED_PASSWORD");
 
-async function call<T>(method: string, url: string, token: string, body?: unknown): Promise<T> {
+export async function call<T>(method: string, url: string, token: string, body?: unknown): Promise<T> {
   const response = await fetch(url, {
     method,
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "Mikraal-App": "0.1.0" },
@@ -37,14 +38,6 @@ async function token(form: Record<string, string>) {
   const response = await fetch(`${REALM}/protocol/openid-connect/token`, { method: "POST", body: new URLSearchParams(form) });
   if (!response.ok) throw new Error(`The provider's token: ${response.status} ${await response.text()}`);
   return ((await response.json()) as { access_token: string }).access_token;
-}
-
-/** The second factor of the seed's staff (RFC 6238). */
-function totp(secret: string) {
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
-  const mac = createHmac("sha1", secret).update(counter).digest();
-  return String((mac.readUInt32BE(mac.at(-1)! & 15) & 0x7fffffff) % 1_000_000).padStart(6, "0");
 }
 
 const signedIn = new Map<string, { token: string; at: number }>();
@@ -66,12 +59,19 @@ export interface Family {
   email: string;
   surnames: string;
   children: Child[];
+  token: string;
   /** Asks the backend as the app of this person would. */
   ask: <T>(path: string) => Promise<T>;
 }
 
-/** A mother with her children already admitted in Brezo. Troop, all of them: its coordination is Irene. */
-export async function newFamily(...names: string[]): Promise<Family> {
+export interface Mother {
+  email: string;
+  surnames: string;
+  token: string;
+}
+
+/** An account of a mother, in no group yet. */
+export async function newMother(): Promise<Mother> {
   const suffix = randomUUID().slice(0, 8);
   const email = `inside-${suffix}@example.com`;
   const surnames = `Prueba ${suffix}`;
@@ -89,23 +89,36 @@ export async function newFamily(...names: string[]): Promise<Family> {
   const terms = await call<{ version: string }>("GET", `${BACKEND}/v1/terms/current`, mother);
   await call("POST", `${BACKEND}/v1/accounts`, mother, { id: uuidv7(), adult: true, termsVersion: terms.version });
   await call("PATCH", `${BACKEND}/v1/accounts/me`, mother, { name: "Madre", surnames });
+  return { email, surnames, token: mother };
+}
+
+/** She asks for a place in Brezo for a child: in the troop, unless another birth date says otherwise. */
+export async function apply({ surnames, token: mother }: Mother, name: string, birthDate = "2014-04-04"): Promise<string> {
+  const id = uuidv7();
+  await call("POST", `${BACKEND}/v1/family/enrollments`, mother, {
+    id,
+    groupId: BREZO,
+    forWhom: "child",
+    member: { name, surnames, birthDate },
+    guardians: [{ name: "Madre", surnames, relationship: "mother", isMe: true }],
+    emergencyContact: { name: `Abuela ${surnames}`, phone: "+34 600 000 000" },
+  });
+  await call("POST", `${BACKEND}/v1/family/enrollments/${id}/submit`, mother);
+  return id;
+}
+
+/** A mother with her children already admitted in Brezo. Troop, all of them: its coordination is Irene. */
+export async function newFamily(...names: string[]): Promise<Family> {
+  const applicant = await newMother();
+  const { email, surnames, token: mother } = applicant;
   const children: Child[] = [];
   for (const name of names) {
-    const id = uuidv7();
-    await call("POST", `${BACKEND}/v1/family/enrollments`, mother, {
-      id,
-      groupId: BREZO,
-      forWhom: "child",
-      member: { name, surnames, birthDate: "2014-04-04" },
-      guardians: [{ name: "Madre", surnames, relationship: "mother", isMe: true }],
-      emergencyContact: { name: `Abuela ${surnames}`, phone: "+34 600 000 000" },
-    });
-    await call("POST", `${BACKEND}/v1/family/enrollments/${id}/submit`, mother);
+    const id = await apply(applicant, name);
     const admitted = await call<{ memberId: string }>("POST", `${BACKEND}/v1/kraal/enrollments/${id}/admit`, await staff(MARTA), { confirmOverCapacity: true });
     children.push({ id: admitted.memberId, name });
   }
   await call("PUT", `${BACKEND}/v1/session/context`, mother, { groupId: BREZO });
-  return { email, surnames, children, ask: (path) => call("GET", `${BACKEND}${path}`, mother) };
+  return { email, surnames, children, token: mother, ask: (path) => call("GET", `${BACKEND}${path}`, mother) };
 }
 
 export interface Overview {
@@ -124,7 +137,7 @@ export async function changeRights(child: Child, rights: string[]) {
   await call("PUT", `${BACKEND}/v1/kraal/members/${child.id}/guardians/${record.guardians[0]!.personId}/rights`, marta, { rights, reason: "Made-up custody ruling" });
 }
 
-function uuidv7() {
+export function uuidv7() {
   const time = Date.now().toString(16).padStart(12, "0");
   const random = randomUUID().replaceAll("-", "");
   return `${time.slice(0, 8)}-${time.slice(8)}-7${random.slice(13, 16)}-${random.slice(16, 20)}-${random.slice(20)}`;

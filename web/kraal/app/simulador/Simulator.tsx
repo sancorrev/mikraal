@@ -18,9 +18,12 @@ const ANSWERS: readonly FilterOption<Scenario>[] = [
   { id: "slow", label: "Lento (2,5 s)" },
   { id: "error", label: "Falla" },
   { id: "offline", label: "Sin conexión" },
-  { id: "signed-out", label: "Sesión terminada" },
+  { id: "signed-out", label: "Sin sesión" },
+  { id: "session-ended", label: "Sesión terminada" },
   { id: "no-second-factor", label: "Sin segundo paso" },
-  { id: "no-group", label: "Sin grupo" },
+  { id: "family-account", label: "Cuenta de familia" },
+  { id: "several-groups", label: "Varios grupos" },
+  { id: "overtaken", label: "Otra persona se adelanta" },
 ];
 
 const remember = (cookie: string, value: string) => {

@@ -64,8 +64,12 @@ describe("transport", () => {
   });
 
   it("gives up when the answer takes too long", async () => {
-    const send: Send = (request) =>
-      new Promise((_, reject) => request.signal.addEventListener("abort", () => reject(request.signal.reason)));
+    // Kept, as a real request on its way is: Node only holds its signal weakly, and lost it now and then.
+    const onTheWay: Request[] = [];
+    const send: Send = (request) => {
+      onTheWay.push(request);
+      return new Promise((_, reject) => request.signal.addEventListener("abort", () => reject(request.signal.reason)));
+    };
     expect((await failure(transport(send)(new Request(URL_, { method: "POST" })))).code).toBe("timeout");
   });
 

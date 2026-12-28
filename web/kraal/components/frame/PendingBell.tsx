@@ -2,15 +2,18 @@
 
 import { shortDate } from "@mikraal/common/formats";
 import { Bell } from "lucide-react";
+import Link from "next/link";
 import { useId } from "react";
+import { cn } from "@/lib/cn";
 import { areaKey, errorKey } from "@/lib/i18n";
 import { bellState } from "@/lib/pending";
+import { isRequestArea, REQUEST_AREAS } from "@/lib/requests/areas";
 import type { Resource } from "@/lib/resource";
-import { deviceTimeZone } from "@/lib/time-zone";
 import type { Summary } from "@/lib/workspace/types";
 import { useTexts, useTextsLocale } from "../Texts";
 import { Button } from "../ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { useFrame } from "./FrameContext";
 
 /** What is waiting for a decision of this person, by area: only names and numbers, never any content. */
 export function PendingBell({ summary }: { summary: Resource<Summary> }) {
@@ -40,6 +43,7 @@ export function PendingBell({ summary }: { summary: Resource<Summary> }) {
 
 function PendingAreas({ summary }: { summary: Resource<Summary> }) {
   const t = useTexts();
+  const { timeZone } = useFrame().workspace.group;
   const locale = useTextsLocale();
   if (summary.status === "loading") return <p role="status">{t("common.loading")}</p>;
   if (summary.status === "failed") return <p>{t(errorKey(summary.problem))}</p>;
@@ -49,16 +53,13 @@ function PendingAreas({ summary }: { summary: Resource<Summary> }) {
       {waiting.length > 0 && (
         <ul className="flex flex-col gap-3">
           {waiting.map((area) => (
-            <li key={area.key} className="flex items-baseline justify-between gap-4">
-              <span className="flex flex-col">
-                <span className="text-strong">{t(areaKey(area.key))}</span>
-                {area.oldestSince && (
-                  <span className="text-small text-ink-soft">
-                    {t("bell.since", { date: shortDate(area.oldestSince, deviceTimeZone(), locale) })}
-                  </span>
-                )}
-              </span>
-              <span className="text-strong tabular-nums">{area.count}</span>
+            <li key={area.key}>
+              <PendingArea
+                href={isRequestArea(area.key) ? REQUEST_AREAS[area.key] : undefined}
+                name={t(areaKey(area.key))}
+                since={area.oldestSince ? t("bell.since", { date: shortDate(area.oldestSince, timeZone, locale) }) : undefined}
+                count={area.count}
+              />
             </li>
           ))}
         </ul>
@@ -66,5 +67,36 @@ function PendingAreas({ summary }: { summary: Resource<Summary> }) {
       {!summary.data.complete && <p className="text-small">{t("bell.incomplete")}</p>}
       {summary.data.complete && waiting.length === 0 && <p>{t("bell.empty")}</p>}
     </>
+  );
+}
+
+interface PendingAreaProps {
+  /** Where it is attended. Without a screen yet, it is said that it cannot be done here. */
+  href?: string;
+  name: string;
+  since?: string;
+  count: number;
+}
+
+function PendingArea({ href, name, since, count }: PendingAreaProps) {
+  const t = useTexts();
+  const content = (
+    <>
+      <span className="flex flex-col">
+        <span className="text-strong">{name}</span>
+        {since && <span className="text-small text-ink-soft">{since}</span>}
+        {!href && <span className="text-small text-ink-soft">{t("bell.elsewhere")}</span>}
+      </span>
+      <span className="text-strong tabular-nums">{count}</span>
+    </>
+  );
+  const look = "flex min-h-control items-center justify-between gap-4";
+  if (!href) return <div className={look}>{content}</div>;
+  return (
+    <PopoverClose asChild>
+      <Link href={href} prefetch={false} className={cn(look, "pressable -mx-3 corner bg-surface px-3 py-2")}>
+        {content}
+      </Link>
+    </PopoverClose>
   );
 }

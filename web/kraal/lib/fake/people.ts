@@ -1,6 +1,16 @@
 import type { Schemas } from "../api/client";
 import type { PersonaId } from "./simulation";
 
+/** What each position decides in the fake server: `undefined`, nothing; `all`, the whole group. */
+interface Reach {
+  /** The sections whose applications they decide. */
+  enrollments?: "all" | readonly string[];
+  medical?: "all" | readonly string[];
+  administrative?: "all";
+  /** Areas with no screen yet: only their number. */
+  others: readonly Schemas["SummaryArea"][];
+}
+
 /** Invented people, each with what the server offers to their position today. The server decides it, not this list. */
 interface Persona {
   name: string;
@@ -8,17 +18,23 @@ interface Persona {
   email: string;
   roles: readonly Schemas["WorkspaceRole"][];
   destinations: readonly Schemas["WorkspaceDestination"][];
-  areas: readonly Schemas["SummaryArea"][];
+  reach: Reach;
 }
 
-const area = (key: string, count: number, oldestSince: string): Schemas["SummaryArea"] => ({
-  key,
-  count,
-  oldestSince,
-  inbox: { name: key, filter: { status: "submitted" } },
+const section = (id: string, name: string, type: Schemas["SectionSummary"]["type"]): Schemas["SectionSummary"] => ({
+  id: `0193f1a0-0000-7000-8000-0000000005${id}`,
+  name,
+  type,
 });
 
-const TROOP: Schemas["SectionSummary"] = { id: "0193f1a0-0000-7000-8000-0000000005e3", name: "Tropa", type: "troop" };
+export const FAKE_SECTIONS = {
+  beavers: section("e1", "Castores", "beavers"),
+  cubs: section("e2", "Manada", "cubs"),
+  troop: section("e3", "Tropa", "troop"),
+  rovers: section("e5", "Clan", "rovers"),
+} as const;
+
+const TROOP = FAKE_SECTIONS.troop;
 
 export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
   "group-coordinator": {
@@ -27,11 +43,14 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
     email: "marta.ibanez@example.com",
     roles: [{ role: "group_coordinator" }],
     destinations: ["applications", "roster", "families", "documents", "communication", "settings"],
-    areas: [
-      area("enrollments", 5, "2026-10-28T17:20:00Z"),
-      area("documents", 3, "2026-11-01T09:05:00Z"),
-      area("data-changes", 1, "2026-11-02T20:41:00Z"),
-    ],
+    reach: {
+      enrollments: "all",
+      medical: "all",
+      administrative: "all",
+      others: [
+        { key: "data-changes", count: 1, oldestSince: "2026-11-02T20:41:00Z", inbox: { name: "data-changes", filter: {} } },
+      ],
+    },
   },
   "section-coordinator": {
     name: "Nuria",
@@ -39,7 +58,7 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
     email: "nuria.pardo@example.com",
     roles: [{ role: "section_coordinator", section: TROOP }],
     destinations: ["applications", "roster", "documents", "communication"],
-    areas: [area("enrollments", 1, "2026-10-30T08:12:00Z")],
+    reach: { enrollments: [TROOP.id], medical: [TROOP.id], others: [] },
   },
   secretary: {
     name: "Irene",
@@ -47,7 +66,7 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
     email: "irene.soto@example.com",
     roles: [{ role: "secretary" }],
     destinations: ["applications", "roster", "families", "documents", "communication"],
-    areas: [],
+    reach: { administrative: "all", others: [] },
   },
   treasurer: {
     name: "Óscar",
@@ -55,7 +74,7 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
     email: "oscar.benitez@example.com",
     roles: [{ role: "treasurer" }],
     destinations: [],
-    areas: [],
+    reach: { others: [] },
   },
   scouter: {
     name: "Alba",
@@ -63,9 +82,13 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
     email: "alba.morales@example.com",
     roles: [{ role: "scouter", section: TROOP }],
     destinations: ["roster", "documents", "communication"],
-    areas: [],
+    reach: { others: [] },
   },
 };
+
+export const FAKE_ACCOUNT_ID = "0193f1a0-0000-7000-8000-00000000a001";
+/** Somebody else of the same kraal. */
+export const FAKE_COLLEAGUE_ID = "0193f1a0-0000-7000-8000-00000000a002";
 
 export const FAKE_GROUP = {
   id: "0193f1a0-0000-7000-8000-000000000214",
@@ -73,3 +96,6 @@ export const FAKE_GROUP = {
   timeZone: "Europe/Madrid",
   round: { id: "0193f1a0-0000-7000-8000-000000002627", name: "2026–27" },
 } as const;
+
+/** The other one of whoever works in two. */
+export const FAKE_OTHER_GROUP = { ...FAKE_GROUP, id: "0193f1a0-0000-7000-8000-000000000077", name: "Drago 77", timeZone: "Atlantic/Canary" } as const;

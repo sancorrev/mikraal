@@ -9,6 +9,8 @@ interface FrameData {
   workspace: Workspace;
   destinations: readonly Destination[];
   summary: Resource<Summary>;
+  /** After deciding something: the counters are only asked for when the person has done something. */
+  refreshSummary: () => void;
 }
 
 const FrameContext = createContext<FrameData | undefined>(undefined);
