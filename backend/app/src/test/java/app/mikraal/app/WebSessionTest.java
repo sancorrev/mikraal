@@ -393,6 +393,21 @@ class WebSessionTest extends IntegrationTest {
     }
 
     @Test
+    void a_family_stays_in_for_thirty_days_and_not_one_more_however_much_it_is_used() throws Exception {
+        Browser b = browser();
+        List<String> cookie = signIn(b, ANA).cookies().containsKey(COOKIE) ? List.of(b.cookies().get(COOKIE)) : List.of();
+        // Weeks without opening the app.
+        later(Duration.ofDays(20));
+        assertThat(b.call("GET", "/v1/accounts/me", null).statusCode()).isEqualTo(200);
+        later(Duration.ofDays(9));
+        assertThat(b.call("GET", "/v1/accounts/me", null).statusCode()).isEqualTo(200);
+        // The same session all along, and using it does not make it longer.
+        assertThat(cookie).containsExactly(b.cookies().get(COOKIE));
+        later(Duration.ofDays(1).plusMinutes(1));
+        problem(b.call("GET", "/v1/accounts/me", null), 401, "session-closed");
+    }
+
+    @Test
     void closing_this_session_ends_it_here_and_at_the_provider() throws Exception {
         Browser b = signIn(browser(), ANA);
         Browser copy = browser();

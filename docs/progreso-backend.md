@@ -87,6 +87,9 @@ encarecido. **No mide la cookie**, que añade una consulta a la base de datos po
 | Escrituras, antes | 223 | 397 | 508 | 763 |
 | Escrituras, después | 219 | 402 | 494 | 762 |
 
+**Duración (S192, decidido el 28 dic 2026):** 30 días desde que se entra, en el realm local y en `max-hours`. Lo prueban
+`a_family_stays_in_for_thirty_days_…` y `SeedAndKeycloakTest`.
+
 Supuestos S189 a S199 y S207.
 
 ---

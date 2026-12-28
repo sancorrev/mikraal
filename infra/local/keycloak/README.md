@@ -9,6 +9,8 @@ decided and the backend only speaks standard OIDC).
   second factor with the `SEED_TOTP` secret.
 - Client `mikraal-app`: authorization code with PKCE for the family app. Confidential: only the backend has its secret
   (`KEYCLOAK_APP_SECRET` from `.env`), and the only way back is `http://localhost:3000/v1/session/callback`.
+- Client `mikraal-kraal`: the same for the kraal web, which signs in on its own (S191). Its secret is
+  `KEYCLOAK_KRAAL_SECRET` and its only way back, `http://localhost:3001/v1/session/callback`.
 - Client `bruno`: username and password (plus the code if there is a second factor). **It must not exist in any
   other environment**: it only lives in this file, which is never deployed.
 - Tokens last 5 minutes and carry the `mikraal-api` audience and the session `sid`. Those of the `bruno` client
@@ -22,15 +24,20 @@ decided and the backend only speaks standard OIDC).
   `amr` mapper says in the token whether the login used a second factor. Without them the claim is empty.
 - Client `mikraal-backend` (secret `KEYCLOAK_BACKEND_SECRET` from `.env`): service account only, with
   `manage-users` and the `kc-admin-api` scope, which adds the admin API audience. The backend uses it to close
-  all of a person's sessions.
+  all of a person's sessions, or the one of a browser when it signs out or when the kraal's ends.
 - Email verification is required; emails go to Mailpit (http://localhost:8025).
 - Sign-up asks only for the email (the user profile leaves the name to the administrator: the app asks for it in "Your
   details") and, once verified, for a password of at least 12 characters. The link in the email lasts 5 minutes.
-- A refresh token works once, and a session lasts 30 minutes without use and 10 hours at most (S192).
+- A refresh token works once. **How long a session lasts is decided by the backend** (`mikraal.web-session` in
+  `application.yaml`, S192): the family app, 30 days; the kraal web, 2 hours without use and 10 hours at most. The realm
+  keeps the person for 31 days, only so as not to end it before. `bruno` keeps its own shorter one.
+- That the provider remembers the person does not open the kraal web: the backend sends `prompt=login` and `max_age=0`,
+  and checks in the token (`auth_time`, `amr`) that password and second factor have just been asked for.
 
 ## Running the family app against the real backend
 
-1. `.env` needs `KEYCLOAK_APP_SECRET`. A new one has it (`make up` copies `.env.example`); add the line to an older one.
+1. `.env` needs `KEYCLOAK_APP_SECRET` and `KEYCLOAK_KRAAL_SECRET`. A new one has them (`make up` copies `.env.example`);
+   add the lines to an older one.
 2. From the root: `make up && make seed`. Keycloak only imports the realm when it is created: if it was already there
    from before this change, `docker compose -f infra/local/compose.yml --env-file .env up -d --force-recreate keycloak`.
 3. From `web/`: `pnpm install`, and then

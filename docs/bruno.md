@@ -44,12 +44,13 @@ Cada petición lleva un bloque `docs` con qué hace, quién puede usarla y qué 
 | 13 | Descargar los datos, pedir la baja y eliminar la cuenta |
 | 14 | Aislamiento: una persona del grupo Drago intenta cada operación sensible sobre Brezo |
 | 15 | Entrar como un navegador: Ana pasa por el formulario de Keycloak, vuelve con la sesión en cookie, cambia algo desde la app y no desde otra web, sale, y ni la cookie antigua ni el proveedor la dejan entrar sin contraseña (02) |
+| 16 | Las dos webs en un navegador: Carmen entra en la app de familias y después en la web del kraal, que vuelve a pedirle contraseña y código; ninguna sesión vale en la otra web, y salir de una cierra las dos (02) |
 
 Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un reloj que se puede mover **solo en el perfil local**. Un test comprueba que ese endpoint no existe en producción.
 
 ## Entrar
 
-- El inicio de sesión real usa el navegador y PKCE; solo lo hace `journeys/15-browser-session`. Para lo demás, en el Keycloak **local** hay un cliente `bruno` que admite usuario y contraseña. No puede existir en ningún otro entorno: la configuración de producción no lo incluye y un test lo comprueba.
+- El inicio de sesión real usa el navegador y PKCE; solo lo hacen `journeys/15-browser-session` y `journeys/16-both-webs`. Para lo demás, en el Keycloak **local** hay un cliente `bruno` que admite usuario y contraseña. No puede existir en ningún otro entorno: la configuración de producción no lo incluye y un test lo comprueba.
 - El segundo paso obligatorio de los cargos no se desactiva para Bruno: el cliente local genera el código con un secreto de prueba de la semilla. El realm local acepta también el código del intervalo siguiente, para que un código calculado al filo de los 30 s no falle (S73).
 - La primera carpeta de cada colección entra con las personas de la semilla y guarda sus tokens: `token_ana`, `token_javier`, `token_troop_coordinator`, `token_secretary`, `token_drago`…
 - **Cookies:** `make bruno` desactiva las que Bruno guarda por su cuenta (`--disable-cookies`), porque irían junto a los

@@ -1,7 +1,6 @@
 package app.mikraal.groups.internal;
 
 import app.mikraal.access.api.FgaObject;
-import app.mikraal.access.api.Forbidden;
 import app.mikraal.access.api.Permissions;
 import app.mikraal.access.api.Relations;
 import app.mikraal.groups.api.DocumentReview;

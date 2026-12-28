@@ -53,27 +53,28 @@ producción ni siquiera son rutas.
   pantalla con `unauthenticated`, `session-closed` o `second-factor-required` acaba en él, y borra de la vista lo cargado.
 - `lib/api/index.ts`: por donde salen todas las llamadas, al mismo dominio y con la cookie. Si hace falta una cabecera contra
   peticiones de otras webs, va ahí.
-- Falta quién lleva `/v1/**` del dominio de la web al backend. Es parte del acceso.
+- Falta quién lleva `/v1/**` del dominio de la web al backend. Es parte del acceso. Tiene que mandar `X-Forwarded-Host`, como
+  hace la app: en local las dos webs comparten las cookies de `localhost` y el backend elige con eso.
+- El backend ya la admite: cliente propio en Keycloak, origen `http://localhost:3001`, vuelta a `/entrando` (S191). La sesión
+  dura 2 horas sin uso y 10 desde que se entra, y entrar pide siempre contraseña y segundo paso (S192). Cada petición con la
+  cookie cuenta como uso: si se añade un refresco automático, no debe contar.
 - Cerrar sesión y cambiar de grupo irán en la persona y el grupo del menú, que hoy no son botones.
 
-## Lo que falta en el contrato (S200 y S203)
+## Quién trabaja y qué puede abrir (S200, hecho el 28 de diciembre de 2026)
 
-Para el menú, el contrato solo da el grupo (`/v1/accounts/me/contexts`) y la persona (`/v1/accounts/me`). **Mientras no diga los
-destinos, la web de producción no ofrecerá ninguno, aunque su pantalla exista.** Propuesta, para decidir en el contrato:
+`GET /v1/kraal/workspace` da el grupo con su zona horaria, la ronda abierta si la hay, los cargos y los destinos. El servidor
+decide los destinos; la web solo los enseña, y solo los que tienen pantalla.
 
-```
-GET /v1/kraal/workspace
-{
-  "group": { "id": "…", "name": "Brezo 214", "timeZone": "Europe/Madrid" },
-  "round": { "id": "…", "name": "2026–27" },                      // falta si no hay ninguna abierta
-  "roles": [ { "role": "section_coordinator", "section": { "id": "…", "name": "Tropa" } } ],
-  "destinations": [ "applications", "roster", "communication" ]
-}
-```
+- La forma es la propuesta, con un añadido: la sección lleva su tipo (`troop`), porque ya existía `SectionSummary` y así no hay
+  dos formas de decir lo mismo.
+- `lib/workspace/api-source.ts` lee la operación. El nombre de la persona sigue saliendo de `/v1/accounts/me`.
+- Los cargos llegan como códigos y el texto lo escribe el menú con el catálogo («Coordinación de Tropa»). Si hay varios, salen
+  todos. Por eso cambian también `lib/workspace/types.ts`, `Navigation.tsx` y el catálogo.
+- El servidor de mentira responde lo mismo que el real para cada cargo: **Actividades y Pagos ya no salen** (no existen aún), y
+  Tesorería no ve ninguno. Sin segundo paso ya no se dibuja el marco: se dice qué falta. Las capturas se han actualizado.
+- **Sin usar todavía:** la zona horaria del grupo. Las fechas siguen en la del dispositivo.
 
-- `destinations` lo calcula el servidor con `Permissions`, de una sola vez. La web solo lo enseña.
-- `roles` son códigos; el texto («Coordinación de Tropa») lo pone la web.
-- Al existir, solo cambia `lib/workspace/api-source.ts`.
+El fallo del contrato (S203) está corregido y el generador de tipos ya no lo compensa.
 
 ## Aspecto: el de la app de familias
 
@@ -120,5 +121,5 @@ Más, en [decisiones-abiertas.md](decisiones-abiertas.md), S200 a S206.
 - **WebKit y Safari:** la red bloquea su descarga (`cdn.playwright.dev`). Falta añadirlo a `playwright.config.ts` con sus capturas.
 - TalkBack, VoiceOver y NVDA de verdad: solo están probados los nombres, papeles y estados que reciben.
 - Móviles reales. La letra al 200 % se prueba cambiando el tamaño base, no con el ajuste del sistema.
-- El backend real: todo va contra el servidor de mentira, cuyas respuestas llevan los tipos del contrato.
+- El backend real desde el navegador: todo va contra el servidor de mentira, cuyas respuestas llevan los tipos del contrato.
 - `web.yml` no se ha ejecutado todavía en GitHub.
