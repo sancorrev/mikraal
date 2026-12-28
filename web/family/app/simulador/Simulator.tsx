@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { OptionGroup } from "@/components/controls";
-import { Button, Headline, Subtitle } from "@/components/ui";
+import { Button, ButtonLink, Headline, Notice, Subtitle } from "@/components/ui";
 import { access } from "@/lib/access";
+import { FAMILIES, type FamilyName } from "@/lib/fake/family/names";
 import { FAKE_CODE, parseScenario, SCENARIO_COOKIE, SCENARIOS, type Scenario } from "@/lib/fake/scenario";
 
 const LABELS: Record<Scenario, string> = {
@@ -12,6 +13,22 @@ const LABELS: Record<Scenario, string> = {
   lento: "Lento (2,5 s)",
   error: "Falla",
   "sin-conexion": "Sin conexión",
+};
+
+const FAMILY_LABELS: Record<FamilyName, string> = {
+  "sin-grupo": "Sin grupo",
+  familia: "Nora y Mario, con pendientes",
+  "al-dia": "Todo al día",
+  "muchos-pendientes": "Muchos pendientes",
+  "area-caida": "Un área sin cargar",
+  "sin-permiso": "Sin permiso para firmar",
+  "firmar-varios": "Firmar por los dos",
+  "documento-al-dia": "Documento al día",
+  "caduca-pronto": "Tarjeta que caduca pronto",
+  caducado: "Tarjeta caducada",
+  "caducado-en-revision": "Caducada y otra en revisión",
+  invitacion: "Con una invitación",
+  "varios-grupos": "En dos grupos",
 };
 
 /** A tool for trying the screens, in Spanish because only the team sees it. Not a designed screen. */
@@ -24,6 +41,13 @@ export function Simulator() {
     document.cookie = `${SCENARIO_COOKIE}=${value}; Path=/; SameSite=Lax`;
     setScenario(value);
   };
+  const [family, setFamily] = useState<FamilyName>();
+  const [familyFailed, setFamilyFailed] = useState(false);
+  const chooseFamily = async (name: FamilyName) => {
+    const response = await fetch("/fake/v1/dev/family", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ family: name }) });
+    setFamilyFailed(!response.ok);
+    if (response.ok) setFamily(name);
+  };
   return (
     <main style={{ display: "flex", flexDirection: "column", gap: 20, padding: "calc(24px + env(safe-area-inset-top)) 24px 48px" }}>
       <Headline>Datos de prueba</Headline>
@@ -33,7 +57,10 @@ export function Simulator() {
       </Subtitle>
       <span id="escenario" style={{ fontWeight: 600 }}>Cómo responde</span>
       <OptionGroup labelledBy="escenario" options={SCENARIOS.map((v) => ({ value: v, label: LABELS[v] }))} value={scenario} onChange={choose} />
-      {/* There is no designed place to close the session yet: here, to try it (it also erases the drafts). */}
+      <span id="familia" style={{ fontWeight: 600 }}>Qué familia tiene la cuenta con la que has entrado</span>
+      <OptionGroup labelledBy="familia" options={FAMILIES.map((v) => ({ value: v, label: FAMILY_LABELS[v] }))} value={family} onChange={(v) => void chooseFamily(v)} />
+      {familyFailed && <Notice>Entra antes con una cuenta.</Notice>}
+      <ButtonLink href="/inicio">Ir al inicio</ButtonLink>
       <Button kind="quiet" onClick={() => void access.signOut().finally(() => router.push("/"))}>Cerrar sesión</Button>
     </main>
   );

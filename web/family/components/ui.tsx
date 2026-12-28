@@ -6,6 +6,7 @@ import s from "./ui.module.css";
 const ICONS = {
   arrowRight: ["M5 12h14", "m12 5 7 7-7 7"],
   chevronLeft: ["m15 18-6-6 6-6"],
+  chevronRight: ["m9 18 6-6-6-6"],
   check: ["M20 6 9 17l-5-5"],
   close: ["M18 6 6 18", "m6 6 12 12"],
   plus: ["M5 12h14", "M12 5v14"],
@@ -17,6 +18,21 @@ const ICONS = {
     "M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0",
     "M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6",
   ],
+  home: [
+    "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8",
+    "M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+  ],
+  people: [
+    "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+    "M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8",
+    "M22 21v-2a4 4 0 0 0-3-3.87",
+    "M16 3.13a4 4 0 0 1 0 7.75",
+  ],
+  clock: ["M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20", "M12 6v6l4 2"],
+  calendar: ["M8 2v4", "M16 2v4", "M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M3 10h18"],
+  reload: ["M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8", "M21 3v5h-5"],
+  download: ["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "m7 10 5 5 5-5", "M12 15V3"],
+  attention: ["M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20", "M12 8v4", "M12 16h.01"],
   alert: ["M12 8v4", "M12 16h.01", "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18"],
   search: ["M11 3a8 8 0 1 0 0 16 8 8 0 1 0 0-16", "m21 21-4.3-4.3"],
   qr: [
@@ -44,6 +60,8 @@ interface ButtonContent {
   kind?: Kind;
   /** Plain arrow at the right, as in the steps. */
   arrow?: boolean;
+  /** Another icon at the right instead of the arrow, as the pencil of «Firmar». */
+  trailing?: IconName;
   /** Dark square with the arrow at the right, as on the welcome screen. */
   block?: boolean;
   icon?: IconName;
@@ -51,26 +69,27 @@ interface ButtonContent {
   center?: boolean;
 }
 
-function classes({ kind = "primary", block, center }: ButtonContent) {
-  return [s.button, s[kind], block ? s.withBlock : "", center ? s.center : ""].join(" ");
+function classes({ kind = "primary", block, center, arrow, trailing }: ButtonContent) {
+  return [s.button, s[kind], block ? s.withBlock : "", center ? s.center : "", arrow || trailing ? s.spread : ""].filter(Boolean).join(" ");
 }
 
-function Inner({ children, arrow, block, icon }: ButtonContent) {
+function Inner({ children, arrow, trailing, block, icon }: ButtonContent) {
   return (
     <>
       {icon && <Icon name={icon} />}
       <span className={s.label}>{children}</span>
       {arrow && <Icon name="arrowRight" />}
+      {trailing && <Icon name={trailing} />}
       {block && <span aria-hidden="true" className={s.block}><Icon name="arrowRight" /></span>}
     </>
   );
 }
 
 export function Button(props: ButtonContent & Omit<ComponentProps<"button">, "children">) {
-  const { children, kind = "primary", arrow, block, icon, center, ...rest } = props;
+  const { children, kind = "primary", arrow, trailing, block, icon, center, ...rest } = props;
   return (
-    <button type="button" className={classes({ children, kind, block, center })} disabled={kind === "disabled"} {...rest}>
-      <Inner {...{ children, arrow, block, icon }} />
+    <button type="button" className={classes({ children, kind, block, center, arrow, trailing })} disabled={kind === "disabled"} {...rest}>
+      <Inner {...{ children, arrow, trailing, block, icon }} />
     </button>
   );
 }
@@ -161,9 +180,9 @@ export function Feather({ color = "var(--color-morado-claro)", className, style 
 }
 
 /** Three feathers from one point, as in 02. */
-export function FeatherTrio({ className, oneColour }: { className?: string; oneColour?: boolean }) {
+export function FeatherTrio({ className, oneColour, color }: { className?: string; oneColour?: boolean; /** The three of them, as in the mark beside the group's name. */ color?: string }) {
   const at = (angle: number, scale: number) => `translate(0 -8) translate(50 95) rotate(${angle}) scale(${scale}) translate(-50 -95)`;
-  const side = "var(--color-morado-claro)", middle = oneColour ? side : "var(--color-morado-suave)";
+  const side = color ?? "var(--color-morado-claro)", middle = color ?? (oneColour ? side : "var(--color-morado-suave)");
   return (
     <svg aria-hidden="true" viewBox="9 13 82 82" className={[s.feather, className].filter(Boolean).join(" ")}>
       <FeatherGroup color={side} stroke={4.6} transform={at(-40, 0.64)} />

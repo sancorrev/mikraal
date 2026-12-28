@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import type { MessageKey } from "@mikraal/common/i18n";
 import { useT } from "./Locale";
 import { Notice } from "./ui";
 import s from "./screen.module.css";
@@ -38,6 +39,8 @@ export function Screen(props: {
   onSubmit?: () => void;
   /** Another look for the bottom, as the purple panel of 10. */
   footerClassName?: string;
+  /** What it says without a connection, if it is not a form to go on writing. */
+  offlineMessage?: MessageKey;
 }) {
   const t = useT();
   const online = useOnline();
@@ -71,7 +74,7 @@ export function Screen(props: {
         <div ref={end} aria-hidden="true" />
       </div>
       <div ref={footer} className={[s.footer, covering ? s.covering : "", props.footerClassName ?? ""].join(" ")}>
-        {!online && <Notice>{t("common.offline")}</Notice>}
+        {!online && <Notice>{t(props.offlineMessage ?? "common.offline")}</Notice>}
         {props.actions}
       </div>
     </>

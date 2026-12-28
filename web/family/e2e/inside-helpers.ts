@@ -1,0 +1,57 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page } from "@playwright/test";
+import type { FamilyName } from "../lib/fake/family/names";
+import { FAMILY, reachDetails } from "./account-helpers";
+import { CARLA } from "./application-helpers";
+
+/** The invented families of lib/fake/family: opaque ids, as in the addresses. */
+const id = (n: number) => `0193f1a0-0000-7000-a000-${String(n).padStart(12, "0")}`;
+export const NORA = id(1);
+export const MARIO = id(2);
+export const HEALTH_CARD = id(101);
+export const IDENTITY = id(102);
+export const IMAGE_RIGHTS = id(103);
+export const GROUP_RULES = id(104);
+
+export const documents = (child: string) => `/familia/${child}/documentos`;
+export const documentPlace = (child: string, type: string) => `${documents(child)}/${type}`;
+
+export async function call<T = unknown>(page: Page, method: string, path: string, data?: unknown): Promise<T> {
+  const response = await page.request.fetch(`/fake${path}`, { method, data, headers: FAMILY });
+  if (!response.ok()) throw new Error(`${method} ${path}: ${response.status()} ${await response.text()}`);
+  return (response.status() === 204 ? undefined : await response.json()) as T;
+}
+
+/** Signed in with an address of its own and one of the invented families. */
+export async function inside(page: Page, family: FamilyName, person: { name: string; surnames: string } = CARLA) {
+  await page.goto("/simulador");
+  await reachDetails(page);
+  await call(page, "PATCH", "/v1/access/me", { ...person, language: "es-ES" });
+  await call(page, "POST", "/v1/dev/family", { family });
+}
+
+const SAMPLES = join(__dirname, "../../../bruno/samples");
+export const photo = (name = "IMG_Nora_Vidal.jpg") => ({ name, mimeType: "image/jpeg", buffer: readFileSync(join(SAMPLES, "health-card-photo.jpg")) });
+export const pdf = () => ({ name: "dni-nora.pdf", mimeType: "application/pdf", buffer: readFileSync(join(SAMPLES, "identity-document.pdf")) });
+
+export const addPages = (page: Page, ...files: { name: string; mimeType: string; buffer: Buffer }[]) => page.getByTestId("files").setInputFiles(files);
+
+const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+/** WCAG 2.2 AA and, on a whole screen, axe's good practices too: one main title, landmarks. */
+export async function noViolations(page: Page, whole = true) {
+  const result = await new AxeBuilder({ page }).withTags(whole ? [...WCAG, "best-practice"] : WCAG).analyze();
+  expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+}
+
+/** Everything that is pressed measures 48 or more each way. */
+export const smallTargets = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("a[href], button, input, [role=radio], [role=checkbox]")]
+      .filter((e) => e.checkVisibility() && e.getBoundingClientRect().width > 0)
+      .map((e) => ({ name: e.getAttribute("aria-label") ?? e.textContent ?? e.tagName, box: e.getBoundingClientRect() }))
+      .filter(({ box }) => box.width < 47.9 || box.height < 47.9)
+      .map(({ name, box }) => `${name}: ${Math.round(box.width)}×${Math.round(box.height)}`),
+  );

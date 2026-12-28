@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start -p 3000",
     "typecheck": "tsc --noEmit",
-    "test": "echo 'e2e: pnpm e2e'",
+    "test": "vitest run",
     "e2e": "playwright test",
     "e2e:real": "playwright test -c playwright.real.config.ts"
   },
@@ -24,6 +24,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19",
     "typescript": "~5.9.3",
+    "vitest": "^3.2.7",
     "yaml": "2.9.1"
   }
 }

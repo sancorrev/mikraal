@@ -21,6 +21,9 @@
 .center > .label { flex: 0 1 auto; min-width: 0; text-align: center; }
 .quiet { background: var(--color-gris); color: var(--color-tinta); justify-content: center; }
 .quiet > .label { flex: 0 1 auto; min-width: 0; text-align: center; }
+/* With an icon at the end, the text starts at the left whatever the kind. */
+.spread { justify-content: flex-start; }
+.spread > .label { flex: 1 1 auto; text-align: left; }
 .text { background: transparent; color: var(--color-tinta); padding-left: 22px; }
 .disabled { background: var(--color-gris-medio); color: var(--color-tinta-suave); justify-content: center; cursor: default; }
 .disabled:active { transform: none; }

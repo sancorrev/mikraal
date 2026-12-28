@@ -20,6 +20,9 @@ export function routeChanged(pathname: string) {
   arrived = undefined;
 }
 
+/** Whether the previous page of this tab is one of the app's places, and not signing in or an address opened from outside. */
+const cameFromInside = () => /^\/(inicio|familia|firmar|entregar)(\/|$)/.test(visited[visited.length - 2] ?? "");
+
 type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => Promise<void>) => { finished: Promise<void> };
 };
@@ -54,6 +57,8 @@ export function useStepNav() {
       /** To the previous step: the browser's own «back» if that is where it leads, so history does not grow. */
       back: (href: string) =>
         slide("back", () => (visited[visited.length - 2] === pathOf(href) ? router.back() : router.push(href))),
+      /** Closing something opened from several places: to where the person was, or to [href] if they came from outside. */
+      leave: (href: string) => (cameFromInside() ? router.back() : router.replace(href)),
       /** Without leaving the page in history (14: there is no going back to the form). */
       replace: (href: string, direction: "forward" | "back" = "forward") => slide(direction, () => router.replace(href)),
     }),

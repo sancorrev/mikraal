@@ -73,7 +73,7 @@ export function PasswordField(
   );
 }
 
-export function Option(props: { label: string; checked: boolean; onSelect: () => void; tabIndex?: number; lang?: string }) {
+export function Option(props: { label: string; checked: boolean; onSelect: () => void; tabIndex?: number; lang?: string; className?: string }) {
   return (
     <button
       type="button"
@@ -82,23 +82,31 @@ export function Option(props: { label: string; checked: boolean; onSelect: () =>
       tabIndex={props.tabIndex}
       lang={props.lang}
       onClick={props.onSelect}
-      className={s.option}
+      className={props.className ?? s.option}
     >
       {props.label}
     </button>
   );
 }
 
+/** Which way an arrow key moves inside a group of options; 0 for any other key. */
+export const arrowStep = (key: string) => (key === "ArrowRight" || key === "ArrowDown" ? 1 : key === "ArrowLeft" || key === "ArrowUp" ? -1 : 0);
+
 /** Options where one is chosen. Arrow keys move and choose; only the chosen one is in the tab order. */
 export function OptionGroup<T extends string>(props: {
-  labelledBy: string;
+  /** Id of the element that names the group, or its name. */
+  labelledBy?: string;
+  label?: string;
+  /** Another look for the group and its options, as the person selector of the home. */
+  className?: string;
+  optionClassName?: string;
   options: readonly { value: T; label: string; lang?: string }[];
-  value: T;
+  value?: T;
   onChange: (value: T) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const onKeyDown = (e: KeyboardEvent) => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    const step = arrowStep(e.key);
     if (!step) return;
     e.preventDefault();
     const i = props.options.findIndex((o) => o.value === props.value);
@@ -108,14 +116,15 @@ export function OptionGroup<T extends string>(props: {
     ref.current?.querySelectorAll<HTMLElement>('[role="radio"]')[j]?.focus();
   };
   return (
-    <div ref={ref} role="radiogroup" aria-labelledby={props.labelledBy} className={s.options} onKeyDown={onKeyDown}>
-      {props.options.map((o) => (
+    <div ref={ref} role="radiogroup" aria-labelledby={props.labelledBy} aria-label={props.label} className={props.className ?? s.options} onKeyDown={onKeyDown}>
+      {props.options.map((o, i) => (
         <Option
           key={o.value}
           label={o.label}
           lang={o.lang}
+          className={props.optionClassName}
           checked={o.value === props.value}
-          tabIndex={o.value === props.value ? 0 : -1}
+          tabIndex={o.value === props.value || (props.value === undefined && i === 0) ? 0 : -1}
           onSelect={() => props.onChange(o.value)}
         />
       ))}

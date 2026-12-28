@@ -8,12 +8,9 @@ export class ApiError extends Error {
   }
 }
 
-export async function request<T>(
-  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
-  path: string,
-  body?: unknown,
-  headers?: Record<string, string>,
-): Promise<T> {
+type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+
+async function send(method: HttpMethod, path: string, body?: unknown, headers?: Record<string, string>): Promise<Response> {
   if (typeof navigator !== "undefined" && navigator.onLine === false) throw new ApiError("offline", 0);
   let response: Response;
   try {
@@ -37,5 +34,15 @@ export async function request<T>(
     }
     throw new ApiError(code, response.status);
   }
+  return response;
+}
+
+export async function request<T>(method: HttpMethod, path: string, body?: unknown, headers?: Record<string, string>): Promise<T> {
+  const response = await send(method, path, body, headers);
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
+}
+
+/** An answer that is a file, only in memory. */
+export async function requestFile(path: string, headers?: Record<string, string>): Promise<Blob> {
+  return (await send("GET", path, undefined, headers)).blob();
 }

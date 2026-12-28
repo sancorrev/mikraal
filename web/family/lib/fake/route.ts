@@ -7,7 +7,7 @@ import { FAKE_DATA } from "../config";
 import { parseScenario, SCENARIO_COOKIE } from "./scenario";
 import { Problem } from "./server";
 
-const SESSION_COOKIE = "mikraal-sesion-simulada";
+export const SESSION_COOKIE = "mikraal-sesion-simulada";
 
 const problem = (status: number, code: string) =>
   NextResponse.json({ type: "about:blank", status, code }, { status, headers: { "Content-Type": "application/problem+json" } });
@@ -53,6 +53,8 @@ export async function fake(
   };
   try {
     const result = await run(sessionId, body);
+    // A file, not JSON: as it is.
+    if (result instanceof Response) return result;
     const response = result === undefined ? new NextResponse(null, { status: 204 }) : NextResponse.json(result);
     const locale = options.setLocale?.(result);
     if (locale) response.cookies.set(LOCALE_COOKIE, locale, { sameSite: "lax", secure, path: "/", maxAge: 60 * 60 * 24 * 400 });

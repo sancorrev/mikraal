@@ -1,4 +1,4 @@
-import { ApiError, request } from "../http";
+import { ApiError, request, requestFile } from "../http";
 import { parseScenario, SCENARIO_COOKIE } from "./scenario";
 
 function scenario() {
@@ -15,4 +15,10 @@ export function fakeRequest<T>(
 ): Promise<T> {
   if (scenario() === "sin-conexion") return Promise.reject(new ApiError("offline", 0));
   return request<T>(method, `/fake${path}`, body, headers);
+}
+
+/** The same, when the answer is a file. */
+export function fakeRequestFile(path: string, headers?: Record<string, string>): Promise<Blob> {
+  if (scenario() === "sin-conexion") return Promise.reject(new ApiError("offline", 0));
+  return requestFile(`/fake${path}`, headers);
 }

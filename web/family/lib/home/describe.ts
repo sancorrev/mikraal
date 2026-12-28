@@ -1,0 +1,91 @@
+import type { MessageKey } from "@mikraal/common/i18n";
+import { STEPS } from "../enrollment/steps";
+import type { HomeInReview, HomePendingItem, HomeTarget } from "./types";
+
+/**
+ * How each row of the home is told and where it leads. What is pending, for whom and in what order is the server's;
+ * here there are only words and addresses. A kind this version does not know gets a generic row (package 09).
+ */
+export interface RowText {
+  /** Used when the server gives no reference with a name. */
+  title: MessageKey;
+  /** What has to be done, under the title. */
+  detail: MessageKey;
+  /** The button, when it is the first one. */
+  button: MessageKey;
+}
+
+const PENDING: Record<string, RowText> = {
+  "document-missing": { title: "home.kind.document", detail: "home.missing", button: "documents.deliver" },
+  "document-expired": { title: "home.kind.document", detail: "home.expired", button: "documents.sendNew" },
+  "document-rejected": { title: "home.kind.document", detail: "home.rejected", button: "documents.sendAgain" },
+  "signature-pending": { title: "home.kind.document", detail: "home.signature", button: "home.readAndSign" },
+  "update-confirmation": { title: "home.kind.update", detail: "home.update", button: "home.open" },
+  renewal: { title: "home.kind.renewal", detail: "home.renewal", button: "home.open" },
+  "reading-confirmation": { title: "home.kind.announcement", detail: "home.reading", button: "home.open" },
+  "enrollment-draft": { title: "home.kind.enrollment", detail: "home.halfDone", button: "application.resume" },
+};
+const UNKNOWN: RowText = { title: "home.kind.unknown", detail: "home.unknown", button: "home.open" };
+
+export const pendingText = (item: Pick<HomePendingItem, "kind">) => PENDING[item.kind] ?? UNKNOWN;
+
+const IN_REVIEW: Record<string, MessageKey> = {
+  "document-in-review": "home.kind.document",
+  "health-in-review": "home.kind.health",
+  "data-change-in-review": "home.kind.data",
+  "enrollment-in-review": "home.kind.enrollment",
+};
+export const inReviewTitle = (item: Pick<HomeInReview, "kind">): MessageKey => IN_REVIEW[item.kind] ?? "home.kind.unknown";
+
+/** The areas that can fail, in the person's words. */
+const AREAS: Record<string, MessageKey> = {
+  documents: "home.area.documents",
+  enrollments: "home.area.enrollments",
+  health: "home.area.health",
+  "data-changes": "home.area.dataChanges",
+  "update-periods": "home.area.updatePeriods",
+  renewal: "home.area.renewal",
+  board: "home.area.board",
+  invitations: "home.area.invitations",
+};
+export const areaName = (key: string): MessageKey => AREAS[key] ?? "home.area.other";
+
+/** The part of the app each screen of the contract is in, while it is not built (see app/pronto). */
+const LATER: Record<string, string> = {
+  health: "salud",
+  "data-change": "datos",
+  "update-period": "actualizacion",
+  renewal: "renovacion",
+  announcement: "avisos",
+};
+
+const documentsOf = (memberId: string) => `/familia/${memberId}/documentos`;
+
+/** Where a row leads, with the person already chosen. Only opaque ids in the address. */
+function placeOf(target: HomeTarget, document: (memberId: string, typeId: string) => string, enrollment: (id: string) => string): string {
+  const [first, ...others] = target.memberIds;
+  const { referenceId, screen } = target;
+  if (screen === "enrollment" && referenceId) return enrollment(referenceId);
+  if (target.forMe) return "/pronto/mi-ficha";
+  if (screen === "signature" && referenceId && first) return `/firmar/${referenceId}/${target.memberIds.join("/")}`;
+  if (screen === "document" && referenceId && first) {
+    // The same document of several children: each one has its own, so the person says whose first.
+    return others.length > 0 ? `/entregar/${referenceId}/${target.memberIds.join("/")}` : document(first, referenceId);
+  }
+  return LATER[screen] ? `/pronto/${LATER[screen]}` : "/inicio";
+}
+
+export const pendingPlace = (item: Pick<HomePendingItem, "kind" | "target">) =>
+  placeOf(
+    item.target,
+    // A rejected one goes first to where the group's reason is.
+    (member, type) => (item.kind === "document-rejected" ? documentsOf(member) : `${documentsOf(member)}/${type}/entregar`),
+    (id) => `/solicitud/seguir/${id}`,
+  );
+
+export const inReviewPlace = (item: Pick<HomeInReview, "target">) =>
+  placeOf(
+    item.target,
+    (member, type) => `${documentsOf(member)}/${type}`,
+    (id) => `${STEPS.sent}/${id}`,
+  );

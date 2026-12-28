@@ -9,15 +9,7 @@ import { useAccessState } from "../useAccessState";
 import { enrollmentsApi } from "./client";
 import { localDraft, type LocalDraft } from "./local-draft";
 
-export const STEPS = {
-  forWhom: "/solicitud/para-quien",
-  name: "/solicitud/nombre",
-  birth: "/solicitud/fecha",
-  guardians: "/solicitud/tutores",
-  person: "/solicitud/persona",
-  review: "/solicitud/revisar",
-  sent: "/solicitud/enviada",
-} as const;
+export { STEPS } from "./steps";
 
 /** Where a person without an application in progress goes. */
 export const NO_DRAFT = "/inicio";
