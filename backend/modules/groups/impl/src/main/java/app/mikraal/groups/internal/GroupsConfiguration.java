@@ -340,8 +340,8 @@ class GroupsConfiguration {
 
     @Bean
     app.mikraal.platform.pending.ReviewQueueProvider groupsDocumentsQueue(@Qualifier("groupsDb") ModuleDb db,
-            Permissions permissions) {
-        return new ReviewQueues.DocumentsQueue(db, permissions);
+            DocumentAccess access) {
+        return new ReviewQueues.DocumentsQueue(db, access);
     }
 
     @Bean

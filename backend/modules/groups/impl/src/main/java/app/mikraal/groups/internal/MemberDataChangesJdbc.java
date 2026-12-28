@@ -163,11 +163,16 @@ final class MemberDataChangesJdbc implements MemberDataChanges {
 
     // --- Kraal ---
 
+    /** Whose changes the account decides (S86). The inbox and its number in the kraal summary (package 09) both decide here. */
+    static Set<UUID> reviewable(UUID account, Permissions permissions) {
+        return new HashSet<>(permissions.objectsWith(account, Relations.REVIEW_AS_SECRETARY, "member"));
+    }
+
     @Override
     public List<Summary> inbox() {
         UUID account = DocumentAccess.account();
         CurrentContext.tenantRequired();
-        Set<UUID> reviewable = new HashSet<>(permissions.objectsWith(account, Relations.REVIEW_AS_SECRETARY, "member"));
+        Set<UUID> reviewable = reviewable(account, permissions);
         if (reviewable.isEmpty() && permissions.objectsWith(account, Relations.VIEW_ROSTER, "section").isEmpty()) {
             throw new Forbidden();
         }

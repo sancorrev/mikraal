@@ -97,7 +97,10 @@ class DocumentAccess {
                 && (!MEDICAL.equals(category) || can(account, Relations.VIEW_HEALTH, member));
     }
 
-    /** The account's reviewable members, by relation, for the inbox (one query per relation, not per row). */
+    /**
+     * The account's reviewable members, by relation, for the inbox and its number in the kraal summary (one query per
+     * relation, not per row).
+     */
     final class Reviewable {
         private final UUID account;
         private final Map<String, Set<UUID>> cache = new java.util.HashMap<>();
@@ -115,7 +118,7 @@ class DocumentAccess {
             return !members(Relations.REVIEW_AS_SECTION_COORDINATOR).isEmpty() || !members(Relations.REVIEW_AS_SECRETARY).isEmpty();
         }
 
-        private Set<UUID> members(String relation) {
+        Set<UUID> members(String relation) {
             return cache.computeIfAbsent(relation, r -> new HashSet<>(permissions.objectsWith(account, r, "member")));
         }
     }

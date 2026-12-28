@@ -7,8 +7,6 @@ import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.pending.ReviewQueueProvider;
 import java.sql.Timestamp;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -16,8 +14,8 @@ import java.util.UUID;
 
 /**
  * Package 09. What waits for a decision of a kraal person, one provider per inbox of the groups module. Each one
- * decides who sees what with the same relations as its inbox (S50, S55, S76, S86), so the number is the number of rows
- * that inbox shows; it counts with one query ({@code count(*)} and the oldest date) instead of loading the rows.
+ * asks who sees what where its inbox does (S50, S55, S76, S86), so the number is the number of rows that inbox shows; it
+ * counts with one query ({@code count(*)} and the oldest date) instead of loading the rows.
  */
 final class ReviewQueues {
 
@@ -30,10 +28,6 @@ final class ReviewQueues {
 
     private static UUID[] array(Set<UUID> ids) {
         return ids.toArray(UUID[]::new);
-    }
-
-    private static Set<UUID> objects(Permissions permissions, UUID account, String relation) {
-        return new HashSet<>(permissions.objectsWith(account, relation, "member"));
     }
 
     /** One row of {@code count(*)} and the oldest date, as a queue of that inbox. */
@@ -77,23 +71,16 @@ final class ReviewQueues {
         @Override
         public Optional<Queue> queue() {
             UUID account = account();
-            UUID tenant = CurrentContext.tenantRequired();
-            List<UUID> sections = db.tx().readOnly(() -> db.jdbc().sql("select id from section").query(UUID.class).list());
-            Set<UUID> mine = new HashSet<>();
-            for (UUID s : sections) {
-                if (permissions.can(account, Relations.MANAGE_ENROLLMENTS, FgaObject.section(s))) {
-                    mine.add(s);
-                }
-            }
-            boolean group = permissions.can(account, Relations.COORDINATOR, FgaObject.group(tenant));
-            if (mine.isEmpty() && !group) {
+            CurrentContext.tenantRequired();
+            EnrollmentScope scope = EnrollmentScope.of(account, db, permissions);
+            if (scope.none()) {
                 return Optional.empty();
             }
             return Optional.of(count(db, """
                             select count(*), min(submitted_at) from enrollment_application
                             where status = ? and submitted_at is not null
                               and (section_id = any(?) or (section_id is null and ?))""",
-                    "enrollments", Map.of("status", status), status, array(mine), group));
+                    "enrollments", Map.of("status", status), status, array(scope.sections()), scope.groupCoordinator()));
         }
     }
 
@@ -137,11 +124,11 @@ final class ReviewQueues {
     static final class DocumentsQueue implements ReviewQueueProvider {
 
         private final ModuleDb db;
-        private final Permissions permissions;
+        private final DocumentAccess access;
 
-        DocumentsQueue(ModuleDb db, Permissions permissions) {
+        DocumentsQueue(ModuleDb db, DocumentAccess access) {
             this.db = db;
-            this.permissions = permissions;
+            this.access = access;
         }
 
         @Override
@@ -158,14 +145,11 @@ final class ReviewQueues {
         public Optional<Queue> queue() {
             UUID account = account();
             CurrentContext.tenantRequired();
-            Set<UUID> section = objects(permissions, account, Relations.REVIEW_AS_SECTION_COORDINATOR);
-            Set<UUID> secretary = objects(permissions, account, Relations.REVIEW_AS_SECRETARY);
+            DocumentAccess.Reviewable can = access.reviewable(account);
             // The same test as the inbox: who reviews nothing as section coordination nor as secretary gets a 403 there.
-            if (section.isEmpty() && secretary.isEmpty()) {
+            if (!can.any()) {
                 return Optional.empty();
             }
-            Set<UUID> group = objects(permissions, account, Relations.REVIEW_AS_GROUP_COORDINATOR);
-            Set<UUID> health = objects(permissions, account, Relations.VIEW_HEALTH);
             return Optional.of(count(db, """
                             select count(*), min(submitted_at) from change_request
                             where status = 'submitted'
@@ -174,7 +158,9 @@ final class ReviewQueues {
                                 or (reviewer = 'group_coordinator' and member_id = any(?)))
                               and (category <> ? or member_id = any(?))""",
                     "documents", Map.of("status", ChangeRequestStateMachine.SUBMITTED),
-                    array(section), array(secretary), array(group), DocumentAccess.MEDICAL, array(health)));
+                    array(can.members(Relations.REVIEW_AS_SECTION_COORDINATOR)), array(can.members(Relations.REVIEW_AS_SECRETARY)),
+                    array(can.members(Relations.REVIEW_AS_GROUP_COORDINATOR)), DocumentAccess.MEDICAL,
+                    array(can.members(Relations.VIEW_HEALTH))));
         }
     }
 
@@ -203,8 +189,7 @@ final class ReviewQueues {
         public Optional<Queue> queue() {
             UUID account = account();
             CurrentContext.tenantRequired();
-            Set<UUID> reviewable = objects(permissions, account, Relations.REVIEW_AS_SECTION_COORDINATOR);
-            reviewable.retainAll(objects(permissions, account, Relations.VIEW_HEALTH));
+            Set<UUID> reviewable = HealthRecordsJdbc.reviewable(account, permissions);
             if (reviewable.isEmpty()) {
                 return Optional.empty();
             }
@@ -240,7 +225,7 @@ final class ReviewQueues {
         public Optional<Queue> queue() {
             UUID account = account();
             CurrentContext.tenantRequired();
-            Set<UUID> reviewable = objects(permissions, account, Relations.REVIEW_AS_SECRETARY);
+            Set<UUID> reviewable = MemberDataChangesJdbc.reviewable(account, permissions);
             if (reviewable.isEmpty()) {
                 return Optional.empty();
             }

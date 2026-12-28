@@ -34,7 +34,7 @@ class OpenFgaPermissions implements Permissions {
         if (accountId == null || checks.isEmpty()) {
             return Set.of();
         }
-        // In the family home several areas ask the same: once per request, never kept for the next one.
+        // In the family home and the kraal summary several areas ask the same: once per request, never kept for the next one.
         Map<Check, Boolean> known = RequestMemo.of(List.of("access.checks", accountId), HashMap::new);
         List<Check> unknown = checks.stream().distinct().filter(c -> !known.containsKey(c)).toList();
         if (!unknown.isEmpty()) {
@@ -50,9 +50,10 @@ class OpenFgaPermissions implements Permissions {
 
     @Override
     public List<UUID> objectsWith(UUID accountId, String relation, String type) {
-        return fga.listObjects(FgaObject.account(accountId).toString(), relation, type).stream()
-                .map(or -> UUID.fromString(or.substring(or.indexOf(':') + 1)))
-                .toList();
+        return RequestMemo.of(List.of("access.objects", accountId, relation, type),
+                () -> fga.listObjects(FgaObject.account(accountId).toString(), relation, type).stream()
+                        .map(or -> UUID.fromString(or.substring(or.indexOf(':') + 1)))
+                        .toList());
     }
 
     @Override

@@ -2,27 +2,39 @@ package app.mikraal.app;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.mikraal.access.api.FgaObject;
+import app.mikraal.access.api.Permissions;
+import app.mikraal.access.api.Relations;
+import app.mikraal.access.api.Tuple;
 import app.mikraal.app.testing.IntegrationTest;
 import app.mikraal.app.testing.SeedData;
 import app.mikraal.app.testing.TestSetup;
 import app.mikraal.app.testing.Tokens;
 import app.mikraal.platform.id.Ids;
+import app.mikraal.platform.seed.Seed;
+import app.mikraal.platform.testing.TestDatabase;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Package 09, second part: the kraal web's summary. Each number must be the number of rows its inbox shows the same
@@ -53,6 +65,9 @@ class KraalSummaryTest extends IntegrationTest {
 
     @Autowired
     TestSetup.TestReviewQueue testQueue;
+
+    @Autowired
+    Permissions permissions;
 
     @AfterEach
     void reset() {
@@ -322,6 +337,110 @@ class KraalSummaryTest extends IntegrationTest {
             assertThat(s.path("areas").size()).as(who).isZero();
             assertThat(s.path("complete").asBoolean()).isTrue();
         }
+    }
+
+    /** The areas each position of the seed decides (S50, S55, S76, S86, S108), in the order they are shown. */
+    static final Map<String, List<String>> AREAS = Map.of(
+            "group-coordinator", List.of("enrollments", "waitlist", "link-requests", "documents", "health", "data-changes",
+                    "renewal-not-continuing"),
+            "secretary", List.of("link-requests", "documents", "data-changes", "renewal-not-continuing"),
+            "section-coordinator", List.of("enrollments", "waitlist", "documents", "health"),
+            "treasurer", List.of(),
+            "scouter", List.of());
+
+    static JsonNode withoutTime(JsonNode summary) {
+        ((ObjectNode) summary).remove("generatedAt");
+        return summary;
+    }
+
+    @Test
+    void every_position_of_the_seed_gets_its_areas_with_the_numbers_of_its_inboxes() throws Exception {
+        Family f = family(1, TROOP, "2013");
+        deliver(f.mother(), f.children().get(0), HEALTH_CARD, LocalDate.now().plusYears(1));
+        deliver(f.mother(), f.children().get(0), IDENTITY, null);
+        dataChange(f.mother(), f.children().get(0));
+        int positions = 0;
+        for (String group : List.of("brezo", "drago")) {
+            for (Seed.Node p : SeedData.groupNode(group).list("positions")) {
+                String who = p.text("person");
+                String token = session(who, SeedData.group(group));
+                assertThat(areas(summary(token)).keySet()).as(who).containsExactlyElementsOf(AREAS.get(p.text("position")));
+                matchesInboxes(token);
+                positions++;
+            }
+        }
+        assertThat(positions).isGreaterThanOrEqualTo(7);
+    }
+
+    @Test
+    void a_permission_withdrawn_is_noticed_in_the_next_summary() throws Exception {
+        String irene = session("irene", BREZO);
+        JsonNode before = withoutTime(summary(irene));
+        assertThat(areas(before)).isNotEmpty();
+        // Only in OpenFGA, which is who decides: the row of the position still says so.
+        List<Tuple> position = List.of(Tuple.of(FgaObject.account(SeedData.accountId("irene")), Relations.COORDINATOR,
+                FgaObject.section(TROOP)));
+        permissions.withdraw(position);
+        try {
+            assertThat(areas(summary(irene))).isEmpty();
+        } finally {
+            permissions.grant(position);
+        }
+        assertThat(withoutTime(summary(irene))).isEqualTo(before);
+    }
+
+    @Test
+    void two_groups_at_once_never_mix() throws Exception {
+        // The summaries of three positions of two groups, many times on the same few server threads and connections.
+        Family f = family(1, TROOP, "2013");
+        deliver(f.mother(), f.children().get(0), HEALTH_CARD, LocalDate.now().plusYears(1));
+        dataChange(f.mother(), f.children().get(0));
+        List<String> tokens = List.of(session("marta", BREZO), session("tomas", DRAGO), session("irene", BREZO));
+        List<JsonNode> alone = new ArrayList<>();
+        for (String token : tokens) {
+            alone.add(withoutTime(summary(token)));
+        }
+        assertThat(alone.get(0)).isNotEqualTo(alone.get(1)).isNotEqualTo(alone.get(2));
+        try (ExecutorService pool = Executors.newFixedThreadPool(16)) {
+            List<Future<JsonNode>> all = new ArrayList<>();
+            for (int i = 0; i < 210; i++) {
+                String token = tokens.get(i % tokens.size());
+                all.add(pool.submit(() -> withoutTime(summary(token))));
+            }
+            for (int i = 0; i < all.size(); i++) {
+                assertThat(all.get(i).get()).isEqualTo(alone.get(i % tokens.size()));
+            }
+        }
+    }
+
+    @Test
+    void with_the_table_of_one_area_unreadable_only_that_area_is_missing() throws Exception {
+        String marta = session("marta", BREZO);
+        Map<String, JsonNode> whole = areas(summary(marta));
+        Map<String, List<String>> tables = Map.of(
+                "enrollment_application", List.of("enrollments", "waitlist"),
+                "link_request", List.of("link-requests"),
+                "change_request", List.of("documents"),
+                "health_change_request", List.of("health"),
+                "member_data_change_request", List.of("data-changes"),
+                "round", List.of("renewal-not-continuing"));
+        for (Map.Entry<String, List<String>> t : tables.entrySet()) {
+            try (Connection c = TestDatabase.superuser(TestDatabase.url()); Statement s = c.createStatement()) {
+                s.execute("revoke select on groups." + t.getKey() + " from groups_app");
+                try {
+                    JsonNode summary = summary(marta);
+                    assertThat(summary.path("unavailable")).extracting(JsonNode::asString).as(t.getKey())
+                            .containsExactlyElementsOf(t.getValue());
+                    assertThat(summary.path("complete").asBoolean()).isFalse();
+                    Map<String, JsonNode> rest = new LinkedHashMap<>(whole);
+                    t.getValue().forEach(rest::remove);
+                    assertThat(areas(summary)).as(t.getKey()).isEqualTo(rest);
+                } finally {
+                    s.execute("grant select on groups." + t.getKey() + " to groups_app");
+                }
+            }
+        }
+        assertThat(summary(marta).path("complete").asBoolean()).isTrue();
     }
 
     @Test

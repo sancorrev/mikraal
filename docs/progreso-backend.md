@@ -684,6 +684,7 @@ Las tres últimas de «después» son ya con el código final, fusionado con el 
 por el conjunto de las lecturas (492–526 ms). La comprobación nueva, solo del inicio, pasa en las seis. Lo que queda por encima es el **resumen del kraal**, que no se ha tocado: 15
 llamadas a OpenFGA por petición y unos 390 ms esperándolas. Su p95 sale algo peor que antes (673–700 frente a 599–691): los
 32 usuarios no hacen pausas, así que al responder antes el inicio hay más peticiones a la vez para la misma CPU (S186).
+**Resuelto después:** ver «09 · rendimiento del resumen del kraal».
 
 **Qué frena ahora el inicio:** las 3 esperas por una conexión de `groups`, unos 160 ms. La ocupa sobre todo guardar los pasos
 de la renovación, que todavía pregunta a OpenFGA dentro de su transacción. Con un periodo de actualización abierto, que esta
@@ -706,6 +707,73 @@ tarea), contratos 7/7 y herramientas de Bruno 4/4. `make up && make seed`, bien.
 con las mismas cifras: familia 392 peticiones y 803 comprobaciones, kraal 602 y 1170, recorridos 354 y 607.
 `make bruno-coverage`: 155 de 155 operaciones, 1348 peticiones. Ninguna prueba existente se ha relajado. Maven Central volvió
 a responder 429: se usó el espejo de siempre, solo en la máquina de la sesión.
+
+### 09 · rendimiento del resumen del kraal (28 dic 2026, hecho)
+
+`GET /v1/kraal/summary` pregunta a OpenFGA **6 veces por petición en vez de 15**. En la misma máquina, su p95 en `make load`
+baja de 450–463 ms a **302–329 ms**, y el del conjunto de las lecturas, de 331–346 a **240–254 ms**. La respuesta, los
+permisos y el contrato no cambian, y no hay migraciones. Condición del usuario: solo si no rompe SOLID, la arquitectura ni las
+convenciones.
+
+**En qué se iba el tiempo.** Con una sonda que no está en el repositorio, media de 600 resúmenes, una pasada por variante:
+
+| Acumulado | Llamadas a OpenFGA | Espera por ellas | Esperas por conexión | Total en el servidor | p95 del resumen | p95 de lecturas |
+|---|---|---|---|---|---|---|
+| Sin cambios | 15 | 298 ms | 9, 40 ms | 354 ms | 493 | 350 |
+| A. `objectsWith` y las comprobaciones, una vez por petición (`RequestMemo`) | 8 | 145 ms | 9, 62 ms | 226 ms | 333 | 255 |
+| B. Las secciones y el cargo de las inscripciones, en una sola llamada (`EnrollmentScope`) | 6 | 110 ms | 9, 73 ms | 204 ms | 296 | 238 |
+
+Eran 8 comprobaciones sueltas, repetidas entre inscripciones y lista de espera, y 7 `objectsWith`, de los que solo 4 eran
+distintos. Con más secciones se ahorra más: antes eran dos llamadas más por cada sección.
+
+**Descartado:** juntar las 9 transacciones. Son unos 40–70 ms, y la forma que hay (una clase como `HomeReads`, que lea
+primero lo de todas las áreas) obligaría a tocarla al añadir un área, que es lo que la condición no permite. S187 no afecta al
+resumen: ninguna de sus preguntas a OpenFGA retiene una conexión.
+
+**Dónde se decide.** Cada cola del resumen usa ahora la misma regla de permisos que su bandeja, no una copia: `EnrollmentScope`
+(inscripciones y lista de espera), `DocumentAccess.Reviewable`, `HealthRecordsJdbc.reviewable` y
+`MemberDataChangesJdbc.reviewable`. Sigue siendo propio de cada cola el SQL que cuenta, porque la bandeja carga filas y el
+resumen no; que coincidan lo comprueba `KraalSummaryTest` con cada cargo de la semilla.
+
+**`make load` antes y después**, sin sonda. Contenedor de la nube, 4 procesadores Xeon a 2,30 GHz y 15 GB, compartidos por
+backend, PostgreSQL, OpenFGA y el cliente. **Es más rápido que el de «rendimiento del inicio»**: aquí el código de antes ya
+pasaba. Para comprobar el caso que fallaba se repitió con dos de los cuatro núcleos ocupados a propósito («lenta»), una pasada
+con cada código; ahí sí se reproduce el fallo. No se ha tocado el escenario, los usuarios ni los umbrales.
+
+| p95 (ms) | Antes: 1 | 2 | 3 | Final: 1 | 2 | 3 | Lenta, antes | Lenta, final |
+|---|---|---|---|---|---|---|---|---|
+| **Lecturas** (objetivo < 500) | 344 | 346 | 331 | **240** | **243** | **254** | **551** | **358** |
+| **Resumen del kraal** | 450 | 463 | 451 | **302** | **312** | **329** | 716 | **460** |
+| Resumen, máximo | 557 | 551 | 558 | 411 | 381 | 434 | 859 | 796 |
+| **Inicio de la familia** (objetivo < 500) | 233 | 228 | 239 | 236 | 235 | 237 | 360 | 368 |
+| Inicio, máximo | 327 | 453 | 381 | 336 | 434 | 434 | 652 | 594 |
+| **Escrituras** (objetivo < 1000) | 284 | 288 | 286 | 289 | 297 | 304 | 435 | 447 |
+| Renovación | 227 | 227 | 235 | 224 | 235 | 247 | 341 | 347 |
+| Guardar un paso | 302 | 306 | 302 | 305 | 314 | 320 | 462 | 480 |
+| Seguimiento de la renovación | 83 | 80 | 85 | 97 | 94 | 95 | 107 | 139 |
+| `make load` | pasa | pasa | pasa | pasa | pasa | pasa | **falla** | **pasa** |
+
+El inicio no cambia: la diferencia (unos 3 ms de media, 8 en la lenta) es menor que la que hay entre dos pasadas iguales. El
+seguimiento sube unos 13 ms (32 en la lenta) y las escrituras unos 11 (12 en la lenta), lejos de su objetivo. Lo más probable
+es que, sin pausas entre peticiones, al responder antes el resumen haya más a la vez; no se ha medido aparte.
+
+| Qué se comprueba | Prueba |
+|---|---|
+| Cada cargo de la semilla, también quien no decide nada, ve sus áreas y los números de sus bandejas | `KraalSummaryTest.every_position_of_the_seed_gets_its_areas_with_the_numbers_of_its_inboxes` |
+| Un permiso retirado en OpenFGA se nota en la petición siguiente | `KraalSummaryTest.a_permission_withdrawn_is_noticed_in_the_next_summary` |
+| Dos grupos a la vez, 210 resúmenes con 16 hilos, sin mezclarse | `KraalSummaryTest.two_groups_at_once_never_mix` |
+| Con la tabla de un área ilegible, solo falta esa (inscripciones y lista de espera comparten tabla) | `KraalSummaryTest.with_the_table_of_one_area_unreadable_only_that_area_is_missing` |
+| La misma lista se pide una vez por petición; otra cuenta, grupo, relación o tipo es otra pregunta; un fallo no se recuerda | `OpenFgaPermissionsTest` |
+| El BFF no decide permisos, el resumen no conoce módulos, solo los `GET` del BFF abren un `RequestMemo` y las dependencias no van por campo | `ArchitectureTest` (4 reglas nuevas) |
+
+Las pruebas nuevas del resumen pasan también con el código de antes: fijan lo que no podía cambiar. Además se compararon el
+resumen y las bandejas de las 12 cuentas de la semilla en los dos grupos (168 respuestas) con el código de antes y el de ahora:
+iguales, salvo las horas. Esa comparación no está en el repositorio.
+
+**Resultados (28 dic 2026).** `make test`: 556 pruebas del backend, 0 fallos y 0 saltadas (12 nuevas), contratos 7/7 y
+herramientas de Bruno 4/4. `make up && make seed`, bien. `make bruno`, dos veces seguidas en verde (código de salida 0) y con
+las mismas cifras: familia 392 peticiones y 803 comprobaciones, kraal 602 y 1170, recorridos 354 y 607.
+`make bruno-coverage`: 155 de 155 operaciones, 1348 peticiones. Ninguna prueba existente se ha tocado ni relajado.
 
 ### 09 · parte 1: inicio de la app de familias (hecha)
 

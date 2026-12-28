@@ -68,6 +68,7 @@ aquí antes de usarlo.
 | huella | fingerprint (SHA-256) | Campo `sha256` |
 | copia de la firma | signature copy | PDF en `/v1/family/signatures/{id}/copy` y `/v1/kraal/signatures/{id}/copy` |
 | lista de espera | waiting list | estado `waitlisted` |
+| alcance de quien decide inscripciones (sus secciones, o todo el grupo) | enrollment scope | `EnrollmentScope`; lo usan la bandeja y su número en el resumen |
 | admitir / rechazar / retirar | admit / reject / withdraw | estados `admitted`, `rejected`, `withdrawn` |
 | borrador / enviada | draft / submitted | |
 | plazo (de inscripción) | enrollment period | `enrollmentOpen` |

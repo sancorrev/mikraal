@@ -347,12 +347,18 @@ final class HealthRecordsJdbc implements HealthRecords {
         });
     }
 
+    /** Whose changes the account reviews (S76). The inbox and its number in the kraal summary (package 09) both decide here. */
+    static Set<UUID> reviewable(UUID account, Permissions permissions) {
+        Set<UUID> r = new HashSet<>(permissions.objectsWith(account, Relations.REVIEW_AS_SECTION_COORDINATOR, "member"));
+        r.retainAll(permissions.objectsWith(account, Relations.VIEW_HEALTH, "member"));
+        return r;
+    }
+
     @Override
     public List<ChangeSummary> inbox() {
         UUID account = DocumentAccess.account();
         CurrentContext.tenantRequired();
-        Set<UUID> reviewable = new HashSet<>(permissions.objectsWith(account, Relations.REVIEW_AS_SECTION_COORDINATOR, "member"));
-        reviewable.retainAll(permissions.objectsWith(account, Relations.VIEW_HEALTH, "member"));
+        Set<UUID> reviewable = reviewable(account, permissions);
         if (reviewable.isEmpty() && permissions.objectsWith(account, Relations.VIEW_ROSTER, "section").isEmpty()) {
             throw new Forbidden();
         }

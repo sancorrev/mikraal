@@ -23,7 +23,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -58,21 +57,12 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
         this.apply = apply;
     }
 
-    /** What the person can see and decide in the active group. */
-    private record Scope(UUID account, Set<UUID> sections, boolean groupCoordinator) {
-        boolean sees(Applications.Row f) {
-            // Never submitted (a draft, or a draft withdrawn by the family): the kraal does not see it.
-            return f.submitted() != null
-                    && (f.sectionId() == null ? groupCoordinator : sections.contains(f.sectionId()));
-        }
-    }
-
     @Override
     public Inbox list(String status, UUID sectionId) {
         if (status != null && !Set.of("submitted", "waitlisted", "admitted", "rejected", "withdrawn").contains(status)) {
             throw new BusinessError("invalid-request", 400);
         }
-        Scope a = scope();
+        EnrollmentScope a = scope();
         return db.tx().inGroup(() -> {
             Set<UUID> guardianAccounts = guardianAccounts();
             List<InboxItem> r = new ArrayList<>();
@@ -87,13 +77,13 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
 
     @Override
     public Detail detail(UUID id) {
-        Scope a = scope();
+        EnrollmentScope a = scope();
         return db.tx().inGroup(() -> detail(visible(a, applications.search(id))));
     }
 
     @Override
     public Detail admit(UUID id, Admission admission) {
-        Scope a = scope();
+        EnrollmentScope a = scope();
         Admission ad = admission == null ? new Admission(false, null, Map.of()) : admission;
         Map<Integer, Set<String>> rights = new HashMap<>();
         (ad.rights() == null ? Map.<Integer, Set<String>>of() : ad.rights())
@@ -213,7 +203,7 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
 
     @Override
     public Detail wait(UUID id) {
-        Scope a = scope();
+        EnrollmentScope a = scope();
         Detail r = db.tx().inGroup(() -> {
             Applications.Row f = visible(a, applications.block(id));
             decidable(f, "waitlisted");
@@ -231,7 +221,7 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
         if ((familyMessage != null && familyMessage.length() > 1000) || (internalNote != null && internalNote.length() > 2000)) {
             throw new BusinessError("invalid-request", 400);
         }
-        Scope a = scope();
+        EnrollmentScope a = scope();
         Detail r = db.tx().inGroup(() -> {
             Applications.Row f = visible(a, applications.block(id));
             decidable(f, "rejected");
@@ -294,24 +284,17 @@ class EnrollmentManagementJdbc implements EnrollmentManagement {
 
     // --- Helpers ----------------------------------------------------------------------------------------------
 
-    private Scope scope() {
-        UUID tenant = CurrentContext.tenantRequired();
+    private EnrollmentScope scope() {
+        CurrentContext.tenantRequired();
         UUID account = CurrentContext.accountId().orElseThrow(Forbidden::new);
-        List<UUID> all = db.tx().inGroup(() -> db.jdbc().sql("select id from section order by min_age").query(UUID.class).list());
-        Set<UUID> mine = new LinkedHashSet<>();
-        for (UUID s : all) {
-            if (permissions.can(account, Relations.MANAGE_ENROLLMENTS, FgaObject.section(s))) {
-                mine.add(s);
-            }
-        }
-        boolean group = permissions.can(account, Relations.COORDINATOR, FgaObject.group(tenant));
-        if (mine.isEmpty() && !group) {
+        EnrollmentScope scope = EnrollmentScope.of(account, db, permissions);
+        if (scope.none()) {
             throw new Forbidden();
         }
-        return new Scope(account, mine, group);
+        return scope;
     }
 
-    private static Applications.Row visible(Scope a, Optional<Applications.Row> f) {
+    private static Applications.Row visible(EnrollmentScope a, Optional<Applications.Row> f) {
         return f.filter(a::sees).orElseThrow(Reads::notFound);
     }
 

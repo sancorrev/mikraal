@@ -1,6 +1,7 @@
 package app.mikraal.app.bff.kraal;
 
 import app.mikraal.platform.context.CurrentContext;
+import app.mikraal.platform.context.RequestMemo;
 import app.mikraal.platform.errors.BusinessError;
 import app.mikraal.platform.pending.ReviewQueueProvider;
 import java.time.Clock;
@@ -46,6 +47,11 @@ class SummaryController {
 
     @GetMapping(path = "/v1/kraal/summary", produces = "application/json")
     KraalSummary summary() {
+        // Several inboxes decide with the same permissions: asked once, for this answer only.
+        return RequestMemo.during(this::compose);
+    }
+
+    private KraalSummary compose() {
         CurrentContext.tenantRequired();
         List<SummaryArea> areas = new ArrayList<>();
         List<String> unavailable = new ArrayList<>();
