@@ -630,7 +630,7 @@ Supuestos S136 a S146. Cosas que conviene saber:
 
 ### 09 · rendimiento del inicio (28 dic 2026, hecho)
 
-El p95 de `GET /v1/family/home` en `make load` baja de 666–748 ms a **341–350 ms**, en la misma máquina. La respuesta, los
+El p95 de `GET /v1/family/home` en `make load` baja de 666–748 ms a **341–360 ms**, en la misma máquina. La respuesta, los
 permisos y el contrato no cambian, y no hay migraciones.
 
 **En qué se iba el tiempo.** Medido con una sonda que no está en el repositorio, en una pasada de carga, por inicio:
@@ -667,19 +667,22 @@ Si falla la lectura conjunta de `HomeReads`, cada área lee por su cuenta y solo
 backend, PostgreSQL, OpenFGA y el cliente. Es más lento que el de las medidas del 11 (514 ms): no se pueden comparar. La
 cuarta de «antes» se intercaló entre las de «después», para ver si la máquina había cambiado.
 
-| p95 (ms) | Antes: 1 | 2 | 3 | 4 | Después: 1 | 2 | 3 |
-|---|---|---|---|---|---|---|---|
-| **Inicio de la familia** (objetivo < 500) | 748 | 716 | 730 | 666 | **346** | **350** | **341** |
-| Inicio, máximo | 1146 | 1082 | 1273 | 992 | 573 | 557 | 521 |
-| **Lecturas** (objetivo < 500) | 590 | 589 | 572 | 539 | **521** | **511** | **526** |
-| **Escrituras** (objetivo < 1000) | 485 | 463 | 460 | 433 | 430 | 413 | 419 |
-| Renovación | 411 | 382 | 396 | 367 | 333 | 317 | 332 |
-| Resumen del kraal | 634 | 691 | 606 | 599 | 689 | 683 | 700 |
-| Guardar un paso | 520 | 496 | 491 | 456 | 454 | 440 | 443 |
+Las tres últimas de «después» son ya con el código final, fusionado con el cambio del tablón (`91fb152`).
 
-**En esta máquina `make load` sigue en rojo, antes y después**, por el conjunto de las lecturas (511–526 ms). La
-comprobación nueva, solo del inicio, pasa. Lo que queda por encima es el **resumen del kraal**, que no se ha tocado: 15
-llamadas a OpenFGA por petición y unos 390 ms esperándolas. Su p95 sale algo peor que antes (683–700 frente a 599–691): los
+| p95 (ms) | Antes: 1 | 2 | 3 | 4 | Después: 1 | 2 | 3 | Final: 1 | 2 | 3 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Inicio de la familia** (objetivo < 500) | 748 | 716 | 730 | 666 | 346 | 350 | 341 | **342** | **360** | **357** |
+| Inicio, máximo | 1146 | 1082 | 1273 | 992 | 573 | 557 | 521 | 549 | 555 | 590 |
+| **Lecturas** (objetivo < 500) | 590 | 589 | 572 | 539 | 521 | 511 | 526 | **492** | **518** | **507** |
+| **Escrituras** (objetivo < 1000) | 485 | 463 | 460 | 433 | 430 | 413 | 419 | **426** | **436** | **426** |
+| Renovación | 411 | 382 | 396 | 367 | 333 | 317 | 332 | 324 | 341 | 341 |
+| Resumen del kraal | 634 | 691 | 606 | 599 | 689 | 683 | 700 | 679 | 691 | 673 |
+| Guardar un paso | 520 | 496 | 491 | 456 | 454 | 440 | 443 | 450 | 461 | 448 |
+| `make load` | falla | falla | falla | falla | falla | falla | falla | pasa | falla | falla |
+
+**En esta máquina `make load` sigue fallando casi siempre, antes y después** (de las seis pasadas de después, una pasa),
+por el conjunto de las lecturas (492–526 ms). La comprobación nueva, solo del inicio, pasa en las seis. Lo que queda por encima es el **resumen del kraal**, que no se ha tocado: 15
+llamadas a OpenFGA por petición y unos 390 ms esperándolas. Su p95 sale algo peor que antes (673–700 frente a 599–691): los
 32 usuarios no hacen pausas, así que al responder antes el inicio hay más peticiones a la vez para la misma CPU (S186).
 
 **Qué frena ahora el inicio:** las 3 esperas por una conexión de `groups`, unos 160 ms. La ocupa sobre todo guardar los pasos
@@ -698,7 +701,11 @@ La respuesta de antes y la de ahora se compararon para todas las cuentas de la s
 con y sin `memberId`, la renovación, los periodos y los hijos): iguales, salvo las horas. Esa comparación no está en el
 repositorio.
 
-@@RESULTS@@
+**Resultados (28 dic 2026)**, con el código fusionado: `make test`, 544 pruebas del backend, 0 fallos y 0 saltadas (6 nuevas de esta
+tarea), contratos 7/7 y herramientas de Bruno 4/4. `make up && make seed`, bien. `make bruno`, dos veces seguidas en verde y
+con las mismas cifras: familia 392 peticiones y 803 comprobaciones, kraal 602 y 1170, recorridos 354 y 607.
+`make bruno-coverage`: 155 de 155 operaciones, 1348 peticiones. Ninguna prueba existente se ha relajado. Maven Central volvió
+a responder 429: se usó el espejo de siempre, solo en la máquina de la sesión.
 
 ### 09 · parte 1: inicio de la app de familias (hecha)
 
