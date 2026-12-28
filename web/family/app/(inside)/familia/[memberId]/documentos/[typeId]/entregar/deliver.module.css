@@ -1,0 +1,30 @@
+/* 18. Measures from docs/diseno/app/propuestas/fuente. */
+.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.page { position: relative; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.photo {
+  display: block; width: 100%; aspect-ratio: 165 / 196; padding: 0; border: 0; overflow: hidden; cursor: pointer;
+  border-radius: var(--radio-tarjeta); background: var(--color-gris-control);
+}
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pdf {
+  display: flex; align-items: center; justify-content: center; cursor: default; background: var(--color-lila); color: var(--color-tinta);
+  font: 700 1.875rem/1 var(--font-bricolage), sans-serif; font-variation-settings: "opsz" var(--texto-titular-opsz);
+}
+.remove { position: absolute; right: 8px; top: 8px; }
+.name { font: 600 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.progress { display: flex; flex-direction: column; gap: 6px; font-variant-numeric: tabular-nums; }
+.track { height: 5px; overflow: hidden; border-radius: var(--radio-barra); background: var(--color-gris-medio); }
+.track span { display: block; height: 100%; border-radius: var(--radio-barra); background: var(--color-morado); }
+.failed { display: flex; align-items: center; gap: 6px; font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+
+.expiry { position: relative; gap: 12px; }
+.expiry:has(.dateInput:focus-visible) { outline: 3px solid var(--color-tinta); outline-offset: 3px; }
+.date { font: 600 1.25rem/1.75rem var(--font-inter), system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.dateInput { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 16px; -webkit-appearance: none; appearance: none; }
+.dateInput::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+
+.dialog { width: 100%; max-width: 430px; height: 100dvh; max-height: 100dvh; margin: 0 auto; padding: 24px; border: 0; background: var(--color-blanco); }
+.dialog[open] { display: flex; flex-direction: column; gap: 24px; }
+.dialog::backdrop { background: var(--color-tinta); }
+.big { display: block; width: 100%; min-height: 0; flex: 0 1 auto; object-fit: contain; border-radius: var(--radio-tarjeta); }
+@container app (max-width: 17em) { .grid { grid-template-columns: 1fr; } }
