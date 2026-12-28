@@ -10,6 +10,7 @@ import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.pending.PendingProvider;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -69,47 +70,56 @@ final class PendingProviders {
                 return Snapshot.empty();
             }
             Set<UUID> me = access.myPeople();
-            return db.tx().readOnly(() -> {
-                PendingScope scope = PendingScope.of(account, me, reads, permissions)
-                        .asking(Relations.CAN_SIGN, Relations.CAN_SUBMIT_DOCUMENTS, Relations.CAN_VIEW);
-                List<Pending> pending = new ArrayList<>();
-                List<InReview> inReview = new ArrayList<>();
-                Map<UUID, List<DocumentData.Item>> items = data.items(data.memberships(scope.people().keySet()));
-                for (Map.Entry<UUID, List<DocumentData.Item>> e : items.entrySet()) {
-                    UUID member = e.getKey();
-                    Member who = scope.people().get(member);
-                    for (DocumentData.Item i : e.getValue()) {
-                        Reference ref = new Reference(i.type().id(), i.type().name());
-                        if (DocumentData.READ_AND_SIGN.equals(i.type().documentClass())) {
-                            if (i.counts() && i.signature() == null && scope.can(member, Relations.CAN_SIGN)) {
-                                pending.add(new Pending("signature-pending", who, ref, null, false, i.type().mandatory(), null,
-                                        SIGN, new Target(SIGNATURE, i.type().id())));
-                            }
-                            continue;
-                        }
-                        if (i.open() != null) {
-                            String right = scope.seeRight(member);
-                            if (right != null) {
-                                inReview.add(new InReview("document-in-review", who, ref, i.open().submittedAt(), right,
-                                        new Target(DOCUMENT, i.type().id())));
-                            }
-                            continue;
-                        }
-                        if (!DocumentStates.actionNeeded(i.status(), i.counts()) || !scope.can(member, Relations.CAN_SUBMIT_DOCUMENTS)) {
-                            continue;
-                        }
-                        boolean expired = app.mikraal.groups.api.Documents.EXPIRED.equals(i.status());
-                        LocalDate deadline = expired && i.current() != null ? i.current().expiresOn() : null;
-                        boolean rejected = i.last() != null && ChangeRequestStateMachine.REJECTED.equals(i.last().status());
-                        String kind = rejected ? "document-rejected" : expired ? "document-expired" : "document-missing";
-                        Instant since = rejected ? i.last().resolvedAt()
-                                : deadline != null ? deadline.atStartOfDay(reads.zone()).toInstant() : null;
-                        pending.add(new Pending(kind, who, ref, deadline, expired, i.type().mandatory(), since, DOCUMENTS,
-                                new Target(DOCUMENT, i.type().id())));
-                    }
-                }
-                return new Snapshot(pending, inReview);
+            record Read(PendingScope scope, Map<UUID, List<DocumentData.Item>> items, ZoneId zone) {
+            }
+            Read read = db.tx().readOnly(() -> {
+                PendingScope of = PendingScope.of(account, me, reads, permissions);
+                return new Read(of, data.items(data.memberships(of.people().keySet())), reads.zone());
             });
+            // Asked without holding a connection, and only if there is something to show.
+            PendingScope scope = read.scope();
+            List<DocumentData.Item> all = read.items().values().stream().flatMap(List::stream).toList();
+            if (all.stream().anyMatch(i -> i.open() != null)) {
+                scope.asking(Relations.CAN_SIGN, Relations.CAN_SUBMIT_DOCUMENTS, Relations.CAN_VIEW);
+            } else if (all.stream().anyMatch(i -> DocumentStates.actionNeeded(i.status(), i.counts()))) {
+                scope.asking(Relations.CAN_SIGN, Relations.CAN_SUBMIT_DOCUMENTS);
+            }
+            List<Pending> pending = new ArrayList<>();
+            List<InReview> inReview = new ArrayList<>();
+            for (Map.Entry<UUID, List<DocumentData.Item>> e : read.items().entrySet()) {
+                UUID member = e.getKey();
+                Member who = scope.people().get(member);
+                for (DocumentData.Item i : e.getValue()) {
+                    Reference ref = new Reference(i.type().id(), i.type().name());
+                    if (DocumentData.READ_AND_SIGN.equals(i.type().documentClass())) {
+                        if (i.counts() && i.signature() == null && scope.can(member, Relations.CAN_SIGN)) {
+                            pending.add(new Pending("signature-pending", who, ref, null, false, i.type().mandatory(), null,
+                                    SIGN, new Target(SIGNATURE, i.type().id())));
+                        }
+                        continue;
+                    }
+                    if (i.open() != null) {
+                        String right = scope.seeRight(member);
+                        if (right != null) {
+                            inReview.add(new InReview("document-in-review", who, ref, i.open().submittedAt(), right,
+                                    new Target(DOCUMENT, i.type().id())));
+                        }
+                        continue;
+                    }
+                    if (!DocumentStates.actionNeeded(i.status(), i.counts()) || !scope.can(member, Relations.CAN_SUBMIT_DOCUMENTS)) {
+                        continue;
+                    }
+                    boolean expired = app.mikraal.groups.api.Documents.EXPIRED.equals(i.status());
+                    LocalDate deadline = expired && i.current() != null ? i.current().expiresOn() : null;
+                    boolean rejected = i.last() != null && ChangeRequestStateMachine.REJECTED.equals(i.last().status());
+                    String kind = rejected ? "document-rejected" : expired ? "document-expired" : "document-missing";
+                    Instant since = rejected ? i.last().resolvedAt()
+                            : deadline != null ? deadline.atStartOfDay(read.zone()).toInstant() : null;
+                    pending.add(new Pending(kind, who, ref, deadline, expired, i.type().mandatory(), since, DOCUMENTS,
+                            new Target(DOCUMENT, i.type().id())));
+                }
+            }
+            return new Snapshot(pending, inReview);
         }
     }
 
@@ -140,10 +150,10 @@ final class PendingProviders {
                 return Snapshot.empty();
             }
             Set<UUID> me = access.myPeople();
+            if (!reads.anySent(Reads.SentRequests.HEALTH, account, me)) {
+                return Snapshot.empty();
+            }
             return db.tx().readOnly(() -> {
-                if (!reads.anySent(Reads.SentRequests.HEALTH, account, me)) {
-                    return Snapshot.empty();
-                }
                 PendingScope scope = PendingScope.of(account, me, reads, permissions);
                 List<InReview> inReview = new ArrayList<>();
                 db.jdbc().sql("select member_id, submitted_at from health_change_request where status = 'submitted' and member_id = any(?)")
@@ -188,10 +198,10 @@ final class PendingProviders {
                 return Snapshot.empty();
             }
             Set<UUID> me = access.myPeople();
+            if (!reads.anySent(Reads.SentRequests.DATA, account, me)) {
+                return Snapshot.empty();
+            }
             return db.tx().readOnly(() -> {
-                if (!reads.anySent(Reads.SentRequests.DATA, account, me)) {
-                    return Snapshot.empty();
-                }
                 PendingScope scope = PendingScope.of(account, me, reads, permissions);
                 List<InReview> inReview = new ArrayList<>();
                 db.jdbc().sql("""

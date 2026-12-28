@@ -33,14 +33,10 @@ final class PendingScope {
     /** Inside the group's transaction. {@code me}: the account's people in the group ({@link DocumentAccess#myPeople}). */
     static PendingScope of(UUID account, Set<UUID> me, Reads reads, Permissions permissions) {
         Map<UUID, PendingProvider.Member> people = new LinkedHashMap<>();
-        reads.holderRecord(account).flatMap(reads::person)
-                .filter(p -> permissions.can(account, Relations.HOLDER, FgaObject.member(p.id())))
-                .ifPresent(p -> people.put(p.id(), new PendingProvider.Member(p.id(), p.name(), true)));
-        for (UUID person : me) {
-            for (UUID member : reads.membersOf(person)) {
-                if (!people.containsKey(member)) {
-                    reads.person(member).ifPresent(p -> people.put(p.id(), new PendingProvider.Member(p.id(), p.name(), false)));
-                }
+        // The account's own record comes first and is not repeated as someone else's.
+        for (Reads.Mine p : reads.mine(account, me)) {
+            if (!p.own() || permissions.can(account, Relations.HOLDER, FgaObject.member(p.id()))) {
+                people.putIfAbsent(p.id(), new PendingProvider.Member(p.id(), p.name(), p.own()));
             }
         }
         return new PendingScope(account, permissions, people);

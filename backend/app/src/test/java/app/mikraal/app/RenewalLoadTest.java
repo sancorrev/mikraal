@@ -33,7 +33,8 @@ import tools.jackson.databind.JsonNode;
  * Package 10, acceptance criterion: 200 groups open their renewal the same afternoon; reads p95 below 500 ms and writes
  * below 1 s. Real HTTP, PostgreSQL and OpenFGA (on PostgreSQL), 16,000 members, with the production connection pools.
  * {@value #USERS} users at once and no pause between requests, which is more than an afternoon brings. Outside
- * {@code make test}: {@code make load}. The thresholds are the package's: they are not to be relaxed.
+ * {@code make test}: {@code make load}. The family home, the slowest and most opened read, has to be below the threshold of
+ * the reads by itself (package 09). The thresholds are the package's: they are not to be relaxed.
  */
 @Tag("load")
 @TestPropertySource(properties = "mikraal.db.pool=10")
@@ -46,6 +47,7 @@ class RenewalLoadTest extends SyntheticGroupTest {
     static final int USERS = 32;
     static final long READ_MS = 500;
     static final long WRITE_MS = 1000;
+    static final String HOME = "read home";
 
     final Map<String, Queue<Long>> times = new ConcurrentHashMap<>();
 
@@ -97,7 +99,7 @@ class RenewalLoadTest extends SyntheticGroupTest {
 
     void renew(Group g, Family f) throws Exception {
         String token = signIn(f.mother(), g);
-        timed("read home", () -> app("GET", "/v1/family/home", token, null));
+        timed(HOME, () -> app("GET", "/v1/family/home", token, null));
         for (UUID m : List.of(f.moves(), f.stays())) {
             timed("read renewal", () -> app("GET", "/v1/family/renewal", token, null));
             save(token, m, stepBody(0, "decision", "continues"));
@@ -108,7 +110,7 @@ class RenewalLoadTest extends SyntheticGroupTest {
             save(token, m, "{\"version\":3,\"step\":\"consents\",\"signatures\":[" + signatures(r, member(r, m)) + "]}");
             timed("write complete", () -> complete(token, m));
         }
-        timed("read home", () -> app("GET", "/v1/family/home", token, null));
+        timed(HOME, () -> app("GET", "/v1/family/home", token, null));
     }
 
     void save(String token, UUID member, String body) throws Exception {
@@ -176,8 +178,9 @@ class RenewalLoadTest extends SyntheticGroupTest {
             StringBuilder out = new StringBuilder(String.format("%n%-32s %7s %6s %6s %6s %6s%n", "milliseconds", "n", "p50", "p95", "p99", "max"));
             List<Long> reads = new ArrayList<>();
             List<Long> writes = new ArrayList<>();
+            Map<String, Long> p95 = new TreeMap<>();
             new TreeMap<>(times).forEach((k, v) -> {
-                row(out, k, List.copyOf(v));
+                p95.put(k, row(out, k, List.copyOf(v)));
                 (k.startsWith("read") ? reads : writes).addAll(v);
             });
             long read = row(out, "READS", reads);
@@ -200,6 +203,8 @@ class RenewalLoadTest extends SyntheticGroupTest {
             System.out.println(out);
             assertThat(sql(groups.get(5).id(), "select count(*) from groups.renewal where status = 'completed'"))
                     .isEqualTo(String.valueOf(RENEWING * 2));
+            // On its own too: among all the reads, a slow home does not show (package 09, S146).
+            assertThat(p95.get(HOME)).as("p95 of the family home%s", out).isLessThan(READ_MS);
             assertThat(read).as("p95 of the reads%s", out).isLessThan(READ_MS);
             assertThat(write).as("p95 of the writes%s", out).isLessThan(WRITE_MS);
         } finally {

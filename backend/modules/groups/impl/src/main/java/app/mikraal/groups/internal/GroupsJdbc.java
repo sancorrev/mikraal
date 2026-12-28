@@ -5,6 +5,7 @@ import app.mikraal.access.api.NotLinkedToGroup;
 import app.mikraal.groups.api.Groups;
 import app.mikraal.platform.context.Context;
 import app.mikraal.platform.context.CurrentContext;
+import app.mikraal.platform.context.RequestMemo;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -72,8 +73,8 @@ class GroupsJdbc implements Groups, GroupSource {
 
     @Override
     public Optional<String> name(UUID groupId) {
-        return db.tx().withoutGroup(() -> db.jdbc().sql("select name from scout_group where id = ?").param(groupId)
-                .query(String.class).optional());
+        return RequestMemo.of(List.of("groups.name", groupId), () -> db.tx().withoutGroup(() -> db.jdbc()
+                .sql("select name from scout_group where id = ?").param(groupId).query(String.class).optional()));
     }
 
     @Override

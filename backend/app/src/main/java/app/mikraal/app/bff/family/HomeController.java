@@ -4,6 +4,7 @@ import app.mikraal.access.api.Accounts;
 import app.mikraal.groups.api.Families;
 import app.mikraal.groups.api.Groups;
 import app.mikraal.platform.context.CurrentContext;
+import app.mikraal.platform.context.RequestMemo;
 import app.mikraal.platform.errors.BusinessError;
 import app.mikraal.platform.pending.PendingProvider;
 import java.time.Clock;
@@ -100,6 +101,11 @@ class HomeController {
 
     @GetMapping(path = "/v1/family/home", produces = "application/json")
     FamilyHome home(@RequestParam(name = "memberId", required = false) UUID memberId) {
+        // Every area asks who the account's people are and what it can do about them: read once, for this answer only.
+        return RequestMemo.during(() -> compose(memberId));
+    }
+
+    private FamilyHome compose(UUID memberId) {
         UUID tenant = CurrentContext.tenantId().orElse(null);
         List<Families.Managed> people = families.managedPeople();
         Map<UUID, Families.Managed> byId = new LinkedHashMap<>();

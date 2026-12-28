@@ -192,9 +192,10 @@ final class RenewalsJdbc implements Renewals {
     /** The members the account acts for, and whether it is its own record. */
     private Map<UUID, Boolean> membersOf(UUID account, Set<UUID> me) {
         Map<UUID, Boolean> mine = new LinkedHashMap<>();
-        reads.holderRecord(account).filter(p -> access.can(account, Relations.HOLDER, p)).ifPresent(p -> mine.put(p, true));
-        for (UUID person : me) {
-            reads.membersOf(person).forEach(m -> mine.putIfAbsent(m, false));
+        for (Reads.Mine p : reads.mine(account, me)) {
+            if (!p.own() || access.can(account, Relations.HOLDER, p.id())) {
+                mine.putIfAbsent(p.id(), p.own());
+            }
         }
         return mine;
     }
@@ -209,23 +210,48 @@ final class RenewalsJdbc implements Renewals {
     Optional<ToRenew> toRenew() {
         UUID account = DocumentAccess.account();
         Set<UUID> me = access.myPeople();
-        return db.tx().inGroup(() -> rounds.withRenewalOpen().filter(this::open).map(r -> {
+        Optional<RoundsJdbc.Row> round = RoundsJdbc.renewalToAnswer(db, reads);
+        if (round.isEmpty()) {
+            return Optional.empty();
+        }
+        RoundsJdbc.Row r = round.get();
+        record Left(Map<UUID, Boolean> mine, List<RoundsJdbc.Placed> members) {
+        }
+        Left left = db.tx().readOnly(() -> {
             Map<UUID, Boolean> mine = membersOf(account, me);
             Map<UUID, Row> rows = rows(r.id(), mine.keySet());
-            List<RoundsJdbc.Placed> left = rounds.placed(r, mine.keySet()).stream().filter(p -> p.renews() && !p.withdrawn()
-                    && List.of(PENDING, IN_PROGRESS).contains(status(rows.get(p.member().id())))).toList();
-            Set<UUID> can = access.which(account, Relations.CAN_SUBMIT_DOCUMENTS, left.stream().map(p -> p.member().id()).toList());
-            return new ToRenew(r, left.stream().filter(p -> can.contains(p.member().id())).toList(),
-                    mine.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey)
-                            .collect(java.util.stream.Collectors.toSet()));
-        }));
+            return new Left(mine, rounds.placed(r, mine.keySet()).stream().filter(p -> p.renews() && !p.withdrawn()
+                    && List.of(PENDING, IN_PROGRESS).contains(status(rows.get(p.member().id())))).toList());
+        });
+        // Asked without holding a connection.
+        Set<UUID> can = access.which(account, Relations.CAN_SUBMIT_DOCUMENTS, left.members().stream().map(p -> p.member().id()).toList());
+        return Optional.of(new ToRenew(r, left.members().stream().filter(p -> can.contains(p.member().id())).toList(),
+                left.mine().entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey)
+                        .collect(java.util.stream.Collectors.toSet())));
+    }
+
+    private static Permissions.Check check(String relation, UUID member) {
+        return new Permissions.Check(relation, FgaObject.member(member));
     }
 
     /** The account's members who renew and that it can see; only one if {@code only} is given. */
     private List<Gathered> gather(UUID account, Set<UUID> me, RoundsJdbc.Row round, UUID only) {
         Map<UUID, Boolean> mine = membersOf(account, me);
-        List<RoundsJdbc.Placed> placed = rounds.placed(round, mine.keySet()).stream()
-                .filter(p -> p.renews() && access.canSee(account, p.member().id())).toList();
+        List<RoundsJdbc.Placed> renewing = rounds.placed(round, mine.keySet()).stream().filter(RoundsJdbc.Placed::renews).toList();
+        // In a single trip: meanwhile this holds a connection that other requests are waiting for.
+        List<Permissions.Check> checks = new ArrayList<>();
+        for (RoundsJdbc.Placed p : renewing) {
+            UUID m = p.member().id();
+            checks.add(check(Relations.CAN_VIEW, m));
+            checks.add(check(Relations.CAN_SUBMIT_DOCUMENTS, m));
+            if (only == null || only.equals(m)) {
+                checks.add(check(Relations.CAN_SIGN, m));
+                checks.add(check(Relations.VIEW_HEALTH, m));
+            }
+        }
+        Set<Permissions.Check> can = permissions.allowed(account, checks);
+        List<RoundsJdbc.Placed> placed = renewing.stream().filter(p -> can.contains(check(Relations.CAN_VIEW, p.member().id()))
+                || can.contains(check(Relations.CAN_SUBMIT_DOCUMENTS, p.member().id()))).toList();
         List<UUID> ids = placed.stream().map(p -> p.member().id()).toList();
         // Siblings in the renewal: they share a current guardian, so their common data is confirmed once.
         Map<UUID, Set<UUID>> guardians = new HashMap<>();
@@ -244,9 +270,9 @@ final class RenewalsJdbc implements Renewals {
             UUID m = p.member().id();
             UUID person = access.familyPerson(account, me, m).orElseThrow(Reads::notFound);
             String capacity = capacity(person, m);
-            boolean act = access.can(account, Relations.CAN_SUBMIT_DOCUMENTS, m);
-            boolean sign = access.can(account, Relations.CAN_SIGN, m);
-            boolean health = act && access.can(account, Relations.VIEW_HEALTH, m);
+            boolean act = can.contains(check(Relations.CAN_SUBMIT_DOCUMENTS, m));
+            boolean sign = can.contains(check(Relations.CAN_SIGN, m));
+            boolean health = act && can.contains(check(Relations.VIEW_HEALTH, m));
             List<UUID> shared = ids.stream().filter(o -> !o.equals(m))
                     .filter(o -> guardians.get(o).stream().anyMatch(guardians.get(m)::contains)).toList();
             r.add(new Gathered(p, mine.get(m), capacity, act, sign, health, rows.get(m),

@@ -325,7 +325,7 @@ PostgreSQL, OpenFGA y el cliente; 200 grupos, 16 000 educandos, 32 usuarios a la
 La prueba pasa, porque mide todas las lecturas juntas. **El inicio por sí solo no baja de 500 ms de p95**, ni antes (511 y
 540) ni ahora (514); en la última medición del 10 fueron 480. Entre dos pasadas del mismo código hay unos 30 ms de
 diferencia, así que esta parte no lo empeora, pero tampoco se puede decir que lo mejore. Con un solo usuario, el tablón le
-añade unos 0,3 ms a una petición de unos 16.
+añade unos 0,3 ms a una petición de unos 16. **Resuelto después:** ver «09 · rendimiento del inicio».
 
 Para compensar: las comprobaciones de OpenFGA de `documents` van en una llamada; `health`, `data-changes` y
 `update-periods` no miran nada más si no hay nada enviado o abierto; y la renovación de una familia usa el índice en vez de
@@ -620,6 +620,78 @@ Supuestos S136 a S146. Cosas que conviene saber:
 ---
 
 ## 09 · Inicio y pendientes
+
+### 09 · rendimiento del inicio (28 dic 2026, hecho)
+
+El p95 de `GET /v1/family/home` en `make load` baja de 666–748 ms a **341–350 ms**, en la misma máquina. La respuesta, los
+permisos y el contrato no cambian, y no hay migraciones.
+
+**En qué se iba el tiempo.** Medido con una sonda que no está en el repositorio, en una pasada de carga, por inicio:
+
+| Media por inicio | Antes | Después |
+|---|---|---|
+| Total en el servidor | 495 ms | — |
+| Esperar una conexión libre y abrir la transacción | 396 ms, 19 transacciones | 165 ms, 8 transacciones |
+| De ellas, en `groups` | 9 | 3 |
+| Consultas SQL | 60 ms, 46 | 35 ms, 26 |
+| OpenFGA | 19 ms, 1,5 llamadas, con una conexión retenida | 16 ms, 1 llamada, sin retener ninguna |
+| CPU de su hilo | 6 ms | — |
+
+El pool de `groups` (10 conexiones para 32 usuarios) estaba ocupado al 97 %, y más de la mitad de ese tiempo era esperar a
+OpenFGA con la conexión abierta, sobre todo en la renovación, que preguntaba una a una. **Entorno:** la máquina va al 90 %
+de sus 4 núcleos; OpenFGA con su base gasta cerca de 1, PostgreSQL 0,85, y el resto son la JVM (backend y cliente) y el
+proxy de Docker. Por eso no se han paralelizado los proveedores (S103): pedirían más conexiones a la vez a un pool ya lleno.
+No faltaba ningún índice que se note en esta prueba.
+
+**Cambios, medidos uno a uno** (una pasada cada uno, con la sonda; p95 del inicio en ms):
+
+| Cambio, acumulado | Inicio | Lecturas |
+|---|---|---|
+| Sin cambios (3 pasadas, sin sonda) | 748, 716, 730 | 590, 589, 572 |
+| A. Personas, vínculos y zona horaria, una vez por petición (`RequestMemo`, `Reads.mine`) | 626 | 573 |
+| B. La renovación pregunta a OpenFGA de una vez y suelta antes la conexión | 561 | 549 |
+| C. Lo primero que mira cada área, en una sola transacción (`HomeReads`); OpenFGA, fuera de ella | 379 | 529 |
+| D. A OpenFGA, solo lo que hace falta y sin repetir en la petición | 355 | 540 |
+
+`RequestMemo` no es una caché: vive en el hilo mientras se responde un inicio, va por cuenta y grupo, y se vacía al acabar.
+Si falla la lectura conjunta de `HomeReads`, cada área lee por su cuenta y solo falta la que falla.
+
+**`make load` antes y después**, sin sonda. Contenedor de la nube, 4 procesadores Xeon a 2,10 GHz y 15 GB, compartidos por
+backend, PostgreSQL, OpenFGA y el cliente. Es más lento que el de las medidas del 11 (514 ms): no se pueden comparar. La
+cuarta de «antes» se intercaló entre las de «después», para ver si la máquina había cambiado.
+
+| p95 (ms) | Antes: 1 | 2 | 3 | 4 | Después: 1 | 2 | 3 |
+|---|---|---|---|---|---|---|---|
+| **Inicio de la familia** (objetivo < 500) | 748 | 716 | 730 | 666 | **346** | **350** | **341** |
+| Inicio, máximo | 1146 | 1082 | 1273 | 992 | 573 | 557 | 521 |
+| **Lecturas** (objetivo < 500) | 590 | 589 | 572 | 539 | **521** | **511** | **526** |
+| **Escrituras** (objetivo < 1000) | 485 | 463 | 460 | 433 | 430 | 413 | 419 |
+| Renovación | 411 | 382 | 396 | 367 | 333 | 317 | 332 |
+| Resumen del kraal | 634 | 691 | 606 | 599 | 689 | 683 | 700 |
+| Guardar un paso | 520 | 496 | 491 | 456 | 454 | 440 | 443 |
+
+**En esta máquina `make load` sigue en rojo, antes y después**, por el conjunto de las lecturas (511–526 ms). La
+comprobación nueva, solo del inicio, pasa. Lo que queda por encima es el **resumen del kraal**, que no se ha tocado: 15
+llamadas a OpenFGA por petición y unos 390 ms esperándolas. Su p95 sale algo peor que antes (683–700 frente a 599–691): los
+32 usuarios no hacen pausas, así que al responder antes el inicio hay más peticiones a la vez para la misma CPU (S186).
+
+**Qué frena ahora el inicio:** las 3 esperas por una conexión de `groups`, unos 160 ms. La ocupa sobre todo guardar los pasos
+de la renovación, que todavía pregunta a OpenFGA dentro de su transacción. Con un periodo de actualización abierto, que esta
+prueba no tiene, `update-periods` también pregunta una a una (S187).
+
+| Qué se comprueba | Prueba |
+|---|---|
+| Lo leído no pasa a otra petición, cuenta, grupo ni hilo; un fallo no se recuerda | `RequestMemoTest` |
+| Dos grupos a la vez, 200 inicios con 16 hilos, sin mezclarse | `FamilyHomeTest.two_groups_at_once_never_mix` |
+| Un derecho retirado en OpenFGA se nota en el inicio siguiente | `FamilyHomeTest.a_right_withdrawn_is_noticed_in_the_next_home` |
+| Con la tabla de un área ilegible, solo falta esa área (cinco áreas) | `FamilyHomeTest.with_the_table_of_one_area_unreadable_only_that_area_is_missing` |
+| El inicio por sí solo, por debajo de 500 ms | `RenewalLoadTest` (`make load`) |
+
+La respuesta de antes y la de ahora se compararon para todas las cuentas de la semilla en cada uno de sus grupos (el inicio,
+con y sin `memberId`, la renovación, los periodos y los hijos): iguales, salvo las horas. Esa comparación no está en el
+repositorio.
+
+@@RESULTS@@
 
 ### 09 · parte 1: inicio de la app de familias (hecha)
 

@@ -3,11 +3,14 @@ package app.mikraal.access.internal;
 import app.mikraal.access.api.FgaObject;
 import app.mikraal.access.api.Permissions;
 import app.mikraal.access.api.Tuple;
+import app.mikraal.platform.context.RequestMemo;
 import java.util.Collection;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** {@link Permissions} on OpenFGA. */
 class OpenFgaPermissions implements Permissions {
@@ -23,7 +26,7 @@ class OpenFgaPermissions implements Permissions {
         if (accountId == null) {
             return false;
         }
-        return fga.check(new OpenFgaClient.Key(FgaObject.account(accountId).toString(), relation, object.toString()));
+        return !allowed(accountId, List.of(new Check(relation, object))).isEmpty();
     }
 
     @Override
@@ -31,17 +34,18 @@ class OpenFgaPermissions implements Permissions {
         if (accountId == null || checks.isEmpty()) {
             return Set.of();
         }
-        List<Check> all = checks.stream().distinct().toList();
-        String user = FgaObject.account(accountId).toString();
-        List<Boolean> answers = fga.check(all.stream()
-                .map(c -> new OpenFgaClient.Key(user, c.relation(), c.object().toString())).toList());
-        Set<Check> r = new HashSet<>();
-        for (int i = 0; i < all.size(); i++) {
-            if (answers.get(i)) {
-                r.add(all.get(i));
+        // In the family home several areas ask the same: once per request, never kept for the next one.
+        Map<Check, Boolean> known = RequestMemo.of(List.of("access.checks", accountId), HashMap::new);
+        List<Check> unknown = checks.stream().distinct().filter(c -> !known.containsKey(c)).toList();
+        if (!unknown.isEmpty()) {
+            String user = FgaObject.account(accountId).toString();
+            List<Boolean> answers = fga.check(unknown.stream()
+                    .map(c -> new OpenFgaClient.Key(user, c.relation(), c.object().toString())).toList());
+            for (int i = 0; i < unknown.size(); i++) {
+                known.put(unknown.get(i), answers.get(i));
             }
         }
-        return r;
+        return checks.stream().filter(known::get).collect(Collectors.toSet());
     }
 
     @Override

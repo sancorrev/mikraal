@@ -2,6 +2,7 @@ package app.mikraal.groups.internal;
 
 import app.mikraal.groups.api.Families;
 import app.mikraal.groups.api.MemberDataChanges;
+import app.mikraal.platform.context.RequestMemo;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.errors.BusinessError;
 import java.sql.Array;
@@ -49,8 +50,9 @@ class Reads {
     }
 
     ZoneId zone() {
-        return db.jdbc().sql("select time_zone from scout_group where id = nullif(current_setting('app.tenant_id', true), '')::uuid")
-                .query(String.class).optional().map(ZoneId::of).orElse(ZoneId.of("Europe/Madrid"));
+        return RequestMemo.of("groups.zone", () -> db.jdbc()
+                .sql("select time_zone from scout_group where id = nullif(current_setting('app.tenant_id', true), '')::uuid")
+                .query(String.class).optional().map(ZoneId::of).orElse(ZoneId.of("Europe/Madrid")));
     }
 
     LocalDate today() {
@@ -215,18 +217,56 @@ class Reads {
     }
 
     /**
+     * Someone the account acts for. {@code guardianId}: the account's person who is their current guardian, with those
+     * rights; null for the account's own record, if it is its holder.
+     */
+    record Mine(UUID id, String name, String surnames, UUID guardianId, Set<String> rights) {
+        boolean own() {
+            return guardianId == null;
+        }
+    }
+
+    /**
+     * The account's people in the group, in one query: its own record first (still to be confirmed as holder with OpenFGA)
+     * and then the members its people ({@code me}) are guardians of now, by guardian in the order of {@code me} and by
+     * member. A member may come more than once. Several areas of the family home need them.
+     */
+    List<Mine> mine(UUID account, Set<UUID> me) {
+        List<UUID> order = List.copyOf(me);
+        return RequestMemo.of(List.of("groups.mine", account, me), () -> {
+            Timestamp now = now();
+            return db.jdbc().sql("""
+                    select p.id, p.name, p.surnames, x.guardian_id, d.rights from (
+                      (select person_id, null::uuid as guardian_id, null::uuid as guardianship_id from holdership
+                       where account_id = ? and valid_from <= ? and (valid_to is null or valid_to > ?) order by valid_from limit 1)
+                      union all
+                      select member_id, guardian_id, id from guardianship
+                      where guardian_id = any(?) and valid_from <= ? and (valid_to is null or valid_to > ?)) x
+                    join person p on p.id = x.person_id and p.deleted_at is null
+                    left join guardian_rights d on d.guardianship_id = x.guardianship_id and d.valid_to is null
+                    order by x.guardian_id is not null, array_position(?::uuid[], x.guardian_id), p.id""")
+                    .params(account, now, now, order.toArray(UUID[]::new), now, now, order.toArray(UUID[]::new))
+                    .query((rs, n) -> new Mine(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
+                            rs.getObject(4, UUID.class), rights(rs.getArray(5)))).list();
+        });
+    }
+
+    /**
      * Whether something of the account's own (its record or its children's) is sent and not reviewed. A single query, for
      * the home: nearly always there is nothing, and then who they are and what the account can do need not be looked at.
+     * It opens its own transaction, or joins the current one. One query per kind: if one cannot be read, the other can.
      */
     boolean anySent(SentRequests in, UUID account, Set<UUID> me) {
-        Timestamp now = now();
-        return db.jdbc().sql("""
-                select exists (select 1 from %s r where r.status = 'submitted' and (
-                  r.member_id in (select g.member_id from guardianship g where g.guardian_id = any(?) and g.valid_from <= ?
-                    and (g.valid_to is null or g.valid_to > ?))
-                  or r.member_id in (select h.person_id from holdership h where h.account_id = ? and h.valid_from <= ?
-                    and (h.valid_to is null or h.valid_to > ?))))""".formatted(in.table))
-                .params(me.toArray(UUID[]::new), now, now, account, now, now).query(Boolean.class).single();
+        return RequestMemo.of(List.of("groups.any-sent", in, account, me), () -> db.tx().readOnly(() -> {
+            Timestamp now = now();
+            return db.jdbc().sql("""
+                    select exists (select 1 from %s r where r.status = 'submitted' and (
+                      r.member_id in (select g.member_id from guardianship g where g.guardian_id = any(?) and g.valid_from <= ?
+                        and (g.valid_to is null or g.valid_to > ?))
+                      or r.member_id in (select h.person_id from holdership h where h.account_id = ? and h.valid_from <= ?
+                        and (h.valid_to is null or h.valid_to > ?))))""".formatted(in.table))
+                    .params(me.toArray(UUID[]::new), now, now, account, now, now).query(Boolean.class).single();
+        }));
     }
 
     enum SentRequests {

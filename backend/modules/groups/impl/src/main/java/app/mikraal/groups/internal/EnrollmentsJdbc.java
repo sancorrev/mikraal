@@ -3,6 +3,7 @@ package app.mikraal.groups.internal;
 import app.mikraal.access.api.Forbidden;
 import app.mikraal.groups.api.Families;
 import app.mikraal.groups.api.Enrollments;
+import app.mikraal.platform.context.RequestMemo;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.errors.BusinessError;
@@ -46,14 +47,18 @@ class EnrollmentsJdbc implements Enrollments {
         this.invitations = invitations;
     }
 
+    /** The account's applications, {@code {application, group}}: an index without a group, the same from inside any of them. */
+    static List<UUID[]> inbox(ModuleDb db, UUID account) {
+        return RequestMemo.of(List.of("groups.inbox", account), () -> db.tx().withoutGroup(() -> db.jdbc().sql("""
+                select application_id, tenant_id from application_inbox where account_id = ? order by created_at desc, application_id""")
+                .param(account).query((rs, n) -> new UUID[] {rs.getObject(1, UUID.class), rs.getObject(2, UUID.class)}).list()));
+    }
+
     @Override
     public List<Application> mine() {
         UUID account = account();
-        List<UUID[]> inbox = db.tx().withoutGroup(() -> db.jdbc().sql("""
-                select application_id, tenant_id from application_inbox where account_id = ? order by created_at desc, application_id""")
-                .param(account).query((rs, n) -> new UUID[] {rs.getObject(1, UUID.class), rs.getObject(2, UUID.class)}).list());
         List<Application> r = new ArrayList<>();
-        for (UUID[] b : inbox) {
+        for (UUID[] b : inbox(db, account)) {
             access.inGroup(account, b[1], () -> theirs(account, b[0]).map(this::view)).ifPresent(r::add);
         }
         return r;

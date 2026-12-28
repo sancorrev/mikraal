@@ -56,8 +56,8 @@ class GroupsConfiguration {
 
     @Bean
     Families families(@Qualifier("groupsDb") ModuleDb db, Reads reads, Accounts accounts, Permissions permissions,
-                      GuardianRights rights) {
-        return new FamiliesJdbc(db, reads, accounts, permissions, rights);
+                      GuardianRights rights, GroupsJdbc groups) {
+        return new FamiliesJdbc(db, reads, accounts, permissions, rights, new HomeReads(db, reads, groups));
     }
 
     @Bean

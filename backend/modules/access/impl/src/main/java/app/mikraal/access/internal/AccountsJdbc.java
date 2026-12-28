@@ -10,6 +10,7 @@ import app.mikraal.access.api.IdentityProvider;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.context.Context;
 import app.mikraal.platform.context.CurrentContext;
+import app.mikraal.platform.context.RequestMemo;
 import app.mikraal.platform.errors.BusinessError;
 import app.mikraal.platform.language.Language;
 import app.mikraal.platform.outbox.Event;
@@ -157,11 +158,11 @@ class AccountsJdbc implements Accounts {
     @Override
     public List<Link> myLinks() {
         UUID account = myAccount();
-        return db.tx().withoutGroup(() -> db.jdbc().sql("""
+        return RequestMemo.of("access.my-links", () -> db.tx().withoutGroup(() -> db.jdbc().sql("""
                 select tenant_id, person_id from account_person
                 where account_id = ? and valid_from <= ? and (valid_to is null or valid_to > ?) order by tenant_id, person_id""")
                 .params(account, Timestamp.from(clock.instant()), Timestamp.from(clock.instant()))
-                .query((rs, n) -> new Link(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class))).list());
+                .query((rs, n) -> new Link(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class))).list()));
     }
 
     @Override

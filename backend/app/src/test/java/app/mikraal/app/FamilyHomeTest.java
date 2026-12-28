@@ -2,6 +2,10 @@ package app.mikraal.app;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.mikraal.access.api.FgaObject;
+import app.mikraal.access.api.Permissions;
+import app.mikraal.access.api.Relations;
+import app.mikraal.access.api.Tuple;
 import app.mikraal.app.testing.IntegrationTest;
 import app.mikraal.app.testing.SeedData;
 import app.mikraal.app.testing.TestSetup;
@@ -9,10 +13,13 @@ import app.mikraal.app.testing.Tokens;
 import app.mikraal.platform.clock.AdjustableClock;
 import app.mikraal.platform.id.Ids;
 import app.mikraal.platform.pending.PendingProvider;
+import app.mikraal.platform.testing.TestDatabase;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.Statement;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -21,6 +28,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +38,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Package 09, first part: the home of the family app. The pending items are computed from the real state, so every
@@ -51,6 +62,9 @@ class FamilyHomeTest extends IntegrationTest {
 
     @Autowired
     Clock clock;
+
+    @Autowired
+    Permissions permissions;
 
     @Autowired
     TestSetup.TestPendingProvider testProvider;
@@ -587,6 +601,79 @@ class FamilyHomeTest extends IntegrationTest {
         problem(app("GET", "/v1/family/home?memberId=" + f.children().get(0), ivan, null), 404, "not-found");
         // And the other way round: Ana in Brezo never sees Noa.
         assertThat(home(familySession("ana", BREZO)).toString()).doesNotContain(SeedData.person("drago", "noa").toString());
+    }
+
+    @Test
+    void two_groups_at_once_never_mix() throws Exception {
+        // The homes of two families of two groups, many times on the same few server threads and connections.
+        Family f = family(2, ALL_RIGHTS);
+        deliverHealthCard(f.mother(), f.children().get(0), today().plusYears(1));
+        String ivan = familySession("ivan", DRAGO);
+        JsonNode brezo = withoutTime(home(f.mother()));
+        JsonNode drago = withoutTime(home(ivan));
+        assertThat(brezo.path("group").path("id").asString()).isEqualTo(BREZO.toString());
+        assertThat(drago.path("group").path("id").asString()).isEqualTo(DRAGO.toString());
+        try (ExecutorService pool = Executors.newFixedThreadPool(16)) {
+            List<Future<JsonNode>> homes = new ArrayList<>();
+            for (int i = 0; i < 200; i++) {
+                String token = i % 2 == 0 ? f.mother() : ivan;
+                homes.add(pool.submit(() -> withoutTime(home(token))));
+            }
+            for (int i = 0; i < homes.size(); i++) {
+                assertThat(homes.get(i).get()).isEqualTo(i % 2 == 0 ? brezo : drago);
+            }
+        }
+    }
+
+    static JsonNode withoutTime(JsonNode home) {
+        ((ObjectNode) home).remove("generatedAt");
+        return home;
+    }
+
+    @Test
+    void a_right_withdrawn_is_noticed_in_the_next_home() throws Exception {
+        Family f = family(1, ALL_RIGHTS);
+        UUID child = f.children().get(0);
+        assertThat(kinds(home(f.father()))).contains("signature-pending:", "document-missing:");
+        // Only in OpenFGA, which is who decides: the row with his rights still says he has them.
+        UUID father = accountOf(f.father());
+        permissions.withdraw(List.of(Tuple.of(FgaObject.account(father), Relations.CAN_SIGN, FgaObject.member(child))));
+        assertThat(kinds(home(f.father()))).contains("document-missing:").doesNotContain("signature-pending:");
+        permissions.withdraw(List.of(Tuple.of(FgaObject.account(father), Relations.CAN_SUBMIT_DOCUMENTS, FgaObject.member(child))));
+        assertThat(items(home(f.father()))).isEmpty();
+        assertThat(kinds(home(f.mother()))).contains("signature-pending:", "document-missing:");
+    }
+
+    UUID accountOf(String token) throws Exception {
+        HttpResponse<String> r = submit("GET", "/v1/test/context", token, null);
+        return UUID.fromString(read(r).path("accountId").asString());
+    }
+
+    @Test
+    void with_the_table_of_one_area_unreadable_only_that_area_is_missing() throws Exception {
+        Family f = family(1, ALL_RIGHTS);
+        JsonNode whole = home(f.mother());
+        assertThat(whole.path("unavailable").size()).isZero();
+        Map<String, String> tables = Map.of("health", "health_change_request", "data-changes", "member_data_change_request",
+                "update-periods", "update_period", "enrollments", "application_inbox", "documents", "change_request");
+        for (Map.Entry<String, String> t : tables.entrySet()) {
+            try (Connection c = TestDatabase.superuser(TestDatabase.url()); Statement s = c.createStatement()) {
+                s.execute("revoke select on groups." + t.getValue() + " from groups_app");
+                try {
+                    JsonNode home = home(f.mother());
+                    assertThat(home.path("unavailable")).extracting(JsonNode::asString).as(t.getValue()).containsExactly(t.getKey());
+                    assertThat(home.path("upToDate").asBoolean()).isFalse();
+                    assertThat(home.path("people")).isEqualTo(whole.path("people"));
+                    assertThat(home.path("group")).isEqualTo(whole.path("group"));
+                    if (!t.getKey().equals("documents")) {
+                        assertThat(home.path("pending")).isEqualTo(whole.path("pending"));
+                    }
+                } finally {
+                    s.execute("grant select on groups." + t.getValue() + " to groups_app");
+                }
+            }
+        }
+        assertThat(home(f.mother()).path("complete").asBoolean()).isTrue();
     }
 
     @Test

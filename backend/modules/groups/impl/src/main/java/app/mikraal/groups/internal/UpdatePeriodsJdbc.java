@@ -10,6 +10,7 @@ import app.mikraal.groups.api.NotificationAudiences;
 import app.mikraal.groups.api.UpdatePeriods;
 import app.mikraal.platform.audit.Audit;
 import app.mikraal.platform.context.CurrentContext;
+import app.mikraal.platform.context.RequestMemo;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.errors.BusinessError;
 import app.mikraal.platform.outbox.Event;
@@ -133,12 +134,19 @@ final class UpdatePeriodsJdbc implements UpdatePeriods {
     public List<FamilyPeriod> myPeriods() {
         UUID account = DocumentAccess.account();
         Set<UUID> me = access.myPeople();
-        List<Gathered> gathered = db.tx().inGroup(() -> {
-            List<Row> open = db.jdbc().sql(COLUMNS + "where closed_at is null and deadline >= ? order by opened_at desc, id")
-                    .param(reads.today()).query(UpdatePeriodsJdbc::row).list();
-            return open.isEmpty() ? List.<Gathered>of() : gather(account, me, open);
-        });
+        List<Row> open = open(db, reads);
+        if (open.isEmpty()) {
+            return List.of();
+        }
+        List<Gathered> gathered = db.tx().inGroup(() -> gather(account, me, open));
         return gathered.isEmpty() ? List.of() : familyView(account, me, gathered);
+    }
+
+    /** The periods families can answer now. It opens its own transaction, or joins the current one. */
+    static List<Row> open(ModuleDb db, Reads reads) {
+        return RequestMemo.of("groups.open-periods", () -> db.tx().readOnly(() -> db.jdbc()
+                .sql(COLUMNS + "where closed_at is null and deadline >= ? order by opened_at desc, id")
+                .param(reads.today()).query(UpdatePeriodsJdbc::row).list()));
     }
 
     /** The account's members in each period that it can see, with what it can do. */

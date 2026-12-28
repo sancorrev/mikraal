@@ -10,6 +10,7 @@ import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.errors.BusinessError;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -23,13 +24,16 @@ class FamiliesJdbc implements Families {
     private final Accounts accounts;
     private final Permissions permissions;
     private final GuardianRights guardianRights;
+    private final HomeReads home;
 
-    FamiliesJdbc(ModuleDb db, Reads reads, Accounts accounts, Permissions permissions, GuardianRights guardianRights) {
+    FamiliesJdbc(ModuleDb db, Reads reads, Accounts accounts, Permissions permissions, GuardianRights guardianRights,
+                 HomeReads home) {
         this.db = db;
         this.reads = reads;
         this.accounts = accounts;
         this.permissions = permissions;
         this.guardianRights = guardianRights;
+        this.home = home;
     }
 
     @Override
@@ -60,17 +64,16 @@ class FamiliesJdbc implements Families {
         if (CurrentContext.tenantId().isEmpty()) {
             return List.of();
         }
+        Set<UUID> me = myPeople(CurrentContext.tenantRequired());
+        List<Reads.Mine> mine = home.people(account, me);
         List<Managed> r = new ArrayList<>();
-        UUID holder = db.tx().inGroup(() -> reads.holderRecord(account).flatMap(reads::person).map(Reads.Person::id).orElse(null));
-        if (holder != null && permissions.can(account, Relations.HOLDER, FgaObject.member(holder))) {
-            Reads.Person p = db.tx().inGroup(() -> reads.personOrError(holder));
-            r.add(new Managed(p.id(), p.name(), p.surnames(), true, Families.RIGHTS));
-        }
-        for (Child c : myChildren()) {
+        mine.stream().filter(Reads.Mine::own).filter(p -> permissions.can(account, Relations.HOLDER, FgaObject.member(p.id())))
+                .forEach(p -> r.add(new Managed(p.id(), p.name(), p.surnames(), true, Families.RIGHTS)));
+        mine.stream().filter(p -> !p.own()).sorted(Comparator.comparing(Reads.Mine::name)).forEach(c -> {
             if (r.stream().noneMatch(m -> m.id().equals(c.id()))) {
-                r.add(new Managed(c.id(), c.name(), c.surnames(), false, c.myRights()));
+                r.add(new Managed(c.id(), c.name(), c.surnames(), false, c.rights()));
             }
-        }
+        });
         return r;
     }
 

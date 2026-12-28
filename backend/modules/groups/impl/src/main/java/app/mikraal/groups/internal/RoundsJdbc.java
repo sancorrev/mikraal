@@ -6,6 +6,7 @@ import app.mikraal.access.api.Relations;
 import app.mikraal.groups.api.Families;
 import app.mikraal.groups.api.Rounds;
 import app.mikraal.platform.context.CurrentContext;
+import app.mikraal.platform.context.RequestMemo;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.errors.BusinessError;
 import app.mikraal.platform.outbox.Event;
@@ -493,10 +494,20 @@ final class RoundsJdbc implements Rounds {
      * next renewal opens, the open round it became, for the families that did not finish.
      */
     Optional<Row> withRenewalOpen() {
+        return withRenewalOpen(db);
+    }
+
+    private static Optional<Row> withRenewalOpen(ModuleDb db) {
         return db.jdbc().sql(COLUMNS + """
                 where renewal_opened_at is not null and status in ('pending_setup', 'open')
                 order by status = 'pending_setup' desc limit 1""")
                 .query(RoundsJdbc::row).optional();
+    }
+
+    /** The same while families can still answer. For the home: it opens its own transaction, or joins the current one. */
+    static Optional<Row> renewalToAnswer(ModuleDb db, Reads reads) {
+        return RequestMemo.of("groups.renewal-to-answer", () -> db.tx().readOnly(() -> withRenewalOpen(db)
+                .filter(r -> !reads.today().isAfter(r.renewalDeadline()))));
     }
 
     Optional<Row> findRound(UUID id) {
