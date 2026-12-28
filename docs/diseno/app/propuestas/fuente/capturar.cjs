@@ -1,15 +1,16 @@
-// Captura las propuestas: node capturar.cjs [carpeta] [ancho] [letra] [escala]
+// Captura las propuestas: node capturar.cjs [carpeta] [ancho] [letra] [escala] [solo]
+// [solo] es una expresión sobre el nombre del archivo: "^2" captura 20 a 26.
 // Si el contenido no cabe en 844 de alto, guarda además la pantalla entera en «…-entera.png».
 const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
 const { pathToFileURL } = require("url");
-const [out = path.join(__dirname, "../pantallas"), width = "390", font = "16", scale = "2"] = process.argv.slice(2);
+const [out = path.join(__dirname, "../pantallas"), width = "390", font = "16", scale = "2", only = ""] = process.argv.slice(2);
 (async () => {
   const browser = await chromium.launch({ args: [`--blink-settings=defaultFontSize=${font}`] });
   const page = await browser.newPage({ viewport: { width: +width, height: 844 }, deviceScaleFactor: +scale });
   fs.mkdirSync(out, { recursive: true });
-  for (const file of fs.readdirSync(__dirname).filter((f) => f.endsWith(".html") && f !== "conjunto.html").sort()) {
+  for (const file of fs.readdirSync(__dirname).filter((f) => f.endsWith(".html") && !f.startsWith("conjunto") && new RegExp(only).test(f)).sort()) {
     const name = path.join(out, file.replace(".html", ""));
     await page.setViewportSize({ width: +width, height: 844 });
     await page.goto(pathToFileURL(path.join(__dirname, file)).href);

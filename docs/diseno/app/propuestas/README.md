@@ -1,0 +1,113 @@
+# La app por dentro (15 a 19)
+
+**Aprobadas por Santiago el 28 dic 2026, con la alternativa A para el inicio.** La 15 B está descartada y se guarda solo como referencia: no la programes. Todas de un vistazo: [conjunto.png](conjunto.png).
+
+| # | Pantalla | Imágenes, en [pantallas/](pantallas/) |
+|---|---|---|
+| 15 A | **Elegida.** Inicio: una sola cola. Lo primero, en grande y con botón | `15a-inicio`, `15a-inicio-al-dia`, `15a-inicio-sin-cargar` |
+| 15 B | *Descartada.* Inicio: una franja de color por persona | `15b-inicio`, `15b-inicio-al-dia`, `15b-inicio-sin-cargar` |
+| 16 | Ficha de Nora | `16-ficha` |
+| 17 | Documentos de Nora, con uno rechazado | `17-documentos` |
+| 18 | Entregar un documento | `18-entregar`, `18-entregar-subiendo`, `18-entregar-error` |
+| 19 | Consentimiento de imagen | `19-consentimiento`, `-elegida`, `-sin-derecho`, `-firmado` |
+
+Cada imagen es lo que se ve al abrir, a 390 × 844 y 2×. Si hay que desplazarse, `…-entera.png` enseña toda la pantalla.
+
+## Decidido
+
+1. **Inicio: la A.** Dice qué hacer primero, respeta el orden del paquete 09 (lo vencido y lo más urgente, arriba) y aguanta igual con uno o con cuatro hijos. La B se entiende muy bien con dos, pero esconde qué corre más prisa, crece mucho con tres, obliga a repetir lo que vale para varios hijos («Nora y Mario») y quita el selector que pide el paquete 09.
+2. **Barra inferior con dos destinos: Inicio y Familia.** Es lo que existirá con los paquetes 00 a 06. Los documentos se abren desde el inicio o desde la ficha. Calendario, Pagos y Avisos entrarán con sus paquetes; con cinco, el icono irá encima de la palabra.
+3. **Firmar en dos toques:** elegir respuesta y «Firmar». Así nadie firma sin querer.
+4. **Ficha: enseñar ya «pagar» y «recibir avisos»** entre lo que puede hacer cada tutor, aunque esas partes lleguen después: son derechos que el grupo ya fija.
+
+## Reglas que fijan estas pantallas
+
+- **Lo que te toca lleva fondo; lo que está en manos del grupo, no**, y lleva reloj. Siempre con palabra.
+- Si un área falla se dice «al menos 3 cosas» y nunca «Estás al día». Si falla y no hay nada más, el titular será «Falta algo por cargar».
+- A partir de cuatro pendientes, la A enseña tres y «Ver los 6 pendientes». Con una sola persona no hay selector.
+- «Enviar otra vez», en el inicio, abre 17, donde está el motivo.
+- En 19 el botón va después del texto y no fijo abajo: lo pide el paquete 06 y manda sobre la guía. «Sí» y «No» son idénticos hasta que se elige.
+- El título del pendiente es el nombre del documento tal cual, y lo que hay que hacer va debajo: los nombres los pone cada grupo y no se pueden meter en una frase.
+
+## Componentes nuevos
+
+Barra inferior · selector de persona · pendiente destacado y fila de pendiente · fila en manos del grupo · aviso de área sin cargar · tramos «3 de 4» · tarjeta de rechazo con motivo · persona con lo que puede hacer · foto de página, con progreso y error · par de respuestas · texto de lectura (18/28).
+
+## Datos que faltan en el contrato
+
+Nada de esto está dibujado como si existiera:
+
+- **Inicio:** no llegan la sección de cada hijo, la ronda ni el motivo del rechazo. Por eso se dice «Mira el motivo».
+- **Lista de hijos (Familia, segunda tanda):** `Child` no trae el estado de la documentación que pide el paquete 03; habría que pedirla hijo a hijo.
+- **Lista de documentos:** no trae cuándo se aprobó lo entregado; solo está en el detalle.
+- **Texto para firmar:** no trae un resumen aparte. Qué se autoriza, para qué y cuánto dura tienen que estar en el propio texto. El de la imagen es la muestra BORRADOR del repositorio.
+
+La ficha (16) junta dos llamadas: ficha y documentos. Quién revisa (18) sale del detalle del documento.
+
+## Comprobado
+
+Sin cortes a 360 y a 390, ni con la letra al 200 % a 390; todo lo pulsable, de 48 o más. Con letra grande, la barra y los botones dejan de ir fijos y la pluma se quita, para que no quede detrás del texto. Contrastes: blanco sobre `morado` 5,0 y sobre `morado-oscuro` 9,6; `tinta` sobre `lila` 11,6; `tinta-suave` sobre `gris` 5,9 y sobre `gris-medio` 4,9; círculo sin marcar 3,1. No se ha probado con lector de pantalla ni en móviles reales.
+
+Las fotos de la 18 son dibujos sin datos. Para repetir las capturas: `node fuente/capturar.cjs [carpeta] [ancho] [letra] [escala]`; `conjunto.png` es la captura de `fuente/conjunto.html`.
+
+---
+
+# Tanda 2 (20 a 26, y titular)
+
+**Aprobada por Santiago el 28 dic 2026, tal como está.** Todas de un vistazo: [conjunto-2.png](conjunto-2.png).
+
+| # | Pantalla | Imágenes, en [pantallas/](pantallas/) |
+|---|---|---|
+| 20 | Familia: los hijos en grande y, debajo, tres filas de «Tu cuenta». Con editar mis datos | `20-familia`, `-sin-permiso`, `-sin-grupo`, `20-mis-datos` |
+| 21 | Seguridad y cerrar sesión, aquí o en todos | `21-seguridad`, `21-cerrar-sesion`, `21-cerrar-sesion-todos` |
+| 22 | Aceptar una invitación | `22-invitacion`, `-no-son`, `-avisado`, `-caducada`, `-usada`, `22-sin-invitacion` |
+| 23 | Elegir grupo, solo con más de uno | `23-elegir-grupo`, `23-familia-varios-grupos`, `23-cambiar-grupo` |
+| 24 | Detalle de un documento | `24-documento-al-dia`, `-en-revision`, `-por-caducar`, `-caducado`, `-caducado-en-revision` |
+| 25 | Firmar por varios hijos | `25-firmar-varios`, `-una`, `-elegidas`, `-firmado`, `-normas`, `-normas-elegidos` |
+| 26 | Inicio sin grupo | `26-sin-grupo`, `-invitacion`, `-solicitud` |
+| 16 y 20 | Titular de su propia ficha | `20-titular`, `16-titular`, `16-titular-quien-actua` |
+
+## Decidido en la tanda 2
+
+1. **Los hijos, en tarjetas moradas grandes, todas iguales.** Es lo que evita que Familia parezca una lista de ajustes. Con cuatro hijos hay que desplazarse para llegar a «Tu cuenta».
+2. **«Tus datos e idioma» en una sola pantalla**, como en 05. El idioma cambia al tocarlo; lo demás, al guardar.
+3. **Cerrar sesión pregunta siempre dónde**, con «Solo aquí» ya marcado.
+4. **En 25, cada hijo sin marcar.** Responder solo por Nora firma solo lo de Nora, y Mario sigue pendiente. Tocar otra vez una respuesta la quita.
+5. **Titular sin hijos: su ficha y su cuenta son una sola pantalla**, la pestaña «Mi ficha». Si además tiene hijos, la pestaña sigue siendo «Familia», su tarjeta es «Yo» y abre `16-titular`.
+6. **«Recogerme» no sale entre lo que alguien puede hacer por una persona adulta.** El derecho existe en el contrato, así que la app debe devolverlo tal como estaba.
+
+## Reglas que fija
+
+- **20.** Sin permiso para ver una ficha: nombre, sección y quién lo gestiona, sin motivos. Si el estado de los documentos no carga, se dice en la tarjeta; nunca «al día».
+- **22.** De los hijos, solo nombre y apellidos. «No son mis hijos» vale para la invitación entera. Al unirse se va a Inicio. Si es para llevar la propia ficha, dice «Podrás llevar tu propia ficha» y «No soy yo», y después pide confirmar quién puede actuar por ti.
+- **22, otros rechazos,** con la misma pantalla que «caducada»: anulada, «El grupo ha anulado esta invitación»; de otro correo, «Esta invitación es para otro correo», sin decir cuál; aún sin 18 años, «Podrás aceptarla cuando cumplas 18».
+- **23.** Tocar un grupo lo abre. Solo salen los grupos donde se es familia o titular. Si el nombre no lleva número, van sus iniciales.
+- **24.** Las páginas se abren al pulsar y no hay miniaturas: abrir un documento médico queda registrado. Los de *leer y firmar* no usan esta pantalla, sino la de firmado (19). Según la vigencia: «Caduca el…», «Vale para la ronda 2026–27» o «No caduca». «Retirar el envío» pide confirmación, con la forma de `22-invitacion-no-son`.
+- **24, textos neutros:** «Enviar uno nuevo», no «la nueva», porque el nombre del documento lo pone cada grupo.
+- **25.** Solo se juntan hijos con el mismo texto, versión, idioma y redacción. Quien tiene 18 años lleva otra redacción y se firma aparte. Se firma todo o nada.
+- **26.** Una solicitud a medias usa el pendiente destacado de 15. Con varias invitaciones, una destacada y las demás en filas.
+
+## Componentes nuevos
+
+Tarjeta de hijo · tarjeta de grupo · estado del documento, con icono y palabra · línea del historial.
+
+Vienen de las 14 primeras: opción grande (08), casilla (03), interruptor (09), botones de idioma (05) y pluma al pie (04 y 09). Aquí los círculos sin marcar son `gris-control`, como en 19.
+
+## Datos que faltan en el contrato
+
+- **Estado de la documentación en `Child`** (20). Está previsto y **sí está dibujado**. Hacen falta tres números: al día, total y los que te tocan. Con solo los dos primeros no se puede decir «Te toca 1 cosa».
+- **Cerrar sesión solo aquí** (21): el contrato solo tiene la operación de cerrarlas todas.
+- **Dirección para cambiar la contraseña** en el proveedor (21). La verificación en dos pasos, opcional para familias, tampoco está y no se ha dibujado.
+- **Dirección de contacto** en mis datos (20): el paquete 03 la pide y `Account` no la tiene. No está dibujada. Tampoco se puede cambiar el correo.
+- **Consultar una invitación por su enlace** (22): solo se listan las pendientes. Para saber que está caducada o usada hay que intentar aceptarla, y la respuesta no dice de qué grupo es. Por eso esas pantallas no lo nombran. «Usada» no distingue aceptada de rechazada.
+- **Contacto de la secretaría** (22): no hay ninguno, y por eso no hay botón para escribirle.
+- **Quién envió un documento** (24): no llega. El paquete 03 pide que lo que resuelve un familiar conste con su nombre.
+- **Confirmar quién actúa por ti** no es un tipo de pendiente del inicio: solo se ve en «Mi ficha».
+
+## Comprobado
+
+A 360 y 390 de ancho, con letra normal y al 200 %: sin cortes y todo lo pulsable de 48 o más. Contrastes calculados: blanco sobre `morado` 5,0; `tinta` sobre `lila` 11,6; `tinta-suave` sobre blanco 6,7 y sobre `gris-medio` 4,9; casilla e interruptor sin marcar 3,5 sobre blanco; círculo sin marcar 3,1 sobre `gris`. Los tramos sin completar de la tarjeta de hijo tienen 1,9 sobre `morado`: son adorno, el dato está escrito encima. Las capturas de 15 a 19 no cambian.
+
+**Sin comprobar:** lector de pantalla, móviles reales, otros idiomas, y los estados de carga y sin conexión, que no están dibujados. Los de «Reglas» que solo llevan texto tampoco tienen imagen.
+
+Para repetir solo estas capturas: `node fuente/capturar.cjs pantallas 390 16 2 "^2|titular"`.
