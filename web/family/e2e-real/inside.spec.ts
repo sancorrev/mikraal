@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { approveRequest, changeRights, newFamily, overview, rejectRequest, type Family } from "../../e2e-support/group";
 import { readableStorage, resetClock, signInAtProvider } from "./helpers";
-import { approveRequest, changeRights, newFamily, overview, rejectRequest, type Family } from "./kraal";
 
 // Packages 03, 05, 06 and 09: inside the app, against the real backend, the real file store and the real provider.
 

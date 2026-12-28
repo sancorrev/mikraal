@@ -252,7 +252,7 @@ permite de serie, comprobado en el local:
 ## Dentro de la app, parte 1 (28 dic 2026)
 
 Pantallas 15 A, 16, 17, 18, 19, 24, 25 y 26, con el diseño de [diseno/app/propuestas](diseno/app/propuestas/README.md) y datos
-del backend. Lo decidido por el camino está en [decisiones-abiertas.md](decisiones-abiertas.md), de S220 a S231.
+del backend. Lo decidido por el camino está en [decisiones-abiertas.md](decisiones-abiertas.md), de S220 a S232.
 
 **Dónde está cada cosa**
 

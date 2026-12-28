@@ -246,6 +246,7 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | S229 | Opciones de firma | Volver a pulsar una respuesta la quita, y las flechas del teclado mueven el foco sin elegir: así nadie responde sin querer. «He leído y acepto» usa una casilla también con un solo hijo. Si se firma solo por algunos, se dice por quién queda | Pantallas de dentro, 28 dic |
 | S230 | Estados sin dibujar de la parte de dentro | Cargando, vacío, error y sin conexión en todas; en 24, «Falta entregarlo» y «Rechazado»; en 19, el texto que ha cambiado y quien no puede firmar. Hechos con los componentes que hay. **Pendientes de visto bueno** | Pantallas de dentro, 28 dic |
 | S231 | Cambiar de grupo | Con varios grupos, una lista sencilla al entrar y «Cambiar de grupo» en Familia, hasta que llegue la pantalla 23. Con uno solo, se fija sin preguntar | Pantallas de dentro, 28 dic |
+| S232 | El papel del grupo en las pruebas de la app | En `pnpm e2e:real` alguien tiene que admitir, aprobar y rechazar, y el kraal aún no tiene pantallas. Lo hace `web/e2e-support/group.ts` por la API del kraal, fuera de `web/family` y `web/kraal`: así sigue en pie la prueba que impide a una aplicación nombrar la API de la otra | Pantallas de dentro, 28 dic |
 
 ## Diferencias entre documentos ya resueltas
 

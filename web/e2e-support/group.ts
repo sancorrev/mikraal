@@ -1,11 +1,11 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { SEED_PASSWORD } from "./helpers";
 
 /**
  * What the group does, through its API: the kraal has no screens yet. And a made-up family ready to use, as the Bruno
  * journeys 04 and 05 make it, so each test has its own and the seed stays as it is. Everything here is local.
+ * It is outside both applications on purpose: neither of them, tests included, calls the other's API.
  */
 const BACKEND = process.env.MIKRAAL_API_URL ?? "http://localhost:8080";
 const REALM = "http://localhost:8180/realms/mikraal";
@@ -13,12 +13,14 @@ const BREZO = "019af232-b201-75ae-ba82-4d79846cb045";
 const MARTA = "marta.gil@example.com";
 const IRENE = "irene.molina@example.com";
 
-const env = readFileSync(join(__dirname, "../../../.env"), "utf8");
+const env = readFileSync(join(__dirname, "../../.env"), "utf8");
 const setting = (name: string) => {
   const value = env.match(new RegExp(`^${name}=(.+)$`, "m"))?.[1]?.trim();
   if (!value) throw new Error(`Missing ${name} in .env: run make up`);
   return value;
 };
+
+const SEED_PASSWORD = setting("SEED_PASSWORD");
 
 async function call<T>(method: string, url: string, token: string, body?: unknown): Promise<T> {
   const response = await fetch(url, {
