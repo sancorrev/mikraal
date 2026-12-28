@@ -10,6 +10,7 @@ import app.mikraal.groups.api.NoticeAudiences;
 import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.errors.BusinessError;
+import app.mikraal.platform.navigation.Entry;
 import app.mikraal.platform.outbox.Event;
 import app.mikraal.platform.outbox.Outbox;
 import java.sql.ResultSet;
@@ -32,6 +33,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /** Package 11. Notices of a section, for the family that receives them and for the kraal that sends them. */
 class NoticesJdbc implements Notices {
+
+    /** Who sees what was sent to some section. */
+    static final Entry SENT = new Entry(Set.of(), Set.of(Relations.VIEW_NOTICES));
 
     private static final int PAGE = 50;
     private static final int MAX_TEXT = 2000;

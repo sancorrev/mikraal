@@ -1,0 +1,37 @@
+meta {
+  name: Marta's workspace
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/kraal/workspace
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the position, as a code", function () {
+    expect(res.body.roles.map((r) => r.role)).to.eql(["group_coordinator"]);
+  });
+  test("what the person can open, in the order of the menu", function () {
+    expect(res.body.destinations).to.eql(["applications", "roster", "families", "documents", "communication", "settings"]);
+  });
+  test("the group, its time zone and the open round", function () {
+    expect(res.body.group.id).to.equal(bru.getVar("group_brezo"));
+    expect(res.body.group.timeZone).to.equal("Europe/Madrid");
+    expect(res.body.round.name).to.be.a("string");
+  });
+}
+
+docs {
+  The group coordination opens everything there is. Package 01.
+}

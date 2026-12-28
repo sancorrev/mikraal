@@ -1,0 +1,24 @@
+meta {
+  name: The session of the family app does not get to the kraal
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{url}}/v1/kraal/workspace
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{family_cookie}}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq unauthenticated
+}
+
+docs {
+  Not even hers, who has a position and wrote the code: the kraal web has a session of its own. Package 02.
+}

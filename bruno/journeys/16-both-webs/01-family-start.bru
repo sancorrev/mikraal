@@ -1,0 +1,47 @@
+meta {
+  name: Family app: starts signing in
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{url}}/v1/session/sign-in
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{web}}
+}
+
+body:json {
+  {
+    "intent": "sign-in"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  bru.setVar("sso", "");
+}
+
+script:post-response {
+  const jar = (h) => [].concat(h || []).map((x) => x.split(";")[0]).join("; ");
+  bru.setVar("authorization_url", res.body.authorizationUrl);
+  bru.setVar("attempt_cookies", jar(res.getHeader("set-cookie")));
+}
+
+tests {
+  test("the provider is told how recent the password has to be", function () {
+    const asked = res.body.authorizationUrl;
+    expect(asked).to.match(/[?&]max_age=1800(&|$)/);
+    expect(asked).to.not.contain("prompt=login");
+  });
+}
+
+docs {
+  Half an hour in the family app. Package 02 (S192).
+}

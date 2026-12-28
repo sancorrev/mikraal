@@ -1,0 +1,40 @@
+meta {
+  name: Kraal web: back, with its session open
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{way_back}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{attempt_cookies}}
+}
+
+assert {
+  res.status: eq 302
+}
+
+script:pre-request {
+  req.setMaxRedirects(0);
+}
+
+script:post-response {
+  const c = [].concat(res.getHeader("set-cookie") || []).find((x) => x.startsWith("__Host-mikraal-kraal="));
+  bru.setVar("kraal_cookie", c ? c.split(";")[0] : "");
+}
+
+tests {
+  test("a cookie of this web, which the page cannot read", function () {
+    expect(res.getHeader("location")).to.equal(bru.getEnvVar("kraal_web") + "/entrando");
+    const c = [].concat(res.getHeader("set-cookie")).find((x) => x.startsWith("__Host-mikraal-kraal="));
+    expect(c).to.contain("HttpOnly").and.contain("Secure").and.contain("SameSite=Lax");
+  });
+}
+
+docs {
+  Each web has its own cookie and its own session. Package 02 (S191).
+}

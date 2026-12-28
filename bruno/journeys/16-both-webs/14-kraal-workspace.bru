@@ -1,0 +1,30 @@
+meta {
+  name: And works there
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{url}}/v1/kraal/workspace
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{kraal_cookie}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.roles[0].role: eq scouter
+}
+
+tests {
+  test("with what a scouter opens", function () {
+    expect(res.body.destinations).to.eql(["roster", "documents", "communication"]);
+  });
+}
+
+docs {
+  Package 01.
+}

@@ -1,0 +1,32 @@
+meta {
+  name: Raul's workspace
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{url}}/v1/kraal/workspace
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the position, as a code", function () {
+    expect(res.body.roles.map((r) => r.role)).to.eql(["scouter"]);
+  });
+  test("what the person can open, in the order of the menu", function () {
+    expect(res.body.destinations).to.eql(["roster", "documents", "communication"]);
+  });
+}
+
+docs {
+  A scouter decides no application. Package 01.
+}

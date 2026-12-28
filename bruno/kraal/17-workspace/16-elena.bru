@@ -1,0 +1,32 @@
+meta {
+  name: Elena's workspace
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{url}}/v1/kraal/workspace
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the position, as a code", function () {
+    expect(res.body.roles.map((r) => r.role)).to.eql(["treasurer"]);
+  });
+  test("what the person can open, in the order of the menu", function () {
+    expect(res.body.destinations).to.eql([]);
+  });
+}
+
+docs {
+  The treasury has no screen until payments exist (package 13). Package 01.
+}

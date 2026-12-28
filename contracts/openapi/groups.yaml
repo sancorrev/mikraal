@@ -1732,6 +1732,30 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/kraal/workspace:
+    get:
+      operationId: viewKraalWorkspace
+      x-public: kraal
+      x-package: "01"
+      tags: [groups]
+      summary: Where this person works and which destinations of the menu they can open
+      description: |
+        What the frame of the web needs, for the session's active group: the group with its time zone (dates and times of
+        the group are shown in it, not in the device's), the open round if there is one, the person's current positions
+        and the destinations they can open.
+
+        `destinations` is worked out by the server with the same rule that protects each list, in the order of the menu:
+        `applications` (enrollments or changes to review: whoever opens either of the two inboxes), `roster`,
+        `families`, `documents`, `communication` (notices sent or the board: either of the two) and `settings`. The web
+        only shows them and never works them out from the roles. It can be empty: the treasurer has nothing yet.
+
+        403 `not-linked-to-group` if the person has no current position in that group, even if they are family there; 409
+        `no-active-group` if none is chosen.
+      responses:
+        "200": { description: Workspace, content: { application/json: { schema: { $ref: "#/components/schemas/KraalWorkspace" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /v1/kraal/summary:
     get:
       operationId: viewKraalSummary
@@ -3802,6 +3826,42 @@ components:
         reference: { oneOf: [{ $ref: "#/components/schemas/HomeReference" }, { type: "null" }], description: Never for health }
         since: { type: string, format: date-time, description: When it was sent }
         target: { $ref: "#/components/schemas/HomeTarget" }
+    KraalWorkspace:
+      x-public: kraal
+      type: object
+      required: [group, roles, destinations]
+      properties:
+        group: { $ref: "#/components/schemas/WorkspaceGroup" }
+        round: { $ref: "#/components/schemas/WorkspaceRound" }
+        roles: { type: array, items: { $ref: "#/components/schemas/WorkspaceRole" }, description: "Current positions, those of the whole group first" }
+        destinations: { type: array, items: { $ref: "#/components/schemas/WorkspaceDestination" }, description: "What the person can open, in the order of the menu" }
+    WorkspaceGroup:
+      x-public: kraal
+      type: object
+      required: [id, name, timeZone]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        timeZone: { type: string, description: "IANA name: Europe/Madrid, Atlantic/Canary" }
+    WorkspaceRound:
+      x-public: kraal
+      type: object
+      description: The open round. Missing if there is none
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    WorkspaceRole:
+      x-public: kraal
+      type: object
+      required: [role]
+      properties:
+        role: { type: string, enum: [group_coordinator, secretary, treasurer, section_coordinator, scouter], description: "A code: the web writes the text" }
+        section: { $ref: "#/components/schemas/SectionSummary" }
+    WorkspaceDestination:
+      x-public: kraal
+      type: string
+      enum: [applications, roster, families, documents, communication, settings]
     KraalSummary:
       x-public: kraal
       type: object

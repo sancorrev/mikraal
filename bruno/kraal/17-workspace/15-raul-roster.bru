@@ -1,0 +1,23 @@
+meta {
+  name: Raul opens the roster
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{url}}/v1/kraal/members
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  What is offered opens. Package 01.
+}

@@ -3,11 +3,11 @@ import type { PersonaId, Scenario } from "../lib/fake/simulation";
 import { open, SAMPLES, simulate } from "./helpers";
 
 const SEEN: Record<PersonaId, string[]> = {
-  "group-coordinator": ["Solicitudes", "Censo", "Familias", "Documentos", "Comunicación", "Actividades", "Pagos", "Ajustes del grupo"],
-  "section-coordinator": ["Solicitudes", "Censo", "Comunicación", "Actividades"],
-  secretary: ["Solicitudes", "Censo", "Familias", "Documentos"],
-  treasurer: ["Pagos"],
-  scouter: ["Censo"],
+  "group-coordinator": ["Solicitudes", "Censo", "Familias", "Documentos", "Comunicación", "Ajustes del grupo"],
+  "section-coordinator": ["Solicitudes", "Censo", "Documentos", "Comunicación"],
+  secretary: ["Solicitudes", "Censo", "Familias", "Documentos", "Comunicación"],
+  treasurer: [],
+  scouter: ["Censo", "Documentos", "Comunicación"],
 };
 
 for (const [persona, destinations] of Object.entries(SEEN) as [PersonaId, string[]][]) {
@@ -126,8 +126,17 @@ test("while it loads it says so", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Censo" })).toBeVisible({ timeout: 10_000 });
 });
 
-test("without the second factor, the bell does not say there is nothing", async ({ page }) => {
+test("without the second factor there is no way in, and it says why", async ({ page }) => {
   await simulate(page, { scenario: "no-second-factor" });
+  await page.goto(`${SAMPLES}/censo`);
+  await expect(page.getByText("verificación en dos pasos")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Censo" })).toHaveCount(0);
+});
+
+test("if what is pending cannot be asked, the bell does not say there is nothing", async ({ page }) => {
+  await page.route("**/fake/v1/kraal/summary", (route) =>
+    route.fulfill({ status: 403, contentType: "application/problem+json", body: '{"status":403,"code":"second-factor-required"}' }),
+  );
   await page.goto(`${SAMPLES}/censo`);
   await page.getByRole("button", { name: "Pendiente de tu decisión", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("verificación en dos pasos");

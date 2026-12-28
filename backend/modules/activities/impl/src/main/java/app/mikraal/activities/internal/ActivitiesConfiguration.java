@@ -15,6 +15,7 @@ import app.mikraal.platform.encryption.FieldEncryption;
 import app.mikraal.platform.files.FileLinks;
 import app.mikraal.platform.files.FileStore;
 import app.mikraal.platform.language.TextCatalog;
+import app.mikraal.platform.navigation.Destination;
 import app.mikraal.platform.outbox.EventErrors;
 import app.mikraal.platform.outbox.GroupSource;
 import app.mikraal.platform.outbox.Outbox;
@@ -114,5 +115,17 @@ class ActivitiesConfiguration {
     @Bean
     PendingProvider boardPending(AnnouncementsJdbc announcements) {
         return new BoardPendingProvider(announcements);
+    }
+
+    // --- The kraal web's menu (package 01): each list says who opens it ---
+
+    @Bean
+    Destination activitiesNoticesDestination() {
+        return new Destination("communication", 50, NoticesJdbc.SENT);
+    }
+
+    @Bean
+    Destination activitiesAnnouncementsDestination() {
+        return new Destination("communication", 50, AnnouncementsJdbc.WRITTEN);
     }
 }

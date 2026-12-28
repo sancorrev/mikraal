@@ -9,13 +9,14 @@ export interface Workspace {
   };
   person: {
     name: string;
-    /** The role as people read it, «Coordinación de grupo»: the group's sections have their own names. */
-    role?: string;
+    /** Their current positions, as codes: the frame writes the text. */
+    roles: readonly Role[];
   };
   /** Ids of the destinations this person may open. Decided by the server. */
   destinations: readonly string[];
 }
 
+export type Role = Schemas["WorkspaceRole"];
 export type Summary = Schemas["KraalSummary"];
 
 /** Where the frame gets its data. The screens depend on this, not on the API. */

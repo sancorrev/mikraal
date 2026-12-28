@@ -10,6 +10,7 @@ import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.errors.BusinessError;
 import app.mikraal.platform.id.Ids;
+import app.mikraal.platform.navigation.Entry;
 import app.mikraal.platform.outbox.Event;
 import app.mikraal.platform.outbox.Outbox;
 import java.sql.Timestamp;
@@ -30,6 +31,11 @@ import java.util.UUID;
  */
 class DocumentReviewJdbc implements DocumentReview {
 
+    /** Who has an inbox of changes: whoever can be the reviewer of a document type (S55). Each one sees theirs. */
+    static final Entry INBOX = new Entry(Set.of(Relations.COORDINATOR, Relations.SECRETARY), Set.of(Relations.COORDINATOR));
+    /** What documents are asked for: the whole kraal knows, whoever manages them changes it. */
+    static final Entry TYPES = new Entry(Set.of(Relations.MANAGE_DOCUMENT_TYPES), Set.of(Relations.VIEW_ROSTER));
+
     static final Set<String> REVIEWERS = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.List.of("section_coordinator", "secretary", "group_coordinator")));
     static final Set<String> VALIDITIES = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.List.of("round", "expiry-date", "permanent")));
     static final Set<String> CATEGORIES = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.List.of("medical", "administrative")));
@@ -43,11 +49,12 @@ class DocumentReviewJdbc implements DocumentReview {
     private final DocumentAccess access;
     private final DocumentFilesJdbc files;
     private final Permissions permissions;
+    private final Entrances entrances;
     private final SignatureData signatures;
     private final ConsentTexts consents;
 
     DocumentReviewJdbc(ModuleDb db, Outbox outbox, Reads reads, DocumentData data, DocumentAccess access,
-                       DocumentFilesJdbc files, Permissions permissions, SignatureData signatures, ConsentTexts consents) {
+                       DocumentFilesJdbc files, Permissions permissions, Entrances entrances, SignatureData signatures, ConsentTexts consents) {
         this.signatures = signatures;
         this.consents = consents;
         this.db = db;
@@ -57,23 +64,15 @@ class DocumentReviewJdbc implements DocumentReview {
         this.access = access;
         this.files = files;
         this.permissions = permissions;
+        this.entrances = entrances;
     }
 
     // --- types ---
 
     @Override
     public List<Documents.TypeInfo> types(boolean archived) {
-        UUID account = DocumentAccess.account();
-        UUID tenant = CurrentContext.tenantRequired();
-        Set<UUID> roster = new HashSet<>(permissions.objectsWith(account, Relations.VIEW_ROSTER, "section"));
-        return db.tx().inGroup(() -> {
-            boolean manages = permissions.can(account, Relations.MANAGE_DOCUMENT_TYPES, FgaObject.group(tenant));
-            boolean kraal = db.jdbc().sql("select id from section").query(UUID.class).list().stream().anyMatch(roster::contains);
-            if (!manages && !kraal) {
-                throw new Forbidden();
-            }
-            return data.types(archived);
-        });
+        entrances.require(DocumentAccess.account(), TYPES);
+        return db.tx().inGroup(() -> data.types(archived));
     }
 
     @Override
@@ -163,11 +162,8 @@ class DocumentReviewJdbc implements DocumentReview {
             throw new BusinessError("invalid-request", 400);
         }
         UUID account = DocumentAccess.account();
-        CurrentContext.tenantRequired();
+        entrances.require(account, INBOX);
         DocumentAccess.Reviewable can = access.reviewable(account);
-        if (!can.any()) {
-            throw new Forbidden();
-        }
         return db.tx().inGroup(() -> {
             List<Summary> r = new ArrayList<>();
             for (DocumentData.RequestRow q : data.requests("where status = ? order by submitted_at, id", s)) {

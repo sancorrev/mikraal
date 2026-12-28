@@ -6,6 +6,7 @@ import app.mikraal.access.api.Permissions.Check;
 import app.mikraal.access.api.Relations;
 import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.db.ModuleDb;
+import app.mikraal.platform.navigation.Entry;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -20,6 +21,9 @@ import java.util.UUID;
  * @param sections by age
  */
 record EnrollmentScope(UUID account, Set<UUID> sections, boolean groupCoordinator) {
+
+    /** Who has an inbox of applications: the same as {@link #none} says once asked. */
+    static final Entry INBOX = new Entry(Set.of(Relations.COORDINATOR), Set.of(Relations.MANAGE_ENROLLMENTS));
 
     /** Call it before opening the group's transaction: it asks OpenFGA, in a single trip, without holding a connection. */
     static EnrollmentScope of(UUID account, ModuleDb db, Permissions permissions) {
