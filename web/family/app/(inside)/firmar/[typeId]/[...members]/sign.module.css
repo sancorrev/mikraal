@@ -1,0 +1,43 @@
+/* 19 and 25. Measures from docs/diseno/app/propuestas/fuente. */
+.closeOnly { padding: calc(24px + env(safe-area-inset-top)) var(--espacio-margen) 0; }
+.reading {
+  display: flex; flex-direction: column; gap: 20px; padding: calc(24px + env(safe-area-inset-top)) var(--espacio-margen) 12px;
+  font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif;
+}
+.top { display: flex; align-items: center; gap: 20px; }
+.who { flex: 1 1 auto; min-width: 0; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; overflow-wrap: break-word; }
+.strong { font: 500 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.text { display: flex; flex-direction: column; gap: 14px; font: 400 1.125rem/1.75rem var(--font-inter), system-ui, sans-serif; white-space: pre-line; overflow-wrap: break-word; }
+.children { display: flex; flex-direction: column; gap: 24px; padding-top: 8px; }
+.child { display: flex; flex-direction: column; gap: 12px; }
+
+.answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 10px; }
+.answer {
+  min-height: 96px; padding: 14px 16px; border: 0; cursor: pointer; text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control); background: var(--color-gris); color: var(--color-tinta);
+  font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; transition: background 120ms, color 120ms;
+}
+.dot { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--color-gris-control); }
+.answer[aria-checked="true"] { background: var(--color-morado); color: var(--color-blanco); }
+.answer[aria-checked="true"] .dot { background: var(--color-blanco); color: var(--color-morado); }
+
+.marks { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; }
+.mark > button { min-height: 60px; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.notAllowed { gap: 6px; margin-bottom: 28px; }
+.names { font-weight: 600; }
+/* After the text, never fixed: package 06 asks for it. */
+.action { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding: 8px var(--espacio-margen) max(28px, calc(env(safe-area-inset-bottom) + 8px)); }
+
+/* «Firmado» */
+.signedTop { min-height: 430px; padding-bottom: 44px; }
+.signedSeveral { min-height: 400px; }
+.signedText { display: flex; flex-direction: column; gap: 12px; margin-top: auto; }
+.sheet { gap: 20px; padding-bottom: 12px; font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.given { display: flex; flex-direction: column; gap: 4px; }
+.foot {
+  position: sticky; bottom: 0; display: flex; flex-direction: column; gap: 10px; margin-top: auto; background: var(--color-blanco);
+  padding: 16px var(--espacio-margen) max(28px, calc(env(safe-area-inset-bottom) + 8px));
+}
+@media (max-height: 34em) { .foot { position: static; } }
+@container app (max-width: 17em) { .foot { position: static; } }
+@media (prefers-reduced-motion: reduce) { .answer { transition: none; } }
