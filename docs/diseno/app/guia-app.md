@@ -4,10 +4,10 @@ Estilo aprobado por Santiago en diciembre de 2026. **Manda sobre cualquier otra 
 
 - [pantallas/](pantallas/): las 14 pantallas a 2×, sobre un ancho de 390. Es lo que hay que conseguir.
 - [fuente/](fuente/): el HTML de cada una, para leer medidas, textos y colores exactos. Es una referencia, no código para portar: lo que va entre `{{ }}` son estados.
-- [tokens-app.json](tokens-app.json), [pluma.svg](pluma.svg) y los logotipos acabados en `-morado` de [logos/](../logos/LEEME.md).
+- [tokens-app.json](tokens-app.json), [pluma.svg](pluma.svg) y los logotipos acabados en `-morado` de [logos/](../logos/README.md).
 - [iconos/](iconos/): los de la PWA. El de máscara y el de Apple van a sangre, sin esquinas redondeadas: las pone el sistema.
 - [animacion/animacion-bienvenida.md](animacion/animacion-bienvenida.md): el movimiento de la bienvenida.
-- [propuestas/](propuestas/LEEME.md): pantallas de dentro de la app (15 a 19), **aprobadas el 28 de diciembre de 2026**, con la alternativa A para el inicio. Ahí están también sus reglas y componentes.
+- [propuestas/](propuestas/README.md): pantallas de dentro de la app (15 a 19), **aprobadas el 28 de diciembre de 2026**, con la alternativa A para el inicio. Ahí están también sus reglas y componentes.
 - **Tanda 2 (20 a 26, y las variantes de titular): aprobada el 28 de diciembre de 2026.** Está en la misma carpeta, con sus reglas y los datos que faltan en el contrato.
 
 Los nombres, correos y grupos de las imágenes son ejemplos.
