@@ -280,7 +280,8 @@ Confirmar una lectura pedida es un pendiente más (`reading-confirmation`).
 
 **Contrato:** `activities.yaml` 0.4.0 (17 operaciones nuevas) y `groups.yaml` 0.14.0 (`board` en el inicio), ocho códigos de
 error. **Eventos, solo con ids:** `activities.announcement-published.v1` y `activities.reading-confirmed.v1`. **Migración:**
-`activities` V4. **Permisos:** `publish_announcements` y `manage_email_account`, los dos de la coordinación de grupo.
+`activities` V4. **Permisos:** `publish_announcements` (secretaría y coordinación
+de grupo; quien coordina una sección, para la suya) y `manage_email_account` (solo la coordinación de grupo).
 
 | Qué se pedía | Prueba (`BoardTest` si no se dice otra) |
 |---|---|
@@ -294,7 +295,7 @@ error. **Eventos, solo con ids:** `activities.announcement-published.v1` y `acti
 | Cuenta desconectada: se avisa a la coordinación por otra vía y el push sigue | `EmailAccountTest.when_it_is_lost_the_coordination_is_told_from_another_address_and_everything_goes_on` (Google y Microsoft simulados); Bruno `journeys/12-notice-to-a-section/25-34` |
 | Solo permiso de envío, credencial cifrada y nunca a la vista | `EmailAccountTest.the_families_email_leaves_from_the_groups_mailbox_and_its_credentials_stay_hidden`, `…without_the_permission_to_send_or_with_a_wrong_code_it_is_not_connected`, `MailboxProvidersTest` |
 | Fuga entre grupos | `from_another_group_nothing_is_seen_written_or_told`, `EmailAccountTest.one_groups_mailbox_never_sends_anothers_email`, `IsolationAndSeedTest` |
-| Permisos | `only_the_group_coordination_writes_on_the_board_and_every_operation_needs_a_session`, `EmailAccountTest.only_the_group_coordination_manages_it_with_a_session_and_the_second_factor` |
+| Permisos | `only_the_secretary_and_the_coordinations_write_on_the_board_and_every_operation_needs_a_session`, `the_secretary_writes_for_the_whole_group_like_the_coordination`, `whoever_coordinates_a_section_writes_only_for_it_and_sees_nothing_that_is_for_others`, `EmailAccountTest.only_the_group_coordination_manages_it_with_a_session_and_the_second_factor` |
 | Ninguna plantilla ni log con datos | `NotificationTemplatesTest`, `TemplateTest`, `LogWithoutPersonalDataTest` |
 
 **Criterios de aceptación del paquete, las tres partes:**
@@ -353,9 +354,15 @@ Pruebas y peticiones existentes que cambiaron, y por qué:
 **Sin probar contra el servicio real:** Google y Microsoft (solo un servidor simulado, S180), y el push (ahora Web
 Push, S182). Fuera del backend quedan la app y la web del 11.
 
+**Después del cierre (28 dic 2026):** confirmado quién publica (S168): también la secretaría y, para su sección, quien la
+coordina. `GET /v1/kraal/announcements` dice en `writesFor` para quién puede escribir la cuenta (`activities.yaml` 0.6.0).
+`make test`: 538 pruebas, 0 fallos (ya con Web Push). `make bruno`, dos veces seguidas en verde y con los mismos números:
+familia 392 peticiones, kraal 602, recorridos 354. `make bruno-coverage`: 155/155, 1348 peticiones. No toca el inicio de
+la familia, así que no se repitió `make load`.
+
 Supuestos S168 a S180. Qué revisar con más cuidado:
 
-1. S168 y S172: quién publica, y que un anuncio publicado de noche no avise hasta las 8:00.
+1. S172: que un anuncio publicado de noche no avise hasta las 8:00.
 2. `GroupMailbox`: qué se da por perdido y qué se reintenta.
 3. La consulta `VISIBLE` de `AnnouncementsJdbc`, que decide quién ve cada anuncio y sus adjuntos.
 

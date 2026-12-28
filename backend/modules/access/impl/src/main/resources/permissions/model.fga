@@ -25,8 +25,9 @@ type group
     # Plan the next round, mark who stays in their section and open its renewal (package 10): only the group
     # coordination.
     define manage_rounds: coordinator
-    # Write, publish and withdraw what the board says, and see who confirmed (package 11): only the group coordination.
-    define publish_announcements: coordinator
+    # Write, publish and withdraw what the board says, and see who confirmed (package 11): the secretary and the group
+    # coordination, for the whole group; whoever coordinates a section, only for theirs (see section).
+    define publish_announcements: secretary or coordinator
     # Connect the mailbox the group's email leaves from (package 11): only the group coordination.
     define manage_email_account: coordinator
 
@@ -43,6 +44,9 @@ type section
     # group coordination writes to everyone on the board, not here; it does see what was sent.
     define send_notices: scouter
     define view_notices: scouter or coordinator from group
+    # Write on the board for this section (package 11): its coordinator, and whoever writes for the whole group. An
+    # announcement needs it on every one of its sections.
+    define publish_announcements: coordinator or publish_announcements from group
 
 type member
   relations

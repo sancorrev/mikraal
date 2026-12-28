@@ -331,8 +331,10 @@ paths:
         - activities
       summary: The group's announcements in every status, newest first
       description: |
-        Whoever publishes on the board (`publish_announcements`: the group coordination); 403 for the rest. Pages of 50:
-        `before` is the last `id`.
+        Whoever writes on the board (`publish_announcements`); 403 for the rest. The secretary and the group coordination, for
+        the whole group or any section. Whoever coordinates a section, only for theirs: here they get the announcements that
+        are for no other section, the rest answer 404 in every operation, and writing for another section or for the whole
+        group is 403. `writesFor` says which case it is. Pages of 50: `before` is the last `id`.
       parameters:
         - name: status
           in: query
@@ -3267,6 +3269,20 @@ components:
         - scheduled
         - published
         - withdrawn
+    AnnouncementWritesFor:
+      x-public: kraal
+      type: object
+      description: Whom this account can write announcements for. `sections`, all of the group's if `allSections`.
+      required:
+        - allSections
+        - sections
+      properties:
+        allSections:
+          type: boolean
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/NoticeSection"
     AnsweredBlocks:
       x-public: common
       description: The answer given, block by block. The health block only for whoever can view the member's health record.
@@ -4483,7 +4499,10 @@ components:
       required:
         - announcements
         - hasMore
+        - writesFor
       properties:
+        writesFor:
+          $ref: "#/components/schemas/AnnouncementWritesFor"
         announcements:
           type: array
           items:

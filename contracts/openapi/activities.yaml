@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: mikraal · activities module
-  version: 0.5.0
+  version: 0.6.0
   description: |
     Notices, board and notifications (package 11). Communication goes in a single direction: there is no chat and no
     answers. Part 1: the notice a scouter sends to the families of their section, and the devices push goes to. Part 2:
@@ -367,8 +367,10 @@ paths:
       tags: [activities]
       summary: The group's announcements in every status, newest first
       description: |
-        Whoever publishes on the board (`publish_announcements`: the group coordination); 403 for the rest. Pages of 50:
-        `before` is the last `id`.
+        Whoever writes on the board (`publish_announcements`); 403 for the rest. The secretary and the group coordination, for
+        the whole group or any section. Whoever coordinates a section, only for theirs: here they get the announcements that
+        are for no other section, the rest answer 404 in every operation, and writing for another section or for the whole
+        group is 403. `writesFor` says which case it is. Pages of 50: `before` is the last `id`.
       parameters:
         - { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/AnnouncementStatus" } }
         - { name: before, in: query, required: false, schema: { type: string, format: uuid }, description: The last announcement of the previous page }
@@ -883,11 +885,20 @@ components:
         withdrawnAt: { type: string, format: date-time }
         author: { $ref: "#/components/schemas/NoticeSender" }
         attachments: { type: array, items: { $ref: "#/components/schemas/AnnouncementAttachment" } }
+    AnnouncementWritesFor:
+      x-public: kraal
+      type: object
+      description: Whom this account can write announcements for. `sections`, all of the group's if `allSections`.
+      required: [allSections, sections]
+      properties:
+        allSections: { type: boolean }
+        sections: { type: array, items: { $ref: "#/components/schemas/NoticeSection" } }
     KraalAnnouncements:
       x-public: kraal
       type: object
-      required: [announcements, hasMore]
+      required: [announcements, hasMore, writesFor]
       properties:
+        writesFor: { $ref: "#/components/schemas/AnnouncementWritesFor" }
         announcements: { type: array, items: { $ref: "#/components/schemas/KraalAnnouncement" } }
         hasMore: { type: boolean }
     AnnouncementConfirmation:

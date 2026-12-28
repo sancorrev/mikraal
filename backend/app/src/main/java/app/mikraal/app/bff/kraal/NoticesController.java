@@ -69,7 +69,7 @@ class NoticesController {
         return view(notices.sent(id));
     }
 
-    private static NoticeSection section(Notices.Section s) {
+    static NoticeSection section(Notices.Section s) {
         return new NoticeSection(s.id(), s.name(), s.type());
     }
 

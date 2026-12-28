@@ -1,0 +1,32 @@
+meta {
+  name: Irene lists only her section's
+  type: http
+  seq: 53
+}
+
+get {
+  url: {{url}}/v1/kraal/announcements
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.writesFor.allSections: eq false
+  res.body.writesFor.sections.length: eq 1
+  res.body.writesFor.sections[0].id: eq 019af232-b205-7355-8064-6c220aedf656
+}
+
+tests {
+  test("nothing that is for others too", () => {
+    expect(res.body.announcements.every((a) => !a.allSections && a.sections.length === 1)).to.equal(true);
+  });
+}
+
+docs {
+  Package 11 (S168).
+}

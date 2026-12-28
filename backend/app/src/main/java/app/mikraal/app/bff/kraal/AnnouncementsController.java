@@ -50,7 +50,10 @@ class AnnouncementsController {
                              List<AnnouncementAttachment> attachments) {
     }
 
-    record KraalAnnouncements(List<KraalAnnouncement> announcements, boolean hasMore) {
+    record AnnouncementWritesFor(boolean allSections, List<NoticesController.NoticeSection> sections) {
+    }
+
+    record KraalAnnouncements(List<KraalAnnouncement> announcements, boolean hasMore, AnnouncementWritesFor writesFor) {
     }
 
     record AnnouncementAudience(int families, int recipients, int membersNotReached) {
@@ -84,7 +87,8 @@ class AnnouncementsController {
             throw invalid("status");
         }
         Announcements.ManagedPage p = announcements.list(status, before);
-        return new KraalAnnouncements(p.announcements().stream().map(AnnouncementsController::view).toList(), p.hasMore());
+        return new KraalAnnouncements(p.announcements().stream().map(AnnouncementsController::view).toList(), p.hasMore(),
+                new AnnouncementWritesFor(p.writesFor().allSections(), p.writesFor().sections().stream().map(NoticesController::section).toList()));
     }
 
     @PostMapping(path = "/v1/kraal/announcements", consumes = "application/json", produces = "application/json")
@@ -181,7 +185,7 @@ class AnnouncementsController {
     private static KraalAnnouncement view(Announcements.Managed a) {
         Announcements.Content c = a.content();
         return new KraalAnnouncement(a.id(), a.version(), a.status(), c.title(), c.text(), c.allSections(),
-                a.sections().stream().map(s -> new NoticesController.NoticeSection(s.id(), s.name(), s.type())).toList(), c.date(),
+                a.sections().stream().map(NoticesController::section).toList(), c.date(),
                 c.startTime() == null ? null : TIME.format(c.startTime()), c.endTime() == null ? null : TIME.format(c.endTime()), c.place(),
                 a.pinned(), c.requestConfirmation(), c.reminderOn(), a.reminderSentAt(),
                 a.publishAt() == null ? null : LOCAL.format(a.publishAt()), a.publishedAt(), a.withdrawnAt(), sender(a.author()),

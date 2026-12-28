@@ -1,0 +1,28 @@
+meta {
+  name: Irene cannot write for the whole group
+  type: http
+  seq: 55
+}
+
+post {
+  url: {{url}}/v1/kraal/announcements
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+body:json {
+  { "id": "{{board_troop}}", "title": "Bruno: tropa (muestra)", "text": "Texto de muestra", "allSections": true, "date": "{{board_date}}" }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  Package 11 (S168).
+}

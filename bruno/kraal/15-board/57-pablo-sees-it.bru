@@ -1,0 +1,30 @@
+meta {
+  name: Pablo sees it
+  type: http
+  seq: 57
+}
+
+get {
+  url: {{url}}/v1/kraal/announcements
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.writesFor.allSections: eq true
+}
+
+tests {
+  test("the secretary sees everyone's", () => {
+    expect(res.body.announcements.map((a) => a.id)).to.include(bru.getVar("board_troop"));
+  });
+}
+
+docs {
+  Package 11 (S168).
+}

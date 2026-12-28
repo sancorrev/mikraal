@@ -62,7 +62,12 @@ public interface Announcements {
                    Notices.Sender author, List<Attachment> attachments) {
     }
 
-    record ManagedPage(List<Managed> announcements, boolean hasMore) {
+    /** Whom the account can write for: the whole group, or only those sections. */
+    record WritesFor(boolean allSections, List<Notices.Section> sections) {
+    }
+
+    /** Only the ones the account can write: whoever coordinates a section does not see what is for others too. */
+    record ManagedPage(List<Managed> announcements, boolean hasMore, WritesFor writesFor) {
     }
 
     record Audience(int families, int recipients, int membersNotReached) {
