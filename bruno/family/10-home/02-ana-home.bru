@@ -18,6 +18,15 @@ auth:bearer {
   token: {{token_ana}}
 }
 
+script:post-response {
+  // What is pending of each child's documents, to compare it with the list of children.
+  const kinds = ["document-missing", "document-expired", "document-rejected", "signature-pending"];
+  const yours = {};
+  res.body.people.forEach((p) => { yours[p.id] = 0; });
+  res.body.pending.items.filter((i) => kinds.includes(i.kind)).forEach((i) => i.members.forEach((m) => { yours[m.id] += 1; }));
+  bru.setVar("ana_yours", JSON.stringify(yours));
+}
+
 assert {
   res.status: eq 200
   res.body.greetingName: eq Ana

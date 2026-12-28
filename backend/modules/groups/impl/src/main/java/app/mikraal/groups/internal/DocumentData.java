@@ -1,5 +1,6 @@
 package app.mikraal.groups.internal;
 
+import app.mikraal.access.api.Relations;
 import app.mikraal.groups.api.DocumentReview;
 import app.mikraal.groups.api.Documents;
 import app.mikraal.groups.api.Families;
@@ -54,6 +55,18 @@ class DocumentData {
                 RequestRow open, RequestRow last, SignatureData.SignatureRow signature) {
         boolean anything() {
             return current != null || open != null || last != null || signature != null;
+        }
+
+        /**
+         * What the family has to do with it now, as the relation that whoever does it needs (sign or deliver); empty if
+         * nothing, also while the group reviews what was delivered. The home and the list of children both decide here.
+         */
+        Optional<String> familyTurn() {
+            if (READ_AND_SIGN.equals(type.documentClass())) {
+                return counts && signature == null ? Optional.of(Relations.CAN_SIGN) : Optional.empty();
+            }
+            return open == null && DocumentStates.actionNeeded(status, counts) ? Optional.of(Relations.CAN_SUBMIT_DOCUMENTS)
+                    : Optional.empty();
         }
     }
 

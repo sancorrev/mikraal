@@ -153,8 +153,8 @@ class GroupsConfiguration {
     @Bean
     app.mikraal.groups.api.Documents documents(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
                                                 Reads reads, DocumentData data, DocumentAccess access, DocumentFilesJdbc files,
-                                                SignatureData signatures) {
-        return new DocumentsJdbc(db, outbox, reads, data, access, files, signatures);
+                                                SignatureData signatures, Permissions permissions) {
+        return new DocumentsJdbc(db, outbox, reads, data, access, files, signatures, permissions);
     }
 
     @Bean

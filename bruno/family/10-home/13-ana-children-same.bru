@@ -1,0 +1,38 @@
+meta {
+  name: The list of children says the same as the home
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{url}}/v1/family/children
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.children.length: eq 2
+}
+
+tests {
+  test("what waits for Ana, child by child", function () {
+    const yours = JSON.parse(bru.getVar("ana_yours"));
+    res.body.children.forEach((c) => {
+      expect(c.documents.yours).to.equal(yours[c.id]);
+      bru.setVar("documents_" + c.section.type, JSON.stringify(c.documents));
+    });
+  });
+}
+
+docs {
+  The numbers of screen 20. Package 05.
+}

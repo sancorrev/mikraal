@@ -19,7 +19,12 @@ paths:
       x-package: "03"
       tags: [groups]
       summary: My children in the active group, with their section and what I can do for each one
-      description: Members of whom the account is a current guardian. A guardian without `view` sees the name and the section.
+      description: |
+        Members of whom the account is a current guardian. A guardian without `view` sees the name and the section.
+
+        `documents` counts each child's documents, with the same numbers as their list of documents and as the pending
+        items of the home. It is missing without the `view` right. If it could not be worked out, it is missing for
+        everyone and `unavailable` says `documents`: the app says so and never shows «up to date».
       parameters: [{ $ref: "#/components/parameters/AppVersion" }]
       responses:
         "200": { description: My children, content: { application/json: { schema: { $ref: "#/components/schemas/MyChildren" } } } }
@@ -2142,6 +2147,7 @@ components:
       required: [children]
       properties:
         children: { type: array, items: { $ref: "#/components/schemas/Child" } }
+        unavailable: { type: array, items: { type: string }, description: "What could not be worked out: `documents`. Empty or missing if nothing" }
     Child:
       x-public: family
       type: object
@@ -2152,6 +2158,16 @@ components:
         surnames: { type: string }
         section: { $ref: "#/components/schemas/SectionSummary" }
         myRights: { type: array, items: { $ref: "#/components/schemas/Right" } }
+        documents: { $ref: "#/components/schemas/ChildDocumentCount" }
+    ChildDocumentCount:
+      x-public: family
+      type: object
+      description: "How the child's documents are, among the mandatory ones and those the group requested. Missing without the `view` right, or if it could not be worked out (see `unavailable`)"
+      required: [upToDate, total, yours]
+      properties:
+        upToDate: { type: integer, description: "As in the child's list of documents" }
+        total: { type: integer, description: "As in the child's list of documents" }
+        yours: { type: integer, description: "Those the person looking has to deliver or sign now, with their own rights: the child's pending documents and signatures of the home. What is under review or waits for another guardian does not count" }
     ChildRecord:
       x-public: family
       type: object

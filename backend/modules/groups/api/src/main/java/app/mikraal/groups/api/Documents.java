@@ -49,6 +49,10 @@ public interface Documents {
     record Overview(UUID memberId, int upToDate, int total, List<Document> documents) {
     }
 
+    /** @param yours those the account has to deliver or sign itself, by its rights: the same as in the family home */
+    record Count(int upToDate, int total, int yours) {
+    }
+
     /** {@code signatures}: for read-and-sign types, every signature, also of earlier rounds, most recent first. */
     record Detail(Document document, List<String> visibleTo, List<Request> history, List<Signatures.Signature> signatures) {
     }
@@ -65,6 +69,12 @@ public interface Documents {
     /** A short-lived link token. It is a credential: never log it. */
     record Link(String token, Instant expiresAt) {
     }
+
+    /**
+     * How the documents of every child of the account are, by member, in a single read: the same numbers as
+     * {@link #childDocuments}. Those whose record it cannot view are missing, and so are those no longer in the group.
+     */
+    Map<UUID, Count> childrenCounts();
 
     Overview childDocuments(UUID memberId);
 

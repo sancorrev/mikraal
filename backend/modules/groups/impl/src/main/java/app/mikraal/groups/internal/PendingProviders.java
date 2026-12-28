@@ -92,13 +92,6 @@ final class PendingProviders {
                 Member who = scope.people().get(member);
                 for (DocumentData.Item i : e.getValue()) {
                     Reference ref = new Reference(i.type().id(), i.type().name());
-                    if (DocumentData.READ_AND_SIGN.equals(i.type().documentClass())) {
-                        if (i.counts() && i.signature() == null && scope.can(member, Relations.CAN_SIGN)) {
-                            pending.add(new Pending("signature-pending", who, ref, null, false, i.type().mandatory(), null,
-                                    SIGN, new Target(SIGNATURE, i.type().id())));
-                        }
-                        continue;
-                    }
                     if (i.open() != null) {
                         String right = scope.seeRight(member);
                         if (right != null) {
@@ -107,7 +100,12 @@ final class PendingProviders {
                         }
                         continue;
                     }
-                    if (!DocumentStates.actionNeeded(i.status(), i.counts()) || !scope.can(member, Relations.CAN_SUBMIT_DOCUMENTS)) {
+                    if (i.familyTurn().filter(right -> scope.can(member, right)).isEmpty()) {
+                        continue;
+                    }
+                    if (DocumentData.READ_AND_SIGN.equals(i.type().documentClass())) {
+                        pending.add(new Pending("signature-pending", who, ref, null, false, i.type().mandatory(), null,
+                                SIGN, new Target(SIGNATURE, i.type().id())));
                         continue;
                     }
                     boolean expired = app.mikraal.groups.api.Documents.EXPIRED.equals(i.status());
