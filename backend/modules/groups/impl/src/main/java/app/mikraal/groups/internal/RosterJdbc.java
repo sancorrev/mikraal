@@ -12,6 +12,7 @@ import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.errors.BusinessError;
 import app.mikraal.platform.id.Ids;
+import app.mikraal.platform.navigation.Entry;
 import app.mikraal.platform.outbox.Event;
 import app.mikraal.platform.outbox.Outbox;
 import java.sql.Timestamp;
@@ -27,6 +28,9 @@ import java.util.UUID;
 
 /** Package 03. Roster, member record, guardian rights and manual registration, for the kraal web. */
 class RosterJdbc implements Roster {
+
+    /** Who has a roster: whoever sees that of some section. */
+    static final Entry LIST = new Entry(Set.of(), Set.of(Relations.VIEW_ROSTER));
 
     private final ModuleDb db;
     private final Outbox outbox;

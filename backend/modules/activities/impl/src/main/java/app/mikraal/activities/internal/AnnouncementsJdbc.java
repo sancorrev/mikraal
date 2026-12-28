@@ -16,6 +16,7 @@ import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.errors.BusinessError;
 import app.mikraal.platform.files.FileLinks;
 import app.mikraal.platform.files.UploadedFiles;
+import app.mikraal.platform.navigation.Entry;
 import app.mikraal.platform.outbox.Event;
 import app.mikraal.platform.outbox.GroupSource;
 import app.mikraal.platform.outbox.Outbox;
@@ -52,6 +53,9 @@ import org.slf4j.LoggerFactory;
  * it receives. Everything about days (pinned until, reminder, scheduled for) goes by the group's clock.
  */
 class AnnouncementsJdbc implements Announcements, BoardTask, AutoCloseable {
+
+    /** Who writes on the board, for the group or for some section. */
+    static final Entry WRITTEN = new Entry(Set.of(Relations.PUBLISH_ANNOUNCEMENTS), Set.of(Relations.PUBLISH_ANNOUNCEMENTS));
 
     private static final Logger LOG = LoggerFactory.getLogger(AnnouncementsJdbc.class);
     private static final int PAGE = 50;

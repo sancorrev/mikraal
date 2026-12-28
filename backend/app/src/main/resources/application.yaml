@@ -43,12 +43,20 @@ mikraal:
     # Browser sessions (package 02, D8). "webs" lists them and each has its origin, landing page, client-id and
     # client-secret (a secret of the environment, never here). Empty: nobody signs in with a browser.
     webs: ""
-    # Time on the provider's pages, email verification included; the longest a session lasts (the provider's own limits
-    # also apply); how long without use, only if the provider does not say; how often what has expired is deleted.
+    # Time on the provider's pages, email verification included; how often what has expired is deleted.
     attempt-minutes: 60
-    max-hours: 720
-    idle-minutes: 30
     cleanup-interval-ms: 600000
+    # How long a session lasts (S192, decided by the product): without use and at most since signing in. The provider can
+    # only make it shorter, so its own limits have to be a little longer. "sign-in-minutes": how long before the person may
+    # have identified themselves at the provider, in the other web, not to be asked again; 0 always asks.
+    family:
+      idle-minutes: 43200
+      max-hours: 720
+      sign-in-minutes: 30
+    kraal:
+      idle-minutes: 120
+      max-hours: 10
+      sign-in-minutes: 0
   security:
     second-factor:
       amr: otp,mfa,hwk

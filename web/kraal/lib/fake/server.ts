@@ -18,13 +18,10 @@ export function account(persona: PersonaId): Schemas["Account"] {
   };
 }
 
-export function contexts(scenario: Scenario): Schemas["Contexts"] {
-  const inKraal = scenario !== "no-group";
-  return {
-    activeGroupId: FAKE_GROUP.id,
-    secondFactorActive: scenario !== "no-second-factor",
-    contexts: [{ groupId: FAKE_GROUP.id, groupName: FAKE_GROUP.name, family: !inKraal, kraal: inKraal }],
-  };
+export function workspace(persona: PersonaId): Schemas["KraalWorkspace"] {
+  const { roles, destinations } = FAKE_PEOPLE[persona];
+  const { id, name, timeZone, round } = FAKE_GROUP;
+  return { group: { id, name, timeZone }, round, roles: [...roles], destinations: [...destinations] };
 }
 
 export function summary(persona: PersonaId): Schemas["KraalSummary"] {
@@ -41,5 +38,6 @@ export function simulatedProblem(scenario: Scenario, path: string): { status: nu
   if (scenario === "error") return { status: 500, code: "internal-error" };
   if (scenario === "signed-out") return { status: 401, code: "unauthenticated" };
   if (scenario === "no-second-factor" && path.includes("/v1/kraal/")) return { status: 403, code: "second-factor-required" };
+  if (scenario === "no-group" && path.includes("/v1/kraal/")) return { status: 403, code: "not-linked-to-group" };
   return undefined;
 }

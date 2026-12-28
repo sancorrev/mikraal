@@ -1,0 +1,32 @@
+meta {
+  name: Pablo's workspace
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}/v1/kraal/workspace
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the position, as a code", function () {
+    expect(res.body.roles.map((r) => r.role)).to.eql(["secretary"]);
+  });
+  test("what the person can open, in the order of the menu", function () {
+    expect(res.body.destinations).to.eql(["applications", "roster", "families", "documents", "communication"]);
+  });
+}
+
+docs {
+  The secretary, all but the group's settings. Package 01.
+}

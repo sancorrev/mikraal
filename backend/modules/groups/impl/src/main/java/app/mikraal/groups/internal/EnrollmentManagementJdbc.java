@@ -14,6 +14,7 @@ import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.email.EmailChannel;
 import app.mikraal.platform.errors.BusinessError;
 import app.mikraal.platform.id.Ids;
+import app.mikraal.platform.navigation.Entry;
 import app.mikraal.platform.outbox.Event;
 import app.mikraal.platform.outbox.Outbox;
 import java.nio.charset.StandardCharsets;
@@ -35,6 +36,9 @@ import java.util.UUID;
  * group coordinator, all of them, including those without a section. What they cannot see responds 404.
  */
 class EnrollmentManagementJdbc implements EnrollmentManagement {
+
+    /** Who answers the families that say they are already in the group, and invites them. */
+    static final Entry FAMILIES = new Entry(Set.of(Relations.MANAGE_FAMILIES), Set.of());
 
     private final ModuleDb db;
     private final Outbox outbox;

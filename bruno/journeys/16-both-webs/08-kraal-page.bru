@@ -1,0 +1,38 @@
+meta {
+  name: Kraal web: the provider's page
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{authorization_url}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{sso}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  // One browser: what the provider sets now joins what it had set before.
+  const jar = Object.fromEntries(String(bru.getVar("sso") || "").split("; ").filter(Boolean).map((c) => [c.split("=")[0], c]));
+  [].concat(res.getHeader("set-cookie") || []).map((c) => c.split(";")[0]).forEach((c) => { jar[c.split("=")[0]] = c; });
+  bru.setVar("sso", Object.values(jar).join("; "));
+  const m = String(res.body).match(/<form[^>]*action="([^"]+)"/);
+  bru.setVar("form_action", m ? m[1].replace(/&amp;/g, "&") : "");
+}
+
+tests {
+  test("asks for the password", function () {
+    expect(String(res.body)).to.contain("name=\"password\"");
+  });
+}
+
+docs {
+  The provider knows her from the family app, and even so it asks. Package 02 (S192).
+}

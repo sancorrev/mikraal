@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { isInside, type Destination } from "@/lib/navigation/destinations";
+import type { Workspace } from "@/lib/workspace/types";
 import { useTexts } from "../Texts";
 import { Avatar } from "../ui/avatar";
 import { useFrame } from "./FrameContext";
@@ -65,13 +66,18 @@ function Destinations({ items, onNavigate }: { items: readonly Destination[]; on
   );
 }
 
-function PersonFooter({ person }: { person: { name: string; role?: string } }) {
+function PersonFooter({ person }: { person: Workspace["person"] }) {
+  const t = useTexts();
   return (
     <div className="mt-auto flex items-center gap-3 rounded-card bg-surface p-3">
       <Avatar name={person.name} />
       <span className="flex min-w-0 flex-col wrap-anywhere">
         <span className="text-strong">{person.name}</span>
-        {person.role && <span className="text-small text-ink-soft">{person.role}</span>}
+        {person.roles.map(({ role, section }) => (
+          <span key={`${role} ${section?.id}`} className="text-small text-ink-soft">
+            {t(`role.${role}`, { section: section?.name ?? "" })}
+          </span>
+        ))}
       </span>
     </div>
   );

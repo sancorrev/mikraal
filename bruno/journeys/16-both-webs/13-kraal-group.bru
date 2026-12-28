@@ -1,0 +1,30 @@
+meta {
+  name: Carmen chooses Drago in the kraal web
+  type: http
+  seq: 13
+}
+
+put {
+  url: {{url}}/v1/session/context
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{kraal_cookie}}
+  Origin: {{kraal_web}}
+}
+
+body:json {
+  {
+    "groupId": "{{carmen_kraal_group}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Package 02.
+}

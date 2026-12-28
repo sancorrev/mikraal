@@ -1,0 +1,21 @@
+# The mistakes of S203: valid YAML that does not say what it seems to.
+openapi: 3.1.0
+info: { title: badly written, version: "1" }
+paths:
+  /v1/kraal/members:
+    get:
+      operationId: listMembers
+      x-public: kraal
+      responses:
+        "200": { description: Members, by name, content: { application/json: { schema: { $ref: "#/components/schemas/KraalRecord" } } } }
+components:
+  schemas:
+    KraalRecord:
+      x-public: kraal
+      type: object
+      properties:
+        summary: "{ $ref: \"#/components/schemas/Other\" }"
+        name: { type: string, description: Original name, cleaned }
+        note: { type: string, description: What was said, note: by whom }
+        list: { type: array, items: "#/components/schemas/Other" }
+        fine: { type: [string, "null"], description: "Original name, cleaned", default: null }

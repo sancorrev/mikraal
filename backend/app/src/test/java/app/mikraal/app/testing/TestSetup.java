@@ -79,15 +79,27 @@ public class TestSetup {
         public final java.util.List<String> closed = new java.util.concurrent.CopyOnWriteArrayList<>();
         public volatile boolean fail;
         /** With a real provider in the test, it is also told. */
-        public volatile app.mikraal.access.api.IdentityProvider real = subject -> { };
+        public volatile app.mikraal.access.api.IdentityProvider real;
 
         @Override
         public void closeSessions(String idpSubject) {
             if (fail) {
                 throw new IllegalStateException("forced failure");
             }
-            real.closeSessions(idpSubject);
+            if (real != null) {
+                real.closeSessions(idpSubject);
+            }
             closed.add(idpSubject);
+        }
+
+        @Override
+        public void closeSession(String sid) {
+            if (fail) {
+                throw new IllegalStateException("forced failure");
+            }
+            if (real != null) {
+                real.closeSession(sid);
+            }
         }
     }
 

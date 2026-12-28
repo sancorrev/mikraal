@@ -1,0 +1,24 @@
+meta {
+  name: She signs out of the kraal web
+  type: http
+  seq: 15
+}
+
+delete {
+  url: {{url}}/v1/session
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{kraal_cookie}}
+  Origin: {{kraal_web}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  Package 02.
+}

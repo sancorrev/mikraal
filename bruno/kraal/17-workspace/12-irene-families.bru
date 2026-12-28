@@ -1,0 +1,24 @@
+meta {
+  name: Irene does not open the link requests
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{url}}/v1/kraal/link-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  What is not offered is refused too. Package 01.
+}

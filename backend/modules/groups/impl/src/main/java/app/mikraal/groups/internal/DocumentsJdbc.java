@@ -1,5 +1,8 @@
 package app.mikraal.groups.internal;
 
+import app.mikraal.access.api.FgaObject;
+import app.mikraal.access.api.Permissions;
+import app.mikraal.access.api.Relations;
 import app.mikraal.groups.api.Documents;
 import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.db.ModuleDb;
@@ -15,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Package 05. Documents for the family: what each member has to deliver, uploading pages and delivering them as a
@@ -29,9 +33,11 @@ class DocumentsJdbc implements Documents {
     private final DocumentAccess access;
     private final DocumentFilesJdbc files;
     private final SignatureData signatures;
+    private final Permissions permissions;
 
     DocumentsJdbc(ModuleDb db, Outbox outbox, Reads reads, DocumentData data, DocumentAccess access, DocumentFilesJdbc files,
-                  SignatureData signatures) {
+                  SignatureData signatures, Permissions permissions) {
+        this.permissions = permissions;
         this.signatures = signatures;
         this.db = db;
         this.outbox = outbox;
@@ -39,6 +45,29 @@ class DocumentsJdbc implements Documents {
         this.data = data;
         this.access = access;
         this.files = files;
+    }
+
+    @Override
+    public Map<UUID, Count> childrenCounts() {
+        UUID account = DocumentAccess.account();
+        CurrentContext.tenantRequired();
+        Set<UUID> me = access.myPeople();
+        Map<UUID, List<DocumentData.Item>> items = db.tx().readOnly(() -> data.items(data.memberships(
+                reads.mine(account, me).stream().filter(p -> !p.own()).map(Reads.Mine::id).toList())));
+        // Asked together and without holding a connection.
+        List<Permissions.Check> checks = items.keySet().stream().flatMap(m -> Stream.of(Relations.CAN_VIEW,
+                Relations.CAN_SUBMIT_DOCUMENTS, Relations.CAN_SIGN).map(r -> new Permissions.Check(r, FgaObject.member(m)))).toList();
+        Set<Permissions.Check> yes = permissions.allowed(account, checks);
+        Map<UUID, Count> r = new HashMap<>();
+        items.forEach((member, of) -> {
+            FgaObject who = FgaObject.member(member);
+            if (yes.contains(new Permissions.Check(Relations.CAN_VIEW, who))) {
+                int yours = (int) of.stream().filter(i -> i.familyTurn()
+                        .filter(right -> yes.contains(new Permissions.Check(right, who))).isPresent()).count();
+                r.put(member, new Count(DocumentData.upToDate(of), DocumentData.total(of), yours));
+            }
+        });
+        return r;
     }
 
     @Override

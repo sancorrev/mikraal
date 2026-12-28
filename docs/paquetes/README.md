@@ -38,7 +38,7 @@ Lo que falta en la app (28 dic 2026), con el detalle en [progreso-app.md](../pro
 
 Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../progreso-web-kraal.md):
 
-- ⁴ **01:** la base está hecha (marco, componentes y galería). Falta que el contrato diga qué destinos ve cada persona (S200), conectar el acceso, y probar en WebKit, con lectores de pantalla y en móviles reales.
+- ⁴ **01:** la base está hecha (marco, componentes y galería) y el servidor ya dice qué destinos ve cada persona (S200). Falta la pantalla de entrada (su cliente y su sesión ya están en el backend), y probar en WebKit, con lectores de pantalla y en móviles reales.
 
 Primera versión que se puede enseñar a una familia: **00 a 06**. Se registra, inscribe a su hija, la admiten, entrega un documento y firma los consentimientos.
 

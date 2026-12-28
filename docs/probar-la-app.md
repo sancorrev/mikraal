@@ -132,14 +132,13 @@ Pulsa **Ya tengo cuenta**. La contraseña de todas es la que pone en `SEED_PASSW
 | `sofia.navarro@example.com` | 18 años, lleva su propia ficha |
 | `ivan.hernandez@example.com` | Padre de Noa, en Drago 77 |
 
-Con Ana puedes ver el inicio y las fichas de Lucía y Mario, entregar un documento, retirar el envío, y leer y firmar.
+Con Ana puedes ver el inicio y las fichas de Lucía y Mario, entregar un documento, retirar el envío, y leer y firmar. Si al
+enviar un documento sale siempre «Falta por subir una foto», actualiza el proyecto y repite `make up`.
 
-**Para entregar un documento**, el almacén de archivos tiene que aceptar envíos desde la app. Si al enviar sale «Falta por subir una
-foto», añade en `infra/local/compose.yml`, en `environment` del servicio `rustfs`, la línea
-`RUSTFS_CORS_ALLOWED_ORIGINS: "http://localhost:3000"` y repite `make up`.
+Las cuentas del kraal (Marta, Pablo, Irene…) piden además un código de un solo uso, y su web aún no tiene pantalla de
+entrada: no las necesitas para probar la app.
 
-Las cuentas del kraal (Marta, Pablo, Irene…) piden además un código de un solo uso, y su web aún no tiene acceso: no las
-necesitas para probar la app.
+Una vez dentro, la sesión dura **30 días**, uses la app o no. Puedes cerrarla antes, aquí o en todos los dispositivos.
 
 ## Qué funciona ya y qué no
 
@@ -201,15 +200,22 @@ de acceso, y ya no podrás entrar con ellas. Las de la tabla de arriba sí vuelv
 
 | Qué pasa | Qué hacer |
 |---|---|
-| `KEYCLOAK_APP_SECRET is missing a value` | Tu `.env` es anterior al acceso real. Copia esa línea de `.env.example` a tu `.env` y repite `make up` |
+| `KEYCLOAK_APP_SECRET` o `KEYCLOAK_KRAAL_SECRET`, `is missing a value` | Tu `.env` es de antes de que hicieran falta. Copia de `.env.example` a tu `.env` la línea que nombra el mensaje y repite `make up` |
 | `port is already allocated` o `EADDRINUSE` | Otro programa usa ese puerto. Hacen falta libres 3000, 5432, 8080, 8082, 8180, 8025, 1025, 9000 y 9001 |
 | `Cannot connect to the Docker daemon` | Docker no está abierto |
 | La app dice «Ahora mismo no podemos hacerlo» o «Algo ha fallado por nuestra parte» | Mira si <http://localhost:8080/health> responde. Si no, `make up` |
 | «Crear cuenta» no lleva a la página de acceso, sino a una de la app | Está con datos inventados: arráncala con las dos variables `MIKRAAL_…` |
 | No consigues entrar | Mira que no sea Safari y que la dirección sea `localhost`, no `127.0.0.1` ni otra |
 | El enlace del correo ha caducado | En la página «Verificación del email», pulsa «Haz clic aquí» y te llega otro. Si ya la cerraste, crea la cuenta con otro correo |
-| Te pide entrar otra vez antes de 30 días | Tu Keycloak se creó antes de fijar esa duración, o se ha vuelto a crear desde que entraste. Lo primero se arregla con `docker compose -f infra/local/compose.yml --env-file .env up -d --force-recreate keycloak`; se pierden las cuentas creadas a mano |
+| Te pide entrar otra vez antes de 30 días | La sesión dura 30 días desde que entras. Si acaba antes, tu Keycloak es de antes de fijar esa duración o se ha vuelto a crear desde que entraste. Lo primero se arregla volviéndolo a crear, con la orden de debajo de esta tabla |
+| Un documento no se sube desde la app | Tu almacén es de antes de admitirlo: repite `make up`. La dirección tiene que ser `http://localhost:3000` |
 | No sabes qué le pasa al backend | `make logs` enseña lo que va diciendo |
+
+Para volver a crear Keycloak, desde la raíz. Se pierden las cuentas que hayas creado a mano; las de la tabla vuelven:
+
+```bash
+docker compose -f infra/local/compose.yml --env-file .env up -d --force-recreate --wait keycloak
+```
 
 ## Pasar las pruebas
 

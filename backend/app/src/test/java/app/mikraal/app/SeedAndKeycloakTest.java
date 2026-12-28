@@ -90,7 +90,7 @@ class SeedAndKeycloakTest {
         // The token says whether the second factor was used (amr), in the clients people sign in with.
         for (JsonNode c : r.get("clients")) {
             String id = c.get("clientId").asString();
-            if (id.equals("mikraal-app") || id.equals("bruno")) {
+            if (id.equals("mikraal-app") || id.equals("mikraal-kraal") || id.equals("bruno")) {
                 boolean amr = false;
                 for (JsonNode m : c.get("protocolMappers")) {
                     amr |= m.get("protocolMapper").asString().equals("oidc-amr-mapper");
@@ -132,30 +132,53 @@ class SeedAndKeycloakTest {
     }
 
     @Test
-    void the_family_app_only_signs_in_with_a_code_with_pkce_through_the_backend_and_goes_back_to_one_address() throws Exception {
+    void each_web_only_signs_in_with_a_code_with_pkce_through_the_backend_and_goes_back_to_one_address() throws Exception {
+        onlyThroughTheBackend("mikraal-app", "KEYCLOAK_APP_SECRET", "http://localhost:3000");
+        onlyThroughTheBackend("mikraal-kraal", "KEYCLOAK_KRAAL_SECRET", "http://localhost:3001");
+    }
+
+    static void onlyThroughTheBackend(String client, String secret, String origin) throws Exception {
         JsonNode r = realm();
         JsonNode app = null;
         for (JsonNode c : r.get("clients")) {
-            if (c.get("clientId").asString().equals("mikraal-app")) {
+            if (c.get("clientId").asString().equals(client)) {
                 app = c;
             }
         }
         assertThat(app).isNotNull();
         assertThat(app.get("publicClient").asBoolean()).isFalse();
-        assertThat(app.get("secret").asString()).isEqualTo("${KEYCLOAK_APP_SECRET}");
+        assertThat(app.get("secret").asString()).isEqualTo("${" + secret + "}");
         assertThat(app.get("standardFlowEnabled").asBoolean()).isTrue();
         assertThat(app.get("directAccessGrantsEnabled").asBoolean()).isFalse();
         assertThat(app.path("implicitFlowEnabled").asBoolean(false)).isFalse();
         assertThat(app.get("attributes").get("pkce.code.challenge.method").asString()).isEqualTo("S256");
         // Exact, without wildcards, and no browser calls the provider's token endpoint.
-        assertThat(app.get("redirectUris").toString()).isEqualTo("[\"http://localhost:3000/v1/session/callback\"]");
+        assertThat(app.get("redirectUris").toString()).isEqualTo("[\"" + origin + "/v1/session/callback\"]");
         assertThat(app.get("webOrigins")).isEmpty();
         // A refresh token is used once: whoever copies one closes the session instead of keeping it.
         assertThat(r.get("revokeRefreshToken").asBoolean()).isTrue();
         assertThat(r.get("refreshTokenMaxReuse").asInt()).isZero();
         assertThat(r.get("passwordPolicy").asString()).isEqualTo("length(12)");
-        // A family stays in for 30 days (S192). It is the realm's: Keycloak does not let one client outlast it.
-        assertThat(r.get("ssoSessionIdleTimeout").asLong()).isEqualTo(Duration.ofDays(30).toSeconds());
-        assertThat(r.get("ssoSessionMaxLifespan").asLong()).isEqualTo(Duration.ofDays(30).toSeconds());
+        // One day more than a family's session (S192): the backend ends it, and the provider must not do it before.
+        assertThat(r.get("ssoSessionIdleTimeout").asLong()).isEqualTo(Duration.ofDays(31).toSeconds());
+        assertThat(r.get("ssoSessionMaxLifespan").asLong()).isEqualTo(Duration.ofDays(31).toSeconds());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void the_provider_remembers_for_longer_than_any_web_so_that_the_backend_decides() throws Exception {
+        Map<String, Object> config = (Map<String, Object>) ((Map<String, Object>) new Yaml().load(
+                Files.readString(ROOT.resolve("backend/app/src/main/resources/application.yaml")))).get("mikraal");
+        Map<String, Object> webs = (Map<String, Object>) config.get("web-session");
+        for (String web : List.of("family", "kraal")) {
+            Map<String, Object> w = (Map<String, Object>) webs.get(web);
+            assertThat(realm().get("ssoSessionIdleTimeout").asInt()).as(web).isGreaterThan((Integer) w.get("idle-minutes") * 60);
+            assertThat(realm().get("ssoSessionMaxLifespan").asInt()).as(web).isGreaterThan((Integer) w.get("max-hours") * 3600);
+        }
+        // The second factor counts in the token for as long as a session of the kraal web lasts.
+        int kraal = (Integer) ((Map<String, Object>) webs.get("kraal")).get("max-hours") * 3600;
+        for (JsonNode c : realm().get("authenticatorConfig")) {
+            assertThat(Integer.parseInt(c.get("config").get("default.reference.maxAge").asString())).isGreaterThanOrEqualTo(kraal);
+        }
     }
 }

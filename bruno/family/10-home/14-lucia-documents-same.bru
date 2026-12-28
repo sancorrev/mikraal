@@ -1,0 +1,35 @@
+meta {
+  name: And the same as Lucía's documents
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{url}}/v1/family/children/{{id_lucia}}/documents
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("up to date and total", function () {
+    const said = JSON.parse(bru.getVar("documents_troop"));
+    expect(res.body.upToDate).to.equal(said.upToDate);
+    expect(res.body.total).to.equal(said.total);
+  });
+}
+
+docs {
+  Package 05.
+}

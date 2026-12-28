@@ -1,0 +1,29 @@
+meta {
+  name: The provider has forgotten her
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{authorization_url}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{sso}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("asks who it is, not only the password", function () {
+    expect(String(res.body)).to.contain("name=\"username\"");
+  });
+}
+
+docs {
+  Package 02.
+}

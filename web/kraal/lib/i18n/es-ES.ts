@@ -100,6 +100,12 @@ export const esES = {
   "nav.settings": "Ajustes del grupo",
   "nav.trail": "Ruta",
 
+  "role.group_coordinator": "Coordinación de grupo",
+  "role.secretary": "Secretaría",
+  "role.treasurer": "Tesorería",
+  "role.section_coordinator": "Coordinación de {section}",
+  "role.scouter": "Scouter de {section}",
+
   "bell.none": "Pendiente de tu decisión: nada",
   "bell.some": "Pendiente de tu decisión: {count}",
   "bell.unknown": "Pendiente de tu decisión",

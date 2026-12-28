@@ -10,6 +10,7 @@
 //   - dev operations go to no generated file.
 //   - Every family operation declares the Mikraal-App header (#/components/parameters/AppVersion) and the
 //     426 response: there are installed apps that do not update.
+//   - Nothing is cut or turned into text by how the YAML is written (written.mjs).
 //   - The contracts/errors.yaml catalog is valid; each API receives in x-error-codes the common ones and its own.
 //
 // Usage: node generate.mjs [--check] [--source dir] [--target dir] [--errors file]
@@ -17,6 +18,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync, mkdirSync } from 
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import YAML from "yaml";
+import { badlyWritten } from "./written.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const METHODS = ["get", "put", "post", "delete", "patch", "head", "options"];
@@ -53,12 +55,14 @@ function codesFor(catalog, audience) {
 export function generate(contracts, catalog = { codes: {} }) {
   const errors = [];
   validateCatalog(catalog, errors);
+  errors.push(...badlyWritten("errors.yaml", catalog));
   const components = Object.fromEntries(SECTIONS.map((s) => [s, {}]));
   const originOf = {};
   const operations = [];
   let securitySchemes = {};
 
   for (const { file, doc } of contracts) {
+    errors.push(...badlyWritten(file, doc));
     for (const section of SECTIONS) {
       for (const [name, value] of Object.entries(doc.components?.[section] ?? {})) {
         const key = `${section}/${name}`;

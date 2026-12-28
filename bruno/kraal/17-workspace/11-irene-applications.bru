@@ -1,0 +1,23 @@
+meta {
+  name: Irene opens the applications
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}/v1/kraal/enrollments
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  What is offered opens. Package 01.
+}

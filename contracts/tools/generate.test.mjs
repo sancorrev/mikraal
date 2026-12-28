@@ -40,6 +40,17 @@ test("a family operation without the version header or the 426 fails", () => {
   assert.ok(errors.some((e) => e.includes("does not declare the 426 response")), errors.join("\n"));
 });
 
+test("a text cut by a comma, a reference in quotes and a stray key fail, and say where", () => {
+  const { errors } = generate(readContracts(join(here, "fixtures", "badly-written")));
+  assert.deepEqual(errors, [
+    "groups.yaml: paths./v1/kraal/members.get.responses.200 has «by name» with nothing: a text with commas inside { } goes in quotes",
+    'groups.yaml: components.schemas.KraalRecord.properties.summary should be a type and is "{ $ref: \\"#/components/schemas/Other\\" }"',
+    "groups.yaml: components.schemas.KraalRecord.properties.name has «cleaned» with nothing: a text with commas inside { } goes in quotes",
+    "groups.yaml: components.schemas.KraalRecord.properties.note has an unknown key «note»",
+    'groups.yaml: components.schemas.KraalRecord.properties.list.items should be a type and is "#/components/schemas/Other"',
+  ]);
+});
+
 const catalog = {
   codes: {
     unauthenticated: { status: 401, audience: "common", package: "00", description: "a" },

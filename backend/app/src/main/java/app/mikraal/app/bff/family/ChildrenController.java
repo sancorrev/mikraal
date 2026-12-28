@@ -1,11 +1,16 @@
 package app.mikraal.app.bff.family;
 
+import app.mikraal.groups.api.Documents;
 import app.mikraal.groups.api.Families;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -22,10 +27,13 @@ class ChildrenController {
     record Section(UUID id, String name, String type) {
     }
 
-    record Child(UUID id, String name, String surnames, Section section, Set<String> myRights) {
+    record DocumentCount(int upToDate, int total, int yours) {
     }
 
-    record MyChildren(List<Child> children) {
+    record Child(UUID id, String name, String surnames, Section section, Set<String> myRights, DocumentCount documents) {
+    }
+
+    record MyChildren(List<Child> children, List<String> unavailable) {
     }
 
     record SeenGuardian(UUID personId, String name, String surnames, String relationship, Set<String> rights, boolean isMe) {
@@ -55,16 +63,35 @@ class ChildrenController {
     record AuthorizationChange(Set<String> rights) {
     }
 
-    private final Families families;
+    private static final Logger LOG = LoggerFactory.getLogger(ChildrenController.class);
 
-    ChildrenController(Families families) {
+    private final Families families;
+    private final Documents documents;
+
+    ChildrenController(Families families, Documents documents) {
         this.families = families;
+        this.documents = documents;
     }
 
     @GetMapping(path = "/v1/family/children", produces = "application/json")
     MyChildren children() {
-        return new MyChildren(families.myChildren().stream()
-                .map(h -> new Child(h.id(), h.name(), h.surnames(), section(h.section()), h.myRights())).toList());
+        List<Families.Child> children = families.myChildren();
+        Optional<Map<UUID, Documents.Count>> counts = documentCounts();
+        return new MyChildren(children.stream().map(h -> new Child(h.id(), h.name(), h.surnames(), section(h.section()),
+                h.myRights(), counts.map(c -> c.get(h.id())).map(c -> new DocumentCount(c.upToDate(), c.total(), c.yours()))
+                        .orElse(null))).toList(),
+                counts.isPresent() ? List.of() : List.of("documents"));
+    }
+
+    /** Empty if they could not be worked out: the children are shown all the same, and the answer says what is missing. */
+    private Optional<Map<UUID, Documents.Count>> documentCounts() {
+        try {
+            return Optional.of(documents.childrenCounts());
+        } catch (RuntimeException e) {
+            // Only the kind of failure: a message could carry personal data.
+            LOG.warn("The documents of the children could not be counted: {}", e.getClass().getSimpleName());
+            return Optional.empty();
+        }
     }
 
     @GetMapping(path = "/v1/family/children/{id}", produces = "application/json")

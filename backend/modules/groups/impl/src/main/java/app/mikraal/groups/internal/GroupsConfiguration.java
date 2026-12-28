@@ -2,6 +2,7 @@ package app.mikraal.groups.internal;
 
 import app.mikraal.platform.db.ModuleDbFactory;
 import app.mikraal.platform.db.ModuleDb;
+import app.mikraal.platform.navigation.Destination;
 import app.mikraal.platform.outbox.EventErrors;
 import app.mikraal.platform.outbox.Outbox;
 import app.mikraal.platform.outbox.SchemaRegistry;
@@ -152,15 +153,15 @@ class GroupsConfiguration {
     @Bean
     app.mikraal.groups.api.Documents documents(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
                                                 Reads reads, DocumentData data, DocumentAccess access, DocumentFilesJdbc files,
-                                                SignatureData signatures) {
-        return new DocumentsJdbc(db, outbox, reads, data, access, files, signatures);
+                                                SignatureData signatures, Permissions permissions) {
+        return new DocumentsJdbc(db, outbox, reads, data, access, files, signatures, permissions);
     }
 
     @Bean
     app.mikraal.groups.api.DocumentReview documentReview(@Qualifier("groupsDb") ModuleDb db,
             @Qualifier("groupsOutbox") Outbox outbox, Reads reads, DocumentData data, DocumentAccess access,
-            DocumentFilesJdbc files, Permissions permissions, SignatureData signatures, ConsentTexts consents) {
-        return new DocumentReviewJdbc(db, outbox, reads, data, access, files, permissions, signatures, consents);
+            DocumentFilesJdbc files, Permissions permissions, SignatureData signatures, ConsentTexts consents, Entrances entrances) {
+        return new DocumentReviewJdbc(db, outbox, reads, data, access, files, permissions, entrances, signatures, consents);
     }
 
     // --- Package 06 ---
@@ -361,5 +362,48 @@ class GroupsConfiguration {
     app.mikraal.platform.pending.ReviewQueueProvider groupsDataChangesQueue(@Qualifier("groupsDb") ModuleDb db,
             Permissions permissions) {
         return new ReviewQueues.DataChangesQueue(db, permissions);
+    }
+
+    // --- The kraal web's menu (package 01): each list says who opens it ---
+
+    @Bean
+    Entrances groupsEntrances(@Qualifier("groupsDb") ModuleDb db, Permissions permissions) {
+        return new Entrances(db, permissions);
+    }
+
+    @Bean
+    app.mikraal.groups.api.KraalWorkspace kraalWorkspace(@Qualifier("groupsDb") ModuleDb db, Reads reads, DocumentAccess access,
+            Entrances entrances, List<Destination> destinations) {
+        return new KraalWorkspaceJdbc(db, reads, access, entrances, destinations);
+    }
+
+    @Bean
+    Destination groupsEnrollmentsDestination() {
+        return new Destination("applications", 10, EnrollmentScope.INBOX);
+    }
+
+    @Bean
+    Destination groupsChangesDestination() {
+        return new Destination("applications", 10, DocumentReviewJdbc.INBOX);
+    }
+
+    @Bean
+    Destination groupsRosterDestination() {
+        return new Destination("roster", 20, RosterJdbc.LIST);
+    }
+
+    @Bean
+    Destination groupsFamiliesDestination() {
+        return new Destination("families", 30, EnrollmentManagementJdbc.FAMILIES);
+    }
+
+    @Bean
+    Destination groupsDocumentsDestination() {
+        return new Destination("documents", 40, DocumentReviewJdbc.TYPES);
+    }
+
+    @Bean
+    Destination groupsSettingsDestination() {
+        return new Destination("settings", 80, SettingsJdbc.SETTINGS);
     }
 }

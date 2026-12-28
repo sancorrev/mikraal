@@ -1,0 +1,46 @@
+meta {
+  name: Kraal web: Carmen writes the code
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{form_action}}
+  body: formUrlEncoded
+  auth: none
+}
+
+headers {
+  Cookie: {{sso}}
+}
+
+body:form-urlencoded {
+  otp: {{totp}}
+}
+
+assert {
+  res.status: eq 302
+}
+
+script:pre-request {
+  req.setMaxRedirects(0);
+}
+
+script:post-response {
+  // One browser: what the provider sets now joins what it had set before.
+  const jar = Object.fromEntries(String(bru.getVar("sso") || "").split("; ").filter(Boolean).map((c) => [c.split("=")[0], c]));
+  [].concat(res.getHeader("set-cookie") || []).map((c) => c.split(";")[0]).forEach((c) => { jar[c.split("=")[0]] = c; });
+  bru.setVar("sso", Object.values(jar).join("; "));
+  bru.setVar("way_back", res.getHeader("location").replace(bru.getEnvVar("kraal_web"), bru.getEnvVar("url")));
+}
+
+tests {
+  test("goes back to its own web, with a code", function () {
+    expect(res.getHeader("location").startsWith(bru.getEnvVar("kraal_web") + "/v1/session/callback?")).to.equal(true);
+    expect(res.getHeader("location")).to.contain("code=");
+  });
+}
+
+docs {
+  The code is calculated from the seed secret. Package 02.
+}

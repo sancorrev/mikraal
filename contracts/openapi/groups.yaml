@@ -19,7 +19,12 @@ paths:
       x-package: "03"
       tags: [groups]
       summary: My children in the active group, with their section and what I can do for each one
-      description: Members of whom the account is a current guardian. A guardian without `view` sees the name and the section.
+      description: |
+        Members of whom the account is a current guardian. A guardian without `view` sees the name and the section.
+
+        `documents` counts each child's documents, with the same numbers as their list of documents and as the pending
+        items of the home. It is missing without the `view` right. If it could not be worked out, it is missing for
+        everyone and `unavailable` says `documents`: the app says so and never shows «up to date».
       parameters: [{ $ref: "#/components/parameters/AppVersion" }]
       responses:
         "200": { description: My children, content: { application/json: { schema: { $ref: "#/components/schemas/MyChildren" } } } }
@@ -1732,6 +1737,30 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/kraal/workspace:
+    get:
+      operationId: viewKraalWorkspace
+      x-public: kraal
+      x-package: "01"
+      tags: [groups]
+      summary: Where this person works and which destinations of the menu they can open
+      description: |
+        What the frame of the web needs, for the session's active group: the group with its time zone (dates and times of
+        the group are shown in it, not in the device's), the open round if there is one, the person's current positions
+        and the destinations they can open.
+
+        `destinations` is worked out by the server with the same rule that protects each list, in the order of the menu:
+        `applications` (enrollments or changes to review: whoever opens either of the two inboxes), `roster`,
+        `families`, `documents`, `communication` (notices sent or the board: either of the two) and `settings`. The web
+        only shows them and never works them out from the roles. It can be empty: the treasurer has nothing yet.
+
+        403 `not-linked-to-group` if the person has no current position in that group, even if they are family there; 409
+        `no-active-group` if none is chosen.
+      responses:
+        "200": { description: Workspace, content: { application/json: { schema: { $ref: "#/components/schemas/KraalWorkspace" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /v1/kraal/summary:
     get:
       operationId: viewKraalSummary
@@ -2118,6 +2147,7 @@ components:
       required: [children]
       properties:
         children: { type: array, items: { $ref: "#/components/schemas/Child" } }
+        unavailable: { type: array, items: { type: string }, description: "What could not be worked out: `documents`. Empty or missing if nothing" }
     Child:
       x-public: family
       type: object
@@ -2128,6 +2158,16 @@ components:
         surnames: { type: string }
         section: { $ref: "#/components/schemas/SectionSummary" }
         myRights: { type: array, items: { $ref: "#/components/schemas/Right" } }
+        documents: { $ref: "#/components/schemas/ChildDocumentCount" }
+    ChildDocumentCount:
+      x-public: family
+      type: object
+      description: "How the child's documents are, among the mandatory ones and those the group requested. Missing without the `view` right, or if it could not be worked out (see `unavailable`)"
+      required: [upToDate, total, yours]
+      properties:
+        upToDate: { type: integer, description: "As in the child's list of documents" }
+        total: { type: integer, description: "As in the child's list of documents" }
+        yours: { type: integer, description: "Those the person looking has to deliver or sign now, with their own rights: the child's pending documents and signatures of the home. What is under review or waits for another guardian does not count" }
     ChildRecord:
       x-public: family
       type: object
@@ -2219,7 +2259,7 @@ components:
         groupId: { type: string, format: uuid }
         groupName: { type: string }
         type: { type: string, enum: [guardian, holder], description: guardian of some members or holder of their own record }
-        people: { type: array, description: The children it links to, or the person themselves, items: { $ref: "#/components/schemas/NamedPerson" } }
+        people: { type: array, description: "The children it links to, or the person themselves", items: { $ref: "#/components/schemas/NamedPerson" } }
         expiresIn: { type: string, format: date-time }
     InvitationResponse:
       x-public: common
@@ -2477,7 +2517,7 @@ components:
         name: { type: string, minLength: 1, maxLength: 80 }
         surnames: { type: string, minLength: 1, maxLength: 120 }
         relationship: { type: string, maxLength: 40 }
-        email: { type: string, format: email, maxLength: 254, description: Of the other guardians, to invite them. The one filling in comes from their account }
+        email: { type: string, format: email, maxLength: 254, description: "Of the other guardians, to invite them. The one filling in comes from their account" }
         isMe: { type: boolean, description: Is the one filling in (at most one) }
     EnrollmentDraft:
       x-public: family
@@ -2514,7 +2554,7 @@ components:
         guardians: { type: array, items: { $ref: "#/components/schemas/EnrollmentGuardian" } }
         emergencyContact: { $ref: "#/components/schemas/EmergencyContact" }
         memberEmail: { type: string }
-        groupMessage: { type: string, description: The group's text on rejection, if any }
+        groupMessage: { type: string, description: "The group's text on rejection, if any" }
         submittedAt: { type: string, format: date-time }
         waitlistedSince: { type: string, format: date-time }
         decidedAt: { type: string, format: date-time }
@@ -2583,7 +2623,7 @@ components:
             x-public: kraal
             required: [index, name, surnames, applicant]
             properties:
-              index: { type: integer, description: Position, to set their rights on admission }
+              index: { type: integer, description: "Position, to set their rights on admission" }
               name: { type: string }
               surnames: { type: string }
               relationship: { type: string }
@@ -2700,7 +2740,7 @@ components:
               surnames: { type: string }
               birthDate: { type: string, format: date }
               createdAt: { type: string, format: date-time }
-              matches: { type: string, format: uuid, description: Group member with the same name, surnames and date, if any }
+              matches: { type: string, format: uuid, description: "Group member with the same name, surnames and date, if any" }
     DocumentStatus:
       x-public: common
       type: string
@@ -2712,7 +2752,7 @@ components:
       required: [id, name, mimeType, size]
       properties:
         id: { type: string, format: uuid }
-        name: { type: string, description: Original name, cleaned }
+        name: { type: string, description: "Original name, cleaned" }
         mimeType: { type: string, enum: [application/pdf, image/jpeg, image/png] }
         size: { type: integer, format: int64 }
     DocumentContent:
@@ -2755,7 +2795,7 @@ components:
         submittedAt: { type: string, format: date-time }
         submitted: { $ref: "#/components/schemas/DocumentContent" }
         result: { $ref: "#/components/schemas/DocumentContent", description: "What remained, if approved or adjusted. With `adjusted` the app shows the difference" }
-        familyMessage: { type: string, description: The group's reason or comment, shown as written }
+        familyMessage: { type: string, description: "The group's reason or comment, shown as written" }
         resolvedAt: { type: string, format: date-time }
     FamilyDocument:
       x-public: family
@@ -2764,12 +2804,12 @@ components:
       properties:
         type: { $ref: "#/components/schemas/FamilyDocumentType" }
         status: { $ref: "#/components/schemas/DocumentStatus" }
-        actionNeeded: { type: boolean, description: Missing or expired, and mandatory or requested }
+        actionNeeded: { type: boolean, description: "Missing or expired, and mandatory or requested" }
         requested: { type: boolean, description: The group asked for it in this round }
         counts: { type: boolean, description: Counts towards `total` (mandatory or requested) }
         expiresOn: { type: string, format: date, description: Of the current version }
         openRequest: { $ref: "#/components/schemas/FamilyChangeRequest" }
-        lastRejected: { $ref: "#/components/schemas/FamilyChangeRequest", description: The last request, if it was rejected and nothing newer was sent }
+        lastRejected: { $ref: "#/components/schemas/FamilyChangeRequest", description: "The last request, if it was rejected and nothing newer was sent" }
         signature: { $ref: "#/components/schemas/FamilySignature", description: "`read-and-sign`: the signature that counts in this round (the last one)" }
     DocumentOverview:
       x-public: family
@@ -2787,7 +2827,7 @@ components:
       properties:
         document: { $ref: "#/components/schemas/FamilyDocument" }
         reviewer: { type: string, enum: [section_coordinator, secretary, group_coordinator], description: '"The secretary will review it"' }
-        visibleTo: { type: array, items: { type: string, enum: [section_coordinator, secretary, group_coordinator] }, description: Who in the kraal can open it, besides the guardians with rights }
+        visibleTo: { type: array, items: { type: string, enum: [section_coordinator, secretary, group_coordinator] }, description: "Who in the kraal can open it, besides the guardians with rights" }
         current:
           type: object
           x-public: family
@@ -2829,7 +2869,7 @@ components:
         id: { type: string, format: uuid, description: UUIDv7 generated by the client }
         memberId: { type: string, format: uuid }
         documentTypeId: { type: string, format: uuid }
-        fileIds: { type: array, minItems: 1, maxItems: 10, uniqueItems: true, items: { type: string, format: uuid }, description: The pages, in order }
+        fileIds: { type: array, minItems: 1, maxItems: 10, uniqueItems: true, items: { type: string, format: uuid }, description: "The pages, in order" }
         expiresOn: { type: string, format: date, description: Only and always for types with `expiry-date` validity }
     DocumentType:
       x-public: kraal
@@ -2850,7 +2890,7 @@ components:
         archived: { type: boolean }
         version: { type: integer, format: int64 }
         answerKind: { type: string, enum: [acknowledge, yes-no], description: Only read-and-sign (package 06) }
-        currentTextVersion: { type: integer, description: Last published text version (read-and-sign); without one, families do not see the type }
+        currentTextVersion: { type: integer, description: "Last published text version (read-and-sign); without one, families do not see the type" }
     AppliesTo:
       x-public: kraal
       type: object
@@ -2954,7 +2994,7 @@ components:
       type: object
       required: [summary, request, version]
       properties:
-        summary: "{ $ref: \"#/components/schemas/ChangeRequestSummary\" }"
+        summary: { $ref: "#/components/schemas/ChangeRequestSummary" }
         request: { $ref: "#/components/schemas/KraalChangeRequest" }
         current:
           type: object
@@ -2971,8 +3011,8 @@ components:
       required: [fileIds]
       additionalProperties: false
       properties:
-        fileIds: { type: array, minItems: 1, maxItems: 10, uniqueItems: true, items: { type: string, format: uuid }, description: Pages kept, among those sent }
-        expiresOn: { type: string, format: date, description: Corrected expiry date, for types with `expiry-date` validity }
+        fileIds: { type: array, minItems: 1, maxItems: 10, uniqueItems: true, items: { type: string, format: uuid }, description: "Pages kept, among those sent" }
+        expiresOn: { type: string, format: date, description: "Corrected expiry date, for types with `expiry-date` validity" }
         familyMessage: { type: string, maxLength: 1000 }
     ChangeRequestRejection:
       x-public: kraal
@@ -3039,15 +3079,15 @@ components:
         answerKind: { type: string, enum: [acknowledge, yes-no] }
         versionId: { type: string, format: uuid }
         version: { type: integer }
-        language: { type: string, enum: [es-ES, ca-ES, ca-ES-valencia, eu-ES], description: The language of the text served, which may be a fallback }
+        language: { type: string, enum: [es-ES, ca-ES, ca-ES-valencia, eu-ES], description: "The language of the text served, which may be a fallback" }
         wording: { type: string, enum: [guardian, adult, on-behalf] }
         text: { type: string, description: Shown exactly as it comes }
         sha256: { type: string, pattern: "^[0-9a-f]{64}$", description: Digest of `text` in UTF-8; sent back when signing }
         member: { $ref: "#/components/schemas/NamedPerson" }
         roundName: { type: string }
         canSign: { type: boolean }
-        whoCanSign: { type: array, items: { type: string }, description: Names of who can sign for this member (guardians with `sign`, or the member if adult and holder) }
-        signature: { $ref: "#/components/schemas/FamilySignature", description: The signature that counts in this round, if any }
+        whoCanSign: { type: array, items: { type: string }, description: "Names of who can sign for this member (guardians with `sign`, or the member if adult and holder)" }
+        signature: { $ref: "#/components/schemas/FamilySignature", description: "The signature that counts in this round, if any" }
     NewSignatures:
       x-public: family
       type: object
@@ -3195,7 +3235,7 @@ components:
       additionalProperties: false
       properties:
         answer: { $ref: "#/components/schemas/HealthAnswer" }
-        details: { type: string, minLength: 1, maxLength: 2000, description: Only with «yes», and then required }
+        details: { type: string, minLength: 1, maxLength: 2000, description: "Only with «yes», and then required" }
     HealthContact:
       x-public: common
       type: object
@@ -3316,7 +3356,7 @@ components:
         pendingChange: { $ref: "#/components/schemas/FamilyHealthChange" }
         lastResolution: { $ref: "#/components/schemas/FamilyHealthChange" }
         form: { $ref: "#/components/schemas/HealthForm" }
-        suggestedContacts: { type: array, items: { $ref: "#/components/schemas/SuggestedContact" }, description: The guardians, in order, to start the emergency contacts from }
+        suggestedContacts: { type: array, items: { $ref: "#/components/schemas/SuggestedContact" }, description: "The guardians, in order, to start the emergency contacts from" }
         declaration: { $ref: "#/components/schemas/HealthDeclaration" }
         canSubmit: { type: boolean }
         unreadable: { type: boolean, description: "The earlier content cannot be read any more: its round key was destroyed" }
@@ -3430,7 +3470,7 @@ components:
       required: [line, postalCode, municipality]
       additionalProperties: false
       properties:
-        line: { type: string, minLength: 1, maxLength: 200, description: Street, number, floor }
+        line: { type: string, minLength: 1, maxLength: 200, description: "Street, number, floor" }
         postalCode: { type: string, pattern: "^[0-9]{5}$" }
         municipality: { type: string, minLength: 1, maxLength: 100 }
         province: { type: string, maxLength: 100 }
@@ -3478,7 +3518,7 @@ components:
         status: { $ref: "#/components/schemas/DataChangeStatus" }
         fields: { type: array, items: { $ref: "#/components/schemas/DataField" } }
         before: { $ref: "#/components/schemas/MemberData" }
-        value: { $ref: "#/components/schemas/MemberData", description: What the family sent, kept also when rejected }
+        value: { $ref: "#/components/schemas/MemberData", description: "What the family sent, kept also when rejected" }
         decisions: { type: array, items: { $ref: "#/components/schemas/FieldDecision" } }
         submittedAt: { type: string, format: date-time }
         submittedBy: { $ref: "#/components/schemas/FamilySubmitter" }
@@ -3495,7 +3535,7 @@ components:
       type: object
       required: [changeRequests, schoolAsked]
       properties:
-        changeRequests: { type: array, items: { $ref: "#/components/schemas/FamilyDataChange" }, description: The open one first, then the last 10 resolved }
+        changeRequests: { type: array, items: { $ref: "#/components/schemas/FamilyDataChange" }, description: "The open one first, then the last 10 resolved" }
         current: { $ref: "#/components/schemas/MemberData", description: The data now in the record }
         schoolAsked: { type: boolean, description: Whether the group asks for the school }
     DataChangeSummary:
@@ -3597,7 +3637,7 @@ components:
       properties:
         member: { $ref: "#/components/schemas/UpdatePeriodMember" }
         isMe: { type: boolean, description: The adult holder's own record }
-        canConfirm: { type: boolean, description: This account can answer (the `documents` right and the right to view the health record, or holder) }
+        canConfirm: { type: boolean, description: "This account can answer (the `documents` right and the right to view the health record, or holder)" }
         healthOpened: { type: boolean, description: This account opened the health record since the period opened }
         confirmation: { $ref: "#/components/schemas/FamilyConfirmation" }
     FamilyUpdatePeriod:
@@ -3607,7 +3647,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         message: { type: string }
-        deadline: { type: string, format: date, description: Last day, in the group's time zone }
+        deadline: { type: string, format: date, description: "Last day, in the group's time zone" }
         openedAt: { type: string, format: date-time }
         members: { type: array, items: { $ref: "#/components/schemas/FamilyUpdateMember" } }
     FamilyUpdatePeriods:
@@ -3624,7 +3664,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         sectionIds: { type: array, maxItems: 20, uniqueItems: true, items: { type: string, format: uuid }, description: Empty for every section }
-        deadline: { type: string, format: date, description: Last day, in the group's time zone; from today to a year ahead }
+        deadline: { type: string, format: date, description: "Last day, in the group's time zone; from today to a year ahead" }
         message: { type: string, minLength: 1, maxLength: 1000 }
     KraalUpdatePeriod:
       x-public: kraal
@@ -3701,18 +3741,18 @@ components:
       type: object
       required: [greetingName, people, showSelector, pending, inGroupHands, complete, unavailable, upToDate, generatedAt]
       properties:
-        greetingName: { type: [string, "null"], description: The account's name, for «Hola, Ana» }
+        greetingName: { type: [string, "null"], description: "The account's name, for «Hola, Ana»" }
         group: { oneOf: [{ $ref: "#/components/schemas/HomeGroup" }, { type: "null" }], description: The active group; null without one }
-        people: { type: array, items: { $ref: "#/components/schemas/HomePerson" }, description: The children the account manages in the active group and, if holder, the account's own person (isMe) }
+        people: { type: array, items: { $ref: "#/components/schemas/HomePerson" }, description: "The children the account manages in the active group and, if holder, the account's own person (isMe)" }
         showSelector: { type: boolean, description: More than one person to choose from; the app then offers «All» as the first value }
-        selectedMemberId: { type: [string, "null"], format: uuid, description: The filter applied, if any }
+        selectedMemberId: { type: [string, "null"], format: uuid, description: "The filter applied, if any" }
         pending: { $ref: "#/components/schemas/HomePending" }
-        inGroupHands: { type: array, items: { $ref: "#/components/schemas/HomeInReview" }, description: Sent and not resolved, oldest first }
+        inGroupHands: { type: array, items: { $ref: "#/components/schemas/HomeInReview" }, description: "Sent and not resolved, oldest first" }
         complete: { type: boolean, description: Every provider answered }
         unavailable: { type: array, items: { type: string }, description: "Providers that failed: documents, enrollments, health, data-changes, update-periods, renewal, board (more with later packages)" }
         board: { oneOf: [{ $ref: "#/components/schemas/HomeBoard" }, { type: "null" }], description: "What the group says (package 11). Null without an active group or if `board` is unavailable: never zeros that are not known" }
         upToDate: { type: boolean, description: Nothing pending and every provider answered }
-        generatedAt: { type: string, format: date-time, description: Server time of this answer, for the offline copy }
+        generatedAt: { type: string, format: date-time, description: "Server time of this answer, for the offline copy" }
     HomeBoard:
       x-public: family
       type: object
@@ -3759,7 +3799,7 @@ components:
       type: object
       required: [isMe]
       properties:
-        id: { type: [string, "null"], format: uuid, description: Null for the child of an enrollment, who is not a member yet }
+        id: { type: [string, "null"], format: uuid, description: "Null for the child of an enrollment, who is not a member yet" }
         name: { type: [string, "null"], description: Null in an enrollment draft whose name is not written yet }
         isMe: { type: boolean }
     HomeReference:
@@ -3790,7 +3830,7 @@ components:
         deadline: { type: [string, "null"], format: date, description: In the group's time zone }
         overdue: { type: boolean }
         mandatory: { type: boolean }
-        since: { type: [string, "null"], format: date-time, description: Since when it is pending, if known }
+        since: { type: [string, "null"], format: date-time, description: "Since when it is pending, if known" }
         target: { $ref: "#/components/schemas/HomeTarget" }
     HomeInReview:
       x-public: family
@@ -3802,6 +3842,42 @@ components:
         reference: { oneOf: [{ $ref: "#/components/schemas/HomeReference" }, { type: "null" }], description: Never for health }
         since: { type: string, format: date-time, description: When it was sent }
         target: { $ref: "#/components/schemas/HomeTarget" }
+    KraalWorkspace:
+      x-public: kraal
+      type: object
+      required: [group, roles, destinations]
+      properties:
+        group: { $ref: "#/components/schemas/WorkspaceGroup" }
+        round: { $ref: "#/components/schemas/WorkspaceRound" }
+        roles: { type: array, items: { $ref: "#/components/schemas/WorkspaceRole" }, description: "Current positions, those of the whole group first" }
+        destinations: { type: array, items: { $ref: "#/components/schemas/WorkspaceDestination" }, description: "What the person can open, in the order of the menu" }
+    WorkspaceGroup:
+      x-public: kraal
+      type: object
+      required: [id, name, timeZone]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        timeZone: { type: string, description: "IANA name: Europe/Madrid, Atlantic/Canary" }
+    WorkspaceRound:
+      x-public: kraal
+      type: object
+      description: The open round. Missing if there is none
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    WorkspaceRole:
+      x-public: kraal
+      type: object
+      required: [role]
+      properties:
+        role: { type: string, enum: [group_coordinator, secretary, treasurer, section_coordinator, scouter], description: "A code: the web writes the text" }
+        section: { $ref: "#/components/schemas/SectionSummary" }
+    WorkspaceDestination:
+      x-public: kraal
+      type: string
+      enum: [applications, roster, families, documents, communication, settings]
     KraalSummary:
       x-public: kraal
       type: object
@@ -3882,7 +3958,7 @@ components:
         section: { $ref: "#/components/schemas/SectionSummary" }
         capacity: { type: integer, minimum: 0, description: Missing for no cap }
         expected: { type: integer, minimum: 0, description: Members who would be in it in the new round }
-        staying: { type: integer, minimum: 0, description: Of them, those who are in it now }
+        staying: { type: integer, minimum: 0, description: "Of them, those who are in it now" }
         overCapacity: { type: boolean }
     PreviewMember:
       x-public: kraal
@@ -3903,7 +3979,7 @@ components:
       required: [sections, members, renewingMembers, families, toResolve, overCapacity]
       properties:
         sections: { type: array, items: { $ref: "#/components/schemas/PreviewSection" } }
-        members: { type: array, items: { $ref: "#/components/schemas/PreviewMember" }, description: Current members of the open round, in name order }
+        members: { type: array, items: { $ref: "#/components/schemas/PreviewMember" }, description: "Current members of the open round, in name order" }
         renewingMembers: { type: integer, minimum: 0 }
         families: { type: integer, minimum: 0, description: Renewing members who share a guardian count once }
         toResolve: { type: integer, minimum: 0, description: Members out of the renewal (over-age or no-section) that the coordination resolves }
@@ -3992,7 +4068,7 @@ components:
         name: { type: string }
         answerKind: { type: string, enum: [acknowledge, yes-no] }
         mandatory: { type: boolean, description: Needed to complete the renewal }
-        versionId: { type: string, format: uuid, description: The text version to sign; with wording, it points to an entry of `texts` }
+        versionId: { type: string, format: uuid, description: "The text version to sign; with wording, it points to an entry of `texts`" }
         wording: { type: string, enum: [guardian, adult, on-behalf] }
         answer: { type: string, enum: [signed, "yes", "no"], description: The answer that counts in the new round; missing if not answered }
         by: { $ref: "#/components/schemas/RenewalActor" }
@@ -4025,7 +4101,7 @@ components:
         canSign: { type: boolean, description: The consents step }
         canAnswerHealth: { type: boolean, description: The right to view the health record (and to act) }
         healthOpened: { type: boolean, description: This account opened the health record since the renewal opened }
-        whoCanSign: { type: array, items: { type: string }, description: Who can sign for the member, for a guardian who cannot }
+        whoCanSign: { type: array, items: { type: string }, description: "Who can sign for the member, for a guardian who cannot" }
         sharedWith: { type: array, items: { type: string, format: uuid }, description: Siblings in the renewal who share a guardian with the member (their common data is confirmed once) }
         completedAt: { type: string, format: date-time }
         completedBy: { $ref: "#/components/schemas/RenewalActor" }
@@ -4093,7 +4169,7 @@ components:
         roundName: { type: string }
         renewalDeadline: { type: string, format: date }
         renewalOpenedAt: { type: string, format: date-time }
-        fullView: { type: boolean, description: False for the secretary, who only sees who does not continue }
+        fullView: { type: boolean, description: "False for the secretary, who only sees who does not continue" }
         totals: { $ref: "#/components/schemas/RenewalCounts" }
         remindableAccounts: { type: integer, minimum: 0, description: Accounts a reminder to everyone would email now; only in the full view }
         sections: { type: array, items: { $ref: "#/components/schemas/TrackedSection" }, description: Youngest section first; only sections with someone renewing to them }

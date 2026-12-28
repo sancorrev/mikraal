@@ -21,6 +21,8 @@ import app.mikraal.groups.api.Families;
 import app.mikraal.groups.api.Groups;
 import app.mikraal.groups.api.HomeReadAhead;
 import app.mikraal.platform.context.RequestMemo;
+import app.mikraal.platform.navigation.Destination;
+import app.mikraal.platform.navigation.Entry;
 import app.mikraal.platform.pending.PendingProvider;
 import app.mikraal.platform.pending.ReviewQueueProvider;
 import com.tngtech.archunit.base.DescribedPredicate;
@@ -135,6 +137,17 @@ class ArchitectureTest {
                 .check(classes);
         classes().that().implement(ReviewQueueProvider.class)
                 .should().resideInAPackage("app.mikraal.*.internal..")
+                .check(classes);
+    }
+
+    /** A new list of the kraal web's menu is a new {@link Destination} in its module, next to the operation that serves it. */
+    @Test
+    void the_destinations_of_the_kraal_are_declared_by_their_areas() {
+        noClasses().that().resideOutsideOfPackage("app.mikraal.*.internal..")
+                .should().callConstructor(Destination.class, String.class, int.class, Entry.class)
+                .check(classes);
+        noClasses().that().haveFullyQualifiedName(GROUPS + "KraalWorkspaceJdbc")
+                .should().dependOnClassesThat().belongToAnyOf(Permissions.class, Relations.class)
                 .check(classes);
     }
 

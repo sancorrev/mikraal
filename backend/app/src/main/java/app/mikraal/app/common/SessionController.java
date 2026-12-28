@@ -110,10 +110,10 @@ class SessionController {
     @GetMapping(path = WebSessions.CALLBACK_PATH)
     ResponseEntity<Void> finish(@RequestParam(required = false) String state, @RequestParam(required = false) String code,
                                 @RequestParam(required = false) String iss, HttpServletRequest request) {
-        Optional<Web> started = webs.all().stream().filter(w -> SessionCookies.ATTEMPT.read(request, w).isPresent()).findFirst();
+        Optional<Web> started = webs.withCookie(SessionCookies.ATTEMPT, request).stream().findFirst();
         if (started.isEmpty()) {
             // Not started in this browser, or already finished (the page was reloaded): the web asks what step this is.
-            Web web = webs.all().stream().findFirst().orElseThrow(() -> new BusinessError("not-found", 404));
+            Web web = webs.forwardedBy(request).or(() -> webs.all().stream().findFirst()).orElseThrow(() -> new BusinessError("not-found", 404));
             return redirect(web, "sign-in-failed").build();
         }
         Web web = started.get();

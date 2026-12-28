@@ -10,6 +10,7 @@ import app.mikraal.groups.api.EnrollmentManagement;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.errors.BusinessError;
+import app.mikraal.platform.navigation.Entry;
 import java.sql.Timestamp;
 import java.util.List;
 import java.util.Set;
@@ -17,6 +18,8 @@ import java.util.UUID;
 
 /** Package 04. Enrollment settings of the active group: group coordinator only. */
 class SettingsJdbc implements EnrollmentSettings {
+
+    static final Entry SETTINGS = new Entry(Set.of(Relations.COORDINATOR), Set.of());
 
     static final String LINK_PREFIX = "mikraal://links/";
 

@@ -1,0 +1,43 @@
+meta {
+  name: Kraal web: starts signing in
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{url}}/v1/session/sign-in
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{kraal_web}}
+}
+
+body:json {
+  {
+    "intent": "sign-in"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const jar = (h) => [].concat(h || []).map((x) => x.split(";")[0]).join("; ");
+  bru.setVar("authorization_url", res.body.authorizationUrl);
+  bru.setVar("attempt_cookies", jar(res.getHeader("set-cookie")));
+}
+
+tests {
+  test("the provider is told how recent the password has to be", function () {
+    const asked = res.body.authorizationUrl;
+    expect(asked).to.match(/[?&]max_age=0(&|$)/);
+    expect(asked).to.match(/[?&]prompt=login(&|$)/);
+  });
+}
+
+docs {
+  The kraal always asks again. Package 02 (S192).
+}

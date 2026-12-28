@@ -45,13 +45,18 @@ mikraal:
       # Local only: the texts to sign are samples marked BORRADOR (D6).
       allow-draft: true
   web-session:
-    # The families app with a real session (package 02, D8). The kraal web will be another one here.
-    webs: family
+    # The families app and the kraal web, each with its own client at the provider (package 02, D8; S191).
+    webs: family,kraal
     family:
       origin: http://localhost:3000
       landing: /entrando
       client-id: mikraal-app
       client-secret: ${KEYCLOAK_APP_SECRET:}
+    kraal:
+      origin: http://localhost:3001
+      landing: /entrando
+      client-id: mikraal-kraal
+      client-secret: ${KEYCLOAK_KRAAL_SECRET:}
     authorization-url: http://localhost:8180/realms/mikraal/protocol/openid-connect/auth
     token-url: http://localhost:8180/realms/mikraal/protocol/openid-connect/token
     revocation-url: http://localhost:8180/realms/mikraal/protocol/openid-connect/revoke

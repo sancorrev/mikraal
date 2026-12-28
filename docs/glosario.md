@@ -52,7 +52,11 @@ aquí antes de usarlo.
 | secretaría | secretary | |
 | familia | family | API `/v1/family/**` |
 | hijo / hija | child | `/v1/family/children` |
+| estado de los documentos de un hijo | document count | `ChildDocumentCount`: `upToDate`, `total` y `yours` (los que tocan a quien mira) |
 | censo | roster | `/v1/kraal/members` |
+| espacio de trabajo | workspace | `GET /v1/kraal/workspace`: grupo, ronda abierta, cargos y destinos de quien trabaja |
+| destino (del menú) | destination | `Destination`, declarado por cada área: `applications`, `roster`, `families`, `documents`, `communication`, `settings` |
+| entrada (quién puede abrir una lista) | entry | `Entry`: por cargo del grupo o de sección; la misma protege la operación |
 | ficha | record | ficha de hijo → `ChildRecord`, mi ficha → `MyRecord` |
 | invitación | invitation | |
 | buzón (índice por hash o por cuenta) | inbox | `invitation_inbox`, `application_inbox` |

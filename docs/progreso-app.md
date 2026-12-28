@@ -280,10 +280,14 @@ del backend. Lo decidido por el camino está en [decisiones-abiertas.md](decisio
 **Falta en el contrato**
 
 - La zona horaria del grupo (S221) y el nombre de la ronda en la lista de documentos (S226).
-- El estado de los documentos de cada hijo en la lista de Familia, para la pantalla 20.
+
+El estado de los documentos de cada hijo ya está en el contrato (S217): lo usará la pantalla 20.
 
 **Lo que va en la parte 2:** 20 a 23, variantes de titular, ficha de salud, cambios de datos, renovación, avisos, tablón y
 notificaciones. Mientras, el inicio lleva a `/pronto/…`, que dice qué irá ahí.
+
+**Resultados (28 dic 2026, Chromium):** 418 pruebas con datos de mentira y 15 contra el backend real, con subida al almacén
+incluida, todas en verde. Las capturas de 01 a 14 no han cambiado.
 
 **Sin comprobar:** Safari, lectores de pantalla y móviles reales (cámara, HEIC de un iPhone y archivos muy grandes).
 
