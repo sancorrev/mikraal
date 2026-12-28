@@ -1,0 +1,32 @@
+import { expect, test } from "@playwright/test";
+import { open, SCREEN_NAMES, SCREENS } from "./helpers";
+
+test("no page or answer can be kept in a cache", async ({ request }) => {
+  for (const path of [...SCREEN_NAMES.map((n) => SCREENS[n].path), "/fake/v1/accounts/me", "/fake/v1/kraal/summary"]) {
+    expect((await request.get(path)).headers()["cache-control"], path).toContain("no-store");
+  }
+});
+
+test("nothing personal stays in the browser or in the addresses, and nothing goes to other sites", async ({ page, baseURL }) => {
+  const urls: string[] = [];
+  page.on("request", (r) => urls.push(r.url()));
+  await open(page, "solicitudes");
+  await page.getByRole("button", { name: /Lucía Herrero/ }).click();
+  await page.getByRole("button", { name: "Rechazar" }).click();
+  await page.getByRole("textbox", { name: "Motivo" }).fill("Motivo de prueba");
+  await page.getByRole("button", { name: "Rechazar cambio" }).click();
+  await open(page, "censo");
+
+  const kept = await page.evaluate(async () => ({
+    local: localStorage.length,
+    session: sessionStorage.length,
+    databases: (await indexedDB.databases()).length,
+    caches: (await caches.keys()).length,
+    cookies: document.cookie,
+  }));
+  expect(kept).toEqual({ local: 0, session: 0, databases: 0, caches: 0, cookies: "" });
+  for (const url of [...urls, page.url()]) {
+    expect(new URL(url).origin).toBe(new URL(baseURL!).origin);
+    expect(decodeURIComponent(url)).not.toMatch(/Lucía|Herrero|Marta|Ibáñez|example\.com|Motivo/i);
+  }
+});

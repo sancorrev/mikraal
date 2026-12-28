@@ -20,16 +20,36 @@ import {
 const CHILD = { name: "Nora", surnames: "Vidal Inventada" };
 const next = (page: Page) => page.getByRole("button", { name: "Seguir" }).click();
 
-/** Every answer of the app's domain, to check that no token ever reaches the browser. */
+/**
+ * Every answer of the app's domain, to check that no token ever reaches the browser. If the page is left while an answer
+ * arrives, Chromium may never give its body: its headers count all the same, and that operation has to have been read
+ * whole some other time.
+ */
 function recordAnswers(page: Page) {
-  const texts: Promise<string>[] = [];
+  const answers: { operation: string; headers: Promise<string>; body: Promise<string>; read: boolean }[] = [];
   const addresses: string[] = [];
   page.on("request", (r) => addresses.push(r.url()));
   page.on("response", (r) => {
     if (!r.url().includes("localhost:3000/v1/")) return;
-    texts.push(Promise.all([r.allHeaders(), r.text().catch(() => "")]).then(([h, t]) => JSON.stringify(h) + t));
+    const answer = {
+      operation: `${r.request().method()} ${new URL(r.url()).pathname}`,
+      headers: r.allHeaders().then((h) => JSON.stringify(h)),
+      body: r.text().catch(() => ""),
+      read: false,
+    };
+    answer.body.then(() => (answer.read = true));
+    answers.push(answer);
   });
-  return { all: async () => (await Promise.all(texts)).join("\n"), addresses };
+  return {
+    all: async () => {
+      const operations = [...new Set(answers.map((a) => a.operation))].sort();
+      await expect.poll(() => operations.filter((o) => !answers.some((a) => a.operation === o && a.read))).toEqual([]);
+      const headers = await Promise.all(answers.map((a) => a.headers));
+      const bodies = await Promise.all(answers.filter((a) => a.read).map((a) => a.body));
+      return [...headers, ...bodies].join("\n");
+    },
+    addresses,
+  };
 }
 
 async function nothingPersonal(page: Page, personal: string[], { draft }: { draft: boolean }) {
@@ -161,8 +181,11 @@ test("the session expires halfway through an application: a clear message, and t
 
   // The local provider renews for half an hour without use.
   await moveClock(40);
+  // /entrar asks where the person is. The clock goes back only after its answer: before, the session would be valid again.
+  const asked = page.waitForResponse((r) => new URL(r.url()).pathname === "/v1/session");
   await next(page);
   await expect(page).toHaveURL(/\/entrar\?motivo=sesion/);
+  expect((await (await asked).json()).stage).toBe("anonymous");
   await expect(page.getByText("Tu sesión se ha cerrado. Entra otra vez para seguir donde estabas.")).toBeVisible();
   await resetClock();
   await page.getByRole("button", { name: "Entrar" }).click();

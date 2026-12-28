@@ -87,7 +87,7 @@ encarecido. **No mide la cookie**, que añade una consulta a la base de datos po
 | Escrituras, antes | 223 | 397 | 508 | 763 |
 | Escrituras, después | 219 | 402 | 494 | 762 |
 
-Supuestos S189 a S200.
+Supuestos S189 a S199 y S207.
 
 ---
 

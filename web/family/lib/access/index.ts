@@ -14,7 +14,7 @@ const erasingDrafts = (close: () => Promise<void>) => async () => {
 };
 
 /**
- * The account adapter chosen by configuration. With real data the fake one is not in the bundle.
+ * The account adapter chosen by configuration.
  * Closing the session also erases the drafts kept on this device, whatever the server answers.
  */
 export const access: Access = {
@@ -25,5 +25,8 @@ export const access: Access = {
 
 /** Real data: people sign in at the provider's pages. */
 export const provider = apiProvider;
-/** Fake data: the app's own pages. */
+/**
+ * Fake data: the app's own pages (02 to 04), until they are removed. With real data no page shows them and the fake
+ * server they call does not exist.
+ */
 export const ownPages = fakePages;

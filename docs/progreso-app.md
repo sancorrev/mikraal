@@ -252,7 +252,7 @@ manejadores `push` y `notificationclick` en `sw.js`. El mensaje trae `id`, `titl
 ## Pendiente o sin comprobar
 
 - **WebKit no se ha vuelto a probar desde la fusión del 28 de diciembre**, tampoco con el acceso real: la red bloquea su
-  descarga (`cdn.playwright.dev`). En Chromium, sí. Además, Safari no guarda cookies `Secure` en `http://localhost` (S200).
+  descarga (`cdn.playwright.dev`). En Chromium, sí. Además, Safari no guarda cookies `Secure` en `http://localhost` (S207).
 - El acceso real en móviles, y con la app instalada en un iPhone: al ir al proveedor y volver cambia de ventana.
 
 - Todo lo probado en WebKit es en Linux, no en un iPhone. El teclado real del iPhone tapando el campo o la acción no se

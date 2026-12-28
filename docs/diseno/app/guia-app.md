@@ -7,7 +7,7 @@ Estilo aprobado por Santiago en diciembre de 2026. **Manda sobre cualquier otra 
 - [tokens-app.json](tokens-app.json), [pluma.svg](pluma.svg) y los logotipos acabados en `-morado` de [logos/](../logos/LEEME.md).
 - [iconos/](iconos/): los de la PWA. El de máscara y el de Apple van a sangre, sin esquinas redondeadas: las pone el sistema.
 - [animacion/animacion-bienvenida.md](animacion/animacion-bienvenida.md): el movimiento de la bienvenida.
-- [propuestas/](propuestas/LEEME.md): pantallas de dentro de la app (15 a 19), **pendientes de aprobar**. No las programes todavía.
+- [propuestas/](propuestas/LEEME.md): pantallas de dentro de la app (15 a 19), **aprobadas el 28 de diciembre de 2026**, con la alternativa A para el inicio. Ahí están también sus reglas y componentes.
 
 Los nombres, correos y grupos de las imágenes son ejemplos.
 
@@ -50,7 +50,7 @@ Los nombres, correos y grupos de las imágenes son ejemplos.
 
 **02, 03 y 04 serán páginas del proveedor de identidad** (D8, 28 dic 2026), y recuperar la contraseña también. Estas pantallas son la referencia de su aspecto. 05 sigue en la app.
 
-**Provisional** es una pantalla sencilla, con este estilo, que dice qué irá ahí y permite volver. **Sin diseñar todavía:** recuperar contraseña, escanear QR, «Ya estoy dentro», inscripción «Para mí» y todo lo de dentro de la app. No los inventes.
+**Provisional** es una pantalla sencilla, con este estilo, que dice qué irá ahí y permite volver. **Sin diseñar todavía:** recuperar contraseña, escanear QR, «Ya estoy dentro», inscripción «Para mí» y lo de dentro de la app que no esté en 15 a 19. No los inventes.
 
 El borrador de la solicitud se guarda en cada paso y se retoma donde se dejó. El nombre de la persona («Nora») sale en los titulares desde el paso 3.
 

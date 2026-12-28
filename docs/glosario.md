@@ -138,6 +138,10 @@ aquí antes de usarlo.
 | ampliar la fecha límite | extend the deadline | `PUT /v1/kraal/rounds/{id}/renewal-deadline` |
 | edad de ronda | round age | Año de inicio de la ronda − año de nacimiento (S45) |
 | renueva / supera la edad / sin sección | renews / over-age / no-section | `outcome` de cada educando en la vista previa |
+| espacio de trabajo (web del kraal: grupo, ronda, persona y destinos) | workspace | `Workspace` en `web/kraal/lib/workspace` |
+| destino (del menú de la web del kraal) | destination | `applications`, `roster`, `families`, `documents`, `communication`, `activities`, `payments`, `settings` |
+| ruta (de la barra superior) | trail | |
+| bandeja de revisión (componente) | review tray | `ReviewTray` |
 | resumen (web del kraal) | summary | `/v1/kraal/summary` (parte 2 del paquete 09) |
 | área del resumen / lista de espera / peticiones de vínculo | summary area / waitlist / link requests | `areas[].key`: `enrollments`, `waitlist`, `link-requests`, `documents`, `health`, `data-changes` |
 | cola de revisión (lo que espera una decisión) | review queue | Interfaz `ReviewQueueProvider` en `platform/pending`; `count`, `oldestSince`, `inbox` (bandeja y filtro) |
