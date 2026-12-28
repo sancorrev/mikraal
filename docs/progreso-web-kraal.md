@@ -84,7 +84,7 @@ morado, sin bordes ni sombras. Lo que la app no tiene y aquí hace falta se reso
 - **Estados:** solo lleva fondo morado lo que pide algo; lo hecho lleva marca y lo que está en otras manos, reloj.
 - **Detalle de la bandeja:** cabecera morada con la pluma, como la tarjeta de la persona en 13.
 - **Panel de la campana:** en lila, para que se distinga de lo que tapa sin usar sombra.
-- **Oscuro (S206):** la app no lo tiene. Aquí sale de sus mismos colores, sin ninguno nuevo. Pendiente de aprobar.
+- **Oscuro (S206):** la app no lo tiene. Aquí sale de sus mismos colores, sin ninguno nuevo. Aprobado el 28 de diciembre de 2026.
 
 ## Decisiones tomadas por mi cuenta (revisables)
 
