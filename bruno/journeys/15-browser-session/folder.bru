@@ -1,0 +1,11 @@
+meta {
+  name: 15 · Browser session
+  seq: 13
+}
+
+docs {
+  Ana signs in as the family app does: through the provider's pages, with a code and PKCE, and with a cookie instead of a
+  token. The app's web is not needed: what the browser would send to its domain is sent here straight to the backend,
+  which is what its server does. Cookies are written by hand in each request (`make bruno` turns off Bruno's own jar).
+  With two people's browsers and Keycloak's failures it is tested in the backend (`WebSessionTest`). Package 02.
+}

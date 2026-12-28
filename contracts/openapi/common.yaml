@@ -32,6 +32,13 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: Identity provider token (OIDC). The active group comes from the session, never from the request.
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-mikraal-family
+      description: |
+        Session of a browser: an opaque identifier (`HttpOnly`, `Secure`, `SameSite=Lax`). Each web has its own cookie
+        (`__Host-mikraal-` and its name) on its own domain, and it is only valid for its API and the common one.
   parameters:
     AppVersion:
       name: Mikraal-App

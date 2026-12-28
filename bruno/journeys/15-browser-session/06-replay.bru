@@ -1,0 +1,28 @@
+meta {
+  name: The same code twice
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{way_back}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{attempt_cookies}}
+}
+
+assert {
+  res.status: eq 302
+  res.headers.location: contains error=sign-in-failed
+}
+
+script:pre-request {
+  req.setMaxRedirects(0);
+}
+
+docs {
+  An attempt is used once. Package 02.
+}

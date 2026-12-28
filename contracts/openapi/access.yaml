@@ -1,11 +1,17 @@
 openapi: 3.1.0
 info:
   title: mikraal · access module
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Account, session and terms (package 02). Common to the app and the web: `x-public: common`.
     The identity provider (OIDC) signs people up, verifies the email, recovers the password and limits
     attempts; the backend creates the mikraal account once the email is verified.
+
+    In the browser the session is a cookie: the backend goes to the provider, keeps the tokens and the browser only
+    gets an opaque identifier (`HttpOnly`, `Secure`, `SameSite=Lax`, prefix `__Host-`). Each web calls the API on its
+    own domain. With the cookie, whatever is not a `GET` must come from that web (`Origin` header), otherwise 403
+    `cross-site-request`. A cookie whose session is over gives 401 `session-closed`. A request with a cookie and a
+    Bearer token at once is rejected (400 `invalid-request`).
 security:
   - oidc: []
 paths:
@@ -97,6 +103,74 @@ paths:
         "204": { description: Closed }
         "401": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /v1/session:
+    get:
+      operationId: viewSession
+      x-public: common
+      x-package: "02"
+      tags: [access]
+      summary: Which step the person is at in this browser
+      description: |
+        Without a session it answers `anonymous`, never 401. The web follows what it says, so closing it halfway
+        through signup resumes at the same step. `ended` and `returnTo` are told only once.
+      security: [{}, { oidc: [] }, { session: [] }]
+      responses:
+        "200": { description: The step, content: { application/json: { schema: { $ref: "#/components/schemas/SessionState" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: closeThisSession
+      x-public: common
+      x-package: "02"
+      tags: [access]
+      summary: Closes the session of this browser
+      description: |
+        Here and at the identity provider. Without a cookie there is nothing to close (204). If the provider does not
+        answer, 503 `unavailable`: the session no longer works here, and repeating the request finishes closing it.
+      security: [{}, { session: [] }]
+      responses:
+        "204": { description: Closed }
+        "403": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/session/sign-in:
+    post:
+      operationId: startSignIn
+      x-public: common
+      x-package: "02"
+      tags: [access]
+      summary: Starts signing in or signing up at the identity provider
+      description: |
+        Returns the provider's address, where the web takes the person (authorization code with PKCE, `state` and
+        `nonce`). Only from one of mikraal's webs, by its `Origin`. `returnTo` is kept for the way back, also if the
+        app is closed halfway; anything that is not a path of the web is ignored.
+      security: []
+      parameters: [{ $ref: "#/components/parameters/AcceptLanguage" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SignInStart" } } }
+      responses:
+        "200": { description: Where to go, content: { application/json: { schema: { $ref: "#/components/schemas/SignInRedirect" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+  /v1/session/callback:
+    get:
+      operationId: finishSignIn
+      x-public: common
+      x-package: "02"
+      tags: [access]
+      summary: Where the identity provider returns the person
+      description: |
+        Opens the session with a new identifier and goes to the web's fixed landing page, which asks for the step with
+        `GET /v1/session`. If it cannot be opened, it goes to the same page with `?error=sign-in-failed` or
+        `?error=unavailable`. It never redirects to an address taken from the request.
+      security: []
+      parameters:
+        - { name: state, in: query, schema: { type: string, maxLength: 512 } }
+        - { name: code, in: query, schema: { type: string, maxLength: 4096 } }
+        - { name: iss, in: query, schema: { type: string, maxLength: 512 } }
+        - { name: error, in: query, schema: { type: string, maxLength: 256 } }
+      responses:
+        "302": { description: "To the web, with the session cookie if it was opened" }
   /v1/session/context:
     put:
       operationId: setActiveGroup
@@ -188,6 +262,39 @@ components:
         groupName: { type: string }
         family: { type: boolean, description: Guardian of some member, or an adult member managing their own record }
         kraal: { type: boolean, description: Has a current position in the group }
+    SessionState:
+      x-public: common
+      type: object
+      required: [stage]
+      properties:
+        stage:
+          type: string
+          enum: [anonymous, signup, details, signed-in]
+          description: |
+            `anonymous`: no session. `signup`: signed in at the provider, without a mikraal account yet
+            (`POST /v1/accounts`). `details`: the account has no name or surnames yet. `signed-in`: everything is done.
+        ended: { type: boolean, description: "There was a session here and it expired or was closed elsewhere" }
+        returnTo: { type: string, description: "With `signed-in`: the path the person was going to. Already validated", example: /buscar-grupo }
+        account: { $ref: "#/components/schemas/Account" }
+    SignInStart:
+      x-public: common
+      type: object
+      required: [intent]
+      additionalProperties: false
+      properties:
+        intent: { type: string, enum: [sign-in, sign-up] }
+        returnTo:
+          type: string
+          maxLength: 200
+          pattern: "^(/[a-z0-9]+(-[a-z0-9]+)*)+$"
+          description: "Path of the web to go to afterwards: a group, an invitation or the screen where the session expired"
+          example: /buscar-grupo
+    SignInRedirect:
+      x-public: common
+      type: object
+      required: [authorizationUrl]
+      properties:
+        authorizationUrl: { type: string, format: uri }
     ContextChange:
       x-public: common
       type: object

@@ -41,13 +41,15 @@ class AccountsJdbc implements Accounts {
     private final Outbox outbox;
     private final Terms terms;
     private final IdentityProvider provider;
+    private final WebSessionStore webSessions;
     private final Clock clock;
 
-    AccountsJdbc(ModuleDb db, Outbox outbox, Terms terms, IdentityProvider provider, Clock clock) {
+    AccountsJdbc(ModuleDb db, Outbox outbox, Terms terms, IdentityProvider provider, WebSessionStore webSessions, Clock clock) {
         this.db = db;
         this.outbox = outbox;
         this.terms = terms;
         this.provider = provider;
+        this.webSessions = webSessions;
         this.clock = clock;
     }
 
@@ -187,7 +189,9 @@ class AccountsJdbc implements Accounts {
                     .params(Timestamp.from(clock.instant()), account).update();
             // The phones stop receiving push too (package 11).
             outbox.publishFromAccount(Event.of("access.sessions-closed.v1", Map.of("accountId", account.toString())), account);
-            return db.jdbc().sql("select idp_subject from account where id = ?").param(account).query(String.class).single();
+            String idpSubject = db.jdbc().sql("select idp_subject from account where id = ?").param(account).query(String.class).single();
+            webSessions.deleteAllOf(idpSubject);
+            return idpSubject;
         });
         try {
             provider.closeSessions(subject);

@@ -24,7 +24,11 @@ public class TestSetup {
 
     @Bean
     @Primary
-    JwtDecoder testDecoder() throws Exception {
+    JwtDecoder testDecoder(@Qualifier("jwtDecoder") JwtDecoder real, org.springframework.core.env.Environment env) throws Exception {
+        if (env.getProperty("mikraal.test.keycloak", Boolean.class, false)) {
+            // With a real provider (WebSessionTest), the backend's own decoder.
+            return real;
+        }
         NimbusJwtDecoder d = NimbusJwtDecoder.withPublicKey(Tokens.KEY.toRSAPublicKey()).build();
         d.setJwtValidator(SecurityConfiguration.validator(Tokens.ISSUER, Tokens.AUDIENCE));
         return d;
@@ -74,12 +78,15 @@ public class TestSetup {
     public static final class FakeProvider implements app.mikraal.access.api.IdentityProvider {
         public final java.util.List<String> closed = new java.util.concurrent.CopyOnWriteArrayList<>();
         public volatile boolean fail;
+        /** With a real provider in the test, it is also told. */
+        public volatile app.mikraal.access.api.IdentityProvider real = subject -> { };
 
         @Override
         public void closeSessions(String idpSubject) {
             if (fail) {
                 throw new IllegalStateException("forced failure");
             }
+            real.closeSessions(idpSubject);
             closed.add(idpSubject);
         }
     }

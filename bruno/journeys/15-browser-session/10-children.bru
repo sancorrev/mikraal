@@ -1,0 +1,29 @@
+meta {
+  name: Ana sees her children with the cookie
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{url}}/v1/family/children
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{session_cookie}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("they are hers", function () {
+    expect(JSON.stringify(res.body)).to.contain("Lucía");
+  });
+}
+
+docs {
+  The same API as with a token. Package 02.
+}

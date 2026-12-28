@@ -7,7 +7,8 @@ decided and the backend only speaks standard OIDC).
   match.
 - Password for all of them: `SEED_PASSWORD` from `.env` (see `.env.example`). Those with a position also have the
   second factor with the `SEED_TOTP` secret.
-- Client `mikraal-app`: authorization code with PKCE, for the app and the web.
+- Client `mikraal-app`: authorization code with PKCE for the family app. Confidential: only the backend has its secret
+  (`KEYCLOAK_APP_SECRET` from `.env`), and the only way back is `http://localhost:3000/v1/session/callback`.
 - Client `bruno`: username and password (plus the code if there is a second factor). **It must not exist in any
   other environment**: it only lives in this file, which is never deployed.
 - Tokens last 5 minutes and carry the `mikraal-api` audience and the session `sid`. Those of the `bruno` client
@@ -23,3 +24,25 @@ decided and the backend only speaks standard OIDC).
   `manage-users` and the `kc-admin-api` scope, which adds the admin API audience. The backend uses it to close
   all of a person's sessions.
 - Email verification is required; emails go to Mailpit (http://localhost:8025).
+- Sign-up asks only for the email (the user profile leaves the name to the administrator: the app asks for it in "Your
+  details") and, once verified, for a password of at least 12 characters. The link in the email lasts 5 minutes.
+- A refresh token works once, and a session lasts 30 minutes without use and 10 hours at most (S192).
+
+## Running the family app against the real backend
+
+1. `.env` needs `KEYCLOAK_APP_SECRET`. A new one has it (`make up` copies `.env.example`); add the line to an older one.
+2. From the root: `make up && make seed`. Keycloak only imports the realm when it is created: if it was already there
+   from before this change, `docker compose -f infra/local/compose.yml --env-file .env up -d --force-recreate keycloak`.
+3. From `web/`: `pnpm install`, and then
+
+   ```
+   MIKRAAL_DATA=api MIKRAAL_API_URL=http://localhost:8080 pnpm dev
+   ```
+
+   It has to be port 3000 and `localhost`, not an IP address: it is the only origin the backend and Keycloak accept.
+4. Open http://localhost:3000 in Chrome or Firefox. **Not in Safari**: it does not keep `Secure` cookies on plain http.
+5. Sign in with a seed account (`ana.campos@example.com` and `SEED_PASSWORD`), or create one with a made-up
+   `@example.com` address: its email is at http://localhost:8025.
+
+`MIKRAAL_API_URL` is read when the app starts, not when it is built. Without `MIKRAAL_DATA=api` the app uses the invented
+data and needs none of this. The tests that go this way: `pnpm e2e:real`, from `web/`, with port 3000 free.

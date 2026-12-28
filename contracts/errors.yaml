@@ -124,7 +124,19 @@ codes:
     status: 401
     audience: common
     package: "02"
-    description: The session was closed (for example, "close all sessions"). The person has to log in again.
+    description: The session was closed (for example, "close all sessions") or expired. The person has to log in again.
+  sign-in-failed:
+    status: 400
+    audience: common
+    package: "02"
+    description: >-
+      Coming back from the identity provider did not open a session (cancelled, expired, already used or not started
+      in this browser). It arrives as `?error=` on the landing page of the web. The person can start again.
+  cross-site-request:
+    status: 403
+    audience: common
+    package: "02"
+    description: A request with the session cookie that changes something did not come from its own web.
   second-factor-required:
     status: 403
     audience: kraal

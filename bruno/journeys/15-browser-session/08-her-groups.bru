@@ -1,0 +1,34 @@
+meta {
+  name: Ana's groups, with the cookie
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}/v1/accounts/me/contexts
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{session_cookie}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.secondFactorActive: eq false
+}
+
+script:post-response {
+  bru.setVar("cookie_group", res.body.contexts[0].groupId);
+}
+
+tests {
+  test("only Brezo", function () {
+    expect(res.body.contexts).to.have.length(1);
+  });
+}
+
+docs {
+  The same API as with a token. Package 02.
+}

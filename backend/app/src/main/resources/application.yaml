@@ -39,6 +39,16 @@ mikraal:
       # them the backend does not start unless drafts are allowed. Production points this to the reviewed texts.
       samples: classpath:legal/consents/samples.yaml
       allow-draft: false
+  web-session:
+    # Browser sessions (package 02, D8). "webs" lists them and each has its origin, landing page, client-id and
+    # client-secret (a secret of the environment, never here). Empty: nobody signs in with a browser.
+    webs: ""
+    # Time on the provider's pages, email verification included; the longest a session lasts (the provider's own limits
+    # also apply); how long without use, only if the provider does not say; how often what has expired is deleted.
+    attempt-minutes: 60
+    max-hours: 720
+    idle-minutes: 30
+    cleanup-interval-ms: 600000
   security:
     second-factor:
       amr: otp,mfa,hwk

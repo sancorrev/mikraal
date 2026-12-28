@@ -1,0 +1,32 @@
+meta {
+  name: The provider's page
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{authorization_url}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const jar = (h) => [].concat(h || []).map((x) => x.split(";")[0]).join("; ");
+  const m = String(res.body).match(/<form[^>]*action="([^"]+)"/);
+  bru.setVar("form_action", m ? m[1].replace(/&amp;/g, "&") : "");
+  bru.setVar("provider_cookies", jar(res.getHeader("set-cookie")));
+}
+
+tests {
+  test("asks for the password there, not in mikraal", function () {
+    expect(String(res.body)).to.contain("name=\"password\"");
+  });
+}
+
+docs {
+  Keycloak's own form. Package 02.
+}

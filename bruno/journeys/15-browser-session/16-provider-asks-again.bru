@@ -1,0 +1,29 @@
+meta {
+  name: The provider asks for the password again
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{authorization_url}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{provider_cookies}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("asks for the password", function () {
+    expect(String(res.body)).to.contain("name=\"password\"");
+  });
+}
+
+docs {
+  Signing out closed its session too: nobody gets in from this device without the password. Package 02.
+}

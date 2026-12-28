@@ -1,0 +1,30 @@
+meta {
+  name: The same way back in another browser
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{way_back}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 302
+}
+
+script:pre-request {
+  req.setMaxRedirects(0);
+}
+
+tests {
+  test("opens no session", function () {
+    expect(res.getHeader("location")).to.contain("error=sign-in-failed");
+    expect(res.getHeader("set-cookie")).to.equal(undefined);
+  });
+}
+
+docs {
+  Without the cookie of who started, the code opens nothing (and does not spoil the good one). Package 02.
+}

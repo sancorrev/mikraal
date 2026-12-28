@@ -1,0 +1,30 @@
+meta {
+  name: Change something from the app
+  type: http
+  seq: 11
+}
+
+patch {
+  url: {{url}}/v1/accounts/me
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{session_cookie}}
+  Origin: {{web}}
+}
+
+body:json {
+  {
+    "language": "es-ES"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  With the cookie, only from the app's own domain. Package 02.
+}

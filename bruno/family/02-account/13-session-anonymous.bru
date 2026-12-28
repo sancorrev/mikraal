@@ -1,0 +1,27 @@
+meta {
+  name: What step the browser is at, without a session
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{url}}/v1/session
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.stage: eq anonymous
+}
+
+tests {
+  test("says nothing else and is not cached", function () {
+    expect(Object.keys(res.body)).to.eql(["stage"]);
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+  });
+}
+
+docs {
+  No cookie: `anonymous`, and nothing else. The web asks this when it opens. Package 02.
+}

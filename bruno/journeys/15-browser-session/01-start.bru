@@ -1,0 +1,36 @@
+meta {
+  name: The app starts signing in
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{url}}/v1/session/sign-in
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{web}}
+}
+
+body:json {
+  {
+    "intent": "sign-in",
+    "returnTo": "/buscar-grupo"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const jar = (h) => [].concat(h || []).map((x) => x.split(";")[0]).join("; ");
+  bru.setVar("authorization_url", res.body.authorizationUrl);
+  bru.setVar("attempt_cookies", jar(res.getHeader("set-cookie")));
+}
+
+docs {
+  The server keeps the attempt; the browser gets the address and a cookie. Package 02.
+}

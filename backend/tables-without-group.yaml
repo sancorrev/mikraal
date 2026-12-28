@@ -73,3 +73,11 @@
 - table: activities.notification_preference
   reason: "By which channels an account wants each type of notification (package 11). The account's, the same in all its groups. Only the account itself sees them."
   rls: account
+
+- table: access.web_session
+  reason: "Browser sessions (02, D8). Looked up by the SHA-256 of the cookie's identifier before knowing who it is. The provider's tokens are encrypted with a key derived from that identifier, which is not stored: neither this table nor a copy of it opens them. Only the provider's ids are readable."
+  rls: none
+
+- table: access.sign_in_attempt
+  reason: "An attempt to sign in while the person is on the provider's pages (02, D8). Nobody is known yet: only hashes and encrypted one-time values."
+  rls: none

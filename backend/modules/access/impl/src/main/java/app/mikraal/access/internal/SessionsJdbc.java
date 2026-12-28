@@ -26,9 +26,7 @@ class SessionsJdbc implements Sessions {
 
     @Override
     public ResolvedSession resolve(String idpSubject, String sid) {
-        Optional<UUID> account = db.tx().withoutGroup(() -> db.jdbc()
-                .sql("select id from account where idp_subject = ? and deleted_at is null")
-                .param(idpSubject).query(UUID.class).optional());
+        Optional<UUID> account = account(idpSubject);
         if (account.isEmpty() || sid == null || sid.isBlank()) {
             return new ResolvedSession(account, Optional.empty());
         }
@@ -49,6 +47,19 @@ class SessionsJdbc implements Sessions {
             return new ResolvedSession(account, Optional.empty(), true);
         }
         return new ResolvedSession(account, status.tenant());
+    }
+
+    private Optional<UUID> account(String idpSubject) {
+        return db.tx().withoutGroup(() -> db.jdbc()
+                .sql("select id from account where idp_subject = ? and deleted_at is null")
+                .param(idpSubject).query(UUID.class).optional());
+    }
+
+    @Override
+    public void close(String idpSubject, String sid) {
+        account(idpSubject).ifPresent(id -> CurrentContext.with(Context.ofAccount(id, null), () -> db.tx().withoutGroup(() -> db.jdbc()
+                .sql("update session set closed_at = ? where sid = ? and account_id = ? and closed_at is null")
+                .params(Timestamp.from(clock.instant()), sid, id).update())));
     }
 
     @Override

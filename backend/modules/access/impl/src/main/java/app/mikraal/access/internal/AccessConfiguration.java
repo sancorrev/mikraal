@@ -5,12 +5,17 @@ import app.mikraal.access.api.Terms;
 import app.mikraal.access.api.Accounts;
 import app.mikraal.access.api.IdentityProvider;
 import app.mikraal.access.api.Sessions;
+import app.mikraal.access.api.WebSessions;
 import app.mikraal.platform.db.ModuleDbFactory;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.outbox.EventErrors;
 import app.mikraal.platform.outbox.Outbox;
 import app.mikraal.platform.outbox.SchemaRegistry;
+import java.net.URI;
 import java.time.Clock;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -67,8 +72,41 @@ class AccessConfiguration {
 
     @Bean
     Accounts accounts(@Qualifier("accessDb") ModuleDb db, @Qualifier("accessOutbox") Outbox outbox, Terms terms,
-                    IdentityProvider provider, Clock clock) {
-        return new AccountsJdbc(db, outbox, terms, provider, clock);
+                    IdentityProvider provider, WebSessionStore webSessions, Clock clock) {
+        return new AccountsJdbc(db, outbox, terms, provider, webSessions, clock);
+    }
+
+    @Bean
+    WebSessionStore webSessionStore(@Qualifier("accessDb") ModuleDb db) {
+        return new WebSessionStore(db);
+    }
+
+    /** Without {@code mikraal.web-session.webs} nobody signs in with a browser; the API with a token works the same. */
+    @Bean
+    WebSessions webSessions(@Qualifier("accessDb") ModuleDb db, WebSessionStore store, Sessions sessions, JsonMapper json,
+                            Clock clock, Environment env) {
+        String p = "mikraal.web-session.";
+        Map<String, OidcClient.Registration> webs = new HashMap<>();
+        for (String web : env.getProperty(p + "webs", String[].class, new String[0])) {
+            webs.put(web, new OidcClient.Registration(env.getRequiredProperty(p + web + ".client-id"),
+                    env.getRequiredProperty(p + web + ".client-secret"),
+                    URI.create(env.getRequiredProperty(p + web + ".origin") + WebSessions.CALLBACK_PATH)));
+        }
+        OidcClient provider = webs.isEmpty() ? null : new HttpOidcClient(new HttpOidcClient.Endpoints(
+                env.getRequiredProperty("mikraal.security.issuer"), URI.create(env.getRequiredProperty(p + "authorization-url")),
+                URI.create(env.getRequiredProperty(p + "token-url")), URI.create(env.getRequiredProperty(p + "revocation-url")),
+                URI.create(env.getRequiredProperty("mikraal.security.jwks"))), json);
+        return new OidcWebSessions(webs, provider, new SignInAttempts(db), store, sessions, clock, new OidcWebSessions.Settings(
+                Duration.ofMinutes(env.getProperty(p + "attempt-minutes", Long.class, 60L)),
+                Duration.ofHours(env.getProperty(p + "max-hours", Long.class, 720L)),
+                Duration.ofMinutes(env.getProperty(p + "idle-minutes", Long.class, 30L))));
+    }
+
+    @Bean(destroyMethod = "close")
+    WebSessionCleanup webSessionCleanup(WebSessions sessions, Environment env) {
+        boolean seeding = env.getProperty("mikraal.seed.exit", Boolean.class, false);
+        return new WebSessionCleanup(sessions, seeding ? Duration.ZERO
+                : Duration.ofMillis(env.getProperty("mikraal.web-session.cleanup-interval-ms", Long.class, 600_000L)));
     }
 
     @Bean

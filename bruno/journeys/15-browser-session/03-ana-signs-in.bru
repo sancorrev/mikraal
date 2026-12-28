@@ -1,0 +1,42 @@
+meta {
+  name: Ana writes her email and password
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{form_action}}
+  body: formUrlEncoded
+  auth: none
+}
+
+headers {
+  Cookie: {{provider_cookies}}
+}
+
+body:form-urlencoded {
+  username: ana.campos@example.com
+  password: {{seed_password}}
+}
+
+assert {
+  res.status: eq 302
+}
+
+script:pre-request {
+  req.setMaxRedirects(0);
+}
+
+script:post-response {
+  bru.setVar("way_back", res.getHeader("location").replace(bru.getEnvVar("web"), bru.getEnvVar("url")));
+}
+
+tests {
+  test("goes back to the app's domain, with a code and no token", function () {
+    expect(res.getHeader("location")).to.match(/^http:\/\/localhost:3000\/v1\/session\/callback\?/).and.contain("code=").and.not.contain("token");
+  });
+}
+
+docs {
+  The provider sends the browser back with a code. Package 02.
+}

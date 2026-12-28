@@ -1,0 +1,26 @@
+meta {
+  name: The server says the step and where she was going
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/session
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{session_cookie}}; {{attempt_cookies}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.stage: eq signed-in
+  res.body.returnTo: eq /buscar-grupo
+  res.body.account.email: eq ana.campos@example.com
+}
+
+docs {
+  Ana's details are complete: home, or the page she was going to. Package 02.
+}

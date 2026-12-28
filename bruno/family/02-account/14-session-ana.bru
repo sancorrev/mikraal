@@ -1,0 +1,31 @@
+meta {
+  name: What step Ana is at
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{url}}/v1/session
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.stage: eq signed-in
+  res.body.account.email: contains @example.com
+}
+
+tests {
+  test("brings no token", function () {
+    expect(JSON.stringify(res.body)).to.not.match(/token|eyJ/);
+  });
+}
+
+docs {
+  With a session: the step and the account, never a token. Package 02.
+}

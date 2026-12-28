@@ -62,6 +62,7 @@ services:
       SEED_PASSWORD: "${SEED_PASSWORD:?Missing .env, copy .env.example}"
       SEED_TOTP: "${SEED_TOTP:?Missing .env, copy .env.example}"
       KEYCLOAK_BACKEND_SECRET: "${KEYCLOAK_BACKEND_SECRET:?Missing in .env, copy .env.example}"
+      KEYCLOAK_APP_SECRET: "${KEYCLOAK_APP_SECRET:?Missing in .env, copy .env.example}"
     ports: ["8180:8080"]
     volumes:
       - ./keycloak/mikraal-realm.json:/opt/keycloak/data/import/mikraal-realm.json:ro
@@ -104,11 +105,14 @@ services:
       MIKRAAL_EMAIL_SMTP_HOST: mailpit
       MIKRAAL_SECURITY_JWKS: http://keycloak:8080/realms/mikraal/protocol/openid-connect/certs
       MIKRAAL_IDP_KEYCLOAK_URL: http://keycloak:8080
+      MIKRAAL_WEB_SESSION_TOKEN_URL: http://keycloak:8080/realms/mikraal/protocol/openid-connect/token
+      MIKRAAL_WEB_SESSION_REVOCATION_URL: http://keycloak:8080/realms/mikraal/protocol/openid-connect/revoke
       # Only here, so that Bruno passes at any hour and soon: no quiet hours and one second to gather several (package 11).
       MIKRAAL_ACTIVITIES_NOTIFICATIONS_QUIET_HOURS: "off"
       MIKRAAL_ACTIVITIES_NOTIFICATIONS_GROUPING_MS: "1000"
       MIKRAAL_ACTIVITIES_BOARD_INTERVAL_MS: "1000"
       KEYCLOAK_BACKEND_SECRET: "${KEYCLOAK_BACKEND_SECRET:?Missing in .env, copy .env.example}"
+      KEYCLOAK_APP_SECRET: "${KEYCLOAK_APP_SECRET:?Missing in .env, copy .env.example}"
     ports: ["8080:8080"]
     depends_on:
       postgres: { condition: service_healthy }

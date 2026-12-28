@@ -29,4 +29,7 @@ public interface Sessions {
      * that group; otherwise {@link NotLinkedToGroup}. Used by {@code PUT /v1/session/context} (package 02).
      */
     void setGroup(UUID accountId, String sid, UUID tenantId);
+
+    /** Closes one session: its tokens stop working here at once. Nothing to do if the person has no account yet. */
+    void close(String idpSubject, String sid);
 }

@@ -1,0 +1,30 @@
+meta {
+  name: The old cookie, session-closed
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{url}}/v1/family/children
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{session_cookie}}
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq session-closed
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  A copy of the cookie is worth nothing any more. Package 02.
+}

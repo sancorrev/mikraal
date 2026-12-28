@@ -1,0 +1,36 @@
+meta {
+  name: Start with an intent that does not exist, invalid-request
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{url}}/v1/session/sign-in
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{web}}
+}
+
+body:json {
+  {
+    "intent": "sign-off"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Only `sign-in` and `sign-up`. Package 02.
+}

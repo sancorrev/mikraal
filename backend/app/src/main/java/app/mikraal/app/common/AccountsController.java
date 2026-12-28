@@ -130,7 +130,7 @@ class AccountsController {
         return ResponseEntity.noContent().build();
     }
 
-    private static Map<String, Object> account(Accounts.View c) {
+    static Map<String, Object> account(Accounts.View c) {
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("id", c.id());
         r.put("email", c.email());

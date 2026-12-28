@@ -1,0 +1,34 @@
+meta {
+  name: A cookie and a token at once, invalid-request
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{url}}/v1/accounts/me
+  body: none
+  auth: bearer
+}
+
+headers {
+  Cookie: __Host-mikraal-family=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  One or the other: together they never give more than one alone. Package 02.
+}

@@ -47,6 +47,8 @@ for (const c of asked.length ? asked : ALL) {
     // The backend's local service account replaces the provider's signup form (a new person per run).
     "--env-var", `backend_secret=${env.KEYCLOAK_BACKEND_SECRET ?? ""}`,
     "--noproxy",
+    // Session cookies are written in the requests that use them: kept by themselves, they would travel with the tokens.
+    "--disable-cookies",
     "--reporter-junit", join(reports, `${c}.xml`),
     "--reporter-skip-all-headers",
     "--reporter-skip-request-body",

@@ -1,0 +1,30 @@
+meta {
+  name: Come back from the provider without having started here
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{url}}/v1/session/callback?state=made-up&code=made-up
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 302
+}
+
+script:pre-request {
+  req.setMaxRedirects(0);
+}
+
+tests {
+  test("goes to the app with the reason and opens nothing", function () {
+    expect(res.getHeader("location")).to.equal("http://localhost:3000/entrando?error=sign-in-failed");
+    expect(res.getHeader("set-cookie")).to.equal(undefined);
+  });
+}
+
+docs {
+  Opens no session: goes to the web's own page saying it could not be done, and never anywhere else. Package 02.
+}

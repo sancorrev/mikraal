@@ -129,4 +129,29 @@ class SeedAndKeycloakTest {
             }
         }
     }
+
+    @Test
+    void the_family_app_only_signs_in_with_a_code_with_pkce_through_the_backend_and_goes_back_to_one_address() throws Exception {
+        JsonNode r = realm();
+        JsonNode app = null;
+        for (JsonNode c : r.get("clients")) {
+            if (c.get("clientId").asString().equals("mikraal-app")) {
+                app = c;
+            }
+        }
+        assertThat(app).isNotNull();
+        assertThat(app.get("publicClient").asBoolean()).isFalse();
+        assertThat(app.get("secret").asString()).isEqualTo("${KEYCLOAK_APP_SECRET}");
+        assertThat(app.get("standardFlowEnabled").asBoolean()).isTrue();
+        assertThat(app.get("directAccessGrantsEnabled").asBoolean()).isFalse();
+        assertThat(app.path("implicitFlowEnabled").asBoolean(false)).isFalse();
+        assertThat(app.get("attributes").get("pkce.code.challenge.method").asString()).isEqualTo("S256");
+        // Exact, without wildcards, and no browser calls the provider's token endpoint.
+        assertThat(app.get("redirectUris").toString()).isEqualTo("[\"http://localhost:3000/v1/session/callback\"]");
+        assertThat(app.get("webOrigins")).isEmpty();
+        // A refresh token is used once: whoever copies one closes the session instead of keeping it.
+        assertThat(r.get("revokeRefreshToken").asBoolean()).isTrue();
+        assertThat(r.get("refreshTokenMaxReuse").asInt()).isZero();
+        assertThat(r.get("passwordPolicy").asString()).isEqualTo("length(12)");
+    }
 }

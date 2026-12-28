@@ -1,0 +1,30 @@
+meta {
+  name: Ana sets her group, with the cookie
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{url}}/v1/session/context
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: {{session_cookie}}
+  Origin: {{web}}
+}
+
+body:json {
+  {
+    "groupId": "{{cookie_group}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  The active group belongs to this session, not to the browser. Package 02.
+}

@@ -1,0 +1,19 @@
+meta {
+  name: Close this session without having one
+  type: http
+  seq: 19
+}
+
+delete {
+  url: {{url}}/v1/session
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  Nothing to close: 204, so signing out can always be repeated. Package 02.
+}

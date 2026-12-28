@@ -1,0 +1,47 @@
+meta {
+  name: Start signing in from the family app
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{url}}/v1/session/sign-in
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{web}}
+}
+
+body:json {
+  {
+    "intent": "sign-in",
+    "returnTo": "/buscar-grupo"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.authorizationUrl: isString
+}
+
+tests {
+  test("the address carries PKCE and nothing secret", function () {
+    const q = Object.fromEntries(res.body.authorizationUrl.split("?")[1].split("&").map((p) => p.split("=")));
+    expect(q.response_type).to.equal("code");
+    expect(q.code_challenge_method).to.equal("S256");
+    expect(q.state).to.have.length.above(20);
+    expect(q.nonce).to.have.length.above(20);
+    expect(q).to.not.have.any.keys("code_verifier", "client_secret");
+  });
+  test("the cookies cannot be read by the page", function () {
+    const cookies = [].concat(res.getHeader("set-cookie"));
+    expect(cookies).to.have.length(2);
+    cookies.forEach(function (c) { expect(c).to.match(/^__Host-mikraal-family-/).and.contain("HttpOnly").and.contain("Secure").and.contain("SameSite=Lax"); });
+  });
+}
+
+docs {
+  The address of the provider where the browser goes, with PKCE, `state` and `nonce`, and a cookie only the server reads. Without a session. Package 02.
+}
