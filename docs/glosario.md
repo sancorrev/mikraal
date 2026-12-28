@@ -111,6 +111,8 @@ aquí antes de usarlo.
 | pendiente | pending item | Calculado, nunca guardado: `pending.items` |
 | en manos del grupo | in group's hands | `inGroupHands`: enviado y sin resolver; nunca cuenta como pendiente |
 | proveedor de pendientes | pending provider | Interfaz `PendingProvider` en `platform/pending` |
+| adelantar las lecturas (del inicio) | read ahead | Interfaz `HomeReadAhead` de `groups`; la pide el inicio antes de preguntar nada |
+| primera lectura (de un área del inicio) | first read | Interfaz interna `HomeFirstRead` de `groups`; todas van en una transacción (`HomeReads`) |
 | destino (de una fila) | target | `screen`, `memberIds`, `referenceId`, `forMe` |
 | al día («Estás al día») | up to date | `upToDate`: nada pendiente y todos los proveedores respondieron |
 | datos por confirmar (en un periodo) | update confirmation | Pendiente `update-confirmation`, proveedor `update-periods`; destino `update-period` |

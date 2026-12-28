@@ -229,11 +229,12 @@ class Reads {
     /**
      * The account's people in the group, in one query: its own record first (still to be confirmed as holder with OpenFGA)
      * and then the members its people ({@code me}) are guardians of now, by guardian in the order of {@code me} and by
-     * member. A member may come more than once. Several areas of the family home need them.
+     * member. A member may come more than once. Several areas of the family home need them. It opens its own transaction, or
+     * joins the current one.
      */
     List<Mine> mine(UUID account, Set<UUID> me) {
         List<UUID> order = List.copyOf(me);
-        return RequestMemo.of(List.of("groups.mine", account, me), () -> {
+        return RequestMemo.of(List.of("groups.mine", account, me), () -> db.tx().readOnly(() -> {
             Timestamp now = now();
             return db.jdbc().sql("""
                     select p.id, p.name, p.surnames, x.guardian_id, d.rights from (
@@ -248,7 +249,7 @@ class Reads {
                     .params(account, now, now, order.toArray(UUID[]::new), now, now, order.toArray(UUID[]::new))
                     .query((rs, n) -> new Mine(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
                             rs.getObject(4, UUID.class), rights(rs.getArray(5)))).list();
-        });
+        }));
     }
 
     /**

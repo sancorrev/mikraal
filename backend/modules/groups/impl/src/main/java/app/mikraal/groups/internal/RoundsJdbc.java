@@ -494,10 +494,6 @@ final class RoundsJdbc implements Rounds {
      * next renewal opens, the open round it became, for the families that did not finish.
      */
     Optional<Row> withRenewalOpen() {
-        return withRenewalOpen(db);
-    }
-
-    private static Optional<Row> withRenewalOpen(ModuleDb db) {
         return db.jdbc().sql(COLUMNS + """
                 where renewal_opened_at is not null and status in ('pending_setup', 'open')
                 order by status = 'pending_setup' desc limit 1""")
@@ -505,8 +501,8 @@ final class RoundsJdbc implements Rounds {
     }
 
     /** The same while families can still answer. For the home: it opens its own transaction, or joins the current one. */
-    static Optional<Row> renewalToAnswer(ModuleDb db, Reads reads) {
-        return RequestMemo.of("groups.renewal-to-answer", () -> db.tx().readOnly(() -> withRenewalOpen(db)
+    Optional<Row> renewalToAnswer() {
+        return RequestMemo.of("groups.renewal-to-answer", () -> db.tx().readOnly(() -> withRenewalOpen()
                 .filter(r -> !reads.today().isAfter(r.renewalDeadline()))));
     }
 

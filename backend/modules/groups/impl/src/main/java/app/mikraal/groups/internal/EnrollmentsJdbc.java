@@ -48,7 +48,7 @@ class EnrollmentsJdbc implements Enrollments {
     }
 
     /** The account's applications, {@code {application, group}}: an index without a group, the same from inside any of them. */
-    static List<UUID[]> inbox(ModuleDb db, UUID account) {
+    List<UUID[]> inbox(UUID account) {
         return RequestMemo.of(List.of("groups.inbox", account), () -> db.tx().withoutGroup(() -> db.jdbc().sql("""
                 select application_id, tenant_id from application_inbox where account_id = ? order by created_at desc, application_id""")
                 .param(account).query((rs, n) -> new UUID[] {rs.getObject(1, UUID.class), rs.getObject(2, UUID.class)}).list()));
@@ -58,7 +58,7 @@ class EnrollmentsJdbc implements Enrollments {
     public List<Application> mine() {
         UUID account = account();
         List<Application> r = new ArrayList<>();
-        for (UUID[] b : inbox(db, account)) {
+        for (UUID[] b : inbox(account)) {
             access.inGroup(account, b[1], () -> theirs(account, b[0]).map(this::view)).ifPresent(r::add);
         }
         return r;

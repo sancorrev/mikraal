@@ -24,16 +24,13 @@ class FamiliesJdbc implements Families {
     private final Accounts accounts;
     private final Permissions permissions;
     private final GuardianRights guardianRights;
-    private final HomeReads home;
 
-    FamiliesJdbc(ModuleDb db, Reads reads, Accounts accounts, Permissions permissions, GuardianRights guardianRights,
-                 HomeReads home) {
+    FamiliesJdbc(ModuleDb db, Reads reads, Accounts accounts, Permissions permissions, GuardianRights guardianRights) {
         this.db = db;
         this.reads = reads;
         this.accounts = accounts;
         this.permissions = permissions;
         this.guardianRights = guardianRights;
-        this.home = home;
     }
 
     @Override
@@ -65,7 +62,7 @@ class FamiliesJdbc implements Families {
             return List.of();
         }
         Set<UUID> me = myPeople(CurrentContext.tenantRequired());
-        List<Reads.Mine> mine = home.people(account, me);
+        List<Reads.Mine> mine = reads.mine(account, me);
         List<Managed> r = new ArrayList<>();
         mine.stream().filter(Reads.Mine::own).filter(p -> permissions.can(account, Relations.HOLDER, FgaObject.member(p.id())))
                 .forEach(p -> r.add(new Managed(p.id(), p.name(), p.surnames(), true, Families.RIGHTS)));

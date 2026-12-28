@@ -708,6 +708,106 @@ con las mismas cifras: familia 392 peticiones y 803 comprobaciones, kraal 602 y 
 `make bruno-coverage`: 155 de 155 operaciones, 1348 peticiones. Ninguna prueba existente se ha relajado. Maven Central volvió
 a responder 429: se usó el espejo de siempre, solo en la máquina de la sesión.
 
+### 09 · inicio sin áreas fijas (28 dic 2026, hecho)
+
+Refactorización pedida en S188: un área nueva entra en el inicio, y es rápida, sin tocar `HomeReads`, `FamiliesJdbc` ni las
+demás áreas. La respuesta, los permisos y el contrato no cambian, y no hay migraciones. Condición del usuario: solo si no viola
+ninguna regla de SOLID, ni patrones de arquitectura, ni convenciones.
+
+**Cómo queda**
+
+- `HomeFirstRead` (interna de `groups`): lo primero que mira un área. La cumplen cinco proveedores de `PendingProviders`: salud,
+  cambios de datos, inscripciones, periodos y renovación. `DocumentsProvider` no, porque no tiene una primera lectura propia:
+  parte de las personas de la cuenta, que se leen siempre.
+- `HomeReads` recibe `List<HomeFirstRead>` por el constructor y las hace en una sola transacción de solo lectura, tras las
+  personas de la cuenta y el nombre del grupo, que son de todo inicio. Las llamadas estáticas entre áreas ya no existen.
+- `HomeReadAhead` (pública, de `groups`): quien compone el inicio pide el adelanto, `HomeController`, y lo hace en una línea a la
+  vista. No devuelve nada, así que no puede filtrar datos, y sin ella el inicio dice lo mismo, más despacio.
+- `Families.managedPeople()` solo dice a quién gestiona la cuenta, y `FamiliesJdbc` ya no depende de `HomeReads`.
+
+**Qué hace un área nueva de `groups`:** en la clase de su `PendingProvider`, cumplir `HomeFirstRead` con una lectura que se recuerde
+en `RequestMemo` y que no pregunte permisos, y declarar su bean con su propia clase, no como `PendingProvider`. **Si es de otro
+módulo (12 y 13)**, basta con su `PendingProvider`: las conexiones de `groups` no son las suyas.
+
+**Descartado:** añadir el método a `PendingProvider` (obligaría a `activities` a cumplir algo que solo necesita `groups`); que
+`managedPeople()` siguiera pidiéndolo con otro nombre (`FamiliesJdbc` seguiría atada al inicio); y que lo pidiera la primera
+área que se consulte (las personas se leen antes: una transacción más).
+
+**Un solo cambio, y solo cuando algo falla:** antes la lectura conjunta solo toleraba errores de base de datos; ahora tolera
+cualquiera, porque un área nueva puede fallar de otra forma. Quedarse sin conexiones libres sigue siendo un fallo de todo el
+inicio, como antes. Con una tabla ilegible, las áreas que van detrás leen por su cuenta. Como el orden ha cambiado, el inicio
+abre entonces entre 1 y 2 conexiones menos, salvo si falla la de rondas: 2 más.
+
+| Qué se comprueba | Prueba |
+|---|---|
+| Un área que solo conoce la prueba, con su clase y su bean sobre la configuración real de `groups`, se lee con las demás en una sola conexión, y ninguna vuelve a leer | `HomeReadsTest.a_new_area_is_read_with_the_others_just_by_adding_its_class_and_its_bean` |
+| Si un área falla, por SQL o por otra causa, las demás responden | `HomeReadsTest.an_area_that_fails_in_any_way_does_not_take_the_others_down`; `FamilyHomeTest.with_the_table_of_one_area_unreadable_only_that_area_is_missing` (de antes) |
+| No se pregunta a OpenFGA dentro de la transacción | `HomeReadsTest.permissions_are_not_asked_while_the_connection_is_held` |
+| Nada se guarda para el inicio siguiente; sin grupo activo no se lee nada | `HomeReadsTest` (2 pruebas) |
+| El inicio completo usa 2 conexiones de `groups`, 3 con una renovación abierta | `FamilyHomeConnectionsTest` |
+| El inicio no conoce áreas; solo él pide el adelanto; `HomeReads` no conoce áreas; una primera lectura no llama a los permisos; los beans de las áreas dicen su clase | `ArchitectureTest` (5 reglas nuevas) |
+
+Las cinco reglas se comprobaron estropeando el código a propósito, y fallan cuando deben. La de los permisos solo ve las llamadas
+directas de `firstRead`; lo demás lo cubre `HomeReadsTest`.
+
+**La respuesta es la misma.** Se compararon 113 inicios del código de antes y del nuevo: las 12 cuentas de la semilla en cada
+uno de sus grupos y sin grupo, sin `memberId`, con el de cada persona suya y con uno ajeno (404); todo ello con la semilla tal cual y con una
+renovación abierta; y tres cuentas con siete tablas ilegibles, una a una. Iguales, salvo las horas y el `id` de los errores 500.
+
+**El trabajo es el mismo**, petición a petición, con la semilla y con la renovación abierta. Media de 46 inicios en cada caso:
+
+| Por inicio | Antes | Final |
+|---|---|---|
+| Llamadas a OpenFGA | 1,22 | 1,22 |
+| Transacciones, todos los módulos: semilla / con renovación | 7,67 / 8,00 | 7,67 / 8,00 |
+| De ellas, en `groups` | 3,37 / 3,70 | 3,37 / 3,70 |
+| Sentencias SQL (una familia de prueba con renovación) | 54 | 54, las mismas en otro orden |
+
+**`make load`**, seis pasadas con cada código, sin tocar escenario ni umbrales. Las tres primeras de cada uno van seguidas; las otras,
+intercaladas. Contenedor de la nube, 4 procesadores Xeon a 2,30 GHz y 15 GB, compartidos con PostgreSQL, OpenFGA y el cliente.
+**Las doce pasan.** La máquina va más lenta que en el apartado siguiente: no se pueden comparar.
+
+| ms | Antes: 1 | 2 | 3 | 4 | 5 | 6 | Media | Final: 1 | 2 | 3 | 4 | 5 | 6 | Media |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Inicio de la familia, p95** (objetivo < 500) | 319 | 315 | 303 | 269 | 335 | 323 | 311 | 336 | 317 | 339 | 280 | 306 | 348 | 321 |
+| Inicio, mediana | 187 | 193 | 182 | 169 | 195 | 186 | 185 | 199 | 195 | 203 | 169 | 192 | 210 | 195 |
+| Inicio, p99 | 389 | 398 | 381 | 339 | 416 | 406 | 388 | 439 | 370 | 407 | 352 | 396 | 428 | 399 |
+| Inicio, máximo | 557 | 463 | 496 | 438 | 532 | 553 | 506 | 641 | 482 | 538 | 487 | 551 | 530 | 538 |
+| **Lecturas, p95** (objetivo < 500) | 327 | 318 | 312 | 285 | 344 | 318 | 317 | 334 | 306 | 321 | 292 | 331 | 342 | 321 |
+| Lecturas, máximo | 641 | 647 | 624 | 503 | 640 | 642 | 616 | 641 | 568 | 598 | 510 | 787 | 573 | 613 |
+| **Escrituras, p95** (objetivo < 1000) | 407 | 381 | 379 | 343 | 417 | 387 | 386 | 405 | 383 | 397 | 361 | 393 | 424 | 394 |
+| Escrituras, máximo | 854 | 816 | 966 | 922 | 796 | 722 | 846 | 890 | 771 | 908 | 744 | 845 | 856 | 836 |
+| Renovación, p95 | 329 | 288 | 305 | 269 | 323 | 304 | 303 | 319 | 293 | 303 | 273 | 315 | 327 | 305 |
+| Resumen del kraal, p95 | 395 | 423 | 413 | 384 | 439 | 421 | 412 | 413 | 376 | 392 | 375 | 440 | 433 | 405 |
+| Seguimiento de la renovación, p95 | 127 | 132 | 126 | 113 | 135 | 123 | 126 | 137 | 118 | 125 | 110 | 130 | 127 | 124 |
+| Ficha de salud, p95 | 186 | 174 | 168 | 156 | 194 | 169 | 174 | 181 | 173 | 183 | 160 | 174 | 188 | 176 |
+| Guardar un paso, p95 | 432 | 405 | 403 | 363 | 442 | 405 | 408 | 433 | 408 | 420 | 384 | 418 | 445 | 418 |
+| Completar, p95 | 378 | 345 | 348 | 327 | 395 | 362 | 359 | 358 | 354 | 369 | 316 | 370 | 396 | 360 |
+
+**¿Es más lento el inicio?** En la carga, su p95 sale de media 10 ms peor (321 frente a 311), dentro de lo que varían dos pasadas
+iguales (de 269 a 335 con el código de antes). Como no bastaba para descartarlo, se midió aparte: una sola persona, 5000 inicios por
+ejecución, ocho ejecuciones intercaladas de cada copia, y una segunda copia del código de antes como control.
+
+| Media de 8 ejecuciones (ms) | Antes | Antes, segunda copia | Final |
+|---|---|---|---|
+| Inicio, media | 9,8 | 10,3 | 10,1 |
+| Inicio, mediana | 9,3 | 9,9 | 9,7 |
+| Inicio, p95 | 13,3 | 14,0 | 14,1 |
+| p95, peor ejecución | 15,5 | 17,4 | 18,9 |
+
+El código nuevo se diferencia del de antes lo mismo que dos copias iguales entre sí. Una medida previa, de cuatro ejecuciones y sin
+control, había dado 1 ms más (13,2 frente a 12,2), y fue el motivo de repetirla así.
+
+**Una prueba intermitente, de antes.** `RoundTurnoverAndWithdrawalTest.the_reminder_is_one_a_day_…` falló una vez en `make test`.
+`ProductionProfileTest` arranca otro backend sobre la misma base de datos, con la cola de notificaciones en marcha cada 2 s, y
+seguía vivo al acabar: a veces enviaba él el correo que la otra prueba esperaba. Se reprodujo con el código de antes, alargando la
+espera. Ahora ese contexto se cierra al terminar su clase (`@DirtiesContext`). Ninguna comprobación ha cambiado.
+
+**Resultados (28 dic 2026).** `make test`: 567 pruebas del backend, 0 fallos y 0 saltadas (11 nuevas), contratos 7/7 y
+herramientas de Bruno 4/4. `make up && make seed`, bien. `make bruno`, dos veces seguidas en verde (código de salida 0) y con las
+mismas cifras: familia 392 peticiones y 803 comprobaciones, kraal 602 y 1170, recorridos 354 y 607. `make bruno-coverage`: 155 de
+155 operaciones, 1348 peticiones. Las comparaciones y medidas aparte no están en el repositorio.
+
 ### 09 · rendimiento del resumen del kraal (28 dic 2026, hecho)
 
 `GET /v1/kraal/summary` pregunta a OpenFGA **6 veces por petición en vez de 15**. En la misma máquina, su p95 en `make load`
@@ -727,7 +827,8 @@ Eran 8 comprobaciones sueltas, repetidas entre inscripciones y lista de espera, 
 distintos. Con más secciones se ahorra más: antes eran dos llamadas más por cada sección.
 
 **Descartado:** juntar las 9 transacciones. Son unos 40–70 ms, y la forma que hay (una clase como `HomeReads`, que lea
-primero lo de todas las áreas) obligaría a tocarla al añadir un área, que es lo que la condición no permite. S187 no afecta al
+primero lo de todas las áreas) obligaría a tocarla al añadir un área, que es lo que la condición no permite. (`HomeReads` ya no
+es así: ver «09 · inicio sin áreas fijas».) S187 no afecta al
 resumen: ninguna de sus preguntas a OpenFGA retiene una conexión.
 
 **Dónde se decide.** Cada cola del resumen usa ahora la misma regla de permisos que su bandeja, no una copia: `EnrollmentScope`

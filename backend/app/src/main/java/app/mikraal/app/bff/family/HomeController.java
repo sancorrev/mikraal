@@ -3,6 +3,7 @@ package app.mikraal.app.bff.family;
 import app.mikraal.access.api.Accounts;
 import app.mikraal.groups.api.Families;
 import app.mikraal.groups.api.Groups;
+import app.mikraal.groups.api.HomeReadAhead;
 import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.context.RequestMemo;
 import app.mikraal.platform.errors.BusinessError;
@@ -86,13 +87,16 @@ class HomeController {
             .thenComparing(p -> Objects.toString(p.member().name(), ""));
 
     private final List<PendingProvider> providers;
+    private final HomeReadAhead readAhead;
     private final Families families;
     private final Accounts accounts;
     private final Groups groups;
     private final Clock clock;
 
-    HomeController(List<PendingProvider> providers, Families families, Accounts accounts, Groups groups, Clock clock) {
+    HomeController(List<PendingProvider> providers, HomeReadAhead readAhead, Families families, Accounts accounts, Groups groups,
+                   Clock clock) {
         this.providers = providers.stream().sorted(Comparator.comparing(PendingProvider::key)).toList();
+        this.readAhead = readAhead;
         this.families = families;
         this.accounts = accounts;
         this.groups = groups;
@@ -107,6 +111,7 @@ class HomeController {
 
     private FamilyHome compose(UUID memberId) {
         UUID tenant = CurrentContext.tenantId().orElse(null);
+        readAhead.readAhead();
         List<Families.Managed> people = families.managedPeople();
         Map<UUID, Families.Managed> byId = new LinkedHashMap<>();
         people.forEach(p -> byId.put(p.id(), p));

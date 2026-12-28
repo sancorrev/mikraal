@@ -19,7 +19,8 @@ import java.util.UUID;
 
 /**
  * Package 09. The family's pending items of the groups module, by area, so that one area failing does not hide the
- * others. Everything is computed from the real state each time; permissions are checked here (S99).
+ * others. Everything is computed from the real state each time; permissions are checked here (S99). An area that first
+ * looks whether there is anything at all also says so with {@link HomeFirstRead}.
  */
 final class PendingProviders {
 
@@ -124,7 +125,7 @@ final class PendingProviders {
     }
 
     /** Health record changes sent and not reviewed. Never any content: only who and since when (view_health). */
-    static final class HealthProvider implements PendingProvider {
+    static final class HealthProvider implements PendingProvider, HomeFirstRead {
 
         private final ModuleDb db;
         private final Reads reads;
@@ -169,10 +170,15 @@ final class PendingProviders {
                 return new Snapshot(List.of(), inReview);
             });
         }
+
+        @Override
+        public void firstRead(UUID account, Set<UUID> me) {
+            reads.anySent(Reads.SentRequests.HEALTH, account, me);
+        }
     }
 
     /** Member data change requests sent and not resolved (package 08), seen with view or documents. */
-    static final class DataChangesProvider implements PendingProvider {
+    static final class DataChangesProvider implements PendingProvider, HomeFirstRead {
 
         private final ModuleDb db;
         private final Reads reads;
@@ -221,17 +227,22 @@ final class PendingProviders {
                 return new Snapshot(List.of(), inReview);
             });
         }
+
+        @Override
+        public void firstRead(UUID account, Set<UUID> me) {
+            reads.anySent(Reads.SentRequests.DATA, account, me);
+        }
     }
 
     /**
      * The account's enrollment applications, in any group (the family may not belong to one yet): a draft is pending
      * only for the account that started it; one submitted or on the waiting list is in the group's hands.
      */
-    static final class EnrollmentsProvider implements PendingProvider {
+    static final class EnrollmentsProvider implements PendingProvider, HomeFirstRead {
 
-        private final Enrollments enrollments;
+        private final EnrollmentsJdbc enrollments;
 
-        EnrollmentsProvider(Enrollments enrollments) {
+        EnrollmentsProvider(EnrollmentsJdbc enrollments) {
             this.enrollments = enrollments;
         }
 
@@ -259,6 +270,11 @@ final class PendingProviders {
             }
             return new Snapshot(pending, inReview);
         }
+
+        @Override
+        public void firstRead(UUID account, Set<UUID> me) {
+            enrollments.inbox(account);
+        }
     }
 
     /**
@@ -266,11 +282,11 @@ final class PendingProviders {
      * has answered yet (S92: the {@code documents} right and the right to see the health record, or the holder). Its
      * deadline is the period's; an answer by any guardian removes it for all of them (S93).
      */
-    static final class UpdatePeriodsProvider implements PendingProvider {
+    static final class UpdatePeriodsProvider implements PendingProvider, HomeFirstRead {
 
-        private final UpdatePeriods periods;
+        private final UpdatePeriodsJdbc periods;
 
-        UpdatePeriodsProvider(UpdatePeriods periods) {
+        UpdatePeriodsProvider(UpdatePeriodsJdbc periods) {
             this.periods = periods;
         }
 
@@ -298,6 +314,11 @@ final class PendingProviders {
             }
             return new Snapshot(pending, List.of());
         }
+
+        @Override
+        public void firstRead(UUID account, Set<UUID> me) {
+            periods.toAnswer();
+        }
     }
 
     /**
@@ -306,12 +327,14 @@ final class PendingProviders {
      * renewal's; several children of the same round make one row in the home. A guardian without the sign right still
      * sees it: they go as far as they can and the renewal says who has to finish it.
      */
-    static final class RenewalProvider implements PendingProvider {
+    static final class RenewalProvider implements PendingProvider, HomeFirstRead {
 
         private final RenewalsJdbc renewals;
+        private final RoundsJdbc rounds;
 
-        RenewalProvider(RenewalsJdbc renewals) {
+        RenewalProvider(RenewalsJdbc renewals, RoundsJdbc rounds) {
             this.renewals = renewals;
+            this.rounds = rounds;
         }
 
         @Override
@@ -329,6 +352,11 @@ final class PendingProviders {
                     new Member(p.member().id(), p.member().name(), r.own().contains(p.member().id())), null,
                     r.round().renewalDeadline(), false, true, r.round().renewalOpenedAt(), DOCUMENTS,
                     new Target(RENEWAL, r.round().id()))).toList(), List.of())).orElse(Snapshot.empty());
+        }
+
+        @Override
+        public void firstRead(UUID account, Set<UUID> me) {
+            rounds.renewalToAnswer();
         }
     }
 }

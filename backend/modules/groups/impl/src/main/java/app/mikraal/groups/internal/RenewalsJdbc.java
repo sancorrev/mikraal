@@ -210,7 +210,7 @@ final class RenewalsJdbc implements Renewals {
     Optional<ToRenew> toRenew() {
         UUID account = DocumentAccess.account();
         Set<UUID> me = access.myPeople();
-        Optional<RoundsJdbc.Row> round = RoundsJdbc.renewalToAnswer(db, reads);
+        Optional<RoundsJdbc.Row> round = rounds.renewalToAnswer();
         if (round.isEmpty()) {
             return Optional.empty();
         }

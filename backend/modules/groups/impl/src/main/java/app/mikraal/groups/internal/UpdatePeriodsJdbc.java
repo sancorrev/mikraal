@@ -134,7 +134,7 @@ final class UpdatePeriodsJdbc implements UpdatePeriods {
     public List<FamilyPeriod> myPeriods() {
         UUID account = DocumentAccess.account();
         Set<UUID> me = access.myPeople();
-        List<Row> open = open(db, reads);
+        List<Row> open = toAnswer();
         if (open.isEmpty()) {
             return List.of();
         }
@@ -143,7 +143,7 @@ final class UpdatePeriodsJdbc implements UpdatePeriods {
     }
 
     /** The periods families can answer now. It opens its own transaction, or joins the current one. */
-    static List<Row> open(ModuleDb db, Reads reads) {
+    List<Row> toAnswer() {
         return RequestMemo.of("groups.open-periods", () -> db.tx().readOnly(() -> db.jdbc()
                 .sql(COLUMNS + "where closed_at is null and deadline >= ? order by opened_at desc, id")
                 .param(reads.today()).query(UpdatePeriodsJdbc::row).list()));

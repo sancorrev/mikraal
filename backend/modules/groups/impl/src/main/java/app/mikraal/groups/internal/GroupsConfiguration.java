@@ -15,6 +15,7 @@ import app.mikraal.platform.outbox.GroupSource;
 import app.mikraal.platform.outbox.Dispatcher;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.env.Environment;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -56,8 +57,8 @@ class GroupsConfiguration {
 
     @Bean
     Families families(@Qualifier("groupsDb") ModuleDb db, Reads reads, Accounts accounts, Permissions permissions,
-                      GuardianRights rights, GroupsJdbc groups) {
-        return new FamiliesJdbc(db, reads, accounts, permissions, rights, new HomeReads(db, reads, groups));
+                      GuardianRights rights) {
+        return new FamiliesJdbc(db, reads, accounts, permissions, rights);
     }
 
     @Bean
@@ -93,9 +94,8 @@ class GroupsConfiguration {
     }
 
     @Bean
-    app.mikraal.groups.api.Enrollments enrollments(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
-                                                      Reads reads, Applications applications, ApplicantAccess access,
-                                                      InvitationsJdbc invitations) {
+    EnrollmentsJdbc enrollments(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox, Reads reads,
+                                Applications applications, ApplicantAccess access, InvitationsJdbc invitations) {
         return new EnrollmentsJdbc(db, outbox, reads, applications, access, invitations);
     }
 
@@ -252,8 +252,8 @@ class GroupsConfiguration {
     }
 
     @Bean
-    app.mikraal.platform.pending.PendingProvider groupsRenewalPending(RenewalsJdbc renewals) {
-        return new PendingProviders.RenewalProvider(renewals);
+    PendingProviders.RenewalProvider groupsRenewalPending(RenewalsJdbc renewals, RoundsJdbc rounds) {
+        return new PendingProviders.RenewalProvider(renewals, rounds);
     }
 
     @Bean
@@ -289,32 +289,39 @@ class GroupsConfiguration {
     }
 
     // --- Package 09: the family's pending items, one provider per area ---
+    // Each bean is declared with its own class, not with PendingProvider: that is how its HomeFirstRead, if any, is found.
 
     @Bean
-    app.mikraal.platform.pending.PendingProvider groupsDocumentsPending(@Qualifier("groupsDb") ModuleDb db, Reads reads,
+    app.mikraal.groups.api.HomeReadAhead homeReadAhead(@Qualifier("groupsDb") ModuleDb db, Reads reads,
+            app.mikraal.groups.api.Groups groups, DocumentAccess access, List<HomeFirstRead> areas) {
+        return new HomeReads(db, reads, groups, access, areas);
+    }
+
+    @Bean
+    PendingProviders.DocumentsProvider groupsDocumentsPending(@Qualifier("groupsDb") ModuleDb db, Reads reads,
             DocumentData data, DocumentAccess access, Permissions permissions) {
         return new PendingProviders.DocumentsProvider(db, reads, data, access, permissions);
     }
 
     @Bean
-    app.mikraal.platform.pending.PendingProvider groupsHealthPending(@Qualifier("groupsDb") ModuleDb db, Reads reads,
+    PendingProviders.HealthProvider groupsHealthPending(@Qualifier("groupsDb") ModuleDb db, Reads reads,
             DocumentAccess access, Permissions permissions) {
         return new PendingProviders.HealthProvider(db, reads, access, permissions);
     }
 
     @Bean
-    app.mikraal.platform.pending.PendingProvider groupsDataChangesPending(@Qualifier("groupsDb") ModuleDb db, Reads reads,
+    PendingProviders.DataChangesProvider groupsDataChangesPending(@Qualifier("groupsDb") ModuleDb db, Reads reads,
             DocumentAccess access, Permissions permissions) {
         return new PendingProviders.DataChangesProvider(db, reads, access, permissions);
     }
 
     @Bean
-    app.mikraal.platform.pending.PendingProvider groupsEnrollmentsPending(app.mikraal.groups.api.Enrollments enrollments) {
+    PendingProviders.EnrollmentsProvider groupsEnrollmentsPending(EnrollmentsJdbc enrollments) {
         return new PendingProviders.EnrollmentsProvider(enrollments);
     }
 
     @Bean
-    app.mikraal.platform.pending.PendingProvider groupsUpdatePeriodsPending(app.mikraal.groups.api.UpdatePeriods periods) {
+    PendingProviders.UpdatePeriodsProvider groupsUpdatePeriodsPending(UpdatePeriodsJdbc periods) {
         return new PendingProviders.UpdatePeriodsProvider(periods);
     }
 
