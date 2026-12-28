@@ -346,27 +346,61 @@ class AnnouncementsJdbc implements Announcements, BoardTask, AutoCloseable {
 
     // --- Kraal ------------------------------------------------------------------------------------------------
 
-    private UUID publisher() {
-        UUID account = account();
-        permissions.require(account, Relations.PUBLISH_ANNOUNCEMENTS, FgaObject.group(CurrentContext.tenantRequired()));
-        return account;
+    /**
+     * What an account writes on the board: everything (the secretary, the group coordination) or only what is for
+     * sections it coordinates and nobody else. {@code sections}, of the active group.
+     */
+    private record Writer(UUID account, boolean everything, Map<UUID, Families.Section> sections) {
+        boolean of(boolean allSections, Collection<UUID> to) {
+            return everything || (!allSections && !to.isEmpty() && sections.keySet().containsAll(to));
+        }
+
+        boolean of(Row a) {
+            return of(a.allSections(), a.sections());
+        }
+    }
+
+    /** Outside the transaction. Empty if it writes for nobody. */
+    private Optional<Writer> writer(UUID account) {
+        boolean everything = permissions.can(account, Relations.PUBLISH_ANNOUNCEMENTS, FgaObject.group(CurrentContext.tenantRequired()));
+        Map<UUID, Families.Section> sections = groups.sections(permissions.objectsWith(account, Relations.PUBLISH_ANNOUNCEMENTS, "section"));
+        return everything || !sections.isEmpty() ? Optional.of(new Writer(account, everything, sections)) : Optional.empty();
+    }
+
+    private Writer writer() {
+        return writer(account()).orElseThrow(Forbidden::new);
+    }
+
+    /** Inside the transaction. One that is also for others answers like a missing one. */
+    private Row written(Writer w, UUID id, boolean lock) {
+        return find(id, lock).filter(w::of).orElseThrow(AnnouncementsJdbc::notFound);
+    }
+
+    /** Nobody writes for a section that is not theirs, nor takes theirs to it. */
+    private static void requireFor(Writer w, Content c) {
+        if (!w.of(c.allSections(), c.sectionIds())) {
+            throw new Forbidden();
+        }
     }
 
     @Override
     public ManagedPage list(String status, UUID before) {
-        publisher();
+        Writer w = writer();
         ZoneId zone = zone();
         return db.tx().readOnly(() -> {
-            if (before != null && find(before, false).isEmpty()) {
-                throw notFound();
+            if (before != null) {
+                written(w, before, false);
             }
             List<Row> page = db.jdbc().sql(FIELDS + """
+                    and (? or (not a.all_sections and a.section_ids <@ ?::uuid[]))
                     and (?::text is null or a.status = ?)
                     and (?::uuid is null or (a.created_at, a.id) < (select b.created_at, b.id from announcement b where b.id = ?))
                     order by a.created_at desc, a.id desc limit ?""")
-                    .params(status, status, before, before, PAGE + 1).query(AnnouncementsJdbc::row).list();
+                    .params(w.everything(), w.sections().keySet().toArray(UUID[]::new), status, status, before, before, PAGE + 1)
+                    .query(AnnouncementsJdbc::row).list();
             boolean more = page.size() > PAGE;
-            return new ManagedPage(managed(more ? page.subList(0, PAGE) : page, zone), more);
+            return new ManagedPage(managed(more ? page.subList(0, PAGE) : page, zone), more, new WritesFor(w.everything(),
+                    w.sections().values().stream().map(x -> new Notices.Section(x.id(), x.name(), x.type())).toList()));
         });
     }
 
@@ -403,9 +437,9 @@ class AnnouncementsJdbc implements Announcements, BoardTask, AutoCloseable {
 
     @Override
     public Detail detail(UUID id) {
-        publisher();
+        Writer w = writer();
         ZoneId zone = zone();
-        Row a = db.tx().readOnly(() -> find(id, false)).orElseThrow(AnnouncementsJdbc::notFound);
+        Row a = db.tx().readOnly(() -> written(w, id, false));
         Audience audience;
         if (a.publishedAt() == null) {
             NoticeAudiences.Reach r = groups.reach(a.allSections(), a.sections());
@@ -492,11 +526,13 @@ class AnnouncementsJdbc implements Announcements, BoardTask, AutoCloseable {
 
     @Override
     public Managed create(UUID id, Content content) {
-        UUID account = publisher();
+        Writer w = writer();
+        UUID account = w.account();
         if (id == null) {
             throw invalid(List.of("id"));
         }
         Content c = checked(content);
+        requireFor(w, c);
         ZoneId zone = zone();
         UUID person = me();
         files.check(c.fileIds(), id);
@@ -530,14 +566,15 @@ class AnnouncementsJdbc implements Announcements, BoardTask, AutoCloseable {
 
     @Override
     public Managed edit(UUID id, long version, Content content) {
-        publisher();
+        Writer w = writer();
         Content c = checked(content);
         ZoneId zone = zone();
         // Before touching any file: whose announcement it is.
-        db.tx().readOnly(() -> find(id, false)).orElseThrow(AnnouncementsJdbc::notFound);
+        db.tx().readOnly(() -> written(w, id, false));
+        requireFor(w, c);
         files.check(c.fileIds(), id);
         return db.tx().inGroup(() -> {
-            Row a = find(id, true).orElseThrow(AnnouncementsJdbc::notFound);
+            Row a = written(w, id, true);
             if (WITHDRAWN.equals(a.status())) {
                 throw new BusinessError("announcement-withdrawn", 409);
             }
@@ -595,11 +632,11 @@ class AnnouncementsJdbc implements Announcements, BoardTask, AutoCloseable {
 
     @Override
     public Managed publish(UUID id, long version, LocalDateTime publishAt) {
-        publisher();
+        Writer w = writer();
         ZoneId zone = zone();
         Instant at = publishAt == null ? null : publishAt.atZone(zone).toInstant();
         return db.tx().inGroup(() -> {
-            Row a = find(id, true).orElseThrow(AnnouncementsJdbc::notFound);
+            Row a = written(w, id, true);
             // A retry, whatever version it carries.
             if (PUBLISHED.equals(a.status()) || (SCHEDULED.equals(a.status()) && a.publishAt().equals(at))) {
                 return managed(id, zone);
@@ -641,10 +678,10 @@ class AnnouncementsJdbc implements Announcements, BoardTask, AutoCloseable {
     /** What waits in the queue is looked at again when it leaves, and a withdrawn one tells nothing. */
     @Override
     public Managed withdraw(UUID id) {
-        publisher();
+        Writer w = writer();
         ZoneId zone = zone();
         return db.tx().inGroup(() -> {
-            Row a = find(id, true).orElseThrow(AnnouncementsJdbc::notFound);
+            Row a = written(w, id, true);
             if (!WITHDRAWN.equals(a.status())) {
                 AnnouncementStateMachine.check(a.status(), WITHDRAWN);
                 db.jdbc().sql("update announcement set status = 'withdrawn', withdrawn_at = ?, updated_at = ?, version = version + 1 where id = ?")
@@ -658,7 +695,7 @@ class AnnouncementsJdbc implements Announcements, BoardTask, AutoCloseable {
 
     @Override
     public Upload startUpload(UUID id, String mimeType, long size, String name) {
-        UUID account = publisher();
+        UUID account = writer().account();
         if (id == null) {
             throw invalid(List.of("id"));
         }
@@ -674,9 +711,12 @@ class AnnouncementsJdbc implements Announcements, BoardTask, AutoCloseable {
 
     @Override
     public Link kraalLink(UUID id, UUID fileId) {
-        UUID account = publisher();
-        db.tx().readOnly(() -> attached(id, fileId).orElseThrow(AnnouncementsJdbc::notFound));
-        return link(account, fileId);
+        Writer w = writer();
+        db.tx().readOnly(() -> {
+            written(w, id, false);
+            return attached(id, fileId).orElseThrow(AnnouncementsJdbc::notFound);
+        });
+        return link(w.account(), fileId);
     }
 
     private Optional<AnnouncementFilesJdbc.Row> attached(UUID id, UUID fileId) {
@@ -694,13 +734,17 @@ class AnnouncementsJdbc implements Announcements, BoardTask, AutoCloseable {
                 db.tx().readOnly(() -> files.row(c.fileId())).map(f -> {
                     // The permission is checked again: a right withdrawn in the meantime, or the announcement, closes the link.
                     boolean can = f.announcement() != null
-                            && (permissions.can(c.accountId(), Relations.PUBLISH_ANNOUNCEMENTS, FgaObject.group(c.tenantId()))
+                            && (writes(f.announcement(), c.accountId())
                                 || seen(f.announcement(), reader(c.accountId())));
                     if (!can) {
                         throw new BusinessError("link-expired", 403);
                     }
                     return files.open(f);
                 })));
+    }
+
+    private boolean writes(UUID id, UUID account) {
+        return writer(account).map(w -> db.tx().readOnly(() -> find(id, false)).filter(w::of).isPresent()).orElse(false);
     }
 
     private boolean seen(UUID id, Reader reader) {

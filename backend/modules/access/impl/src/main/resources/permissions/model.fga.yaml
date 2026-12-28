@@ -263,7 +263,7 @@ tests:
         assertions: { manage_rounds: true, publish_announcements: true, manage_email_account: true }
       - user: "account:pablo"
         object: "group:brezo"
-        assertions: { manage_rounds: false, publish_announcements: false, manage_email_account: false }
+        assertions: { manage_rounds: false, publish_announcements: true, manage_email_account: false }
       - user: "account:irene"
         object: "group:brezo"
         assertions: { manage_rounds: false, publish_announcements: false, manage_email_account: false }
@@ -319,3 +319,29 @@ tests:
       - user: "account:carmen"
         object: "section:cubs-brezo"
         assertions: { send_notices: false, view_notices: false }
+  - name: a section's coordinator writes on the board for theirs; the secretary and the group coordination, for any (package 11)
+    check:
+      - user: "account:irene"
+        object: "section:troop-brezo"
+        assertions: { publish_announcements: true }
+      - user: "account:irene"
+        object: "section:cubs-brezo"
+        assertions: { publish_announcements: false }
+      - user: "account:raul"
+        object: "section:troop-brezo"
+        assertions: { publish_announcements: false }
+      - user: "account:pablo"
+        object: "section:cubs-brezo"
+        assertions: { publish_announcements: true }
+      - user: "account:marta"
+        object: "section:cubs-brezo"
+        assertions: { publish_announcements: true }
+      - user: "account:elena"
+        object: "section:troop-brezo"
+        assertions: { publish_announcements: false }
+      - user: "account:ana"
+        object: "section:troop-brezo"
+        assertions: { publish_announcements: false }
+      - user: "account:tomas"
+        object: "section:troop-brezo"
+        assertions: { publish_announcements: false }

@@ -1,0 +1,24 @@
+meta {
+  name: Pablo withdraws it
+  type: http
+  seq: 58
+}
+
+post {
+  url: {{url}}/v1/kraal/announcements/{{board_troop}}/withdraw
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq withdrawn
+}
+
+docs {
+  Package 11 (S168).
+}

@@ -2,6 +2,9 @@ package app.mikraal.app;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.mikraal.access.api.FgaObject;
+import app.mikraal.access.api.Relations;
+import app.mikraal.access.api.Tuple;
 import app.mikraal.activities.api.BoardTask;
 import app.mikraal.app.testing.SyntheticGroups.Group;
 import app.mikraal.app.testing.Tokens;
@@ -87,8 +90,12 @@ class BoardTest extends NotificationFlowTest {
     }
 
     UUID upload(Group g, byte[] content, String mime, String name) throws Exception {
+        return upload(coordinator(g), content, mime, name);
+    }
+
+    UUID upload(String token, byte[] content, String mime, String name) throws Exception {
         UUID id = Ids.newId();
-        JsonNode u = ok(submit("POST", "/v1/kraal/announcement-files", coordinator(g), "{\"id\":\"" + id + "\",\"mimeType\":\"" + mime
+        JsonNode u = ok(submit("POST", "/v1/kraal/announcement-files", token, "{\"id\":\"" + id + "\",\"mimeType\":\"" + mime
                 + "\",\"size\":" + content.length + ",\"name\":\"" + name + "\"}"));
         HttpRequest.Builder put = HttpRequest.newBuilder(URI.create(u.path("uploadUrl").asString()))
                 .PUT(HttpRequest.BodyPublishers.ofByteArray(content));
@@ -602,8 +609,14 @@ class BoardTest extends NotificationFlowTest {
     // --- Permissions, no session and other groups -------------------------------------------------------------
 
     @Test
-    void only_the_group_coordination_writes_on_the_board_and_every_operation_needs_a_session() throws Exception {
-        Group g = group(1);
+    void only_the_secretary_and_the_coordinations_write_on_the_board_and_every_operation_needs_a_session() throws Exception {
+        Group g = group(2);
+        // A scouter of the section who does not coordinate it.
+        var scouter = g.families().get(1).mother();
+        CurrentContext.with(Context.system(g.id()), () -> {
+            permissions.grant(List.of(new Tuple(FgaObject.account(scouter.account()), Relations.SCOUTER, FgaObject.section(g.cubs()))));
+            return null;
+        });
         JsonNode a = published(g, body(today(MADRID).plusDays(3), ""));
         String create = "{\"id\":\"" + Ids.newId() + "\"," + body(today(MADRID).plusDays(3), "") + "}";
         String file = "{\"id\":\"" + Ids.newId() + "\",\"mimeType\":\"application/pdf\",\"size\":10,\"name\":\"a.pdf\"}";
@@ -613,7 +626,7 @@ class BoardTest extends NotificationFlowTest {
                 {"GET", one + "/attachments/" + Ids.newId() + "/link", null}, {"POST", "/v1/kraal/announcement-files", file}};
         for (String[] r : kraal) {
             assertThat(submit(r[0], r[1], null, r[2]).statusCode()).as(r[0] + r[1]).isEqualTo(401);
-            for (var who : List.of(g.secretary(), g.cubsCoordinator(), g.families().get(0).mother())) {
+            for (var who : List.of(scouter, g.families().get(0).mother())) {
                 problem(submit(r[0], r[1], session(who, g.id()), r[2]), 403, "forbidden");
             }
         }
@@ -628,6 +641,76 @@ class BoardTest extends NotificationFlowTest {
         // The coordination has no child here: its family board is empty.
         assertThat(board(coordinator(g)).path("pinned")).isEmpty();
         problem(app("GET", mine, coordinator(g), null), 404, "not-found");
+    }
+
+    @Test
+    void the_secretary_writes_for_the_whole_group_like_the_coordination() throws Exception {
+        Group g = group(1);
+        String secretary = session(g.secretary(), g.id());
+        LocalDate day = today(MADRID).plusDays(3);
+        JsonNode theirs = published(g, body(day, ""));
+        JsonNode list = ok(get(KRAAL, secretary));
+        assertThat(ids(list.path("announcements"))).containsExactly(id(theirs).toString());
+        assertThat(list.path("writesFor").path("allSections").asBoolean()).isTrue();
+        assertThat(ids(list.path("writesFor").path("sections"))).contains(g.cubs().toString(), g.troop().toString());
+        JsonNode mine = ok(submit("POST", KRAAL, secretary, "{\"id\":\"" + Ids.newId() + "\"," + body(day, "") + "}"));
+        ok(submit("POST", KRAAL + "/" + id(mine) + "/publish", secretary, "{\"version\":1}"));
+        assertThat(ids(board(mother(g, 0)).path("pinned"))).contains(id(mine).toString());
+        ok(submit("POST", KRAAL + "/" + id(theirs) + "/withdraw", secretary, null));
+        // The mailbox stays with the group coordination.
+        problem(get("/v1/kraal/email-account", secretary), 403, "forbidden");
+    }
+
+    @Test
+    void whoever_coordinates_a_section_writes_only_for_it_and_sees_nothing_that_is_for_others() throws Exception {
+        Group g = group(2);
+        toTroop(g, 1);
+        String cubs = session(g.cubsCoordinator(), g.id());
+        LocalDate day = today(MADRID).plusDays(3);
+        String to = "\"title\":\"T\",\"text\":\"T\",\"allSections\":false,\"date\":\"" + day + "\",\"sectionIds\":[%s]";
+        String onlyCubs = to.formatted("\"" + g.cubs() + "\"");
+        String onlyTroop = to.formatted("\"" + g.troop() + "\"");
+        String both = to.formatted("\"" + g.cubs() + "\",\"" + g.troop() + "\"");
+
+        JsonNode mine = ok(submit("POST", KRAAL, cubs, "{\"id\":\"" + Ids.newId() + "\"," + onlyCubs + "}"));
+        String one = KRAAL + "/" + id(mine);
+        UUID file = upload(cubs, PDF, "application/pdf", "a.pdf");
+        JsonNode edited = ok(submit("PUT", one, cubs, "{\"version\":1," + onlyCubs + ",\"fileIds\":[\"" + file + "\"]}"));
+        // Neither for others from the start nor by editing it.
+        for (String other : List.of(onlyTroop, both, body(day, ""))) {
+            problem(submit("POST", KRAAL, cubs, "{\"id\":\"" + Ids.newId() + "\"," + other + "}"), 403, "forbidden");
+            problem(submit("PUT", one, cubs, "{\"version\":" + edited.path("version").asLong() + "," + other + "}"), 403, "forbidden");
+        }
+        ok(submit("POST", one + "/publish", cubs, "{\"version\":" + edited.path("version").asLong() + "}"));
+        assertThat(ids(board(mother(g, 0)).path("pinned"))).containsExactly(id(mine).toString());
+        assertThat(board(mother(g, 1)).path("pinned")).isEmpty();
+        assertThat(ok(get(one, cubs)).path("audience").path("families").asInt()).isEqualTo(1);
+        assertThat(open(ok(get(one + "/attachments/" + file + "/link", cubs)).path("url").asString()).statusCode()).isEqualTo(200);
+
+        // What the coordination wrote for this section alone is also theirs; what is for others too, is not.
+        UUID shared = id(published(g, onlyCubs));
+        for (String other : List.of(onlyTroop, both, body(day, ""))) {
+            UUID f = upload(g, PDF, "application/pdf", "b.pdf");
+            JsonNode o = published(g, other + ",\"fileIds\":[\"" + f + "\"]");
+            String path = KRAAL + "/" + id(o);
+            problem(get(path, cubs), 404, "not-found");
+            problem(get(KRAAL + "?before=" + id(o), cubs), 404, "not-found");
+            problem(submit("PUT", path, cubs, "{\"version\":" + o.path("version").asLong() + "," + onlyCubs + "}"), 404, "not-found");
+            problem(submit("POST", path + "/publish", cubs, "{\"version\":2}"), 404, "not-found");
+            problem(submit("POST", path + "/withdraw", cubs, null), 404, "not-found");
+            problem(get(path + "/attachments/" + f + "/link", cubs), 404, "not-found");
+        }
+        JsonNode list = ok(get(KRAAL, cubs));
+        assertThat(ids(list.path("announcements"))).containsExactly(shared.toString(), id(mine).toString());
+        assertThat(list.path("writesFor").path("allSections").asBoolean()).isFalse();
+        assertThat(ids(list.path("writesFor").path("sections"))).containsExactly(g.cubs().toString());
+        assertThat(ids(ok(get(KRAAL, session(g.troopCoordinator(), g.id()))).path("announcements"))).hasSize(1);
+
+        // A link already given closes when they stop coordinating it.
+        String link = ok(get(one + "/attachments/" + file + "/link", cubs)).path("url").asString();
+        permissions.withdraw(List.of(new Tuple(FgaObject.account(g.cubsCoordinator().account()), Relations.COORDINATOR, FgaObject.section(g.cubs()))));
+        assertThat(open(link).statusCode()).isEqualTo(403);
+        problem(get(KRAAL, cubs), 403, "forbidden");
     }
 
     @Test

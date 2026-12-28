@@ -1,17 +1,17 @@
 meta {
-  name: Pablo cannot open the attachment
+  name: Raúl cannot list
   type: http
-  seq: 38
+  seq: 31
 }
 
 get {
-  url: {{url}}/v1/kraal/announcements/{{board_id}}/attachments/{{board_file}}/link
+  url: {{url}}/v1/kraal/announcements
   body: none
   auth: bearer
 }
 
 auth:bearer {
-  token: {{token_secretary}}
+  token: {{token_troop_scouter}}
 }
 
 assert {
