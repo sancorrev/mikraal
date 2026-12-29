@@ -35,6 +35,7 @@ const FEATHERS = {
   noGroup: { className: s.featherNoGroup, color: undefined },
   record: { className: s.featherRecord, color: "var(--color-lila)" },
   signed: { className: s.featherSigned, color: undefined },
+  sent: { className: s.featherSent, color: undefined },
   choose: { className: s.featherChoose, color: undefined },
   child: { className: s.featherChild, color: undefined },
   invitation: { className: s.featherInvitation, color: "var(--color-lila)" },
@@ -83,6 +84,22 @@ export function Row(props: { href: string; lead?: ReactNode; title: ReactNode; d
       </span>
       <Icon name="chevronRight" size={20} />
     </Link>
+  );
+}
+
+/** The look of a row for something that happens on the same screen. `over`, a line above its title. */
+export function RowButton(props: { onClick: () => void; lead?: ReactNode; over?: ReactNode; title: ReactNode; detail?: ReactNode; plain?: boolean }) {
+  const { plain = true } = props;
+  return (
+    <button type="button" onClick={props.onClick} className={[s.row, s.rowButton, plain ? s.rowPlain : ""].join(" ")}>
+      {props.lead}
+      <span className={s.grow}>
+        {props.over && <span className={s.rowDetail}>{props.over}</span>}
+        <span className={s.rowTitle}>{props.title}</span>
+        {props.detail && <span className={s.rowDetail}>{props.detail}</span>}
+      </span>
+      <Icon name="chevronRight" size={20} />
+    </button>
   );
 }
 

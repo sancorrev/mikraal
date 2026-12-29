@@ -5,8 +5,6 @@ import { Provisional } from "@/components/Provisional";
 
 /** Where the home leads for what is not built yet: it says what will be there and lets the person go back. */
 const PARTS: Record<string, MessageKey> = {
-  salud: "provisional.health",
-  datos: "provisional.data",
   actualizacion: "provisional.update",
   renovacion: "provisional.renewal",
   avisos: "provisional.announcement",

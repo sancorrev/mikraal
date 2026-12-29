@@ -29,7 +29,7 @@ export function DocumentDetail({ memberId, typeId }: { memberId: string; typeId:
       const [whose, detail] = await Promise.all([whoseOf(memberId), documentsApi.detail(memberId, typeId)]);
       return { whose, detail };
     },
-    true,
+    { watch: true },
   );
   const { data } = loaded;
   const signed = data && isSigned(data.detail.document);

@@ -2,13 +2,16 @@
 
 import type { ReactNode } from "react";
 import type { MessageKey } from "@mikraal/common/i18n";
-import { AreaFailed, Pairs, Segments, Title, Zone } from "@/components/inside/pieces";
-import type { useLoaded } from "@/components/inside/useLoaded";
+import { AreaFailed, Pairs, Row, RowIcon, Section, Segments, Title, Zone } from "@/components/inside/pieces";
+import { useLoaded } from "@/components/inside/useLoaded";
 import { useLocale, useT } from "@/components/Locale";
 import { ButtonLink, Icon } from "@/components/ui";
 import { splitRights } from "@/lib/children/describe";
 import type { ChildRecord, Right } from "@/lib/children/types";
-import { longDay } from "@/lib/dates";
+import { dataChangesApi } from "@/lib/data-changes/client";
+import { ANSWER, FIELD_TITLE } from "@/lib/data-changes/describe";
+import { FIELDS, lastResolved, openRequest } from "@/lib/data-changes/request";
+import { dayMonth, dayMonthYear, longDay } from "@/lib/dates";
 import { isSigned, isWaiting } from "@/lib/documents/describe";
 import type { DocumentOverview, FamilyDocument } from "@/lib/documents/types";
 import { ACTING } from "@/lib/me/acting";
@@ -70,6 +73,21 @@ function Documents({ whose, overview }: { whose: Whose; overview: DocumentOvervi
   );
 }
 
+/**
+ * 30 · The way into the health record. Without the date of its last review, as drawn: reading it is opening the record,
+ * which is only done in its own screen (decision S300).
+ */
+export function HealthArea({ place }: { place: string }) {
+  const t = useT();
+  return (
+    <Section title={t("health.section")} className={u.tight}>
+      <Row plain href={`/familia/${place}/salud`} lead={<RowIcon name="document" />} title={t("health.title")} detail={t("health.rowDetail")} />
+    </Section>
+  );
+}
+
+type Datum = Pick<ChildRecord, "birthDate" | "address" | "phone" | "school">;
+
 /** What somebody can and cannot do, with words: for a child, or without one for the person who is looking. */
 export function RightsLines({ rights, child, isMe }: { rights: readonly Right[]; child?: string; isMe?: boolean }) {
   const t = useT();
@@ -97,14 +115,42 @@ export function RightsLines({ rights, child, isMe }: { rights: readonly Right[];
   );
 }
 
-export function PersonData({ record }: { record: Pick<ChildRecord, "birthDate" | "address" | "phone" | "school"> }) {
+/**
+ * 30 · Somebody's data, what of it is under review and how to ask for a change. The request is asked for apart: without it
+ * the record still says which data are under review.
+ */
+export function DataArea({ title, record, place, canChange }: { title: string; record: Datum & { pendingDataFields?: string[] }; place: string; canChange: boolean }) {
+  const t = useT();
+  const locale = useLocale();
+  const { data } = useLoaded(place, () => dataChangesApi.of(place));
+  const open = data && openRequest(data);
+  const answered = data && lastResolved(data);
+  const names = joinNames(locale, FIELDS.filter((f) => (open?.fields ?? record.pendingDataFields ?? []).includes(f)).map((f) => t(FIELD_TITLE[f])));
+  return (
+    <Section title={title}>
+      <PersonData record={record} />
+      {names && (
+        <p className={s.inReview}>
+          <Icon name="clock" />
+          <span><b>{t("data.fieldsInReview", { list: names })}</b>{open && ` ${t("data.askedToChange", { date: dayMonth(locale, open.submittedAt) })}`}</span>
+        </p>
+      )}
+      {!open && answered && (
+        <Row plain href={`/familia/${place}/datos/${answered.id}`} lead={<RowIcon name="document" />} title={t("data.lastAnswer")} detail={`${t(ANSWER[answered.status])} · ${dayMonthYear(locale, answered.resolvedAt ?? answered.submittedAt)}`} />
+      )}
+      {canChange && <ButtonLink href={`/familia/${place}/datos/cambiar`} kind="quiet" arrow>{t("data.change")}</ButtonLink>}
+    </Section>
+  );
+}
+
+function PersonData({ record }: { record: Datum }) {
   const t = useT();
   const locale = useLocale();
   const pairs: (readonly [string, string])[] = [[t("child.birth"), longDay(locale, record.birthDate)]];
   if (record.address) {
     pairs.push([t("child.address"), record.address.line], [t("child.town"), `${record.address.postalCode} ${record.address.municipality}`]);
   }
-  if (record.phone) pairs.push([t("child.phone"), record.phone]);
+  if (record.phone) pairs.push([t("child.phone"), record.phone.replaceAll(" ", "\u00a0")]);
   if (record.school) pairs.push([t("child.school"), record.school]);
   return <Pairs pairs={pairs} />;
 }

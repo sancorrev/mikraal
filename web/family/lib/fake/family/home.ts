@@ -1,7 +1,9 @@
 import type { FamilyHome, HomeInReview, HomeMember, HomePendingItem } from "../../home/types";
 import { list as enrollments } from "../enrollments";
 import { Problem } from "../server";
+import { openChangeOf } from "./data-changes";
 import { documentOf } from "./documents";
+import { pendingOf } from "./health";
 import { activeChildren, myName, personWith, worldOf } from "./state";
 
 /** What each kind weighs in the queue of the example. The real order is the backend's. */
@@ -39,6 +41,15 @@ export function home(sessionId: string | undefined, memberId?: string): FamilyHo
         } else rows.set(key, { kind, members: [member], reference, deadline: null, overdue: false, mandatory: true, since: null, target });
       }
     }
+  }
+  for (const child of all.filter((c) => (!memberId || c.id === memberId) && c.myRights.includes("view"))) {
+    const change = pendingOf(w, child);
+    // Never what it says: only that there is one.
+    const target = { screen: "health", memberIds: [child.id], referenceId: null, forMe: isMe(child) };
+    const asked = openChangeOf(w, child);
+    const members = [{ id: child.id, name: child.name, isMe: isMe(child) }];
+    if (asked) inGroupHands.push({ kind: "data-change-in-review", members, reference: null, since: asked.submittedAt, target: { ...target, screen: "data-change", referenceId: asked.id } });
+    if (change) inGroupHands.push({ kind: "health-in-review", members, reference: null, since: change.submittedAt, target });
   }
   if (!w.failing.includes("enrollments") && !memberId) {
     for (const e of enrollments(sessionId).enrollments) {

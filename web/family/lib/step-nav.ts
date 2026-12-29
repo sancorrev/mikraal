@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
+import { flushSync } from "react-dom";
 
 /**
  * Moving between the steps of the application: a sideways slide of 280 ms (guia-app.md), done with the
@@ -21,7 +22,7 @@ export function routeChanged(pathname: string) {
 }
 
 /** Whether the previous page of this tab is one of the app's places, and not signing in or an address opened from outside. */
-const cameFromInside = () => /^\/(inicio|familia|firmar|entregar|invitaciones)(\/|$)/.test(visited[visited.length - 2] ?? "");
+const cameFromInside = () => /^\/(inicio|familia|firmar|entregar|revisar|invitaciones)(\/|$)/.test(visited[visited.length - 2] ?? "");
 
 type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => Promise<void>) => { finished: Promise<void> };
@@ -47,6 +48,19 @@ function slide(direction: "forward" | "back", navigate: () => void) {
   transition.finished.finally(() => delete root.dataset.step).catch(() => undefined);
 }
 
+/** The same slide between two steps of one page, that are not in the address. */
+function change(direction: "forward" | "back", update: () => void) {
+  const doc = document as ViewTransitionDocument;
+  if (!doc.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    update();
+    return;
+  }
+  const root = document.documentElement;
+  root.dataset.step = direction;
+  const transition = doc.startViewTransition(async () => flushSync(update));
+  transition.finished.finally(() => delete root.dataset.step).catch(() => undefined);
+}
+
 const pathOf = (href: string) => href.split(/[?#]/)[0];
 
 export function useStepNav() {
@@ -59,6 +73,9 @@ export function useStepNav() {
         slide("back", () => (visited[visited.length - 2] === pathOf(href) ? router.back() : router.push(href))),
       /** Closing something opened from several places: to where the person was, or to [href] if they came from outside. */
       leave: (href: string) => (cameFromInside() ? router.back() : router.replace(href)),
+      /** To a page in particular, that takes the place of this one: with the browser's own «back» if that is where it leads. */
+      land: (href: string) => (visited[visited.length - 2] === pathOf(href) ? router.back() : router.replace(href)),
+      change,
       /** Without leaving the page in history (14: there is no going back to the form). */
       replace: (href: string, direction: "forward" | "back" = "forward") => slide(direction, () => router.replace(href)),
     }),

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { MessageKey } from "@mikraal/common/i18n";
 import { CloseLink } from "@/components/inside/CloseLink";
+import { DayField } from "@/components/inside/DayField";
 import { Title } from "@/components/inside/pieces";
 import { Loading, LoadFailed } from "@/components/inside/states";
 import { useLoaded } from "@/components/inside/useLoaded";
@@ -20,7 +21,6 @@ import { errorMessage } from "@/lib/errors";
 import { ApiError } from "@/lib/http";
 import { uuidv7 } from "@/lib/uuid";
 import { whoseOf, type Whose } from "@/lib/whose";
-import { ExpiryField } from "./ExpiryField";
 import { AddPages, PageGrid } from "./PageGrid";
 import u from "@/components/inside/inside.module.css";
 import f from "../../../../family.module.css";
@@ -220,7 +220,8 @@ function Delivery({ whose, detail, back }: { whose: Whose; detail: FamilyDocumen
         {error && <Notice>{t(error)}</Notice>}
       </div>
       {needsDate && (
-        <ExpiryField
+        <DayField
+          label={t("deliver.expiry")}
           value={expiresOn}
           error={dateError && t(dateError)}
           onChange={(value) => {

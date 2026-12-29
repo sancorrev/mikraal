@@ -55,6 +55,12 @@
   color: var(--color-tinta);
 }
 .fieldError { outline: 2px solid var(--color-tinta); outline-offset: 0; }
+.fieldWhite { background: var(--color-blanco); }
+.fieldLong { align-items: flex-start; min-height: 104px; }
+.fieldArea {
+  display: block; width: 100%; min-height: 48px; padding: 0; border: 0; outline: 0; resize: none; background: transparent; color: var(--color-tinta);
+  font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; field-sizing: content;
+}
 .errorText {
   display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; color: var(--color-tinta);
   font: var(--texto-ayuda-peso) var(--texto-ayuda-tamano) / var(--texto-ayuda-linea) var(--texto-ayuda-fuente);
@@ -89,6 +95,18 @@
   background: var(--color-gris-control); color: transparent; transition: background 120ms;
 }
 .check[aria-checked="true"] .checkBox { background: var(--color-morado); color: var(--color-blanco); }
+.checkRow {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 12px 16px; border: 0; cursor: pointer; text-align: left;
+  border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control); background: var(--color-gris); color: var(--color-tinta); transition: background 120ms;
+}
+.checkRow[aria-checked="true"] { background: var(--color-lila); }
+.checkRow[aria-checked="true"] .checkBox { background: var(--color-morado); color: var(--color-blanco); }
+.checkRow[aria-checked="true"] .help { color: var(--color-tinta); }
+.checkRow.checkBare, .checkRow.checkBare[aria-checked="true"] { min-height: 60px; padding: 0; background: none; border-radius: 0; }
+.checkRow.checkBare[aria-checked="true"] .help { color: var(--color-tinta-suave); }
+.checkText { flex: 1 1 auto; min-width: 0; }
+.checkTitle { display: block; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; overflow-wrap: break-word; }
+.checkText .help { display: block; overflow-wrap: break-word; }
 .switch {
   display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%;
   min-height: 52px; padding: 8px 0; border: 0; background: transparent; cursor: pointer; text-align: left;
@@ -158,6 +176,6 @@
 .feather { display: block; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .button, .square, .field, .option, .checkBox, .track, .thumb { transition: none; }
+  .button, .square, .field, .option, .checkRow, .checkBox, .track, .thumb { transition: none; }
   .button:active, .square:active { transform: none; }
 }

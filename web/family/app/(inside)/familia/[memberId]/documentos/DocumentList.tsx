@@ -24,7 +24,7 @@ export function DocumentList({ memberId }: { memberId: string }) {
       const [whose, overview] = await Promise.all([whoseOf(memberId), documentsApi.of(memberId)]);
       return { whose, overview };
     },
-    true,
+    { watch: true },
   );
   const { data } = loaded;
   const { onlyMe } = useInside();
@@ -113,7 +113,7 @@ function useDetail() {
 
 /** What is signed opens its text and its signature; what is delivered, its detail (README of the proposals, 24). */
 const placeOf = (d: FamilyDocument, whose: Whose) =>
-  isSigned(d) ? `/firmar/${d.type.id}/${whose.id}` : d.type.documentClass === "form" ? "/pronto/salud" : `/familia/${whose.place}/documentos/${d.type.id}`;
+  isSigned(d) ? `/firmar/${d.type.id}/${whose.id}` : d.type.documentClass === "form" ? `/familia/${whose.place}/salud` : `/familia/${whose.place}/documentos/${d.type.id}`;
 
 function DocumentRow({ document: d, whose, plain }: { document: FamilyDocument; whose: Whose; plain: boolean }) {
   const detail = useDetail()(d);

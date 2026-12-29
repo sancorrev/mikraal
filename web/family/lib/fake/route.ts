@@ -47,6 +47,7 @@ export async function fake(
   }
   const secure = new URL(request.url).protocol === "https:";
   const keepSession = (response: NextResponse) => {
+    response.headers.set("Cache-Control", "no-store");
     if (options.endSession) response.cookies.delete(SESSION_COOKIE);
     else if (isNew && sessionId) response.cookies.set(SESSION_COOKIE, sessionId, { httpOnly: true, sameSite: "lax", secure, path: "/" });
     return response;

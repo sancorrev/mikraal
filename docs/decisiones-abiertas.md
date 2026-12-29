@@ -300,6 +300,15 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | S289 | Documentos que no han cargado | En la tarjeta: «No ha cargado cómo están sus documentos», sin segmentos ni «te toca», y «Volver a cargar» debajo | Pantallas de dentro, 29 dic |
 | S290 | Cambio de grupo desde otra pestaña | El grupo abierto es de la sesión. Con varios grupos se vuelve a preguntar al regresar a la app; si ha cambiado, no queda nada del anterior | Pantallas de dentro, 29 dic |
 | S291 | Estados sin dibujar de la parte 2 | 20 sin cargar, con invitación y con errores en los datos; 21 sin contraseña; 22 anulada, de otro correo, menor de 18, titular, «¿No eres tú?» y sin conexión; 16, documentos del titular, y nadie que actúe por él. Hechos con los componentes que hay. **Pendientes de visto bueno** | Pantallas de dentro, 29 dic |
+| S300 | Salud en la ficha de la persona | La fila dice «Alergias, medicación y a quién llamar» y no la fecha de la última revisión: para saberla habría que pedir la ficha de salud por adelantado, y pedirla deja rastro en quién la ha abierto | Pantallas de dentro, 29 dic |
+| S301 | Dos personas cambian lo mismo a la vez | Salud y cambios de datos se vuelven a leer justo antes de enviar. Si algo no es como estaba en pantalla, no se envía nada, se explica y se deja lo escrito. Reduce el riesgo, pero no lo quita: el contrato no trae una versión con la que el servidor pueda rechazarlo | Pantallas de dentro, 29 dic |
+| S302 | De dónde parte otro cambio de salud | De lo que está en revisión; si no hay, de lo aprobado; y si aún no hay nada aprobado, de lo que se rechazó, para no escribirlo todo otra vez | Pantallas de dentro, 29 dic |
+| S303 | Salud a medio escribir | Solo en memoria. Se pierde al salir, y la pantalla avisa antes. También se quita al cambiar de grupo y al cerrar sesión | Pantallas de dentro, 29 dic |
+| S304 | A quién llamar, sin contestar | También se puede dejar sin contestar, como el resto. La ficha lo dice en lila | Pantallas de dentro, 29 dic |
+| S305 | Cambio de datos a medio escribir | Tampoco se guarda en el móvil, aunque no sea salud y CLAUDE.md permita guardar borradores: es corto, lleva datos de un menor y así no hay que borrarlo | Pantallas de dentro, 29 dic |
+| S306 | Domicilio de varios hijos | Una solicitud por hijo, porque el contrato es por persona. Si una llega y otra no, se dice cuál falta y solo se repite esa | Pantallas de dentro, 29 dic |
+| S307 | Respuesta a un cambio de datos | Tiene su propia pantalla. Se llega desde el inicio mientras está en revisión y, después, desde la fila «Respuesta al último cambio» de la ficha, que no está dibujada | Pantallas de dentro, 29 dic |
+| S308 | Vaciar un dato | Borrar el teléfono, el colegio o el domicilio pide quitarlo, si el servidor lo admite. El nombre, los apellidos y el nacimiento no se pueden vaciar | Pantallas de dentro, 29 dic |
 
 ## Diferencias entre documentos ya resueltas
 

@@ -5,7 +5,7 @@ import { useLocale, useT } from "@/components/Locale";
 import { ButtonLink } from "@/components/ui";
 import { weekdayDate } from "@/lib/dates";
 import { shortName } from "@/lib/groups/names";
-import { inReviewPlace, inReviewTitle, pendingPlace, pendingText } from "@/lib/home/describe";
+import { inReviewPlace, inReviewTitle, isRecordChange, pendingPlace, pendingText } from "@/lib/home/describe";
 import type { HomeInReview, HomeMember, HomePendingItem } from "@/lib/home/types";
 import { joinNames } from "@/lib/people";
 import u from "@/components/inside/inside.module.css";
@@ -71,10 +71,13 @@ function HandsRow({ item }: { item: HomeInReview }) {
   const names = useNames()(item.members);
   const isPlace = item.target.screen === "enrollment";
   const date = weekdayDate(locale, item.since);
-  const title = isPlace && names ? t("home.placeFor", { name: names }) : (!isPlace && item.reference?.name) || t(inReviewTitle(item));
+  // Of a change in the record, only that there is one: never whether it is of health or of data (33 of the proposals).
+  const isChange = isRecordChange(item);
+  const change = item.target.forMe ? t("home.changeOfMine") : t("home.changeOf", { name: names });
+  const title = isChange ? change : isPlace && names ? t("home.placeFor", { name: names }) : (!isPlace && item.reference?.name) || t(inReviewTitle(item));
   const detail = isPlace
     ? [item.reference && shortName(item.reference.name), t("home.sentOn", { date })]
-    : [names, t("home.inReviewSince", { date })];
+    : [isChange ? "" : names, t("home.inReviewSince", { date })];
   return <li><Row plain href={inReviewPlace(item)} lead={<RowIcon name="clock" />} title={title} detail={detail.filter(Boolean).join(" · ")} /></li>;
 }
 

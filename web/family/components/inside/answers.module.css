@@ -1,0 +1,13 @@
+/* A pair of answers (19, 28 and 31). Measures from docs/diseno/app/propuestas/fuente/propuestas.css. */
+.answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 10px; }
+.answer {
+  min-height: 96px; padding: 14px 16px; border: 0; cursor: pointer; text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control); background: var(--color-gris); color: var(--color-tinta);
+  font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; transition: background 120ms, color 120ms;
+}
+.dot { width: 28px; height: 28px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--color-gris-control); }
+.low .answer { min-height: 60px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; padding: 12px 10px; }
+.white .answer { background: var(--color-blanco); }
+.answers .answer[aria-checked="true"] { background: var(--color-morado); color: var(--color-blanco); }
+.answer[aria-checked="true"] .dot { background: var(--color-blanco); color: var(--color-morado); }
+@media (prefers-reduced-motion: reduce) { .answer { transition: none; } }

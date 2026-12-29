@@ -27,7 +27,7 @@ async function load(): Promise<{ home: FamilyHome; invitations?: PendingInvitati
 /** 26 · Inicio without a group: an invitation first, then what is half done, then what the group has. */
 export function NoGroupHome() {
   const t = useT();
-  const loaded = useLoaded("no-group", load, true);
+  const loaded = useLoaded("no-group", load, { watch: true });
   if (!loaded.data) {
     return (
       <WithBar busy={loaded.loading}>

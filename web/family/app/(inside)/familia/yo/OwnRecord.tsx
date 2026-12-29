@@ -14,7 +14,7 @@ import { ownRecordApi } from "@/lib/me/client";
 import { ME, type Authorization, type MyRecord } from "@/lib/me/types";
 import { fullName, initials, relationshipText } from "@/lib/people";
 import { whoseMine } from "@/lib/whose";
-import { DocumentsArea, PersonData, RecordTop, RightsLines } from "../record-parts";
+import { DataArea, DocumentsArea, HealthArea, RecordTop, RightsLines } from "../record-parts";
 import u from "@/components/inside/inside.module.css";
 import s from "../family.module.css";
 
@@ -51,6 +51,7 @@ export function OwnRecordView(props: { record: MyRecord; top: ReactNode; stale: 
       <div className={[u.sheet, s.sheet].join(" ")}>
         {props.stale}
         <DocumentsArea loaded={documents} whose={whoseMine(record)} />
+        <HealthArea place={ME} />
         <Section title={t("me.acting")}>
           {record.authorizations.length > 0 ? (
             <>
@@ -61,7 +62,7 @@ export function OwnRecordView(props: { record: MyRecord; top: ReactNode; stale: 
             <p>{t("me.nobodyActs")}</p>
           )}
         </Section>
-        <Section title={t("me.data")}><PersonData record={record} /></Section>
+        <DataArea title={t("me.data")} record={record} place={ME} canChange />
         {props.children}
       </div>
     </WithBar>

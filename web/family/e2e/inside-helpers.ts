@@ -76,3 +76,40 @@ export const smallTargets = (page: Page) =>
       .filter(({ box }) => box.width < 47.9 || box.height < 47.9)
       .map(({ name, box }) => `${name}: ${Math.round(box.width)}×${Math.round(box.height)}`);
   });
+
+export const healthPlace = (whose: string) => `/familia/${whose}/salud`;
+
+/** Everything the browser has written down on its own: storage, databases, caches, the address, the title and the state of the history. */
+export const writtenDown = (page: Page) =>
+  page.evaluate(async () => {
+    const databases = await Promise.all(
+      (await indexedDB.databases()).map(
+        ({ name }) =>
+          new Promise<unknown[]>((resolve, reject) => {
+            const open = indexedDB.open(name!);
+            open.onerror = () => reject(open.error);
+            open.onsuccess = async () => {
+              const db = open.result;
+              const all = await Promise.all(
+                [...db.objectStoreNames].map(
+                  (store) =>
+                    new Promise<unknown>((done, fail) => {
+                      const read = db.transaction(store).objectStore(store).getAll();
+                      read.onsuccess = () => done(read.result);
+                      read.onerror = () => fail(read.error);
+                    }),
+                ),
+              );
+              db.close();
+              resolve(all);
+            };
+          }),
+      ),
+    );
+    const cached: string[] = [];
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name);
+      for (const request of await cache.keys()) cached.push(request.url, await (await cache.match(request))!.clone().text());
+    }
+    return [JSON.stringify({ ...localStorage }), JSON.stringify({ ...sessionStorage }), JSON.stringify(databases), ...cached, location.href, document.title, JSON.stringify(history.state), document.cookie].join("\n");
+  });

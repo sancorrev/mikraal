@@ -9,7 +9,7 @@ import { childrenApi } from "@/lib/children/client";
 import type { SeenGuardian } from "@/lib/children/types";
 import { documentsApi } from "@/lib/documents/client";
 import { fullName, initials, relationshipText } from "@/lib/people";
-import { DocumentsArea, PersonData, RecordTop, RightsLines } from "../record-parts";
+import { DataArea, DocumentsArea, HealthArea, RecordTop, RightsLines } from "../record-parts";
 import u from "@/components/inside/inside.module.css";
 import s from "../family.module.css";
 
@@ -37,11 +37,12 @@ export function Record({ memberId }: { memberId: string }) {
       <div className={[u.sheet, s.sheet].join(" ")}>
         <Staleness at={record.at} error={record.error} />
         <DocumentsArea loaded={documents} whose={{ ...data, place: data.id, isMe: false }} />
+        <HealthArea place={data.id} />
         <Section title={t("child.guardians", { name: data.name })}>
           <ul className={u.cards}>{data.guardians.map((g) => <li key={g.personId}><Guardian guardian={g} child={data.name} /></li>)}</ul>
           <p className={u.help}>{t("child.custody")}</p>
         </Section>
-        <Section title={t("child.data")}><PersonData record={data} /></Section>
+        <DataArea title={t("child.data")} record={data} place={data.id} canChange={data.myRights.includes("documents")} />
       </div>
     </WithBar>
   );

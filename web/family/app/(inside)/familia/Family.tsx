@@ -59,7 +59,7 @@ async function load(): Promise<Everybody> {
 
 function InGroup({ group }: { group: InsideGroup }) {
   const t = useT();
-  const { data, at, error, loading, reload } = useLoaded(group.id, load, true);
+  const { data, at, error, loading, reload } = useLoaded(group.id, load, { watch: true });
   // Somebody who only has their own record: it and the account are one screen.
   if (data?.me && data.mine.children.length === 0) {
     return (
@@ -100,7 +100,7 @@ function People({ mine: { children }, me, reload, loading }: Everybody & { reloa
 
 function MyCard({ record }: { record: MyRecord }) {
   const t = useT();
-  const { data, loading } = useLoaded(record.id, () => documentsApi.of(ME), true);
+  const { data, loading } = useLoaded(record.id, () => documentsApi.of(ME), { watch: true });
   return <PersonCard isMe href={`/familia/${ME}`} name={t("family.me")} section={record.section?.name} documents={data && countOf(data)} loading={loading} />;
 }
 
@@ -124,7 +124,7 @@ function ChildCard({ child }: { child: Child }) {
 /** Not drawn: an invitation to another group for somebody who already has one, with the row of the home without a group. */
 function Invitations() {
   const t = useT();
-  const { data, error, loading, reload } = useLoaded("invitations", invitationsApi.pending, true);
+  const { data, error, loading, reload } = useLoaded("invitations", invitationsApi.pending, { watch: true });
   if (!data) {
     if (error === undefined) return null;
     return <AreaFailed title={t("home.areaFailed", { area: t("home.area.invitations") })} retry={reload} busy={loading} />;

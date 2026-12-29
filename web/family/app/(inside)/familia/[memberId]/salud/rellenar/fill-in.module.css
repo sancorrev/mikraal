@@ -1,0 +1,12 @@
+/* 28. Measures from docs/diseno/app/propuestas/fuente. */
+.optional { font-weight: 400; }
+.items { display: flex; flex-direction: column; gap: 28px; }
+.items > h2 { margin-bottom: -14px; }
+.item { display: flex; flex-direction: column; gap: 10px; }
+.carries { display: flex; flex-direction: column; gap: 12px; padding-top: 18px; }
+.carries h3 { margin: 0; font: 600 1.25rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.contacts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.contact { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: var(--radio-tarjeta); background: var(--color-gris); }
+.order { display: flex; gap: 8px; }
+.order button { background: var(--color-blanco); }
+.order button:last-child { margin-left: auto; }

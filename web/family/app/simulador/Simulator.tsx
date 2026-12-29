@@ -34,6 +34,16 @@ const FAMILY_LABELS: Record<FamilyName, string> = {
   "varios-grupos": "En dos grupos",
   titular: "Lleva su propia ficha",
   "titular-con-hijos": "Su ficha y la de sus hijos",
+  "salud-rellenada": "Salud rellenada",
+  "salud-en-revision": "Salud: un cambio en revisión",
+  "salud-ajustada": "Salud: el grupo cambió algo",
+  "salud-rechazada": "Salud: un cambio rechazado",
+  "salud-ilegible": "Salud: lo anterior no se puede leer",
+  "salud-solo-ver": "Salud: solo verla",
+  "datos-en-revision": "Datos: un cambio en revisión",
+  "datos-en-parte": "Datos: aprobado en parte",
+  "datos-rechazados": "Datos: no aprobado",
+  "datos-aprobados": "Datos: aprobado",
 };
 
 /** A tool for trying the screens, in Spanish because only the team sees it. Not a designed screen. */

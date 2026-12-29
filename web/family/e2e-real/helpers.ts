@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
+import type { Family } from "../../e2e-support/group";
 
 const MAILBOX = "http://localhost:8025";
 const BACKEND = process.env.MIKRAAL_API_URL ?? "http://localhost:8080";
@@ -133,4 +134,24 @@ export async function readableStorage(page: Page) {
       cachedText,
     };
   });
+}
+
+/** Signed in through the provider, in the home of the group. */
+export async function enter(page: Page, family: Family) {
+  await page.goto("/entrar");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await signInAtProvider(page, family.email);
+  await expect(page.getByRole("heading", { name: "Hola, Madre" })).toBeVisible();
+}
+
+/** Nothing of theirs is left where the page can read it, nor in the address. */
+export async function nothingPersonal(page: Page, family: Family, ...more: string[]) {
+  const kept = await readableStorage(page);
+  for (const p of [family.email, family.surnames, ...family.children.map((c) => c.name), ...more]) {
+    expect(kept.plain).not.toContain(p);
+    expect(kept.cachedText).not.toContain(p);
+    expect(decodeURIComponent(page.url())).not.toContain(p);
+  }
+  expect(kept.cached.every((p) => p === "/" || p === "/manifest.webmanifest" || /^\/(_next\/static|brand|icons)\//.test(p))).toBe(true);
+  expect(Object.values(kept.databases).flat()).toEqual([]);
 }

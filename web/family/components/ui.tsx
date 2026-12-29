@@ -5,6 +5,8 @@ import s from "./ui.module.css";
 /** Stroke icons of the design (24 units, stroke 1.75), with the path data from docs/diseno/app/fuente. */
 const ICONS = {
   arrowRight: ["M5 12h14", "m12 5 7 7-7 7"],
+  arrowUp: ["m5 12 7-7 7 7", "M12 19V5"],
+  arrowDown: ["M12 5v14", "m19 12-7 7-7-7"],
   chevronLeft: ["m15 18-6-6 6-6"],
   chevronRight: ["m9 18 6-6-6-6"],
   check: ["M20 6 9 17l-5-5"],
@@ -38,6 +40,7 @@ const ICONS = {
   download: ["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "m7 10 5 5 5-5", "M12 15V3"],
   attention: ["M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20", "M12 8v4", "M12 16h.01"],
   alert: ["M12 8v4", "M12 16h.01", "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18"],
+  document: ["M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", "M14 2v4a2 2 0 0 0 2 2h4"],
   search: ["M11 3a8 8 0 1 0 0 16 8 8 0 1 0 0-16", "m21 21-4.3-4.3"],
   qr: [
     "M4 3h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z",

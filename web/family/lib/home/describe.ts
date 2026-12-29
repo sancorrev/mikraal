@@ -32,11 +32,12 @@ export const pendingText = (item: Pick<HomePendingItem, "kind">) => PENDING[item
 
 const IN_REVIEW: Record<string, MessageKey> = {
   "document-in-review": "home.kind.document",
-  "health-in-review": "home.kind.health",
-  "data-change-in-review": "home.kind.data",
   "enrollment-in-review": "home.kind.enrollment",
 };
 export const inReviewTitle = (item: Pick<HomeInReview, "kind">): MessageKey => IN_REVIEW[item.kind] ?? "home.kind.unknown";
+
+/** A change to somebody's record, of health or of data. */
+export const isRecordChange = (item: Pick<HomeInReview, "kind">) => item.kind === "health-in-review" || item.kind === "data-change-in-review";
 
 /** The areas that can fail, in the person's words. */
 const AREAS: Record<string, MessageKey> = {
@@ -53,8 +54,6 @@ export const areaName = (key: string): MessageKey => AREAS[key] ?? "home.area.ot
 
 /** The part of the app each screen of the contract is in, while it is not built (see app/pronto). */
 const LATER: Record<string, string> = {
-  health: "salud",
-  "data-change": "datos",
   "update-period": "actualizacion",
   renewal: "renovacion",
   announcement: "avisos",
@@ -72,6 +71,8 @@ function placeOf(target: HomeTarget, document: (memberId: string, typeId: string
     // The same document of several children: each one has its own, so the person says whose first.
     return others.length > 0 ? `/entregar/${referenceId}/${target.memberIds.join("/")}` : document(target.forMe ? ME : first, referenceId);
   }
+  if (screen === "data-change" && first && referenceId) return `/familia/${target.forMe ? ME : first}/datos/${referenceId}`;
+  if (screen === "health" && first) return `/familia/${target.forMe ? ME : first}/salud`;
   return LATER[screen] ? `/pronto/${LATER[screen]}` : "/inicio";
 }
 

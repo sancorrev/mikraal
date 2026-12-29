@@ -20,7 +20,7 @@ export function AnyInvitation() {
 function Look({ email }: { email: string }) {
   const t = useT();
   const router = useRouter();
-  const { data, error, loading, reload } = useLoaded("invitations", invitationsApi.pending, true);
+  const { data, error, loading, reload } = useLoaded("invitations", invitationsApi.pending, { watch: true });
   const first = data?.[0]?.id;
   useEffect(() => {
     if (first) router.replace(`/invitaciones/${first}`);

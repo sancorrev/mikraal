@@ -1,0 +1,2 @@
+.cover { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: var(--color-morado); }
+.mark { width: 96px; height: 96px; }

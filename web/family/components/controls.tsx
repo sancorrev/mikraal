@@ -1,25 +1,27 @@
 "use client";
 
-import { useId, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { Icon } from "./ui";
 import s from "./ui.module.css";
 
 type FieldProps = {
-  label: string;
+  label: ReactNode;
   /** Message under the field, with the 2 ring in `tinta`. */
   error?: string;
   /** Ring without its own message, when one message below covers several fields (sign-in). */
   invalid?: boolean;
   trailing?: React.ReactNode;
+  /** On a grey card. */
+  white?: boolean;
 } & InputHTMLAttributes<HTMLInputElement>;
 
 export function Field(props: FieldProps) {
-  const { label, error, invalid, trailing, "aria-describedby": describedBy, ...input } = props;
+  const { label, error, invalid, trailing, white, "aria-describedby": describedBy, ...input } = props;
   const id = useId();
   const bad = Boolean(error) || invalid;
   return (
     <div>
-      <div className={[s.field, bad ? s.fieldError : ""].join(" ")}>
+      <div className={[s.field, white ? s.fieldWhite : "", bad ? s.fieldError : ""].join(" ")}>
         <span className={s.fieldBody}>
           <label htmlFor={id} className={s.fieldLabel}>{label}</label>
           <input
@@ -38,6 +40,20 @@ export function Field(props: FieldProps) {
           <span>{error}</span>
         </p>
       )}
+    </div>
+  );
+}
+
+/** Several lines, as «Qué hacer» in the health record. It grows with what is written where the browser can. */
+export function LongField(props: { label: ReactNode } & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const { label, ...area } = props;
+  const id = useId();
+  return (
+    <div className={[s.field, s.fieldLong].join(" ")}>
+      <span className={s.fieldBody}>
+        <label htmlFor={id} className={s.fieldLabel}>{label}</label>
+        <textarea id={id} rows={2} className={s.fieldArea} {...area} />
+      </span>
     </div>
   );
 }
@@ -137,6 +153,19 @@ export function Checkbox(props: { label: string; checked: boolean; onChange: (v:
     <button type="button" role="checkbox" aria-checked={props.checked} onClick={() => props.onChange(!props.checked)} className={s.check}>
       <span aria-hidden="true" className={s.checkBox}><Icon name="check" size={18} /></span>
       <span>{props.label}</span>
+    </button>
+  );
+}
+
+/** A row that is marked, with a detail under its name (28 B). `bare`, without its background (30). */
+export function CheckRow(props: { bare?: boolean; title: string; detail?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  return (
+    <button type="button" role="checkbox" aria-checked={props.checked} disabled={props.disabled} onClick={() => props.onChange(!props.checked)} className={[s.checkRow, props.bare ? s.checkBare : ""].join(" ")}>
+      <span aria-hidden="true" className={s.checkBox}><Icon name="check" size={18} /></span>
+      <span className={s.checkText}>
+        <span className={s.checkTitle}>{props.title}</span>
+        {props.detail && <span className={s.help}>{props.detail}</span>}
+      </span>
     </button>
   );
 }

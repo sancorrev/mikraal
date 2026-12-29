@@ -75,3 +75,7 @@
 .dot { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--color-gris-control); }
 .bigOption[aria-checked="true"] .dot { background: var(--color-blanco); color: var(--color-morado); }
 .optionHelp { display: block; margin-top: 4px; font: 500 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+
+/* 30 · Under somebody's data. */
+.inReview { display: flex; align-items: flex-start; gap: 10px; }
+.inReview b { font-weight: 600; }

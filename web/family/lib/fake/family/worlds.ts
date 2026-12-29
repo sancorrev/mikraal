@@ -1,10 +1,12 @@
 import type { Right } from "../../children/types";
+import type { Address, DataChange } from "../../data-changes/types";
 import type { Authorization } from "../../me/types";
 import type { ChangeRequest, DocumentFile, FamilyDocumentType } from "../../documents/types";
 import type { SectionSummary } from "../../enrollment/types";
 import type { PendingInvitation } from "../../invitations/types";
 import type { FamilySignature } from "../../signatures/types";
 import { FAKE_GROUPS } from "../groups";
+import { adjustedHealth, approvedHealth, firstHealthInReview, healthInReview, MARIO_CONTENT, NORA_CONTENT, rejectedHealth, SOFIA_CONTENT, unreadableHealth, type FakeHealth } from "./health-samples";
 import type { FamilyName } from "./names";
 
 export interface FakeChild {
@@ -17,7 +19,9 @@ export interface FakeChild {
   inGroupSince: string;
   /** What this account can do. */
   myRights: Right[];
-  address: { line: string; postalCode: string; municipality: string };
+  address: Address;
+  phone?: string;
+  school?: string;
 }
 
 /** The account's own record. */
@@ -47,6 +51,12 @@ export interface World {
   requests: ChangeRequest[];
   signatures: FamilySignature[];
   texts: Record<string, FakeText>;
+  /** By person, the oldest first. */
+  dataChanges: Record<string, DataChange[]>;
+  /** By person. Whoever is not here has never filled it in. */
+  health: Record<string, FakeHealth>;
+  /** Whose record this account has opened. */
+  healthOpened: Set<string>;
   invitations: FakeInvitation[];
   /** Those that cannot be accepted any more, with the code the server answers. */
   closedInvitations: Record<string, string>;
@@ -76,8 +86,8 @@ export const SERGIO_RIGHTS: Right[] = ["view", "documents", "notices", "pickup"]
 const ADDRESS = { line: "Calle Inventada 1, 2.º B", postalCode: "28801", municipality: "Alcalá de Henares" };
 
 const CHILDREN: FakeChild[] = [
-  { id: NORA, groupId: BREZO.id, name: "Nora", surnames: "Vidal Molina", birthDate: "2014-05-14", section: { id: id(11), name: "Tropa", type: "troop" }, inGroupSince: "2026–27", myRights: ALL, address: ADDRESS },
-  { id: MARIO, groupId: BREZO.id, name: "Mario", surnames: "Vidal Molina", birthDate: "2017-03-02", section: { id: id(12), name: "Manada", type: "cubs" }, inGroupSince: "2026–27", myRights: ALL, address: ADDRESS },
+  { id: NORA, groupId: BREZO.id, name: "Nora", surnames: "Vidal Molina", birthDate: "2014-05-14", section: { id: id(11), name: "Tropa", type: "troop" }, inGroupSince: "2026–27", myRights: ALL, address: ADDRESS, phone: "600 000 002", school: "CEIP Inventado" },
+  { id: MARIO, groupId: BREZO.id, name: "Mario", surnames: "Vidal Molina", birthDate: "2018-02-02", section: { id: id(12), name: "Manada", type: "cubs" }, inGroupSince: "2026–27", myRights: ALL, address: ADDRESS, school: "CEIP Inventado" },
 ];
 
 const LEO: FakeChild = {
@@ -154,7 +164,7 @@ const noraSigned = () => [signed(NORA, TYPES.imageRights, "yes"), signed(NORA, T
 const marioSigned = () => [signed(MARIO, TYPES.imageRights, "yes"), signed(MARIO, TYPES.groupRules, "signed")];
 
 const empty = (): World => ({
-  groups: [], children: [], types: [], requests: [], signatures: [], texts: {}, invitations: [], closedInvitations: { ...CLOSED_INVITATIONS }, failing: [], today: "2026-11-16", uploads: new Map(),
+  groups: [], children: [], types: [], requests: [], signatures: [], texts: {}, dataChanges: {}, health: {}, healthOpened: new Set(), invitations: [], closedInvitations: { ...CLOSED_INVITATIONS }, failing: [], today: "2026-11-16", uploads: new Map(),
 });
 const inBrezo = (changes: Partial<World>): World => ({
   ...empty(),
@@ -184,6 +194,22 @@ const invitation = (n: number, group: (typeof FAKE_GROUPS)[number], people: Fake
   expiresIn: "2099-11-24T11:00:00Z", joins: { ...documentsOfGroup(), children: structuredClone(people) }, ...changes,
 });
 
+/** The examples of 30: a phone under review, and an answer that approves a part. */
+const NEW_ADDRESS = { line: "Calle Nueva 8, 3.º C", postalCode: "28802", municipality: "Alcalá de Henares" };
+const phoneInReview = (): DataChange => ({
+  id: id(501), status: "submitted", fields: ["phone"], before: { phone: "600 000 002" }, value: { phone: "600 000 003" }, decisions: [], submittedAt: "2026-11-05T12:00:00Z", submittedBy: { name: "Carla", isMe: true },
+});
+const answered = (decisions: DataChange["decisions"], status: DataChange["status"]): DataChange => ({
+  id: id(502), status, fields: ["address", "phone"], before: { address: ADDRESS, phone: "600 000 002" }, value: { address: NEW_ADDRESS, phone: "600 000 03" },
+  decisions, submittedAt: "2026-11-05T12:00:00Z", submittedBy: { name: "Carla", isMe: false }, resolvedAt: "2026-11-09T12:00:00Z",
+});
+const PHONE_REJECTED = { field: "phone", decision: "reject", reason: "Falta una cifra. ¿Puedes revisarlo?" } as const;
+const withAnswer = (decisions: DataChange["decisions"], status: DataChange["status"]) =>
+  usual({
+    children: structuredClone(CHILDREN).map((c) => (c.id === NORA && decisions.some((d) => d.field === "address" && d.decision === "approve") ? { ...c, address: NEW_ADDRESS } : c)),
+    dataChanges: { [NORA]: [answered(decisions, status)] },
+  });
+
 const WORLDS: Record<FamilyName, () => World> = {
   "sin-grupo": empty,
   familia: usual,
@@ -202,6 +228,18 @@ const WORLDS: Record<FamilyName, () => World> = {
       requests: [oldCard(), request(NORA, TYPES.healthCard, { status: "submitted", submittedAt: "2026-12-01T12:00:00Z", expiresOn: "2030-11-30" }), identityOf(NORA)],
       today: "2026-12-02",
     }),
+  "salud-rellenada": () => usual({ health: { [NORA]: approvedHealth(NORA_CONTENT), [MARIO]: approvedHealth(MARIO_CONTENT) } }),
+  "salud-en-revision": () => usual({ health: { [NORA]: healthInReview(), [MARIO]: firstHealthInReview() } }),
+  "salud-ajustada": () => usual({ health: { [NORA]: adjustedHealth() } }),
+  "salud-rechazada": () => usual({ health: { [NORA]: rejectedHealth(false), [MARIO]: rejectedHealth(true) } }),
+  "salud-ilegible": () => usual({ health: { [NORA]: unreadableHealth() } }),
+  // He sees Nora's and does not change it; of Mario's he cannot see anything.
+  "salud-solo-ver": () =>
+    usual({ children: CHILDREN.map((c) => ({ ...c, myRights: c.id === NORA ? ["view", "notices"] : ["notices"] })), health: { [NORA]: approvedHealth(NORA_CONTENT), [MARIO]: approvedHealth(MARIO_CONTENT) } }),
+  "datos-en-revision": () => usual({ dataChanges: { [NORA]: [phoneInReview()] } }),
+  "datos-en-parte": () => withAnswer([{ field: "address", decision: "approve" }, PHONE_REJECTED], "adjusted"),
+  "datos-rechazados": () => withAnswer([{ field: "address", decision: "reject", reason: "¿Es el domicilio de los dos? Dínoslo." }, PHONE_REJECTED], "rejected"),
+  "datos-aprobados": () => withAnswer([{ field: "address", decision: "approve" }, { field: "phone", decision: "approve" }], "approved"),
   invitacion: () => ({ ...empty(), invitations: [invitation(901, BREZO, CHILDREN)] }),
   "invitacion-titular": () => ({
     ...empty(),
@@ -217,7 +255,7 @@ const WORLDS: Record<FamilyName, () => World> = {
     world.children[1]!.groupId = BREZO_ALTO.id;
     return world;
   },
-  titular: () => inBrezo({ children: [], ...ownRecord() }),
+  titular: () => inBrezo({ children: [], ...ownRecord(), health: { [SOFIA]: approvedHealth(SOFIA_CONTENT) } }),
   "titular-con-hijos": () => {
     const mine = ownRecord();
     const world = usual({ holder: mine.holder });

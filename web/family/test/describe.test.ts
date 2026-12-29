@@ -16,6 +16,8 @@ describe("where each row of the home leads (package 09)", () => {
     ["signature-pending", target("signature", ["m1", "m2"]), "/firmar/t1/m1/m2"],
     ["enrollment-draft", target("enrollment", [], "e1"), "/solicitud/seguir/e1"],
     ["update-confirmation", target("update-period", ["m1"], "p1"), "/pronto/actualizacion"],
+    ["health", target("health", ["m1"], null), "/familia/m1/salud"],
+    ["data-change", target("data-change", ["m1"], "r1"), "/familia/m1/datos/r1"],
     ["something-new", target("a-screen-of-the-future"), "/inicio"],
   ])("%s", (kind, to, place) => expect(pendingPlace({ kind, target: to } as never)).toBe(place));
 

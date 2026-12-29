@@ -1,10 +1,11 @@
-import type { Child, ChildRecord, MyChildren } from "../../children/types";
+import type { Child, ChildRecord, MyChildren, SeenGuardian } from "../../children/types";
 import type { MyContexts } from "../../contexts/types";
 import type { MyRecord } from "../../me/types";
 import { Problem } from "../server";
+import { openChangeOf } from "./data-changes";
 import { countOf } from "./documents";
 import { activeChildren, childWith, holderOf, myName, worldOf } from "./state";
-import { ALL, SERGIO_RIGHTS, type FakeChild } from "./worlds";
+import { ALL, SERGIO_RIGHTS, type FakeChild, type World } from "./worlds";
 
 /** viewMyContexts */
 export function contexts(sessionId: string | undefined): MyContexts {
@@ -37,10 +38,19 @@ export function children(sessionId: string | undefined): MyChildren {
   };
 }
 
+/** How to reach somebody, and which of their data are under review. */
+function contact(w: World, person: FakeChild) {
+  const { address, phone, school } = person;
+  const open = openChangeOf(w, person);
+  return { address, ...(phone ? { phone } : {}), ...(school ? { school } : {}), ...(open ? { pendingDataFields: open.fields } : {}) };
+}
+
 /** viewMyRecord */
 export function myRecord(sessionId: string | undefined): MyRecord {
-  const { id, name, surnames, birthDate, section, inGroupSince, authorizations, address } = holderOf(worldOf(sessionId));
-  return { id, name, surnames, birthDate, section, inGroupSince, authorizations, address, version: 1 };
+  const w = worldOf(sessionId);
+  const person = holderOf(w);
+  const { id, name, surnames, birthDate, section, inGroupSince, authorizations } = person;
+  return { id, name, surnames, birthDate, section, inGroupSince, authorizations, ...contact(w, person), version: 1 };
 }
 
 /** changeAuthorization: exactly these rights, and confirmed now. */
@@ -58,22 +68,28 @@ const PEOPLE = {
   sergio: { personId: "0193f1a0-0000-7000-a000-000000000022", name: "Sergio", surnames: "Vidal Peña", relationship: "father" },
 };
 
+/** Nora's and Mario's parents, as the account sees them. */
+export function guardiansOf(sessionId: string | undefined): SeenGuardian[] {
+  const amSergio = myName(sessionId).name === PEOPLE.sergio.name;
+  return [
+    { ...PEOPLE.carla, rights: ALL, isMe: !amSergio },
+    { ...PEOPLE.sergio, rights: SERGIO_RIGHTS, isMe: amSergio },
+  ];
+}
+
 /** viewChildRecord */
 export function record(sessionId: string | undefined, memberId: string): ChildRecord {
-  const child = childWith(worldOf(sessionId), memberId, "view");
-  const amSergio = myName(sessionId).name === PEOPLE.sergio.name;
+  const w = worldOf(sessionId);
+  const child = childWith(w, memberId, "view");
   return {
     ...asChild(child),
     birthDate: child.birthDate,
     inGroupSince: child.inGroupSince,
     adult: false,
     managedByHolder: false,
-    guardians: [
-      { ...PEOPLE.carla, rights: ALL, isMe: !amSergio },
-      { ...PEOPLE.sergio, rights: SERGIO_RIGHTS, isMe: amSergio },
-    ],
+    guardians: guardiansOf(sessionId),
     authorizedToPickUp: [PEOPLE.carla, PEOPLE.sergio].map(({ personId, name, surnames }) => ({ personId, name, surnames })),
-    address: child.address,
+    ...contact(w, child),
     version: 1,
   };
 }

@@ -1,0 +1,67 @@
+/* Cards of data, and before and after (27 to 31). Measures from docs/diseno/app/propuestas/fuente/propuestas.css. */
+/* The size of what is read, also on the screens without a bar, which start from a smaller one. */
+.block, .change, .line, .sentText, .plain { font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.blocks { display: flex; flex-direction: column; gap: 20px; }
+.block { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: var(--radio-tarjeta); background: var(--color-gris); overflow-wrap: anywhere; }
+.lila { background: var(--color-lila); }
+.nothing { background: none; padding: 0; gap: 4px; }
+.block dl { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.block dt { color: var(--color-tinta-suave); font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.lila dt { color: var(--color-tinta); }
+.block dd { margin: 0; font-weight: 600; white-space: pre-line; }
+.items { display: flex; flex-direction: column; gap: 20px; list-style: none; margin: 0; padding: 0; }
+.item { display: flex; flex-direction: column; gap: 12px; }
+.name { font: 600 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.small { font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.soft { color: var(--color-tinta-suave); }
+.semibold { font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; white-space: pre-line; }
+.close { display: flex; flex-direction: column; gap: 6px; }
+.closer { display: flex; flex-direction: column; gap: 2px; }
+.withIcon { display: flex; align-items: center; gap: 10px; }
+.line { display: flex; align-items: flex-start; gap: 10px; }
+.lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.reviewed { display: flex; align-items: flex-start; gap: 10px; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.reviewed > :last-child { padding-top: 4px; }
+.titles { display: flex; flex-direction: column; gap: 14px; }
+.heading { display: flex; flex-direction: column; gap: 10px; }
+.section { display: flex; flex-direction: column; gap: 14px; }
+
+/* Whom to call, numbered. */
+.people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.person { display: flex; align-items: center; gap: 14px; }
+
+/* Before and after. */
+.change { display: flex; flex-direction: column; gap: 8px; }
+.change dl { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.change dl > div { padding: 12px 20px; border-radius: var(--radio-control); background: var(--color-gris); }
+.change dl > .after { background: var(--color-lila); }
+.change dt { color: var(--color-tinta-suave); font: 500 0.875rem/1.25rem var(--font-inter), system-ui, sans-serif; }
+.change .after dt { color: var(--color-tinta); }
+.change dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.change .after dd { font-weight: 600; }
+.block .two { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: 12px; }
+.two dt { color: var(--color-tinta); }
+
+/* The top of a step: the name over a thin bar. */
+.stepTop { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.stepTop > div { flex: none; }
+.who { flex: 1 1 auto; min-width: 0; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; overflow-wrap: break-word; }
+.link {
+  display: inline-flex; align-items: center; align-self: flex-start; min-height: 48px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left;
+  font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px;
+}
+.linkCentred { align-self: center; }
+
+/* «Enviado» */
+.sentTop { min-height: 430px; padding-bottom: 44px; }
+.sentText { display: flex; flex-direction: column; gap: 12px; margin-top: auto; }
+.sentText > p:last-child { font-weight: 500; }
+.sentSheet { gap: 20px; padding-bottom: 12px; }
+.sentFoot { margin-top: auto; padding: 16px var(--espacio-margen) max(28px, calc(env(safe-area-inset-bottom) + 8px)); }
+/* A signature goes after its text, never fixed: package 06 asks for it. */
+.afterText { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding: 8px var(--espacio-margen) max(28px, calc(env(safe-area-inset-bottom) + 8px)); }
+.reading { display: flex; flex-direction: column; gap: 14px; font: 400 1.125rem/1.75rem var(--font-inter), system-ui, sans-serif; white-space: pre-line; overflow-wrap: break-word; }
+
+/* 30 · What the group approved, with its value under the title and not under the tick. */
+.approved { display: flex; flex-direction: column; gap: 8px; }
+.approvedText { padding-left: 42px; font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; white-space: pre-line; overflow-wrap: anywhere; }

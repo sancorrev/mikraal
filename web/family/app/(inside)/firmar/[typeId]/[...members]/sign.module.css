@@ -10,16 +10,6 @@
 .children { display: flex; flex-direction: column; gap: 24px; padding-top: 8px; }
 .child { display: flex; flex-direction: column; gap: 12px; }
 
-.answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 10px; }
-.answer {
-  min-height: 96px; padding: 14px 16px; border: 0; cursor: pointer; text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
-  border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control); background: var(--color-gris); color: var(--color-tinta);
-  font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; transition: background 120ms, color 120ms;
-}
-.dot { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--color-gris-control); }
-.answer[aria-checked="true"] { background: var(--color-morado); color: var(--color-blanco); }
-.answer[aria-checked="true"] .dot { background: var(--color-blanco); color: var(--color-morado); }
-
 .marks { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; }
 .mark > button { min-height: 60px; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
 .notAllowed { gap: 6px; margin-bottom: 28px; }
@@ -39,4 +29,3 @@
 }
 @media (max-height: 34em) { .foot { position: static; } }
 @container app (max-width: 17em) { .foot { position: static; } }
-@media (prefers-reduced-motion: reduce) { .answer { transition: none; } }

@@ -3,6 +3,10 @@
 .main { flex: 1 0 auto; display: flex; flex-direction: column; font: var(--texto-subtitulo-peso) var(--texto-subtitulo-tamano) / var(--texto-subtitulo-linea) var(--texto-subtitulo-fuente); }
 .margin { padding-inline: var(--espacio-margen); }
 .grow { flex: 1 1 auto; min-width: 0; }
+/* A screen with the bar at the bottom that starts with «back» and a name. */
+.screen { display: flex; flex-direction: column; gap: 28px; padding-top: calc(24px + env(safe-area-inset-top)); padding-bottom: 28px; }
+.screenTop { display: flex; align-items: center; gap: 20px; }
+.apart { gap: 32px; }
 .toBottom { margin-top: auto; }
 .closeOnly { padding: calc(24px + env(safe-area-inset-top)) var(--espacio-margen) 0; }
 .help { color: var(--color-tinta-suave); font: var(--texto-ayuda-peso) var(--texto-ayuda-tamano) / var(--texto-ayuda-linea) var(--texto-ayuda-fuente); }
@@ -46,6 +50,7 @@
 .zone > .featherNoGroup { position: absolute; width: 150px; height: 427px; right: -24px; top: -110px; transform: rotate(-24deg); }
 .zone > .featherRecord { position: absolute; width: 118px; height: 336px; right: -8px; top: -62px; transform: rotate(-24deg); }
 .zone > .featherSigned { position: absolute; width: 190px; height: 541px; right: -22px; top: -150px; transform: rotate(-24deg); }
+.zone > .featherSent { position: absolute; width: 150px; height: 427px; right: -26px; top: -150px; transform: rotate(-24deg); }
 .zone > .featherChoose { position: absolute; width: 150px; height: 427px; right: -10px; top: -60px; transform: rotate(-24deg); }
 .zone > .featherInvitation { position: absolute; width: 150px; height: 427px; right: -22px; top: -120px; transform: rotate(-24deg); }
 .zone > .featherThanks { position: absolute; width: 190px; height: 541px; right: -22px; top: -110px; transform: rotate(-24deg); }
@@ -65,7 +70,8 @@
 }
 .row:active { transform: scale(.97); }
 .rowPlain { min-height: 60px; padding: 8px 0; background: none; }
-.rowTitle { display: block; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; overflow-wrap: break-word; }
+.rowButton { width: 100%; border: 0; text-align: left; cursor: pointer; }
+.rowTitle { display: block; white-space: pre-line; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; overflow-wrap: break-word; }
 .rowDetail { display: block; color: var(--color-tinta-suave); font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; overflow-wrap: break-word; }
 .rowIcon { width: 28px; min-height: 52px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--color-tinta-suave); }
 .rowIconLow { min-height: 28px; }

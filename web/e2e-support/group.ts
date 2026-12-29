@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { totp } from "./totp";
 
 /**
- * What the group does, through its API: And a made-up family ready to use, as the Bruno
+ * What the group does, through its API. And a made-up family ready to use, as the Bruno
  * journeys 04 and 05 make it, so each test has its own and the seed stays as it is. Everything here is local.
  * It is outside both applications on purpose: neither of them, tests included, calls the other's API.
  */
@@ -192,3 +192,19 @@ export function uuidv7() {
   const random = randomUUID().replaceAll("-", "");
   return `${time.slice(0, 8)}-${time.slice(8)}-7${random.slice(13, 16)}-${random.slice(16, 20)}-${random.slice(20)}`;
 }
+
+/** Somebody's health. Opening it is what leaves the trace the family sees. */
+const health = (id: string, action = "") => `${BACKEND}/v1/kraal/health-change-requests/${id}${action}`;
+export const openHealth = async (id: string) => call("GET", health(id), await staff(IRENE));
+export const approveHealth = async (id: string) => call("POST", health(id, "/approve"), await staff(IRENE));
+export const adjustHealth = async (id: string, content: unknown, familyMessage: string) => call("POST", health(id, "/adjust"), await staff(IRENE), { content, familyMessage });
+export const rejectHealth = async (id: string, familyMessage: string) => call("POST", health(id, "/reject"), await staff(IRENE), { familyMessage });
+
+/** The group's coordination answers what somebody asked to change, field by field. */
+export interface FieldAnswer {
+  field: string;
+  decision: "approve" | "reject";
+  reason?: string;
+}
+export const resolveDataChange = async (id: string, decisions: FieldAnswer[]) =>
+  call("POST", `${BACKEND}/v1/kraal/data-change-requests/${id}/resolve`, await staff(BREZO.coordinator), { decisions });

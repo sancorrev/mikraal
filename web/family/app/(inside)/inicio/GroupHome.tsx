@@ -32,7 +32,7 @@ function useCount({ pending: { total }, complete }: FamilyHome) {
 export function GroupHome({ group }: { group: InsideGroup }) {
   const t = useT();
   const [person, setPerson] = useState<string>();
-  const home = useLoaded(person ?? ALL, () => homeApi.view(person), true);
+  const home = useLoaded(person ?? ALL, () => homeApi.view(person), { watch: true });
   const { data } = home;
   // Who was being looked at may no longer be there (another device, the kraal): back to everybody.
   const gone = Boolean(person && data && !data.people.some((p) => p.id === person));

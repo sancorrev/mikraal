@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import type { MessageKey } from "@mikraal/common/i18n";
 import { LANGUAGE_NAMES } from "@mikraal/common/i18n/es-ES";
+import { AnswerPair } from "@/components/inside/AnswerPair";
 import { CloseLink } from "@/components/inside/CloseLink";
 import { Title } from "@/components/inside/pieces";
 import { Checkbox } from "@/components/controls";
@@ -16,7 +17,6 @@ import { SignatureIds, type Choice } from "@/lib/signatures/attempt";
 import { signaturesApi } from "@/lib/signatures/client";
 import { paragraphs } from "@/lib/signatures/same-text";
 import type { FamilySignature, SignableText } from "@/lib/signatures/types";
-import { AnswerPair } from "./AnswerPair";
 import u from "@/components/inside/inside.module.css";
 import s from "./sign.module.css";
 
@@ -52,6 +52,7 @@ export function ReadAndSign(props: {
   const busy = useRef(false);
   const ids = useRef(new SignatureIds());
   const names = (of: readonly SignableText[]) => joinNames(locale, of.map((x) => x.member.name));
+  const answers = [{ value: "yes", label: t("sign.yes") }, { value: "no", label: t("sign.no") }] as const;
   const chosen = texts.filter((x) => choices[x.member.personId]);
 
   const choose = (memberId: string, choice: Choice | undefined) => {
@@ -107,12 +108,12 @@ export function ReadAndSign(props: {
               {texts.map(({ member }) => (
                 <section key={member.personId} className={s.child}>
                   <Title as="h2" size={27}>{member.name}</Title>
-                  <AnswerPair label={t("sign.answerFor", { name: member.name })} value={choices[member.personId]} onChange={(v) => choose(member.personId, v)} />
+                  <AnswerPair label={t("sign.answerFor", { name: member.name })} options={answers} value={choices[member.personId]} onChange={(v) => choose(member.personId, v)} />
                 </section>
               ))}
             </div>
           ) : (
-            <AnswerPair label={t("sign.yourAnswer")} value={choices[first.member.personId]} onChange={(v) => choose(first.member.personId, v)} />
+            <AnswerPair label={t("sign.yourAnswer")} options={answers} value={choices[first.member.personId]} onChange={(v) => choose(first.member.personId, v)} />
           )
         ) : (
           <section className={s.marks}>
