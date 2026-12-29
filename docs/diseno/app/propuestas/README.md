@@ -111,3 +111,118 @@ A 360 y 390 de ancho, con letra normal y al 200 %: sin cortes y todo lo pulsable
 **Sin comprobar:** lector de pantalla, móviles reales, otros idiomas, y los estados de carga y sin conexión, que no están dibujados. Los de «Reglas» que solo llevan texto tampoco tienen imagen.
 
 Para repetir solo estas capturas: `node fuente/capturar.cjs pantallas 390 16 2 "^2|titular"`.
+
+---
+
+# Tanda 3 (27 a 34)
+
+**Pendiente de aprobar por Santiago. Hasta entonces, nadie debe programarla.** Va en cuatro bloques: salud, cambios de datos, renovación y avisos.
+
+## Salud (27 a 29)
+
+De un vistazo: [conjunto-3-salud.png](conjunto-3-salud.png).
+
+| # | Pantalla | Imágenes, en [pantallas/](pantallas/) |
+|---|---|---|
+| 27 | Ficha de salud | `27-salud`, `-nunca`, `-en-revision`, `-cambio`, `-ajustada`, `-solo-ver`, `-sin-derecho`, `-titular` |
+| 28 | Formulario, común a los dos caminos | `28-pregunta`, `-no`, `-detalle`, `-medicacion`, `-contactos`, `-resumen`, `-enviado`, `-error`, `-salir` |
+| 28 A | Para cambiar algo: las 7 preguntas, una a una | `28a-camino` |
+| 28 B | **Recomendada.** Para cambiar algo: elegir qué cambia | `28b-elegir`, `28b-paso` |
+| 29 | Quién la ve y quién la ha abierto | `29-quien-la-ve`, `-nadie` |
+
+**Tres respuestas, tres formas.** «Sí» es una tarjeta gris con lo que escribió la familia. «No» es una frase entera sin fondo: «No tiene alergias». «Sin contestar» es una tarjeta lila con icono y esas dos palabras. Se distinguen también sin color.
+
+**28, A o B.** La primera vez se contestan todas en los dos casos. La duda es al cambiar algo: A obliga a repasarlo todo y puede descubrir otro dato viejo, pero cambiar una dosis son 9 toques. Con B son 5, sin contar escribir. Recomiendo B: un cambio fácil de enviar se envía, y el repaso completo ya lo piden los periodos y la renovación.
+
+Reglas que propone:
+
+- Ninguna pregunta viene marcada, tampoco «¿La lleva encima?»: un interruptor apagado se guardaría como un «no» que nadie ha dicho.
+- Se puede «Dejar sin contestar». Obligar a elegir produciría «No» falsos.
+- Con un cambio sin revisar, arriba va el aviso y debajo «Lo aprobado».
+- «Firmar y enviar» va después del texto de la declaración, como en 19.
+- Un cambio rechazado usa la tarjeta de rechazo de 17, con el mensaje del grupo. Sin imagen.
+- Si la clave de la ronda se destruyó, se usa `27-salud-nunca`, diciendo que lo anterior ya no se puede leer. Sin imagen.
+- Titular: los mismos pasos con «tú» («¿Tienes alergias?») y su propia declaración.
+- La pantalla se tapa al pasar a segundo plano, hasta donde deje el navegador (07).
+
+**Decide el usuario:** 28 A o B · si se puede dejar una pregunta sin contestar.
+
+**Componentes nuevos:** bloque de respuesta (sí, no, sin contestar) · antes y ahora · pasos con el nombre encima · campo de texto largo · par de respuestas en una línea · contacto con orden, con botones de subir y bajar en vez de arrastrar.
+
+**Datos que faltan en el contrato:**
+
+- **Quién envió el cambio de salud:** `FamilyHealthChange` no lo dice. Por eso pone «Se envió» y no «Enviaste».
+- **Teléfono de los tutores:** `suggestedContacts` trae nombre y parentesco, sin teléfono. La primera vez hay que escribirlo.
+- **De qué sección es la coordinación que abrió la ficha:** solo llega el tipo de cargo. Por eso pone «Coordinación de sección».
+- **Quién puede cambiarla** (`27-salud-solo-ver`): no viene con la ficha de salud; sale de la ficha del hijo, que es otra llamada.
+
+## Cambios de datos (30 y 31)
+
+De un vistazo: [conjunto-3-datos.png](conjunto-3-datos.png).
+
+| # | Pantalla | Imágenes |
+|---|---|---|
+| 30 | Pedir un cambio, desde la ficha, y cómo se ve la respuesta | `30-ficha`, `30-pedir-cambio`, `30-domicilio`, `30-cambio-listo`, `30-respuesta` |
+| 31 | Revisar los datos en un periodo de actualización | `31-revisar`, `-a-medias`, `31-salud`, `31-resumen`, `31-ya-respondido` |
+
+`30-ficha` es la 16 aprobada con dos añadidos: la fila de la ficha de salud y, en «Sus datos», lo que está en revisión y «Pedir un cambio». La 16 no se ha tocado.
+
+**Toques de 31, dos hijos sin cambios: 10** desde el inicio. Abrir 1, tres tarjetas 3, salud de cada uno 2 + 2, seguir 1, enviar 1. Debería caber en menos de 2 minutos, pero es un cálculo: no se ha cronometrado con nadie.
+
+Reglas que propone:
+
+- **30.** Un dato en revisión pierde el fondo y lleva reloj, con lo pedido y lo que consta. Se puede tocar para corregirlo. Al enviar otro cambio la app vuelve a mandar lo que seguía en revisión, porque solo cabe una solicitud abierta (S85).
+- **30.** El domicilio nuevo viene marcado para todos los hijos que esa persona puede cambiar; se desmarca a quien no viva ahí.
+- **31.** Cada tarjeta junta a Nora y a Mario, y un toque responde por los dos. «Cambiar» pregunta por quién y abre 30, o 18 si es un documento.
+- **31.** Los botones de `31-salud` van al final de la ficha y no fijos abajo, para que nadie la confirme sin pasar por ella.
+- **31.** Si el otro tutor respondió solo por uno, esa parte sale hecha con su nombre y queda la del otro.
+- La confirmación de 30 usa la forma de `28-enviado`: «Lo confirmará la secretaría».
+- Titular: una sola persona, sin nombres en las tarjetas. «¿Tu salud sigue igual?».
+
+**Decide el usuario:** si una tarjeta puede responder por varios hijos a la vez · si los botones de salud van al final (más seguro) o fijos (más rápido).
+
+**Componentes nuevos:** tarjeta de revisión con su par de respuestas · fila de resumen, con marca o lápiz.
+
+**Datos que faltan en el contrato:**
+
+- **Cambiar quién cuida de alguien:** el periodo deja decir que ha cambiado, pero no hay ninguna operación para contar qué. Por eso remite a la coordinación, de la que tampoco hay contacto.
+- **Documentos por caducar:** no vienen con el periodo; hay que pedir los de cada hijo aparte.
+
+## Renovación de ronda (32)
+
+De un vistazo: [conjunto-3-renovacion.png](conjunto-3-renovacion.png).
+
+| Qué | Imágenes |
+|---|---|
+| El recorrido | `32-inicio`, `32-quien`, `-quien-no`, `-datos`, `-salud`, `-documentos`, `-firmas`, `-resumen`, `-terminada` |
+| Retomarla, o que la termine otra persona | `32-seguir`, `-sin-firma`, `-cambio-otro` |
+| Titular | `32-titular`, `-titular-seguir` |
+
+**Un solo camino.** Cada paso se responde por todos los hijos a la vez y, al volver otro día, `32-seguir` enseña qué está hecho, por quién y qué toca. No hay un segundo camino porque la alternativa, empezar siempre por ese índice, son las mismas pantallas con más toques.
+
+**Toques, dos hijos sin cambios: 18** desde el inicio. Renovar 1, quién continúa 3, datos 2, salud 5, normas 3, imagen 3, terminar 1. Con un documento que se deja para después, 19. Debería caber en menos de 3 minutos, pero es un cálculo: no se ha cronometrado con nadie.
+
+Qué reutiliza:
+
+- **Datos:** la tarjeta de `31-revisar`. «Cambiar» abre 30.
+- **Salud:** abre `31-salud` de cada uno, y 28 si algo cambia. La renovación solo dice «Revisada», nunca si cambió algo.
+- **Documentos:** «Enviar uno nuevo» abre 18. Si nada caduca ni falta, el paso no aparece.
+- **Firmas:** la 25, con los pasos de la renovación encima.
+
+Reglas que propone:
+
+- «Continúa» y «No continúa» pesan lo mismo y ninguna viene marcada. Al decir que no, se cuenta qué pasa después, sin pedir motivo ni confirmarlo otra vez.
+- Los pasos siguientes solo son para quien continúa. Si cambia de sección, pone «Pasa a Tropa» en lugar de «Sigue en».
+- Si la empezó entera la otra persona, el titular de `32-seguir` es «Sergio ya ha empezado».
+- Quien no puede firmar llega hasta ahí y ve el nombre de quien puede, sin motivos de familia.
+- Fuera de plazo: la entrada desaparece del inicio y, si se llega por un enlace, dice «El plazo terminó el jue 30 sep» y que lo lleva la coordinación. Sin imagen.
+
+**Decide el usuario:** si se responde por todos los hijos en cada paso, como está, o se hace cada hijo entero por separado.
+
+**Componente nuevo:** índice de pasos: hecho, con marca; el que toca, con flecha; sin hacer, con un punto y la palabra.
+
+**Datos que faltan en el contrato:**
+
+- **Cambiar quién cuida de alguien:** igual que en 31. Remite a la coordinación, de la que no hay contacto.
+- **Documentos:** no vienen con la renovación; hay que pedirlos aparte.
+- **En el inicio:** el pendiente no dice si está empezada ni si solo falta la firma de otra persona. Sergio la seguiría viendo como algo suyo.
