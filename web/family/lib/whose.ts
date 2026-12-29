@@ -26,3 +26,9 @@ export async function whoseOf(place: string): Promise<Whose> {
   if (!child) throw new ApiError("not-found", 404);
   return { ...child, place, isMe: false };
 }
+
+/** Everybody the account manages in this group: first themselves, if they have their own record. */
+export async function everybody(): Promise<Whose[]> {
+  const [{ children }, mine] = await Promise.all([childrenApi.list(), ownRecordApi.view()]);
+  return [...(mine ? [whoseMine(mine)] : []), ...children.map((c) => ({ ...c, place: c.id, isMe: false }))];
+}

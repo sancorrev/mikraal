@@ -31,12 +31,13 @@ export function listenForInstall() {
 
 export type InstallWay = "prompt" | "iphone" | "none";
 
+export const isInstalled = () => matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+export const isIphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
 export function installWay(): InstallWay {
-  const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
-  if (standalone) return "none";
+  if (isInstalled()) return "none";
   if (pending) return "prompt";
-  const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  return iphone ? "iphone" : "none";
+  return isIphone() ? "iphone" : "none";
 }
 
 export function subscribeInstall(listener: () => void) {

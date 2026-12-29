@@ -37,20 +37,20 @@ const threeLetters = (text: string) => text.replace(/\bsept\b/, "sep");
 
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 
-function plain(locale: Locale, value: string, options: Intl.DateTimeFormatOptions) {
+function plain(locale: Locale, value: string, options: Intl.DateTimeFormatOptions, zone = momentZone()) {
   const parts = new Intl.DateTimeFormat(documentLanguage(locale), {
     day: "numeric",
     month: "short",
     ...options,
     // «2028-06-30» is a day, the same one in every zone.
-    timeZone: isDay(value) ? "UTC" : momentZone(),
+    timeZone: isDay(value) ? "UTC" : zone,
   }).formatToParts(new Date(value));
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value.replace(/\.$/, "");
   return { date: [part("day"), part("month"), part("year")].filter(Boolean).join(" "), time: `${part("hour")}:${part("minute")}` };
 }
 
-/** «jue 5 nov». */
-export const weekdayDate = (locale: Locale, value: string) => together(shortDate(value, momentZone(), documentLanguage(locale)));
+/** «jue 5 nov». `zone`, if the group's is known. */
+export const weekdayDate = (locale: Locale, value: string, zone = momentZone()) => together(shortDate(value, zone, documentLanguage(locale)));
 
 /** «sáb 14 nov 2026». */
 export const weekdayDateYear = (locale: Locale, value: string) => `${weekdayDate(locale, value)}\u00a0${dayMonthYear(locale, value).split("\u00a0").at(-1)}`;
@@ -67,8 +67,8 @@ export function dateAndTime(locale: Locale, value: string) {
   return `${together(date)}, ${time}`;
 }
 
-/** «18:42». */
-export const timeOfDay = (locale: Locale, value: string) => plain(locale, value, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).time;
+/** «18:42». `zone`, if the group's is known. */
+export const timeOfDay = (locale: Locale, value: string, zone?: string) => plain(locale, value, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }, zone).time;
 
 /** «30 de junio de 2028», from an ISO day. */
 export function longDay(locale: Locale, isoDay: string) {

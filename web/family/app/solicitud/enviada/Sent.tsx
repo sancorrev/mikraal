@@ -12,6 +12,7 @@ import { recallSent } from "@/lib/enrollment/sent";
 import type { Enrollment } from "@/lib/enrollment/types";
 import { applicationError, NO_DRAFT } from "@/lib/enrollment/useApplication";
 import { shortName } from "@/lib/groups/names";
+import { goingHome } from "@/lib/notifications/after-sending";
 import { install, installWay, subscribeInstall } from "@/lib/install";
 import { useAccessState } from "@/lib/useAccessState";
 import s from "../application.module.css";
@@ -120,7 +121,7 @@ export function Sent({ id }: { id?: string }) {
         <>
           {message && <Notice>{t(message)}</Notice>}
           {message && <Button kind="quiet" onClick={() => (state ? setAttempt((a) => a + 1) : retry())}>{t("common.retry")}</Button>}
-          <ButtonLink href="/inicio" center>{t("application.sent.home")}</ButtonLink>
+          <ButtonLink href="/inicio" center onClick={(e) => goingHome(e, state?.account?.id, router.push)}>{t("application.sent.home")}</ButtonLink>
         </>
       }
     >

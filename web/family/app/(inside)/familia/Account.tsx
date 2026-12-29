@@ -1,6 +1,7 @@
 "use client";
 
 import { LANGUAGE_NAMES } from "@mikraal/common/i18n/es-ES";
+import { HowWeTellRow } from "@/components/inside/HowWeTellRow";
 import { useInside } from "@/components/inside/InsideProvider";
 import { Row, RowIcon, Section } from "@/components/inside/pieces";
 import { useT } from "@/components/Locale";
@@ -16,6 +17,7 @@ export function Account() {
     <Section title={t("family.account")} className={u.tight}>
       <ul className={[u.rows, u.rowsPlain].join(" ")}>
         <li><Row plain href="/familia/mis-datos" lead={<RowIcon low name="person" />} title={t("family.details")} detail={[name, LANGUAGE_NAMES[account.language]].filter(Boolean).join(" · ")} /></li>
+        <li><HowWeTellRow /></li>
         <li><Row plain href="/familia/seguridad" lead={<RowIcon low name="lock" />} title={t("family.security")} detail={t("family.securityDetail")} /></li>
         <li><Row plain href="/familia/cerrar-sesion" lead={<RowIcon low name="signOut" />} title={t("family.signOut")} detail={t("family.signOutDetail")} /></li>
       </ul>

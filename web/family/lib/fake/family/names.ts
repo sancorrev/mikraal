@@ -49,6 +49,21 @@ export const FAMILIES = [
   "renovacion-cerrada",
   "renovacion-titular",
   "renovacion-titular-a-medias",
+  "avisos",
+  "avisos-confirmado",
+  "avisos-cambiado",
+  "avisos-vacio",
+  "avisos-de-uno",
+  "avisos-muchos",
+  "avisos-sin-permiso",
+  "avisos-titular",
+  "movil-sin-activar",
+  "movil-dice-no",
+  "movil-con-preferencias",
+  "movil-bloqueado",
+  "movil-iphone",
+  "movil-no-puede",
+  "movil-sin-correo",
 ] as const;
 export type FamilyName = (typeof FAMILIES)[number];
 export const isFamily = (v: unknown): v is FamilyName => (FAMILIES as readonly unknown[]).includes(v);

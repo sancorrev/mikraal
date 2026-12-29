@@ -245,3 +245,33 @@ export interface FieldAnswer {
 }
 export const resolveDataChange = async (id: string, decisions: FieldAnswer[]) =>
   call("POST", `${BACKEND}/v1/kraal/data-change-requests/${id}/resolve`, await staff(BREZO.coordinator), { decisions });
+
+/** A scouter of the section writes to its families; it goes out at once. */
+const RAUL = "raul.prieto@example.com";
+export async function sendNotice(text: string) {
+  const id = uuidv7();
+  await call("POST", `${BACKEND}/v1/kraal/notices`, await staff(RAUL), { id, sectionId: BREZO.troop, text });
+  return id;
+}
+
+interface Announced {
+  version: number;
+}
+const announcements = (id = "", action = "") => `${BACKEND}/v1/kraal/announcements${id && `/${id}`}${action}`;
+
+/** The group's coordination puts an announcement for the troop on the board, asking to confirm it was read. Whoever puts one takes it down. */
+export async function pinAnnouncement(title: string, text: string) {
+  const id = uuidv7();
+  const marta = () => staff(BREZO.coordinator);
+  const day = new Date(Date.now() + 21 * 86_400_000).toISOString().slice(0, 10);
+  const content = { title, allSections: false, sectionIds: [BREZO.troop], date: day, requestConfirmation: true };
+  let now = await call<Announced>("POST", announcements(), await marta(), { ...content, id, text });
+  now = await call<Announced>("POST", announcements(id, "/publish"), await marta(), { version: now.version });
+  return {
+    id,
+    change: async (newText: string) => {
+      now = await call<Announced>("PUT", announcements(id), await marta(), { ...content, text: newText, version: now.version });
+    },
+    takeDown: async () => call("POST", announcements(id, "/withdraw"), await marta()),
+  };
+}

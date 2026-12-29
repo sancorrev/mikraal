@@ -68,4 +68,5 @@
 /* 30 · What the group approved, with its value under the title and not under the tick. */
 .approved { display: flex; flex-direction: column; gap: 8px; }
 .approvedText { padding-left: 42px; font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; white-space: pre-line; overflow-wrap: anywhere; }
+.blockedLink { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; font-weight: 600; }
 }

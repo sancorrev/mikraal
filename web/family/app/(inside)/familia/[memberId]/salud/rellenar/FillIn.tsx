@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { HealthGate, HealthMissing, useHealthRecord } from "@/components/inside/health/HealthGate";
+import { useInside } from "@/components/inside/InsideProvider";
 import { useOpener } from "@/components/inside/useOpener";
 import { useWayOut, type WayOut } from "@/components/inside/useSteps";
+import { afterSending } from "@/lib/notifications/after-sending";
 import type { Whose } from "@/lib/whose";
 import { Flow } from "./Flow";
 import { Sent } from "./Sent";
@@ -16,9 +18,10 @@ export function FillInScreen({ place }: { place: string }) {
 
 function Filling({ whose, back }: { whose: Whose; back: string }) {
   const out = useWayOut(back);
+  const { account } = useInside();
   const opener = useOpener();
   const [sent, setSent] = useState(false);
-  if (sent) return <Sent whose={whose} button={opener?.back ?? "health.sent.see"} onSee={() => out.go(opener?.href ?? `/familia/${whose.place}/salud`)} />;
+  if (sent) return <Sent whose={whose} button={opener?.back ?? "health.sent.see"} onSee={() => (opener ? out.go(opener.href) : void afterSending(account.id, `/familia/${whose.place}/salud`, out.go))} />;
   const onSent = (requestId: string) => {
     opener?.sent("health", [{ memberId: whose.id, requestId }]);
     setSent(true);

@@ -1,11 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useInside } from "@/components/inside/InsideProvider";
 import { Title, Zone } from "@/components/inside/pieces";
 import { useLocale, useT } from "@/components/Locale";
 import { ButtonLink } from "@/components/ui";
 import { dayMonth } from "@/lib/dates";
+import { goingHome } from "@/lib/notifications/after-sending";
 import { shortName } from "@/lib/groups/names";
 import { byActor, inReviewOf, isOnlyMe, laterOf, laterText, namesOf, unansweredOf } from "@/lib/renewal/describe";
 import { STEP_PLACE } from "@/lib/renewal/places";
@@ -20,7 +22,8 @@ import s from "./renewal.module.css";
 export function Finished() {
   const t = useT();
   const locale = useLocale();
-  const { group } = useInside();
+  const { group, account } = useInside();
+  const router = useRouter();
   const { renewal, records } = useRenewal();
   const title = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -65,7 +68,7 @@ export function Finished() {
         )}
       </div>
       <div className={f.foot}>
-        <ButtonLink href="/inicio" center>{t("renewal.goHome")}</ButtonLink>
+        <ButtonLink href="/inicio" center onClick={(e) => goingHome(e, account.id, router.push)}>{t("renewal.goHome")}</ButtonLink>
         {canChange && <ButtonLink href={STEP_PLACE.decision} kind="quiet" center>{t("renewal.left.button")}</ButtonLink>}
       </div>
     </main>

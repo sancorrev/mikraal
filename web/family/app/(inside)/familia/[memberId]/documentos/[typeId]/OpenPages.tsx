@@ -1,13 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
-import type { MessageKey } from "@mikraal/common/i18n";
+import { useState } from "react";
+import { OpenFileNotices } from "@/components/inside/OpenFileNotices";
 import { useT } from "@/components/Locale";
-import { Button, Icon, Notice } from "@/components/ui";
-import { errorMessage } from "@/lib/errors";
-import { ApiError } from "@/lib/http";
-import { openFile } from "@/lib/documents/open";
+import { Button } from "@/components/ui";
 import type { DocumentFile } from "@/lib/documents/types";
+import { useOpenFile } from "@/lib/documents/useOpenFile";
 import s from "../../../family.module.css";
 
 /**
@@ -16,27 +14,9 @@ import s from "../../../family.module.css";
  */
 export function OpenPages({ files, label, white }: { files: readonly DocumentFile[]; label: string; white?: boolean }) {
   const t = useT();
-  const busy = useRef(false);
-  const [opening, setOpening] = useState<string>();
+  const { open, opening, ...result } = useOpenFile();
   const [choosing, setChoosing] = useState(false);
-  const [error, setError] = useState<MessageKey>();
-  const [blocked, setBlocked] = useState<string>();
   const kind = white ? "white" : "quiet";
-
-  const open = async (id: string) => {
-    if (busy.current) return;
-    busy.current = true;
-    setOpening(id);
-    setError(undefined);
-    setBlocked(undefined);
-    try {
-      setBlocked(await openFile(id));
-    } catch (e) {
-      setError(e instanceof ApiError && e.status === 404 ? "document.fileGone" : errorMessage(e));
-    }
-    setOpening(undefined);
-    busy.current = false;
-  };
 
   const [first, ...others] = files;
   if (!first) return null;
@@ -60,13 +40,7 @@ export function OpenPages({ files, label, white }: { files: readonly DocumentFil
           ))}
         </ul>
       )}
-      {error && <Notice>{t(error)}</Notice>}
-      {blocked && (
-        <Notice>
-          {t("document.blocked")}{" "}
-          <a href={blocked} target="_blank" rel="noopener noreferrer" className={s.blockedLink} onClick={() => setBlocked(undefined)}>{t("document.openNow")}<Icon name="arrowRight" size={18} /></a>
-        </Notice>
-      )}
+      <OpenFileNotices {...result} />
     </>
   );
 }

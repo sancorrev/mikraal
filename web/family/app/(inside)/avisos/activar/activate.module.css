@@ -1,0 +1,15 @@
+/* 34 · The question. */
+.phone { padding: 28px 16px; border-radius: var(--radio-tarjeta); background: var(--color-lila); }
+.sample { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: var(--radio-control); background: var(--color-blanco); overflow-wrap: anywhere; }
+.sampleTitle { font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.sampleText { font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 20px; }
+.step { display: flex; align-items: flex-start; gap: 16px; }
+.number {
+  width: 52px; height: 52px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control); background: var(--color-lila);
+  font: 700 1.25rem/1 var(--texto-titular-fuente);
+}
+.stepText { flex: 1; min-width: 0; padding-top: 2px; }
+.stepText > span { line-height: 1.5rem; }
+.inline { display: inline-flex; vertical-align: -4px; }
+.text { font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }

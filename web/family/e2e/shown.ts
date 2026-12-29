@@ -17,10 +17,12 @@ export interface Shown {
   /** What says the present time, which no reference can hold. */
   now?: (page: Page) => Locator[];
   as?: { name: string; surnames: string };
+  /** The day it is for the browser, where the screen says «Hoy». */
+  on?: string;
   /** The address on screen: each test signs up with one of its own, which no reference can hold. */
   email?: string;
 }
-async function open(page: Page, { family, at, ready, then, halfway, as, email }: Shown) {
+async function open(page: Page, { family, at, ready, then, halfway, as, email, on }: Shown) {
   await inside(page, family, as);
   if (email) {
     await page.route("**/v1/access/state", async (route) => {
@@ -28,6 +30,7 @@ async function open(page: Page, { family, at, ready, then, halfway, as, email }:
       await route.fulfill({ response: answer, json: { ...(await answer.json()), email } });
     });
   }
+  if (on) await page.clock.setFixedTime(new Date(on));
   await page.goto(at);
   await heading(page, ready);
   await then?.(page);

@@ -4,6 +4,8 @@ import type { Authorization } from "../../me/types";
 import type { ChangeRequest, DocumentFile, FamilyDocumentType } from "../../documents/types";
 import type { SectionSummary } from "../../enrollment/types";
 import type { PendingInvitation } from "../../invitations/types";
+import type { AnnouncementCalendar, FamilyAnnouncement, FamilyNotice } from "../../notices/types";
+import { TOPICS, type Permission, type Preference } from "../../notifications/types";
 import type { ConsentAnswer, FamilyRenewal, RenewalActor, RenewalAnswer, RenewalStep, SavedStep } from "../../renewal/types";
 import type { Confirmation, UpdatePeriod } from "../../update-periods/types";
 import type { FamilySignature } from "../../signatures/types";
@@ -65,6 +67,14 @@ export interface FakeRenewal extends Omit<FamilyRenewal, "members" | "texts"> {
   optional?: string[];
 }
 
+/** A notice of a section, as it is kept. Who it reaches is worked out. */
+export interface FakeNotice extends Omit<FamilyNotice, "members"> {}
+/** An announcement of the board. Without sections, for the whole group. */
+export interface FakeAnnouncement extends Pick<FamilyAnnouncement, "id" | "version" | "title" | "text" | "date" | "publishedAt" | "attachments" | "read" | "confirmationRequested">, Pick<AnnouncementCalendar, "startsAt" | "endsAt" | "place"> {
+  sections?: SectionSummary[];
+  confirmed?: { version: number; at: string };
+}
+
 export interface World {
   groups: { id: string; name: string }[];
   activeGroupId?: string;
@@ -84,6 +94,13 @@ export interface World {
   updatePeriods: (Omit<UpdatePeriod, "members"> & { answers: Record<string, Confirmation> })[];
   /** The one open in the active group. */
   renewal?: FakeRenewal;
+  notices: FakeNotice[];
+  announcements: FakeAnnouncement[];
+  /** What the invented phone lets do, and what the person answers when it asks (34). */
+  phone: Permission;
+  phoneAnswer: Permission;
+  devices: Set<string>;
+  preferences: Preference[];
   invitations: FakeInvitation[];
   /** Those that cannot be accepted any more, with the code the server answers. */
   closedInvitations: Record<string, string>;
@@ -190,8 +207,14 @@ const oldCard = () => request(NORA, TYPES.healthCard, { status: "approved", subm
 const noraSigned = () => [signed(NORA, TYPES.imageRights, "yes"), signed(NORA, TYPES.groupRules, "signed")];
 const marioSigned = () => [signed(MARIO, TYPES.imageRights, "yes"), signed(MARIO, TYPES.groupRules, "signed")];
 
+/** Without a choice saved, everything is on. */
+const PREFERENCES: Preference[] = TOPICS.map((type) => ({ type, push: true, email: true, canSilence: type === "reminders" }));
+/** 34: the ones of the example. */
+const CHOSEN = PREFERENCES.map((p) => (p.type === "reminders" ? { ...p, push: false, email: false } : p.type === "membership" ? { ...p, push: false } : p));
+const noticesByPush = PREFERENCES.map((p) => (p.type === "notices" ? { ...p, email: false } : p));
 const empty = (): World => ({
-  groups: [], children: [], types: [], requests: [], signatures: [], texts: {}, dataChanges: {}, health: {}, healthOpened: new Set(), updatePeriods: [], invitations: [], closedInvitations: { ...CLOSED_INVITATIONS }, failing: [], today: "2026-11-16", uploads: new Map(),
+  groups: [], children: [], types: [], requests: [], signatures: [], texts: {}, dataChanges: {}, health: {}, healthOpened: new Set(), updatePeriods: [], notices: [], announcements: [], invitations: [], closedInvitations: { ...CLOSED_INVITATIONS }, failing: [], today: "2026-11-16", uploads: new Map(),
+  phone: "no-key", phoneAnswer: "allowed", devices: new Set(), preferences: PREFERENCES.map((p) => ({ ...p })),
 });
 const inBrezo = (changes: Partial<World>): World => ({
   ...empty(),
@@ -296,6 +319,41 @@ const toFinish = () => {
   return world;
 };
 
+/** The examples of 33. */
+const [TROPA, MANADA] = [CHILDREN[0]!.section, CHILDREN[1]!.section];
+const CAMP = id(701);
+const troopNotice = (): FakeNotice => ({
+  id: id(711), section: TROPA, sender: { name: "Lucía", surnames: "Prado Gil" }, sentAt: "2026-11-05T17:10:00Z", read: false,
+  text: "El sábado quedamos a las 10:00 en la puerta del local, no en el parque.\n\nVamos a montar las patrullas nuevas, así que conviene llegar a la hora. Terminamos a las 13:00, en el mismo sitio.",
+});
+const cubsNotice = (): FakeNotice => ({
+  id: id(712), section: MANADA, sender: { name: "Iván", surnames: "Soto Rey" }, sentAt: "2026-11-03T16:32:00Z", read: true,
+  text: "Buscamos cajas de cartón grandes para la reunión del sábado. Si tenéis alguna en casa, traedla doblada.",
+});
+const camp = (changes: Partial<FakeAnnouncement> = {}): FakeAnnouncement => ({
+  id: CAMP, version: 1, title: "Acampada de otoño", sections: [TROPA, MANADA], date: "2026-11-14", publishedAt: "2026-11-04T18:00:00Z", read: false, confirmationRequested: true,
+  text: "Salimos el sábado 14 a las 9:00 desde el local y volvemos el domingo 15 a las 13:00.\n\nHace falta saco de dormir, linterna, cantimplora y la comida del sábado. El resto la pone el grupo.\n\nSi alguien no viene, dilo a su kraal antes del miércoles.",
+  attachments: [
+    { id: id(721), name: "Lista de material", mimeType: "application/pdf", size: 240_000 },
+    { id: id(722), name: "Cómo llegar", mimeType: "image/jpeg", size: 1_100_000 },
+  ],
+  ...changes,
+});
+const assembly = (): FakeAnnouncement => ({
+  id: id(702), version: 1, title: "Asamblea de familias", text: "Repasaremos las cuentas de la ronda y el calendario hasta el verano.", date: "2026-11-20",
+  startsAt: "2026-11-20T17:30:00Z", endsAt: "2026-11-20T19:00:00Z", place: "Local del grupo", publishedAt: "2026-11-02T18:00:00Z", attachments: [], read: true, confirmationRequested: false,
+});
+const past = (n: number): FakeAnnouncement => ({
+  id: id(730 + n), version: 1, title: n === 0 ? "Inicio de ronda" : `Reunión ${n}`, text: "Gracias por venir.", date: `2026-10-${String(24 - n).padStart(2, "0")}`,
+  publishedAt: "2026-09-10T18:00:00Z", attachments: [], read: n !== 1, confirmationRequested: false,
+});
+const DAY_OF_NOTICES = "2026-11-05";
+const noticed = (changes: Partial<World> = {}) =>
+  usual({
+    requests: [rejected(), identityOf(NORA), identityOf(MARIO), approvedCard(MARIO)], dataChanges: { [NORA]: [phoneInReview()] }, today: DAY_OF_NOTICES,
+    notices: [troopNotice(), cubsNotice()], announcements: [camp(), assembly(), past(0), past(1)], ...changes,
+  });
+
 const WORLDS: Record<FamilyName, () => World> = {
   "sin-grupo": empty,
   familia: usual,
@@ -367,6 +425,27 @@ const WORLDS: Record<FamilyName, () => World> = {
   "renovacion-titular": () => ({ ...WORLDS.titular(), renewal: openRenewal({ [SOFIA]: renewingOf({}, "Sofía") }) }),
   "renovacion-titular-a-medias": () => ({
     ...WORLDS.titular(), renewal: openRenewal({ [SOFIA]: renewingOf({ decision: ["Ana", "06", "on-behalf"], data: ["Ana", "06", "on-behalf"] }, "Sofía") }),
+  }),
+  avisos: () => noticed(),
+  "avisos-confirmado": () => noticed({ announcements: [camp({ read: true, confirmed: { version: 1, at: "2026-11-05T18:42:00Z" } }), assembly()] }),
+  "avisos-cambiado": () => noticed({ announcements: [camp({ version: 2, read: true, confirmed: { version: 1, at: "2026-11-05T18:42:00Z" } }), assembly()] }),
+  "avisos-vacio": () => noticed({ notices: [], announcements: [] }),
+  "avisos-de-uno": () => noticed({ notices: [troopNotice()], announcements: [] }),
+  "avisos-muchos": () => noticed({
+    notices: Array.from({ length: 60 }, (_, n) => ({ ...cubsNotice(), id: id(1000 + n), sentAt: new Date(Date.parse("2026-11-03T16:32:00Z") - n * 86_400_000).toISOString(), text: `Aviso número ${n + 1}.` })),
+    announcements: [],
+  }),
+  "avisos-sin-permiso": () => noticed({ children: CHILDREN.map((c) => ({ ...c, myRights: ["view", "documents"] })) }),
+  "movil-sin-activar": () => noticed({ phone: "off" }),
+  "movil-dice-no": () => noticed({ phone: "off", phoneAnswer: "denied" }),
+  "movil-con-preferencias": () => noticed({ phone: "off", preferences: CHOSEN.map((p) => ({ ...p })) }),
+  "movil-bloqueado": () => noticed({ phone: "denied" }),
+  "movil-iphone": () => noticed({ phone: "iphone" }),
+  "movil-no-puede": () => noticed({ phone: "unsupported" }),
+  "movil-sin-correo": () => noticed({ phone: "off", preferences: noticesByPush.map((p) => ({ ...p })) }),
+  "avisos-titular": () => ({
+    ...WORLDS.titular(), today: DAY_OF_NOTICES, announcements: [camp({ sections: undefined }), assembly()],
+    notices: [{ ...troopNotice(), section: HOLDER.section, text: "El viernes nos vemos en el local a las 19:00 para preparar el raid." }],
   }),
   invitacion: () => ({ ...empty(), invitations: [invitation(901, BREZO, CHILDREN)] }),
   "invitacion-titular": () => ({

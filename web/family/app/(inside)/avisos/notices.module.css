@@ -1,0 +1,44 @@
+/* 33. Measures from docs/diseno/app/propuestas/fuente. */
+.top { gap: 20px; }
+.titles { display: flex; flex-direction: column; gap: 8px; }
+.count { font: 500 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.body { display: flex; flex-direction: column; gap: 32px; padding-top: 28px; padding-bottom: 28px; }
+.nothing { display: flex; flex-direction: column; gap: 20px; }
+.ofDay, .earlier { display: flex; flex-direction: column; gap: 14px; }
+.ofDay + .ofDay { padding-top: 8px; }
+.link {
+  align-self: flex-start; min-height: 48px; padding: 0; border: 0; background: none; cursor: pointer;
+  font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px;
+}
+
+.card {
+  display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; text-decoration: none; overflow-wrap: anywhere; transition: transform 120ms;
+  border-radius: var(--radio-tarjeta) var(--radio-tarjeta) 0 var(--radio-tarjeta); background: var(--color-gris); color: var(--color-tinta);
+}
+.card:active { transform: scale(.97); }
+.asks { background: var(--color-lila); }
+.seen { padding: 12px 0; background: none; }
+.between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; }
+.line { display: flex; align-items: center; gap: 10px; }
+.day, .line, .strong { font: 600 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.day { margin: 0; }
+.small, .soft { font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.soft { color: var(--color-tinta-suave); }
+.name { font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.start { font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+
+/* One of them. */
+.detail { display: flex; flex-direction: column; gap: 28px; padding-top: calc(24px + env(safe-area-inset-top)); padding-bottom: 28px; font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.where { display: flex; align-items: center; gap: 20px; }
+.whereText { flex: 1; min-width: 0; font-weight: 600; }
+.heading { display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere; }
+.under { color: var(--color-tinta-suave); }
+.text { display: flex; flex-direction: column; gap: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+.whenText { display: flex; flex-direction: column; gap: 4px; }
+.when { display: flex; align-items: flex-start; gap: 10px; }
+.whenDay { font-weight: 600; }
+.asked { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.done { display: flex; align-items: center; gap: 10px; }
+.file > svg:last-child { flex: none; }
+.changedTitle:focus { outline: none; }
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } }

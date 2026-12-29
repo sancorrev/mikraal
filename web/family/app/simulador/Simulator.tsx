@@ -62,6 +62,21 @@ const FAMILY_LABELS: Record<FamilyName, string> = {
   "renovacion-cerrada": "Renovación: fuera de plazo",
   "renovacion-titular": "Renovación: titular",
   "renovacion-titular-a-medias": "Renovación: titular, a medias",
+  "avisos": "Avisos: con novedades",
+  "avisos-confirmado": "Avisos: ya confirmado",
+  "avisos-cambiado": "Avisos: cambió tras confirmarlo",
+  "avisos-vacio": "Avisos: ninguno",
+  "avisos-de-uno": "Avisos: solo de una sección",
+  "avisos-muchos": "Avisos: muchos",
+  "avisos-sin-permiso": "Avisos: no los recibe",
+  "avisos-titular": "Avisos: titular",
+  "movil-sin-activar": "Móvil: sin preguntar",
+  "movil-dice-no": "Móvil: dirá que no",
+  "movil-con-preferencias": "Móvil: con preferencias elegidas",
+  "movil-bloqueado": "Móvil: bloqueado",
+  "movil-iphone": "Móvil: iPhone sin instalar",
+  "movil-no-puede": "Móvil: no puede",
+  "movil-sin-correo": "Móvil: sin correo y sin activar",
 };
 
 /** A tool for trying the screens, in Spanish because only the team sees it. Not a designed screen. */

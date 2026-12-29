@@ -1,6 +1,7 @@
 import type { MessageKey } from "@mikraal/common/i18n";
 import { STEPS } from "../enrollment/steps";
 import { ME } from "../me/types";
+import { announcementPlace } from "../notices/places";
 import { RENEWAL } from "../renewal/places";
 import type { HomeInReview, HomePendingItem, HomeTarget } from "./types";
 
@@ -53,11 +54,6 @@ const AREAS: Record<string, MessageKey> = {
 };
 export const areaName = (key: string): MessageKey => AREAS[key] ?? "home.area.other";
 
-/** The part of the app each screen of the contract is in, while it is not built (see app/pronto). */
-const LATER: Record<string, string> = {
-  announcement: "avisos",
-};
-
 const documentsOf = (place: string) => `/familia/${place}/documentos`;
 
 /** Where a row leads, with the person already chosen. Only opaque ids in the address. */
@@ -74,7 +70,8 @@ function placeOf(target: HomeTarget, document: (memberId: string, typeId: string
   if (screen === "update-period" && referenceId) return `/revisar/${referenceId}`;
   if (screen === "renewal") return RENEWAL;
   if (screen === "health" && first) return `/familia/${target.forMe ? ME : first}/salud`;
-  return LATER[screen] ? `/pronto/${LATER[screen]}` : "/inicio";
+  if (screen === "announcement" && referenceId) return announcementPlace(referenceId);
+  return "/inicio";
 }
 
 export const pendingPlace = (item: Pick<HomePendingItem, "kind" | "target">) =>

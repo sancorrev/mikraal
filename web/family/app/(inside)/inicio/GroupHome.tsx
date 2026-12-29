@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { OptionGroup } from "@/components/controls";
 import { type InsideGroup, useInside } from "@/components/inside/InsideProvider";
 import { HomeLoading } from "@/components/inside/loading";
 import { AreaFailed, GroupMark, Section, Title, WithBar, Zone } from "@/components/inside/pieces";
+import { PersonSelector } from "@/components/inside/PersonSelector";
 import { LoadFailed, Staleness } from "@/components/inside/states";
+import { useUnread } from "@/components/inside/Unread";
 import { useLoaded } from "@/components/inside/useLoaded";
 import { useT } from "@/components/Locale";
 import { Button, ButtonLink } from "@/components/ui";
@@ -13,7 +14,7 @@ import { shortName } from "@/lib/groups/names";
 import { homeApi } from "@/lib/home/client";
 import { areaName } from "@/lib/home/describe";
 import type { FamilyHome } from "@/lib/home/types";
-import { FeaturedPending, Hands, PendingRow } from "./rows";
+import { FeaturedPending, Hands, PendingRow, Pinned } from "./rows";
 import { useLocalDraft } from "./useLocalDraft";
 import u from "@/components/inside/inside.module.css";
 import s from "./home.module.css";
@@ -35,6 +36,12 @@ export function GroupHome({ group }: { group: InsideGroup }) {
   const [person, setPerson] = useState<string>();
   const home = useLoaded(person ?? ALL, () => homeApi.view(person), { watch: true });
   const { data } = home;
+  const { know } = useUnread();
+  const board = data && !data.selectedMemberId ? data.board : undefined;
+  const unread = board ? board.unreadAnnouncements + board.unreadNotices : undefined;
+  useEffect(() => {
+    if (unread !== undefined) know(unread);
+  }, [unread, know]);
   // Who was being looked at may no longer be there (another device, the kraal): back to everybody.
   const gone = Boolean(person && data && !data.people.some((p) => p.id === person));
   useEffect(() => {
@@ -85,15 +92,12 @@ function Loaded(props: {
   };
 
   const selector = home.showSelector && (
-    <OptionGroup
-      label={t("home.selector")}
-      className={s.selector}
-      optionClassName={s.person}
-      options={[{ value: ALL, label: t("home.all") }, ...home.people.map((p) => ({ value: p.id, label: p.isMe ? t("home.me") : p.name }))]}
-      value={person ?? ALL}
-      onChange={(v) => {
+    <PersonSelector
+      people={home.people}
+      person={person}
+      onPerson={(id) => {
         setAll(false);
-        props.onPerson(v === ALL ? undefined : v);
+        props.onPerson(id);
       }}
     />
   );
@@ -150,6 +154,7 @@ function Loaded(props: {
           </Section>
         )}
         {onlyHere && <ButtonLink href={onlyHere.step} kind="secondary">{t("application.resume")}</ButtonLink>}
+        {home.board && <Pinned board={home.board} />}
         <Hands items={home.inGroupHands} />
       </div>
     </>

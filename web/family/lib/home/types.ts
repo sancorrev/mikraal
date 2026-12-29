@@ -43,6 +43,15 @@ export interface HomeInReview {
   target: HomeTarget;
 }
 
+/** What the group says (package 11). */
+export interface HomeBoard {
+  /** The soonest ones, three at most. */
+  pinned: { id: string; title: string; date: string; read: boolean }[];
+  pinnedTotal: number;
+  unreadAnnouncements: number;
+  unreadNotices: number;
+}
+
 export interface FamilyHome {
   greetingName: string | null;
   group?: { id: string; name: string } | null;
@@ -51,6 +60,8 @@ export interface FamilyHome {
   selectedMemberId?: string | null;
   pending: { total: number; items: HomePendingItem[] };
   inGroupHands: HomeInReview[];
+  /** Nothing without a group, or if it failed: never zeros that are not known. */
+  board?: HomeBoard | null;
   /** Every area answered. */
   complete: boolean;
   /** The areas that failed. */

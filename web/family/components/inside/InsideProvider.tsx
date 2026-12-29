@@ -12,7 +12,9 @@ import { ChooseGroup } from "./ChooseGroup";
 import { HomeLoading } from "./loading";
 import { RenewalMemory } from "./RenewalMemory";
 import { ReviewProvider } from "./ReviewProvider";
+import { PhoneKeeper } from "./PhoneKeeper";
 import { Loading, LoadFailed } from "./states";
+import { UnreadProvider } from "./Unread";
 
 export interface InsideGroup {
   id: string;
@@ -128,7 +130,8 @@ export function InsideProvider({ children }: { children: ReactNode }) {
   // Another group is another set of data: nothing of the previous one stays on screen.
   return (
     <InsideContext.Provider value={inside}>
-      <div key={inside.group?.id} style={{ display: "contents" }}><ReviewProvider><RenewalMemory>{children}</RenewalMemory></ReviewProvider></div>
+      <PhoneKeeper />
+      <div key={inside.group?.id} style={{ display: "contents" }}><UnreadProvider><ReviewProvider><RenewalMemory>{children}</RenewalMemory></ReviewProvider></UnreadProvider></div>
     </InsideContext.Provider>
   );
 }

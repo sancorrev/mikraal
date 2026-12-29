@@ -1,0 +1,31 @@
+/* 34. Measures from docs/diseno/app/propuestas/fuente. */
+.page { display: flex; flex-direction: column; gap: 24px; padding-top: calc(24px + env(safe-area-inset-top)); padding-bottom: 28px; font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.where, .heading { font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.where { display: flex; align-items: center; gap: 20px; }
+.whereText { flex: 1; min-width: 0; font-weight: 600; }
+.heading { display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere; }
+.soft { color: var(--color-tinta-suave); }
+.on { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.blockTitle { display: flex; align-items: flex-start; gap: 10px; margin: 0; font: inherit; font-weight: 600; }
+.help { color: var(--color-tinta-suave); font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+
+.matrix { display: grid; grid-template-columns: minmax(0, 1fr) 56px 56px; gap: 22px 8px; align-items: center; }
+.channel { display: flex; flex-direction: column; align-items: center; gap: 4px; font: 600 0.875rem/1.25rem var(--font-inter), system-ui, sans-serif; }
+.topic { display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.topic h2 { margin: 0; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.touch {
+  width: 56px; min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer;
+  border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control); font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif;
+}
+.box { width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control); background: var(--color-gris-control); color: var(--color-gris-control); }
+.touch[aria-checked="true"] .box { background: var(--color-morado); color: var(--color-blanco); }
+.touch[aria-disabled] { cursor: default; }
+.keep { grid-column: 1 / -1; margin-top: -10px; display: flex; align-items: flex-start; gap: 10px; font: 600 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.word { display: none; }
+@container app (max-width: 17em) {
+  .matrix { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
+  .corner, .channel { display: none; }
+  .touch { width: 100%; justify-content: flex-start; }
+  .word { display: inline; }
+  .topic { margin-top: 20px; }
+}

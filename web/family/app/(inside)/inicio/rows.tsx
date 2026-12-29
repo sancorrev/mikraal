@@ -4,9 +4,11 @@ import { Row, RowIcon, Initial, Section, Title } from "@/components/inside/piece
 import { useLocale, useT } from "@/components/Locale";
 import { ButtonLink } from "@/components/ui";
 import { weekdayDate } from "@/lib/dates";
+import { capital } from "@/lib/health/describe";
 import { shortName } from "@/lib/groups/names";
 import { inReviewPlace, inReviewTitle, isRecordChange, pendingPlace, pendingText } from "@/lib/home/describe";
-import type { HomeInReview, HomeMember, HomePendingItem } from "@/lib/home/types";
+import type { HomeBoard, HomeInReview, HomeMember, HomePendingItem } from "@/lib/home/types";
+import { announcementPlace, NOTICES } from "@/lib/notices/places";
 import { joinNames } from "@/lib/people";
 import u from "@/components/inside/inside.module.css";
 import s from "./home.module.css";
@@ -79,6 +81,31 @@ function HandsRow({ item }: { item: HomeInReview }) {
     ? [item.reference && shortName(item.reference.name), t("home.sentOn", { date })]
     : [isChange ? "" : names, t("home.inReviewSince", { date })];
   return <li><Row plain href={inReviewPlace(item)} lead={<RowIcon name="clock" />} title={title} detail={detail.filter(Boolean).join(" · ")} /></li>;
+}
+
+/** «En el tablón»: the soonest ones of the group's board. */
+export function Pinned({ board }: { board: HomeBoard }) {
+  const t = useT();
+  const locale = useLocale();
+  if (board.pinned.length === 0) return null;
+  return (
+    <Section title={t("home.board")} className={u.tight}>
+      <ul className={[u.rows, u.rowsPlain].join(" ")}>
+        {board.pinned.map(({ id, title, date, read }) => (
+          <li key={id}>
+            <Row
+              plain
+              href={announcementPlace(id)}
+              lead={<RowIcon name="calendar" />}
+              title={title}
+              detail={t("home.boardRow", { date: capital(weekdayDate(locale, date), locale), read: t(read ? "notices.read" : "notices.unread") })}
+            />
+          </li>
+        ))}
+      </ul>
+      {board.pinnedTotal > board.pinned.length && <ButtonLink href={NOTICES} kind="quiet" arrow>{t("home.wholeBoard")}</ButtonLink>}
+    </Section>
+  );
 }
 
 /** What the family sent and the group has not answered. It never counts as pending, so it has no background. */

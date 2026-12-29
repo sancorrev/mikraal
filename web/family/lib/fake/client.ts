@@ -8,7 +8,7 @@ function scenario() {
 
 /** A call to the fake server, which lives in this same Next app and only in builds with fake data. */
 export function fakeRequest<T>(
-  method: "GET" | "POST" | "PATCH" | "PUT",
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
   path: string,
   body?: unknown,
   headers?: Record<string, string>,

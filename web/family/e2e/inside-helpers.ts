@@ -15,6 +15,12 @@ export const IDENTITY = id(102);
 export const IMAGE_RIGHTS = id(103);
 export const GROUP_RULES = id(104);
 
+/** 33: the announcement that asks for a confirmation, another one with its time, and the notices of two sections. */
+export const ANNOUNCEMENT = id(701);
+export const ASSEMBLY = id(702);
+export const TROOP_NOTICE = id(711);
+export const CUBS_NOTICE = id(712);
+
 export const SOFIA = id(3);
 /** Sofía's parents, who may act on her behalf. */
 export const ANA = id(23);

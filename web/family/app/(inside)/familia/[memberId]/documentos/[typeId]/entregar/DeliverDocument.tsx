@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MessageKey } from "@mikraal/common/i18n";
 import { CloseLink } from "@/components/inside/CloseLink";
 import { DayField } from "@/components/inside/DayField";
+import { useInside } from "@/components/inside/InsideProvider";
 import { Title } from "@/components/inside/pieces";
 import { Loading, LoadFailed } from "@/components/inside/states";
 import { useLoaded } from "@/components/inside/useLoaded";
@@ -19,6 +20,7 @@ import type { FamilyDocumentDetail } from "@/lib/documents/types";
 import { usePages } from "@/lib/documents/usePages";
 import { errorMessage } from "@/lib/errors";
 import { ApiError } from "@/lib/http";
+import { afterSending } from "@/lib/notifications/after-sending";
 import { useStepNav } from "@/lib/step-nav";
 import { uuidv7 } from "@/lib/uuid";
 import { whoseOf, type Whose } from "@/lib/whose";
@@ -73,6 +75,7 @@ type Stage = "choosing" | "sending" | "failed";
 function Delivery({ whose, detail, back }: { whose: Whose; detail: FamilyDocumentDetail; back: string }) {
   const t = useT();
   const nav = useStepNav();
+  const { account } = useInside();
   const opener = useOpener();
   const online = useOnline();
   const { type } = detail.document;
@@ -127,7 +130,8 @@ function Delivery({ whose, detail, back }: { whose: Whose; detail: FamilyDocumen
       );
       clear();
       opener?.sent("documents", [{ memberId: whose.id, requestId: requestId.current }]);
-      nav.land(opener?.href ?? back);
+      if (opener) nav.land(opener.href);
+      else await afterSending(account.id, back, nav.land);
     } catch (e) {
       sending.current = undefined;
       if (controller.signal.aborted) return setStage("choosing");

@@ -7,6 +7,7 @@ import { NotAllowed } from "@/components/inside/NotAllowed";
 import { SentPage } from "@/components/inside/SentPage";
 import { Loading, LoadFailed } from "@/components/inside/states";
 import { useLoaded } from "@/components/inside/useLoaded";
+import { useInside } from "@/components/inside/InsideProvider";
 import { useOpener } from "@/components/inside/useOpener";
 import { useWayOut, type WayOut } from "@/components/inside/useSteps";
 import { useLocale, useT } from "@/components/Locale";
@@ -17,6 +18,7 @@ import type { Arrived } from "@/lib/data-changes/send";
 import type { DataField } from "@/lib/data-changes/types";
 import { joinNames } from "@/lib/people";
 import { ME } from "@/lib/me/types";
+import { afterSending } from "@/lib/notifications/after-sending";
 import { whoseOf } from "@/lib/whose";
 import { DataForm } from "./DataForm";
 import u from "@/components/inside/inside.module.css";
@@ -26,13 +28,14 @@ const isField = (text: string | null): text is DataField => FIELDS.includes(text
 /** 30 · Asking to change somebody's data. What is written stays in memory and is lost on leaving, which it warns about. */
 export function ChangeData({ place }: { place: string }) {
   const out = useWayOut(`/familia/${place}`);
+  const { account } = useInside();
   const opener = useOpener();
   /** Whose changes were sent. */
   const [arrived, setArrived] = useState<readonly Arrived[]>([]);
   const [sent, setSent] = useState(false);
   if (sent) {
     const names = place === ME ? [] : arrived.map((p) => p.name);
-    return <Sent names={names} button={opener?.back ?? "health.sent.see"} onSee={() => out.go(opener?.href ?? `/familia/${place}`)} />;
+    return <Sent names={names} button={opener?.back ?? "health.sent.see"} onSee={() => (opener ? out.go(opener.href) : void afterSending(account.id, `/familia/${place}`, out.go))} />;
   }
   return <Loaded place={place} out={out} onSent={() => setSent(true)} onArrived={(people, me) => {
     setArrived(people);

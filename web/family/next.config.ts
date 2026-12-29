@@ -15,7 +15,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   pageExtensions: routeExtensions(data),
   // Inlined at build time: with `api`, the fake adapters and the fake server are dead code and are left out.
-  env: { NEXT_PUBLIC_MIKRAAL_DATA: data, NEXT_PUBLIC_APP_VERSION: pkg.version },
+  // The public half of the push key, the one the server signs with. Without it there is no push, and the app says so.
+  env: { NEXT_PUBLIC_MIKRAAL_DATA: data, NEXT_PUBLIC_APP_VERSION: pkg.version, NEXT_PUBLIC_PUSH_KEY: process.env.MIKRAAL_PUSH_VAPID_PUBLIC_KEY ?? "" },
   // `next dev` prints every address: the way back from the provider carries a code.
   logging: { incomingRequests: { ignore: [/^\/v1\//] } },
   // The app's own pages to sign up and recover the password, which are now the provider's: links kept from before.
