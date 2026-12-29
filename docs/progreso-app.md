@@ -12,7 +12,7 @@ Lo lleva quien ejecuta [docs/prompts/app-entrada.md](prompts/app-entrada.md). Si
 | 6 | Dentro, parte 1: 15 a 19 y 24 a 26 | Hecho y aprobado el 29 dic 2026 |
 | 7 | Dentro, parte 2: 20 a 23 y la ficha propia | Hecho y aprobado el 29 dic 2026 |
 | 8 | Dentro, parte 3: 27 a 31 (salud, cambios de datos y revisar los datos) | Hecho y aprobado el 29 dic 2026 (S314) |
-| 9 | Renovación (32), avisos, tablón y notificaciones (33 y 34) | Hecho. Falta el visto bueno a los estados sin dibujar y probar una notificación de verdad |
+| 9 | Renovación (32), avisos, tablón y notificaciones (33 y 34) | Hecho, con visto bueno. Falta probar una notificación de verdad |
 
 ## Cómo se arranca
 
@@ -422,6 +422,8 @@ Pantallas 32 a 34, con datos del backend. Lo decidido está en [decisiones-abier
 
 - En 34 con permiso, la cabecera dice «Avisos» si se llega desde Avisos, y «Ya está enviado» solo tras un envío.
 - En 32, los titulares salen un 4 % más anchos, como en las partes 1 a 3.
+- Los estados sin dibujar y la barra con la letra al 200 % quedan aprobados (S347, S361 a S363), igual que la pregunta en un iPhone
+  recién instalado (S356).
 
 **Falta en el contrato o en el backend**
 
