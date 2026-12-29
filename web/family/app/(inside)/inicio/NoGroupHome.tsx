@@ -1,10 +1,11 @@
 "use client";
 
 import { useInside } from "@/components/inside/InsideProvider";
-import { AreaFailed, GroupMark, Row, RowIcon, Section, Title, WithBar, Zone } from "@/components/inside/pieces";
+import { InvitationRow, useInvitedFor } from "@/components/inside/InvitationRow";
+import { AreaFailed, GroupMark, Section, Title, WithBar, Zone } from "@/components/inside/pieces";
 import { Loading, LoadFailed, Staleness } from "@/components/inside/states";
 import { useLoaded } from "@/components/inside/useLoaded";
-import { useLocale, useT } from "@/components/Locale";
+import { useT } from "@/components/Locale";
 import { ButtonLink } from "@/components/ui";
 import { shortName } from "@/lib/groups/names";
 import { homeApi } from "@/lib/home/client";
@@ -12,7 +13,6 @@ import { areaName } from "@/lib/home/describe";
 import type { FamilyHome } from "@/lib/home/types";
 import { invitationsApi } from "@/lib/invitations/client";
 import type { PendingInvitation } from "@/lib/invitations/types";
-import { joinNames } from "@/lib/people";
 import { FeaturedPending, Hands, PendingRow } from "./rows";
 import { useLocalDraft } from "./useLocalDraft";
 import u from "@/components/inside/inside.module.css";
@@ -131,17 +131,9 @@ function Ways({ another }: { another: boolean }) {
   return (
     <div className={s.ways}>
       <ButtonLink href="/buscar-grupo" kind={another ? "quiet" : "primary"} arrow>{t(another ? "home.findAnother" : "home.findGroup")}</ButtonLink>
-      <ButtonLink href="/pronto/invitacion" kind="quiet" arrow>{t("home.haveInvitation")}</ButtonLink>
+      <ButtonLink href="/invitaciones" kind="quiet" arrow>{t("home.haveInvitation")}</ButtonLink>
     </div>
   );
-}
-
-function useInvitedFor(invitation: PendingInvitation) {
-  const t = useT();
-  const locale = useLocale();
-  return invitation.type === "holder"
-    ? t("home.invitedHolder")
-    : t("home.invitedGuardian", { names: joinNames(locale, invitation.people.map((p) => p.name)) });
 }
 
 function Invited({ invitation }: { invitation: PendingInvitation }) {
@@ -152,13 +144,5 @@ function Invited({ invitation }: { invitation: PendingInvitation }) {
       <Title as="p" size={52}>{shortName(invitation.groupName)}</Title>
       <p className={s.strong}>{useInvitedFor(invitation)}</p>
     </div>
-  );
-}
-
-function InvitationRow({ invitation }: { invitation: PendingInvitation }) {
-  return (
-    <li>
-      <Row href={`/invitaciones/${invitation.id}`} lead={<RowIcon name="people" />} title={shortName(invitation.groupName)} detail={useInvitedFor(invitation)} />
-    </li>
   );
 }

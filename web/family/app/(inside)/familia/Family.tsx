@@ -1,94 +1,138 @@
 "use client";
 
-import Link from "next/link";
+import type { ReactNode } from "react";
 import { type InsideGroup, useInside } from "@/components/inside/InsideProvider";
-import { GroupMark, Section, Title, WithBar } from "@/components/inside/pieces";
+import { InvitationRow } from "@/components/inside/InvitationRow";
+import { AreaFailed, Section, Title, WithBar } from "@/components/inside/pieces";
 import { Loading, LoadFailed, Staleness } from "@/components/inside/states";
 import { useLoaded } from "@/components/inside/useLoaded";
 import { useT } from "@/components/Locale";
-import { Button, ButtonLink, Feather, Icon } from "@/components/ui";
+import { Button, ButtonLink } from "@/components/ui";
 import { childrenApi } from "@/lib/children/client";
-import type { Child } from "@/lib/children/types";
-import { shortName } from "@/lib/groups/names";
-import { SignOut } from "./SignOut";
+import type { Child, MyChildren } from "@/lib/children/types";
+import { documentsApi } from "@/lib/documents/client";
+import { countOf } from "@/lib/documents/describe";
+import { invitationsApi } from "@/lib/invitations/client";
+import { ownRecordApi } from "@/lib/me/client";
+import { ME, type MyRecord } from "@/lib/me/types";
+import { Account } from "./Account";
+import { GroupTop } from "./GroupTop";
+import { PersonCard } from "./PersonCard";
+import { OwnRecordView } from "./yo/OwnRecord";
 import u from "@/components/inside/inside.module.css";
 import s from "./family.module.css";
 
-/**
- * Familia, for now with the children's cards of 20 without the state of their documents and with the two ways to close
- * the session. The rest of 20 comes in the next part.
- */
+/** 20 · Familia: whoever the account manages in this group and, below, the account. */
 export function Family() {
-  const t = useT();
-  const { group, groups, chooseGroup } = useInside();
-  return (
-    <WithBar>
-      <div className={[u.margin, s.page].join(" ")}>
-        <GroupMark onLight name={group && shortName(group.name)} />
-        {group ? <Children group={group} /> : <NoGroup />}
-        <Section title={t("family.account")}>
-          {groups.length > 1 && <Button kind="quiet" onClick={chooseGroup}>{t("family.changeGroup")}</Button>}
-          <SignOut />
-        </Section>
-      </div>
-    </WithBar>
-  );
+  const { group } = useInside();
+  return group ? <InGroup group={group} /> : <NoGroup />;
 }
+
+const Page = ({ children, busy }: { children: ReactNode; busy?: boolean }) => (
+  <WithBar busy={busy}><div className={[u.margin, s.page].join(" ")}>{children}</div></WithBar>
+);
 
 function NoGroup() {
   const t = useT();
   return (
-    <>
+    <Page>
+      <GroupTop />
       <div className={s.intro}>
         <Title as="h1" size={44}>{t("family.title")}</Title>
         <p className={s.soft}>{t("family.noGroup")}</p>
       </div>
       <ButtonLink href="/buscar-grupo" arrow>{t("home.findGroup")}</ButtonLink>
+      <Account />
+    </Page>
+  );
+}
+
+interface Everybody {
+  mine: MyChildren;
+  me?: MyRecord;
+}
+
+async function load(): Promise<Everybody> {
+  const [mine, me] = await Promise.all([childrenApi.list(), ownRecordApi.view()]);
+  return { mine, me };
+}
+
+function InGroup({ group }: { group: InsideGroup }) {
+  const t = useT();
+  const { data, at, error, loading, reload } = useLoaded(group.id, load, true);
+  // Somebody who only has their own record: it and the account are one screen.
+  if (data?.me && data.mine.children.length === 0) {
+    return (
+      <OwnRecordView record={data.me} top={<GroupTop onPurple />} stale={<Staleness at={at} error={error} />}>
+        <Invitations />
+        <Account />
+      </OwnRecordView>
+    );
+  }
+  return (
+    <Page busy={loading}>
+      <GroupTop />
+      <div className={s.children}>
+        <Title as="h1" size={44}>{t("family.title")}</Title>
+        {data ? <People {...data} reload={reload} loading={loading} /> : error === undefined || loading ? <Loading /> : <LoadFailed error={error} retry={reload} />}
+        {data && <Staleness at={at} error={error} />}
+      </div>
+      <Invitations />
+      <Account />
+    </Page>
+  );
+}
+
+function People({ mine: { children }, me, reload, loading }: Everybody & { reload: () => void; loading: boolean }) {
+  const t = useT();
+  if (children.length === 0) return <p className={s.soft}>{t("family.nobody")}</p>;
+  const missing = children.some((c) => c.myRights.includes("view") && !c.documents);
+  return (
+    <>
+      <ul className={u.cards}>
+        {me && <li><MyCard record={me} /></li>}
+        {children.map((child) => <li key={child.id}><ChildCard child={child} /></li>)}
+      </ul>
+      {missing && <Button kind="secondary" icon="reload" aria-busy={loading} onClick={reload}>{loading ? t("common.busy") : t("home.reload")}</Button>}
     </>
   );
 }
 
-function Children({ group }: { group: InsideGroup }) {
+function MyCard({ record }: { record: MyRecord }) {
   const t = useT();
-  const { data, at, error, loading, reload } = useLoaded(group.id, childrenApi.list, true);
-  return (
-    <div className={s.children} aria-busy={loading}>
-      <Title as="h1" size={44}>{t("family.title")}</Title>
-      {data?.length === 0 && <p className={s.soft}>{t("family.nobody")}</p>}
-      {data && data.length > 0 && (
-        <ul className={u.cards}>{data.map((child) => <li key={child.id}><ChildCard child={child} /></li>)}</ul>
-      )}
-      {!data && (error === undefined || loading ? <Loading /> : <LoadFailed error={error} retry={reload} />)}
-      {data && <Staleness at={at} error={error} />}
-    </div>
-  );
+  const { data, loading } = useLoaded(record.id, () => documentsApi.of(ME), true);
+  return <PersonCard isMe href={`/familia/${ME}`} name={t("family.me")} section={record.section?.name} documents={data && countOf(data)} loading={loading} />;
 }
 
 /** Without the right to see the record: the name, the section and who decides it, never why. */
 function ChildCard({ child }: { child: Child }) {
   const t = useT();
-  if (!child.myRights.includes("view")) {
-    return (
-      <div className={u.plainCard}>
-        <div className={u.childName}>
-          <Title as="h2" size={44}>{child.name}</Title>
-          {child.section && <p>{child.section.name}</p>}
-        </div>
-        <p>{t("family.notAllowed")}</p>
-      </div>
-    );
+  if (child.myRights.includes("view")) {
+    return <PersonCard href={`/familia/${child.id}`} name={child.name} section={child.section?.name} documents={child.documents} />;
   }
   return (
-    <Link href={`/familia/${child.id}`} className={u.childCard}>
-      <Feather className={u.featherChild} />
-      <span className={u.childName}>
-        <Title as="span" size={44}>{child.name}</Title>
-        {child.section && <span>{child.section.name}</span>}
-      </span>
-      <span className={u.childAction}>
-        <span>{t("family.seeRecord")}</span>
-        <Icon name="arrowRight" />
-      </span>
-    </Link>
+    <div className={u.plainCard}>
+      <div className={u.childName}>
+        <Title as="h2" size={44}>{child.name}</Title>
+        {child.section && <p>{child.section.name}</p>}
+      </div>
+      <p>{t("family.notAllowed")}</p>
+    </div>
+  );
+}
+
+/** Not drawn: an invitation to another group for somebody who already has one, with the row of the home without a group. */
+function Invitations() {
+  const t = useT();
+  const { data, error, loading, reload } = useLoaded("invitations", invitationsApi.pending, true);
+  if (!data) {
+    if (error === undefined) return null;
+    return <AreaFailed title={t("home.areaFailed", { area: t("home.area.invitations") })} retry={reload} busy={loading} />;
+  }
+  if (data.length === 0) return null;
+  return (
+    <Section title={t(data.length === 1 ? "family.invitation" : "family.invitations")}>
+      <ul className={u.rows}>{data.map((i) => <InvitationRow key={i.id} invitation={i} />)}</ul>
+    </Section>
   );
 }
