@@ -1,8 +1,9 @@
 # Progreso de la web del kraal
 
 La base del [paquete 01](paquetes/01-app-base-y-diseno.md) y las primeras pantallas con datos reales: entrar, inscripciones
-y documentos; y la parte 2: salud, cambios de datos, censo y revisión de datos. **Su aspecto está pendiente del visto bueno del usuario**: no había imagen de ellas y se han hecho con la guía y
-los componentes ya aprobados.
+y documentos; y la parte 2: salud, cambios de datos, censo y revisión de datos. **El aspecto de la parte 2 está
+aprobado por el usuario (29 de diciembre de 2026).** El de las primeras pantallas (entrar, inscripciones y documentos) no se le
+ha preguntado por separado. No había imagen de ellas y se han hecho con la guía y los componentes ya aprobados.
 
 ## Pantallas hechas (29 de diciembre de 2026)
 
