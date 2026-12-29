@@ -187,3 +187,42 @@ Reglas que propone:
 
 - **Cambiar quién cuida de alguien:** el periodo deja decir que ha cambiado, pero no hay ninguna operación para contar qué. Por eso remite a la coordinación, de la que tampoco hay contacto.
 - **Documentos por caducar:** no vienen con el periodo; hay que pedir los de cada hijo aparte.
+
+## Renovación de ronda (32)
+
+De un vistazo: [conjunto-3-renovacion.png](conjunto-3-renovacion.png).
+
+| Qué | Imágenes |
+|---|---|
+| El recorrido | `32-inicio`, `32-quien`, `-quien-no`, `-datos`, `-salud`, `-documentos`, `-firmas`, `-resumen`, `-terminada` |
+| Retomarla, o que la termine otra persona | `32-seguir`, `-sin-firma`, `-cambio-otro` |
+| Titular | `32-titular`, `-titular-seguir` |
+
+**Un solo camino.** Cada paso se responde por todos los hijos a la vez y, al volver otro día, `32-seguir` enseña qué está hecho, por quién y qué toca. No hay un segundo camino porque la alternativa, empezar siempre por ese índice, son las mismas pantallas con más toques.
+
+**Toques, dos hijos sin cambios: 18** desde el inicio. Renovar 1, quién continúa 3, datos 2, salud 5, normas 3, imagen 3, terminar 1. Con un documento que se deja para después, 19. Debería caber en menos de 3 minutos, pero es un cálculo: no se ha cronometrado con nadie.
+
+Qué reutiliza:
+
+- **Datos:** la tarjeta de `31-revisar`. «Cambiar» abre 30.
+- **Salud:** abre `31-salud` de cada uno, y 28 si algo cambia. La renovación solo dice «Revisada», nunca si cambió algo.
+- **Documentos:** «Enviar uno nuevo» abre 18. Si nada caduca ni falta, el paso no aparece.
+- **Firmas:** la 25, con los pasos de la renovación encima.
+
+Reglas que propone:
+
+- «Continúa» y «No continúa» pesan lo mismo y ninguna viene marcada. Al decir que no, se cuenta qué pasa después, sin pedir motivo ni confirmarlo otra vez.
+- Los pasos siguientes solo son para quien continúa. Si cambia de sección, pone «Pasa a Tropa» en lugar de «Sigue en».
+- Si la empezó entera la otra persona, el titular de `32-seguir` es «Sergio ya ha empezado».
+- Quien no puede firmar llega hasta ahí y ve el nombre de quien puede, sin motivos de familia.
+- Fuera de plazo: la entrada desaparece del inicio y, si se llega por un enlace, dice «El plazo terminó el jue 30 sep» y que lo lleva la coordinación. Sin imagen.
+
+**Decide el usuario:** si se responde por todos los hijos en cada paso, como está, o se hace cada hijo entero por separado.
+
+**Componente nuevo:** índice de pasos: hecho, con marca; el que toca, con flecha; sin hacer, con un punto y la palabra.
+
+**Datos que faltan en el contrato:**
+
+- **Cambiar quién cuida de alguien:** igual que en 31. Remite a la coordinación, de la que no hay contacto.
+- **Documentos:** no vienen con la renovación; hay que pedirlos aparte.
+- **En el inicio:** el pendiente no dice si está empezada ni si solo falta la firma de otra persona. Sergio la seguiría viendo como algo suyo.
