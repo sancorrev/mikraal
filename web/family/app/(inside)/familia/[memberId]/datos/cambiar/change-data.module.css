@@ -1,0 +1,10 @@
+/* 30. Measures from docs/diseno/app/propuestas/fuente. */
+.fields { display: flex; flex-direction: column; gap: 10px; }
+.optional { font-weight: 400; }
+.address { width: 100%; border: 0; gap: 12px; text-align: left; cursor: pointer; }
+.address:focus-visible { outline: 3px solid var(--color-tinta); outline-offset: 3px; }
+.addressNew { background: var(--color-lila); }
+.addressNew :first-child > :first-child { color: var(--color-tinta); }
+.addressText { font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; white-space: pre-line; overflow-wrap: anywhere; }
+.alsoFor { margin-top: 4px; font: 500 0.875rem/1.25rem var(--font-inter), system-ui, sans-serif; }
+.who { display: flex; flex-direction: column; padding-top: 6px; }
