@@ -4,10 +4,13 @@ import { createTransport, type Send } from "@/lib/api/transport";
 import { apiHealthRecords } from "@/lib/health/api-source";
 import { healthOffer } from "@/lib/health/viewer";
 import type { Resource } from "@/lib/resource";
+import { FAKE_PEOPLE } from "@/lib/fake/people";
 import { appAccess } from "@/lib/roster/app-access";
 import { apiRoster } from "@/lib/roster/api-source";
+import { askable, familiesOf, unreachable } from "@/lib/roster/asking";
 import { isNamed } from "@/lib/roster/search";
 import type { AppState } from "@/lib/roster/types";
+import { uuidv7 } from "@/lib/uuid";
 import type { Summary } from "@/lib/workspace/types";
 import { ask, newWorld, refusal } from "./contract";
 
@@ -93,5 +96,47 @@ describe("what leaves for the server", () => {
     const send = vi.fn<Send>(async () => Response.json({ code: "unavailable" }, { status: 503 }));
     await expect(apiHealthRecords(api(send)).open("0193", never)).rejects.toMatchObject({ code: "unavailable" });
     expect(send).toHaveBeenCalledOnce();
+  });
+});
+
+describe("asking several families for a document", () => {
+  const world = newWorld();
+  const members = ask<Schemas["Roster"]>("GET", "/v1/kraal/members", { world }).members;
+  const types = ask<Schemas["DocumentTypes"]>("GET", "/v1/kraal/document-types", { world, query: { archived: "true" } }).types;
+  const [lucia, iker, leo] = members;
+  const offered = (persona: keyof typeof FAKE_PEOPLE, some: Schemas["RosterMember"][]) =>
+    askable(types, FAKE_PEOPLE[persona].roles, some).map(({ name }) => name).sort();
+
+  it("only what whoever asks reviews for every one of them, in use and with a text", () => {
+    expect(offered("group-coordinator", [lucia!, leo!])).toEqual(["Derechos de imagen", "Documento de identidad", "Tarjeta sanitaria"]);
+    expect(offered("secretary", [lucia!, leo!])).toEqual(["Derechos de imagen", "Documento de identidad"]);
+    expect(offered("section-coordinator", [lucia!, iker!])).toEqual(["Tarjeta sanitaria"]);
+    expect(offered("section-coordinator", [lucia!, leo!])).toEqual([]);
+    expect(offered("scouter", [lucia!])).toEqual([]);
+  });
+  it("counts families and not children: siblings share a guardian, also through another one", () => {
+    const child = (id: string, ...guardians: string[]) =>
+      ({ id, name: id, surnames: "", adult: false, guardians: guardians.map((personId) => ({ personId, name: "", surnames: "", appState: "not-invited" as const })) });
+    const families = familiesOf([child("a", "1"), child("b", "2"), child("c", "1", "2"), child("d", "3"), child("e")]);
+    expect(families.map((family) => family.length).sort()).toEqual([1, 1, 3]);
+    expect(unreachable(families)).toBe(3);
+  });
+  it("asks for all of them or for nobody", () => {
+    const body = (memberIds: string[]) => ({ id: uuidv7(), documentTypeId: types.find(({ name }) => name === "Tarjeta sanitaria")!.id, memberIds });
+    const send = (some: string[]) => ask("POST", "/v1/kraal/document-requests", { world, persona: "section-coordinator", body: body(some) });
+    expect(refusal(() => send([lucia!.id, leo!.id]))).toBe("not-found");
+    expect(() => send([lucia!.id, iker!.id])).not.toThrow();
+    const { documents } = ask<Schemas["MemberDocuments"]>("GET", `/v1/kraal/members/${iker!.id}/documents`, { world });
+    expect(documents.find(({ documentType }) => documentType.name === "Tarjeta sanitaria")).toMatchObject({ requested: true, status: "missing" });
+  });
+  it("tells a «No» in the list, and only that", () => {
+    expect(members.filter(({ refusedConsents }) => refusedConsents?.length).map(({ name }) => name)).toEqual(["Noa"]);
+  });
+  it("what is under review is only opened by whoever reviews it", () => {
+    const of = (persona: "secretary" | "group-coordinator") =>
+      ask<Schemas["MemberDocuments"]>("GET", `/v1/kraal/members/${lucia!.id}/documents`, { world: newWorld(), persona }).documents.find(({ documentType }) => documentType.category === "medical")!;
+    expect(of("group-coordinator")).toMatchObject({ pendingReview: true, openRequestId: expect.any(String), current: expect.anything() });
+    expect(of("secretary")).not.toHaveProperty("openRequestId");
+    expect(of("secretary")).not.toHaveProperty("current");
   });
 });

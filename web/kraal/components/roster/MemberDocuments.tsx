@@ -1,0 +1,135 @@
+"use client";
+
+import { Download } from "lucide-react";
+import Link from "next/link";
+import { useCallback } from "react";
+import { fullDate, moment } from "@/lib/dates";
+import { REQUEST_AREAS } from "@/lib/requests/areas";
+import { roster } from "@/lib/roster";
+import type { MemberDocument, MemberDocuments as Documents, Signature } from "@/lib/roster/types";
+import { saveFile } from "@/lib/save-file";
+import { useAction } from "@/lib/use-action";
+import { useResource } from "@/lib/use-resource";
+import { useFrame } from "../frame/FrameContext";
+import { ProblemText } from "../ProblemText";
+import { Section } from "../Section";
+import { ResourceView } from "../states/ResourceView";
+import { StatusChip, type Status } from "../StatusChip";
+import { useTexts, useTextsLocale } from "../Texts";
+import { Button } from "../ui/button";
+import { Card } from "../ui/card";
+
+/** What the round asks of somebody. Reading it opens no file and no health: only how each thing is. */
+export function MemberDocuments({ memberId }: { memberId: string }) {
+  const [documents, reload] = useResource(useCallback((signal: AbortSignal) => roster.documents(memberId, signal), [memberId]));
+  return (
+    <ResourceView resource={documents} onRetry={reload}>
+      {(data) => (
+        <>
+          <Refused documents={data} />
+          <Round {...data} />
+        </>
+      )}
+    </ResourceView>
+  );
+}
+
+/** A «No», before anything else and in words: whoever takes the photos has to know. */
+function Refused({ documents: { documents } }: { documents: Documents }) {
+  const t = useTexts();
+  const refused = documents.filter(({ signature }) => signature?.answer === "no").map(({ documentType }) => documentType.name);
+  if (refused.length === 0) return null;
+  return (
+    <Card className="flex flex-col gap-2 bg-brand text-on-brand">
+      <p className="text-strong">{t("member.refused.title", { names: refused.join(", ") })}</p>
+      <p>{t("member.refused.text")}</p>
+    </Card>
+  );
+}
+
+function Round({ upToDate, total, documents }: Documents) {
+  const t = useTexts();
+  return (
+    <Section level={2} title={t("member.documents")}>
+      {documents.length === 0 ? (
+        <p>{t("member.documents.none")}</p>
+      ) : (
+        <>
+          <p>{t("member.documents.count", { upToDate, total })}</p>
+          <ul className="flex flex-col gap-6">
+            {documents.map((document) => (
+              <Document key={document.documentType.id} document={document} />
+            ))}
+          </ul>
+        </>
+      )}
+    </Section>
+  );
+}
+
+function statusOf(t: ReturnType<typeof useTexts>, { status, counts, signature }: MemberDocument): Status {
+  if (signature) return { kind: signature.answer === "no" ? "note" : "done", label: t(`member.signature.${signature.answer}`) };
+  switch (status) {
+    case "missing":
+      return counts ? { kind: "action", label: t("member.documents.state.missing") } : { kind: "neutral", label: t("member.documents.state.optional") };
+    case "expired":
+      return { kind: counts ? "action" : "neutral", label: t("member.documents.state.expired") };
+    case "in-review":
+      return { kind: "neutral", label: t("member.documents.state.in-review") };
+    default:
+      return { kind: "done", label: t(`member.documents.state.${status}`) };
+  }
+}
+
+function Document({ document }: { document: MemberDocument }) {
+  const t = useTexts();
+  const locale = useTextsLocale();
+  const { timeZone } = useFrame().workspace.group;
+  const { documentType, requested, openRequestId, current, signature } = document;
+  const note = [requested && t("member.documents.requested"), !documentType.mandatory && !requested && t("member.documents.optional")].filter(Boolean).join(" · ");
+  return (
+    <li className="flex flex-col items-start gap-2">
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <p className="min-w-0 wrap-anywhere">
+          <span className="text-strong">{documentType.name}</span>
+          {note && <span className="text-small text-ink-soft"> · {note}</span>}
+        </p>
+        <StatusChip {...statusOf(t, document)} />
+      </div>
+      {current?.expiresOn && <p className="text-small">{t("member.documents.expires", { date: fullDate(current.expiresOn, timeZone, locale) })}</p>}
+      {signature && <Signed name={documentType.name} signature={signature} />}
+      {openRequestId && (
+        <Button asChild variant="plain">
+          <Link href={`${REQUEST_AREAS.documents}/${openRequestId}`} prefetch={false}>{t("member.documents.review")}</Link>
+        </Button>
+      )}
+    </li>
+  );
+}
+
+/** Who signed, when, as what and which text. It is the family's: here it is only read. */
+function Signed({ name, signature }: { name: string; signature: Signature }) {
+  const t = useTexts();
+  const locale = useTextsLocale();
+  const { timeZone } = useFrame().workspace.group;
+  const { id, signedBy, capacity, signedAt, textVersion, authorizationConfirmed } = signature;
+  const { isBusy, problem, run } = useAction(async () => saveFile(await roster.signatureCopy(id), t("member.signature.file")));
+  return (
+    <>
+      <p className="text-small">
+        {t("member.signature.by", {
+          person: `${signedBy.name} ${signedBy.surnames}`,
+          capacity: t(`member.signature.${capacity}`),
+          date: moment(signedAt, timeZone, locale),
+          version: textVersion,
+        })}
+      </p>
+      {capacity === "on-behalf" && authorizationConfirmed === false && <p className="text-small">{t("member.signature.unconfirmed")}</p>}
+      <Button variant="plain" aria-disabled={isBusy} className="text-left" onClick={() => void run()}>
+        <Download aria-hidden="true" strokeWidth={1.75} className="size-icon-md shrink-0" />
+        <span className="min-w-0 wrap-anywhere">{isBusy ? t("common.busy") : t("member.signature.copy", { name })}</span>
+      </Button>
+      <ProblemText problem={problem} />
+    </>
+  );
+}

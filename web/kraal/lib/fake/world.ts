@@ -4,6 +4,7 @@ import { fakeDocumentTypes, type FakeDocumentType } from "./document-types";
 import { fakeReviews } from "./documents";
 import { fakeEnrollments, fakeOccupancy } from "./enrollments";
 import { fakeHealthChanges, fakeHealthRecords, type FakeHealthChange, type FakeHealthRecord } from "./health";
+import { fakeMemberDocuments, type FakeMemberDocument } from "./member-documents";
 import { fakeMembers, type FakeMember } from "./members";
 import { fakePeriods, type FakePeriod } from "./periods";
 import { FAKE_GROUP } from "./people";
@@ -15,6 +16,7 @@ export interface World {
   reviews: Schemas["ChangeRequestReview"][];
   documentTypes: FakeDocumentType[];
   members: FakeMember[];
+  memberDocuments: FakeMemberDocument[];
   dataChanges: FakeDataChange[];
   healthRecords: FakeHealthRecord[];
   healthChanges: FakeHealthChange[];
@@ -35,6 +37,7 @@ export function worldOf(id: string): World {
     reviews: fakeReviews(),
     documentTypes: fakeDocumentTypes(),
     members: fakeMembers(),
+    memberDocuments: fakeMemberDocuments(),
     dataChanges: fakeDataChanges(),
     healthRecords: fakeHealthRecords(),
     healthChanges: fakeHealthChanges(),

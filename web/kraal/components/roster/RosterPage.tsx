@@ -9,11 +9,16 @@ import { periods } from "@/lib/periods";
 import { NEW_PERIOD } from "@/lib/periods/routes";
 import { roster } from "@/lib/roster";
 import { appAccess, type AppAccess } from "@/lib/roster/app-access";
+import { canAsk } from "@/lib/roster/asking";
 import { isNamed } from "@/lib/roster/search";
 import type { RosterMember } from "@/lib/roster/types";
+import type { Selection } from "@/lib/selection";
 import { useResource } from "@/lib/use-resource";
 import { ChoiceFilter } from "../ChoiceFilter";
 import { DataTable, type Column } from "../DataTable";
+import { DoneNotice } from "../DoneNotice";
+import { FilterChips } from "../FilterChips";
+import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
 import { CurrentPeriod } from "../periods/CurrentPeriod";
 import { ResourceView } from "../states/ResourceView";
@@ -24,6 +29,7 @@ import { Avatar } from "../ui/avatar";
 import { Card } from "../ui/card";
 import { Field, FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
+import { AskDocument } from "./AskDocument";
 
 /** Everybody this person can see, to find somebody and open their record. */
 export function RosterPage() {
@@ -47,20 +53,26 @@ export function RosterPage() {
           ),
         }}
       >
-        {(all) => <Members all={all} />}
+        {(all) => <Members all={all} onChanged={reload} />}
       </ResourceView>
     </KraalPage>
   );
 }
 
-function Members({ all }: { all: readonly RosterMember[] }) {
+type Papers = "every" | "pending";
+
+function Members({ all, onChanged }: { all: readonly RosterMember[]; onChanged: () => void }) {
   const t = useTexts();
+  const { summary } = useFrame();
+  const [papers, setPapers] = useState<Papers>("every");
+  const [selected, setSelected] = useState<Selection>(new Set());
+  const [done, setDone] = useState<string>();
   const searchId = useId();
   const [written, setWritten] = useState("");
   const [section, setSection] = useState(EVERY);
   const sections = choicesOf(all.map((member) => member.section));
   const chosen = inUse(section, sections);
-  const shown = all.filter((member) => (chosen === EVERY || member.section?.id === chosen) && isNamed(member, written));
+  const shown = all.filter((member) => (chosen === EVERY || member.section?.id === chosen) && (papers === "every" || isPending(member)) && isNamed(member, written));
   const count = shown.length === 1 ? t("roster.one") : t("roster.count", { count: shown.length });
 
   return (
@@ -74,6 +86,16 @@ function Members({ all }: { all: readonly RosterMember[] }) {
         </span>
       </Field>
       <ChoiceFilter label={t("requests.section")} every={t("requests.everySection")} choices={sections} value={chosen} onChange={setSection} />
+      <FilterChips
+        label={t("roster.pending")}
+        options={[
+          { id: "every", label: t("roster.pending.every") },
+          { id: "pending", label: t("roster.pending.only"), count: all.filter(isPending).length },
+        ]}
+        value={papers}
+        onChange={setPapers}
+      />
+      <DoneNotice text={done} />
       <p role="status" className="sr-only">{count}</p>
       {shown.length === 0 ? (
         <Card>
@@ -88,11 +110,37 @@ function Members({ all }: { all: readonly RosterMember[] }) {
           rowName={fullName}
           rowHref={({ id }) => `${ROUTES.roster}/${id}`}
           footer={count}
+          selection={
+            canAsk(summary)
+              ? {
+                  selected,
+                  onChange: (next) => {
+                    setSelected(next);
+                    setDone(undefined);
+                  },
+                  countLabel: (n) => t(n === 1 ? "roster.selected.one" : "roster.selected.many", { count: n }),
+                  actions: (ids) => (
+                    <AskDocument
+                      members={shown.filter(({ id }) => ids.includes(id))}
+                      onAsked={() => {
+                        setSelected(new Set());
+                        setDone(t("ask.done"));
+                        onChanged();
+                      }}
+                      onOvertaken={onChanged}
+                    />
+                  ),
+                }
+              : undefined
+          }
         />
       )}
     </div>
   );
 }
+
+/** Without a number the server has not said it, and nobody is counted as pending. */
+const isPending = ({ pendingDocuments = 0 }: RosterMember) => pendingDocuments > 0;
 
 const fullName = ({ name, surnames }: { name: string; surnames: string }) => `${name} ${surnames}`;
 
@@ -115,6 +163,9 @@ const columns = (t: ReturnType<typeof useTexts>): Column<RosterMember>[] => [
         <span className="flex min-w-0 flex-col">
           <span className="text-strong">{fullName(member)}</span>
           {member.adult && <span className="text-small text-ink-soft">{t("roster.adult")}</span>}
+          {member.refusedConsents?.map(({ documentTypeId, name }) => (
+            <StatusChip key={documentTypeId} kind="note" label={t("roster.refused", { name })} />
+          ))}
         </span>
       </span>
     ),

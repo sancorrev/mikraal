@@ -1,9 +1,10 @@
 import type { Schemas } from "../api/client";
+import { rosterDocuments } from "./member-documents";
 import { FakeProblem, isReached, ok, type FakeRequest, type Operation, type Operations } from "./operation";
 import { FAKE_PEOPLE, FAKE_SECTIONS } from "./people";
 
-/** Somebody of the invented roster: what their record says, and how many of their documents are missing. */
-export type FakeMember = Schemas["MemberRecord"] & { pendingDocuments: number };
+/** Somebody of the invented roster: what their record says. */
+export type FakeMember = Schemas["MemberRecord"];
 
 /** The same people as in the documents: their ids go from 60. */
 const id = (n: number) => `0193f1a0-0000-7000-8000-0000000d00${n}`;
@@ -27,7 +28,7 @@ const guardian = (n: number, { rights = EVERY_RIGHT, appState = "active", ...per
 });
 
 type Sample = Pick<FakeMember, "name" | "surnames" | "birthDate" | "section"> & { guardians: GuardianSample[] } & Partial<
-    Pick<FakeMember, "address" | "phone" | "school" | "adult" | "holder" | "pendingDocuments" | "inGroupSince">
+    Pick<FakeMember, "address" | "phone" | "school" | "adult" | "holder" | "inGroupSince">
   >;
 
 const SAMPLES: readonly Sample[] = [
@@ -41,7 +42,6 @@ const SAMPLES: readonly Sample[] = [
     address: { line: "Calle del Olmo 14, 3.º B", postalCode: "28012", municipality: "Madrid" },
     phone: "600 111 222",
     school: "CEIP La Encina",
-    pendingDocuments: 1,
     guardians: [
       { name: "Ana", surnames: "Campos", relationship: "mother" },
       { name: "Javier", surnames: "Herrero", relationship: "father", appState: "invitation-sent", rights: ["view", "notices", "pickup"] },
@@ -54,7 +54,6 @@ const SAMPLES: readonly Sample[] = [
     section: FAKE_SECTIONS.troop,
     inGroupSince: "2024–25",
     address: { line: "Avenida del Puerto 3", postalCode: "28011", municipality: "Madrid" },
-    pendingDocuments: 2,
     guardians: [{ name: "Beatriz", surnames: "Ramos", relationship: "mother" }],
   },
   {
@@ -99,10 +98,9 @@ const SAMPLES: readonly Sample[] = [
 ];
 
 export const fakeMembers = (): FakeMember[] =>
-  structuredClone(SAMPLES).map(({ guardians, adult = false, pendingDocuments = 0, ...sample }, at) => ({
+  structuredClone(SAMPLES).map(({ guardians, adult = false, ...sample }, at) => ({
     id: id(60 + at),
     adult,
-    pendingDocuments,
     ...sample,
     guardians: guardians.map((one, order) => guardian(at * 10 + order, one)),
     invitations: [],
@@ -126,8 +124,9 @@ export const membersOf = ({ persona, world }: FakeRequest) =>
 const list: Operation = (request) => {
   if (!FAKE_PEOPLE[request.persona].reach.roster) throw new FakeProblem(403, "forbidden");
   return ok<Schemas["Roster"]>({
-    members: membersOf(request).map(({ id, name, surnames, section, adult, holder, guardians, pendingDocuments }) => ({
-      id, name, surnames, section, adult, holder, pendingDocuments,
+    members: membersOf(request).map(({ id, name, surnames, section, adult, holder, guardians }) => ({
+      id, name, surnames, section, adult, holder,
+      ...rosterDocuments(request.world, { id, section }),
       guardians: guardians.map(({ personId, name, surnames, appState }) => ({ personId, name, surnames, appState })),
     })),
   });
@@ -136,9 +135,8 @@ const list: Operation = (request) => {
 const record: Operation = (request) => {
   const found = membersOf(request).find(({ id }) => id === request.id);
   if (!found) throw new FakeProblem(404, "not-found");
-  const { pendingDocuments: _, ...member } = found;
-  const pending = request.world.dataChanges.find(({ memberId, status }) => memberId === member.id && status === "submitted");
-  return ok<Schemas["MemberRecord"]>({ ...member, pendingDataChangeId: pending?.id });
+  const pending = request.world.dataChanges.find(({ memberId, status }) => memberId === found.id && status === "submitted");
+  return ok<Schemas["MemberRecord"]>({ ...found, pendingDataChangeId: pending?.id });
 };
 
 export const memberOperations: Operations = {

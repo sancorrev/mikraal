@@ -55,8 +55,14 @@ test("a document to sign: hidden without text, signed, and signed again only whe
     await publish(page, "Tercera versión, que cambia lo que se firma.", { asksAgain: true });
     await isInForce(page, 3);
     expect(await status()).toBe("missing");
+    const record = await page.context().newPage();
+    const signed = record.getByRole("region", { name: "Documentación de la ronda" }).getByRole("listitem").filter({ hasText: name });
+    await record.goto(`/censo/${vera.id}`);
+    await expect(signed).toContainText("Falta");
     await sign(family, vera, name);
     expect(await status()).toBe("up-to-date");
+    await record.reload();
+    await expect(signed).toContainText(new RegExp(`Firmado.*Madre ${family.surnames}.*Versión 3 del texto`));
     await expect(page.getByRole("link", { name: "Leer la versión 1" })).toBeVisible();
   } finally {
     await archiveType(name);

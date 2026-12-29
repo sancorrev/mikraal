@@ -19,6 +19,7 @@ import { Section } from "../Section";
 import { ResourceView } from "../states/ResourceView";
 import { useTexts, useTextsLocale } from "../Texts";
 import { Button } from "../ui/button";
+import { MemberDocuments } from "./MemberDocuments";
 
 /** Somebody's record, to be read. */
 export function MemberPage({ id }: { id: string }) {
@@ -40,6 +41,7 @@ function Loaded({ member }: { member: MemberRecord }) {
     <div className="flex max-w-reading-max flex-col gap-5">
       {member.outsideSectionAge && <Notice>{t("member.outsideAge")}</Notice>}
       <PendingData id={member.pendingDataChangeId} />
+      <MemberDocuments memberId={member.id} />
       <Data member={member} />
       <Section level={2} title={t(member.adult ? "member.actors" : "member.guardians")}>
         {member.holder && <p>{t(member.holder.confirmed ? "member.holder.confirmed" : "member.holder.unconfirmed")}</p>}

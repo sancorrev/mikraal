@@ -4,6 +4,7 @@ import { documentTypeOperations } from "./document-types";
 import { healthChangesOf, healthOperations } from "./health";
 import { samplePdf, samplePicture } from "./files";
 import { FAKE_ACCOUNT_ID, FAKE_COLLEAGUE_ID, FAKE_GROUP, FAKE_OTHER_GROUP, FAKE_PEOPLE } from "./people";
+import { memberDocumentOperations } from "./member-documents";
 import { memberOperations } from "./members";
 import { FakeProblem, isReached, now, ok, type FakeAnswer, type FakeRequest, type Operation, type Operations } from "./operation";
 import { periodOperations } from "./periods";
@@ -266,6 +267,7 @@ const OPERATIONS: Operations = {
   "GET /v1/files/content": fileContent,
   ...documentTypeOperations,
   ...memberOperations,
+  ...memberDocumentOperations,
   ...healthOperations,
   ...dataChangeOperations,
   ...periodOperations,

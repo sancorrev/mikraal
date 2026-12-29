@@ -1,5 +1,6 @@
 import type { Resource } from "../resource";
 import { openAreas } from "../requests/areas";
+import { holds } from "../workspace/positions";
 import type { Role, Summary } from "../workspace/types";
 
 /**
@@ -10,11 +11,8 @@ import type { Role, Summary } from "../workspace/types";
  */
 export type HealthOffer = "offered" | "not-offered" | "unknown";
 
-const reaches = ({ role, section }: Role, sectionId: string | undefined) =>
-  role === "group_coordinator" || (role === "section_coordinator" && section !== undefined && section.id === sectionId);
-
 export function healthOffer(summary: Resource<Summary>, roles: readonly Role[], sectionId: string | undefined): HealthOffer {
-  if (!roles.some((role) => reaches(role, sectionId))) return "not-offered";
+  if (!holds(roles, "section_coordinator", sectionId)) return "not-offered";
   if (summary.status !== "ready") return "unknown";
   return openAreas(summary.data).some(({ key }) => key === "health") ? "offered" : "not-offered";
 }
