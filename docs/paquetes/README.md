@@ -13,10 +13,10 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 | 01 | [App base y sistema de diseño](01-app-base-y-diseno.md) | 00 | Terminado | En curso ¹ | En curso ⁴ |
 | **Prioridad: entrar, inscribirse y documentar** | | | | | |
 | 02 | [Registro y acceso](02-registro-y-acceso.md) | 00, 01 | Terminado | En curso ² | En curso ⁶ |
-| 03 | [Familia, hijos y derechos](03-familia-hijos-y-derechos.md) | 02 | Terminado | En curso ⁵ | En curso ⁶ |
+| 03 | [Familia, hijos y derechos](03-familia-hijos-y-derechos.md) | 02 | Terminado | En curso ⁵ | Pendiente |
 | 04 | [Inscripción nueva en el grupo](04-inscripcion-nueva.md) | 03 | Terminado | En curso ³ | En curso ⁶ |
 | 05 | [Entrega y revisión de documentos](05-entrega-de-documentos.md) | 03 | Terminado | En curso ⁵ | En curso ⁶ |
-| 06 | [Firma y consentimientos](06-firma-y-consentimientos.md) | 05 | Terminado | En curso ⁵ | En curso ⁶ |
+| 06 | [Firma y consentimientos](06-firma-y-consentimientos.md) | 05 | Terminado | En curso ⁵ | Pendiente |
 | 07 | [Ficha de salud](07-ficha-de-salud.md) | 05, 06 | Terminado | Pendiente | Pendiente |
 | 08 | [Cambios de datos y periodo de actualización](08-cambios-de-datos.md) | 05, 07 | Terminado | Pendiente | Pendiente |
 | 09 | [Inicio y pendientes](09-inicio-y-pendientes.md) | 04, 05, 06 | Terminado | En curso ⁵ | Pendiente |
