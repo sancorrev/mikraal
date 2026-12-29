@@ -35,7 +35,7 @@ Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../pro
   privacidad y cambiar la contraseña desde la app (necesita backend, S251).
 - ³ **04:** ya funciona con la API real, desde buscar grupo hasta enviar la solicitud. «Para mí», «Ya estoy dentro», escanear el QR, y seguir o retirar una solicitud enviada.
 - ⁵ **03 y 05 a 09:** hechas las pantallas 15 a 31, con la ficha propia de un titular, la de salud, los cambios de datos y la revisión en un
-  periodo. Faltan el visto bueno del dibujo de la carga (S317) y probar en móviles reales.
+  periodo. Falta probar en móviles reales.
 
 Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../progreso-web-kraal.md):
 
