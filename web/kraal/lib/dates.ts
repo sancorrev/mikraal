@@ -19,3 +19,6 @@ export function yearAfter(day: string): string {
   const [year, rest] = [Number(day.slice(0, 4)) + 1, day.slice(4)];
   return `${year}${rest === "-02-29" ? "-02-28" : rest}`;
 }
+
+/** `2026-11-02` with numbers, 02/11/2026: how the server writes the days in its mails. */
+export const numericDate = (day: string) => day.split("-").reverse().join("/");

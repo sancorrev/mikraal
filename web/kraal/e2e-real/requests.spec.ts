@@ -1,19 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { applicationsSeenBy, deliver, documentOf, documentSeenBy } from "../../e2e-support/family";
 import { apply, approveRequest, newFamily, newMother } from "../../e2e-support/group";
-import { IRENE, keptInBrowser, MARTA, NOTHING_KEPT, openAs } from "./helpers";
+import { addressesOf, IRENE, keptInBrowser, MARTA, NOTHING_KEPT, openAs } from "./helpers";
 
 // Packages 04 and 05 in the kraal web, against the real backend. Every test brings its own family.
 
 const HEALTH_CARD = "Tarjeta sanitaria";
-
-/** All the addresses the browser asks for or shows. */
-function addressesOf(page: Page) {
-  const seen: string[] = [];
-  page.on("request", (request) => seen.push(request.url()));
-  page.on("framenavigated", (frame) => seen.push(frame.url()));
-  return seen;
-}
 
 test("a document is rejected with a reason, sent again and approved, and the family sees it", async ({ page }) => {
   const family = await newFamily("Vera");

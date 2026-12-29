@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createKraalApi, type Schemas } from "@/lib/api/client";
 import { createTransport, type Send } from "@/lib/api/transport";
-import { todayIn, yearAfter } from "@/lib/dates";
+import { numericDate, todayIn, yearAfter } from "@/lib/dates";
 import { apiPeriods } from "@/lib/periods/api-source";
 import { EMPTY_DRAFT, periodGap, periodOf, type PeriodDraft } from "@/lib/periods/draft";
 import { uuidv7 } from "@/lib/uuid";
@@ -28,6 +28,7 @@ describe("the days, as they are in the group", () => {
   });
   it("a year later, never more", () => {
     expect(yearAfter("2026-11-01")).toBe("2027-11-01");
+    expect(numericDate("2027-01-05")).toBe("05/01/2027");
     expect(yearAfter("2028-02-29")).toBe("2029-02-28");
   });
 });

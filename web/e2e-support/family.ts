@@ -44,3 +44,55 @@ export const applicationsSeenBy = async (mother: Account, id: string) =>
 /** What she sees of a child's document, as text: how it is and everything that has happened to it. */
 export const documentSeenBy = async (family: Family, child: Child, typeName: string) =>
   JSON.stringify(await family.ask(`/v1/family/children/${child.id}/documents/${(await documentOf(family, child, typeName)).type.id}`));
+
+/** She asks to change some of a child's data. What she had in front is what the record says now. */
+export async function askDataChange(family: Family, child: Child, value: Record<string, unknown>, before: Record<string, unknown> = {}): Promise<string> {
+  const id = uuidv7();
+  await call("POST", `${BACKEND}/v1/family/children/${child.id}/data-change-requests`, family.session, { id, fields: Object.keys(value), before, value });
+  return id;
+}
+
+export const dataChangesSeenBy = async (family: Family, child: Child) =>
+  JSON.stringify(await family.ask(`/v1/family/children/${child.id}/data-change-requests`));
+
+interface HealthSeen {
+  declaration: { version: string; language: string; wording: string; sha256: string };
+  approved?: { content: unknown };
+  lastResolution?: { status: string; familyMessage?: string };
+}
+/** Her own reading: it leaves no trace, it is her record. */
+export const healthSeenBy = (family: Family, child: Child) => family.ask<HealthSeen>(`/v1/family/children/${child.id}/health`);
+
+/** A record with one medicine, invented, and the rest without an answer. */
+export const oneMedicine = (name: string, dose: string) => ({
+  allergies: { answer: "no", items: [] },
+  medication: { answer: "yes", items: [{ name, dose, carriesIt: false }] },
+  diet: { answer: "unanswered" },
+  conditions: { answer: "unanswered" },
+  observations: { answer: "unanswered" },
+  emergencyContacts: [],
+});
+
+/** She sends the health record, signing the declaration she has just been shown. */
+export async function sendHealth(family: Family, child: Child, content: unknown): Promise<string> {
+  const { version, language, wording, sha256 } = (await healthSeenBy(family, child)).declaration;
+  const id = uuidv7();
+  await call("POST", `${BACKEND}/v1/family/children/${child.id}/health/change-requests`, family.session, { id, content, declaration: { version, language, wording, sha256 } });
+  return id;
+}
+
+/** Who has opened a child's health, as the family sees it. */
+export const openingsSeenBy = async (family: Family, child: Child) =>
+  (await family.ask<{ accesses: { name: string; position: string }[] }>(`/v1/family/children/${child.id}/health/accesses`)).accesses;
+
+/** She answers a review: everything is the same. Whoever has not filled in the health has to open it first, as in the app. */
+export async function confirmPeriod(family: Family, periodId: string) {
+  for (const child of family.children) await healthSeenBy(family, child);
+  await call("POST", `${BACKEND}/v1/family/update-periods/${periodId}/confirm`, family.session, {
+    id: uuidv7(),
+    confirmations: family.children.map(({ id }) => ({
+      memberId: id,
+      blocks: { data: "unchanged", guardians: "unchanged", documents: "unchanged", health: "unchanged" },
+    })),
+  });
+}

@@ -65,3 +65,11 @@ export const keptInBrowser = (page: Page) =>
     cookies: document.cookie,
   }));
 export const NOTHING_KEPT = { local: {}, session: {}, databases: [], caches: [], cookies: "" };
+
+/** All the addresses the browser asks for or shows. */
+export function addressesOf(page: Page) {
+  const seen: string[] = [];
+  page.on("request", (request) => seen.push(request.url()));
+  page.on("framenavigated", (frame) => seen.push(frame.url()));
+  return seen;
+}

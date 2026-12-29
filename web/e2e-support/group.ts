@@ -114,12 +114,15 @@ export async function apply({ surnames, session }: Account, name: string, birthD
 }
 
 /** A mother with her children already admitted in Brezo. Troop, all of them: its coordination is Irene. */
-export async function newFamily(...names: string[]): Promise<Family> {
+export const newFamily = (...names: string[]) => newFamilyOf(...names.map((name) => ({ name })));
+
+/** The same, with the birth dates: they say which section each one goes to. */
+export async function newFamilyOf(...members: { name: string; birthDate?: string }[]): Promise<Family> {
   const applicant = await newMother();
   const { email, surnames, session: mother } = applicant;
   const children: Child[] = [];
-  for (const name of names) {
-    const id = await apply(applicant, name);
+  for (const { name, birthDate } of members) {
+    const id = await apply(applicant, name, birthDate);
     const admitted = await call<{ memberId: string }>("POST", `${BACKEND}/v1/kraal/enrollments/${id}/admit`, await staff(BREZO.coordinator), { confirmOverCapacity: true });
     children.push({ id: admitted.memberId, name });
   }
@@ -202,8 +205,10 @@ export async function openPeriod(message: string) {
   const id = uuidv7();
   const deadline = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
   await call("POST", `${BACKEND}/v1/kraal/update-periods`, await staff(BREZO.coordinator), { id, sectionIds: [BREZO.troop], deadline, message });
-  return { id, close: async () => call("POST", `${BACKEND}/v1/kraal/update-periods/${id}/close`, await staff(BREZO.coordinator)) };
+  return { id, close: () => closePeriod(id) };
 }
+/** Closing one that is already closed does nothing. */
+export const closePeriod = async (id: string) => call("POST", `${BACKEND}/v1/kraal/update-periods/${id}/close`, await staff(BREZO.coordinator));
 
 /** Somebody's health. Opening it is what leaves the trace the family sees. */
 const health = (id: string, action = "") => `${BACKEND}/v1/kraal/health-change-requests/${id}${action}`;

@@ -1,10 +1,10 @@
 "use client";
 
-import { fullDate } from "@/lib/dates";
+import { numericDate } from "@/lib/dates";
 import { Send } from "lucide-react";
 import { useId } from "react";
 import { useFrame } from "../frame/FrameContext";
-import { useTexts, useTextsLocale } from "../Texts";
+import { useTexts } from "../Texts";
 
 interface FamilyPreviewProps {
   deadline: string;
@@ -17,11 +17,10 @@ interface FamilyPreviewProps {
  */
 export function FamilyPreview({ deadline, message }: FamilyPreviewProps) {
   const t = useTexts();
-  const locale = useTextsLocale();
   const id = useId();
-  const { name, timeZone } = useFrame().workspace.group;
+  const { name } = useFrame().workspace.group;
   const group = { group: name };
-  const date = { date: deadline ? fullDate(deadline, timeZone, locale) : t("periods.preview.noDate") };
+  const date = { date: deadline ? numericDate(deadline) : t("periods.preview.noDate") };
   return (
     <section aria-labelledby={id} className="flex flex-col gap-4 rounded-card bg-brand-soft p-5 [--ink-soft:var(--ink)]">
       <h2 id={id} className="flex items-center gap-3 text-strong">
