@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { invitedHolder, invitedMother, newFamily } from "../../e2e-support/group";
-import { readableStorage, resetClock, signInAtProvider } from "./helpers";
+import { moveClock, readableStorage, resetClock, signInAtProvider } from "./helpers";
 
 // Packages 02 and 03: Familia, the sessions, the invitations, the active group and one's own record, against the real
 // backend and the real provider. Each test makes up its own people, so the seed can be in any state.
@@ -29,6 +29,7 @@ async function nothingKept(page: Page, personal: string[]) {
 }
 
 test.beforeAll(() => resetClock());
+test.afterEach(() => resetClock());
 
 test("an invitation, from its link and without a session: signing in comes back to it, and accepting joins the group", async ({ page }) => {
   const { email, surnames, child, invitation } = await invitedMother("Brezo 214", "Abril");
@@ -78,6 +79,18 @@ test("somebody else's invitation: only that it is for another email, and it stil
   await enter(owner, theirs.email);
   await expect(owner.getByRole("link", { name: "Ver la invitación" })).toBeVisible();
   await context.close();
+});
+
+test("an expired invitation: how to get another one, and nothing of whom it was for", async ({ page }) => {
+  const { email, invitation, child } = await invitedMother("Brezo 214", "Dalia");
+  await moveClock(15 * 24 * 60);
+  await page.goto(`/invitaciones/${invitation}`);
+  await signIn(page, email);
+  await expect(page.getByRole("heading", { name: "Esta invitación ha caducado" })).toBeVisible();
+  await expect(page.getByText(child)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Unirme/ })).toHaveCount(0);
+  await page.getByRole("link", { name: "Ir al inicio" }).click();
+  await expect(page.getByText("Aún no estás en ningún grupo")).toBeVisible();
 });
 
 test("in two groups: changing leaves nothing of the previous one", async ({ page }) => {
