@@ -241,7 +241,7 @@ De un vistazo: [conjunto-3-avisos.png](conjunto-3-avisos.png).
 | 33 | Anuncio del tablón | `33-anuncio`, `-confirmado`, `-cambiado` |
 | 33 | Inicio con el tablón y la barra nueva | `33-inicio` |
 | 34 | Permiso, iPhone sin instalar y denegado | `34-permiso`, `34-iphone`, `34-denegado` |
-| 34 | Preferencias por tipo y canal | `34-preferencias`, `-minimo`, `-sin-activar` |
+| 34 | Preferencias por tipo y canal | `34-preferencias-b`, `-minimo-b`, `-sin-activar` |
 
 **Barra inferior: Inicio · Avisos · Familia.** El icono va al lado de la palabra; cabe a 360. Cuando lleguen Calendario y Pagos y sean cinco, el icono pasará encima. Los avisos sin leer se cuentan en un número sobre Avisos, que un lector de pantalla lee como «2 sin leer». Sustituye a la campana prevista en el paquete 09: las dos llevarían al mismo sitio.
 
@@ -263,12 +263,12 @@ Reglas que propone:
 
 - **Quién publica un anuncio:** `FamilyAnnouncement` no lo trae. Solo se enseña quién envía en los avisos de sección.
 
-## Repaso con la skill `frontend-design` (pendiente de visto bueno)
+## Repaso con la skill `frontend-design` (aprobado el 29 dic 2026)
 
-Pedido por Santiago el 29 dic 2026. El estilo no cambia: manda la guía. Dos pantallas caían en tarjetas idénticas apiladas y tienen alternativa. Mientras no se apruebe, vale la original.
+Pedido por Santiago el 29 dic 2026. El estilo no cambia: manda la guía. Dos pantallas caían en tarjetas idénticas apiladas y se han rehecho. Valen las `-b`; las originales quedan como referencia.
 
 - **`34-preferencias-b` y `34-preferencias-minimo-b`:** una sola tabla, con los tipos en filas y «Móvil» y «Correo» en columnas. Mide 926 de alto en vez de unos 1.300. Con la letra al 200 % cada casilla recupera su palabra al lado; con lector de pantalla la lleva siempre.
-- **`31-revisar-a-medias-b`:** lo contestado se pliega en una línea, como ya hace la salud, y el fondo queda solo para lo que falta. Tocar la línea la vuelve a abrir. La misma regla valdría para la tarjeta de datos de 32.
+- **`31-revisar-a-medias-b`:** lo contestado se pliega en una línea, como ya hace la salud, y el fondo queda solo para lo que falta. Tocar la línea la vuelve a abrir. En 32 no cambia nada.
 
 ## Comprobado en la tanda 3
 
