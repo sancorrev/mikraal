@@ -22,7 +22,7 @@ const latest = (list: Enrollment[]) =>
     .filter((e) => e.status === "submitted" || e.status === "waitlisted")
     .sort((a, b) => (b.submittedAt ?? "").localeCompare(a.submittedAt ?? ""))[0];
 
-/** The still mosaic of 14, as in its source: six tiles, two wide and three high. */
+/** The still mosaic of 14: six tiles, two wide and three high, none of them with the feather of the old logo (S391). */
 function StillMosaic() {
   const tile = (x: number, y: number, background: string, shapes: React.ReactNode, rotate = 0) => (
     <svg x={x} y={y} width="100.6" height="100.6" overflow="hidden">
@@ -37,7 +37,7 @@ function StillMosaic() {
       {tile(0, 0, morado, <path d="M0 0H42A58 58 0 0 0 100 58V100A100 100 0 0 1 0 0Z" fill={claro} />)}
       {tile(100, 100, morado, <circle cx="50" cy="50" r="30" fill="#FFFFFF" />)}
       {tile(0, 100, morado, null)}
-      {tile(0, 200, oscuro, <><path d="M0 100A100 100 0 0 1 100 0A100 100 0 0 1 0 100Z" fill={morado} /><path d="M-10 110L110 -10" stroke={oscuro} strokeWidth="9" /></>, 90)}
+      {tile(0, 200, oscuro, <path d="M0 0H100A100 100 0 0 1 0 100Z" fill={morado} />)}
       {tile(100, 200, lila, <path d="M0 0H100A100 100 0 0 1 0 100Z" fill={morado} />, 180)}
     </svg>
   );

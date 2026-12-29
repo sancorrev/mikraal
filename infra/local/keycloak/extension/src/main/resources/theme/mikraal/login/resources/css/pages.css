@@ -5,10 +5,8 @@
 .ui-feather .stem { fill: none; stroke-linecap: round; }
 .ui-feather .lila { fill: var(--color-lila); stroke: none; }
 .ui-feather .lila .stem { stroke: var(--color-lila); }
-.ui-feather .side { fill: var(--color-morado-claro); }
-.ui-feather .side .stem { stroke: var(--color-morado-claro); }
-.ui-feather .middle { fill: var(--color-morado-suave); }
-.ui-feather .middle .stem { stroke: var(--color-morado-suave); }
+.ui-feather .front { fill: var(--color-morado-suave); }
+.ui-feather .back { fill: var(--color-morado-claro); }
 
 /* As high as the button to go back, so every title starts at the same place. */
 .logo { display: block; margin: 12px 0; }

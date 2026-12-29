@@ -8,20 +8,13 @@
 <svg aria-hidden="true" viewBox="0 0 24 24" width="${size?c}" height="${size?c}" class="ui-icon"><#list pieces.icons[name] as d><path d="${d}"/></#list></svg>
 </#macro>
 
-<#macro featherShape stroke transform="" class="">
-<g class="${class}"<#if transform?has_content> transform="${transform}"</#if>><#list pieces.feather as d><path d="${d}"/></#list><path d="M50 74 V95" class="stem" stroke-width="${stroke}"/></g>
-</#macro>
-
 <#macro feather class>
-<svg aria-hidden="true" viewBox="34 4 33 94" preserveAspectRatio="none" class="ui-feather ${class}"><@featherShape stroke="4" class="lila"/></svg>
+<svg aria-hidden="true" viewBox="34 4 33 94" preserveAspectRatio="none" class="ui-feather ${class}"><g class="lila"><#list pieces.feather as d><path d="${d}"/></#list><path d="M50 74 V95" class="stem" stroke-width="4"/></g></svg>
 </#macro>
 
+<#-- The logo as an ornament: big, cut by the edge, the front feather lighter. -->
 <#macro featherTrio>
-<svg aria-hidden="true" viewBox="9 13 82 82" class="ui-feather account-trio">
-<@featherShape stroke="4.6" class="side" transform="translate(0 -8) translate(50 95) rotate(-40) scale(0.64) translate(-50 -95)"/>
-<@featherShape stroke="4.6" class="side" transform="translate(0 -8) translate(50 95) rotate(40) scale(0.64) translate(-50 -95)"/>
-<@featherShape stroke="4" class="middle" transform="translate(0 -8) translate(50 95) rotate(0) scale(0.8) translate(-50 -95)"/>
-<circle cx="50" cy="87" r="5" class="middle"/></svg>
+<svg aria-hidden="true" viewBox="9 13 82 82" class="ui-feather account-trio"><#list pieces.markPaths as d><path d="${d}" class="<#if d?is_first>front<#else>back</#if>"/></#list></svg>
 </#macro>
 
 <#-- The mark, on the pages that the app has not designed. -->

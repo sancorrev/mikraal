@@ -41,7 +41,8 @@ logotipo, pluma e iconos. Lo generado no se sube: se cambia el JSON o el SVG y s
   `tileState(tesela, segundo)`, que solo usan las pruebas.
 - `web/family`: la app. `components/Mosaic.tsx` pinta el mosaico en el servidor con el marcado de `bienvenida.html`;
   `components/MosaicButton.tsx` solo para, reanuda y recuerda dónde iba.
-- `web/family/e2e`: pruebas y capturas de referencia (`__screenshots__/chromium` y `/webkit`).
+- `web/family/e2e`: pruebas y capturas de referencia (`__screenshots__/chromium` y `/webkit`). **Las de `/webkit` llevan todavía
+  el logotipo y el mosaico anteriores** (S391 y S392): hay que renovarlas donde haya WebKit.
 
 ## Decisiones tomadas por mi cuenta (revisables)
 
