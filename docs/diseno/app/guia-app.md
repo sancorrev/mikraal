@@ -66,6 +66,12 @@ El borrador de la solicitud se guarda en cada paso y se retoma donde se dejó. E
 
 **La rueda de la fecha** se arrastra y se detiene en un valor, y también se puede tocar uno. Los días se ajustan al mes y al año. Con lector de pantalla, cada columna se cambia con los gestos de ajuste. La sección que aparece abajo sale de las secciones y edades del grupo, por año de nacimiento; si ninguna encaja, se dice que la solicitud irá a la lista de espera.
 
+## Cargando, error y sin conexión
+
+- **Cargando:** la forma de lo que va a salir, con bloques quietos en `gris` y el titular en `gris-medio`, y debajo del titular, «Cargando…». Sobre `morado`, los bloques van en `morado-oscuro`. Hay tres formas: lista, tarjeta y texto con sus dos respuestas.
+- **Error:** el aviso y «Volver a cargar», con el margen de la pantalla.
+- **Sin conexión:** se conserva lo que había y se dice de qué hora es. El aviso va arriba, o justo debajo de la parte morada: tiene que verse sin bajar.
+
 ## Movimiento fuera de la bienvenida
 
 - Pulsar un botón lo encoge al 97 % en 120 ms.

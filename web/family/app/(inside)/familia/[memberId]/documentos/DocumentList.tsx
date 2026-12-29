@@ -36,8 +36,8 @@ export function DocumentList({ memberId }: { memberId: string }) {
         <SquareLink href={back} label={t("common.back")} />
         {data ? (
           <>
-            <Content {...data} />
             <Staleness at={loaded.at} error={loaded.error} />
+            <Content {...data} />
           </>
         ) : loaded.error === undefined || loaded.loading ? (
           <Loading />

@@ -2,8 +2,9 @@
 
 import { useInside } from "@/components/inside/InsideProvider";
 import { InvitationRow, useInvitedFor } from "@/components/inside/InvitationRow";
+import { HomeLoading } from "@/components/inside/loading";
 import { AreaFailed, GroupMark, Section, Title, WithBar, Zone } from "@/components/inside/pieces";
-import { Loading, LoadFailed, Staleness } from "@/components/inside/states";
+import { LoadFailed, Staleness } from "@/components/inside/states";
 import { useLoaded } from "@/components/inside/useLoaded";
 import { useT } from "@/components/Locale";
 import { ButtonLink } from "@/components/ui";
@@ -31,7 +32,7 @@ export function NoGroupHome() {
   if (!loaded.data) {
     return (
       <WithBar busy={loaded.loading}>
-        {loaded.error === undefined || loaded.loading ? <Loading /> : <LoadFailed error={loaded.error} retry={loaded.reload} />}
+        {loaded.error === undefined || loaded.loading ? <HomeLoading /> : <LoadFailed error={loaded.error} retry={loaded.reload} />}
       </WithBar>
     );
   }
@@ -40,11 +41,11 @@ export function NoGroupHome() {
   return (
     <WithBar busy={loaded.loading}>
       <Content home={home} invitations={invitations ?? []}>
+        <Staleness at={loaded.at} error={loaded.error} />
         {failed.map((key) => (
           <AreaFailed key={key} title={t("home.areaFailed", { area: t(areaName(key)) })} help={t("home.areaFailedHelp")} retry={loaded.reload} busy={loaded.loading} />
         ))}
       </Content>
-      <Staleness at={loaded.at} error={loaded.error} />
     </WithBar>
   );
 }

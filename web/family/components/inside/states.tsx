@@ -7,15 +7,22 @@ import { timeOfDay } from "@/lib/dates";
 import { errorMessage } from "@/lib/errors";
 import { ApiError } from "@/lib/http";
 import type { MessageKey } from "@mikraal/common/i18n";
+import { type ShapeOf, Shapes, TitleShape } from "./shapes";
 import s from "./inside.module.css";
 
-/** Not drawn: while something loads. */
-export function Loading() {
+/** While something loads: the place of what will be there. `untitled`, if the screen already has its title. */
+export function Loading({ like = "rows", untitled = false }: { like?: ShapeOf; untitled?: boolean }) {
   const t = useT();
-  return <p role="status" className={s.state}>{t("inside.loading")}</p>;
+  return (
+    <div className={s.state}>
+      {!untitled && <TitleShape />}
+      <p role="status">{t("inside.loading")}</p>
+      <Shapes like={like} />
+    </div>
+  );
 }
 
-/** Not drawn: it could not load. `messages` says what some errors mean on this screen. */
+/** It could not load. `messages` says what some errors mean on this screen. */
 export function LoadFailed(props: { error: unknown; retry: () => void; messages?: Partial<Record<string, MessageKey>> }) {
   const t = useT();
   const own = props.error instanceof ApiError ? props.messages?.[props.error.code] : undefined;
@@ -27,7 +34,7 @@ export function LoadFailed(props: { error: unknown; retry: () => void; messages?
   );
 }
 
-/** What is on screen may be old: there is no connection, or the last time it could not load. */
+/** What is on screen may be old: there is no connection, or the last time it could not load. It goes first, to be seen without scrolling. */
 export function Staleness({ at, error }: { at?: string; error?: unknown }) {
   const t = useT();
   const locale = useLocale();
@@ -36,8 +43,6 @@ export function Staleness({ at, error }: { at?: string; error?: unknown }) {
   if (!offline && error === undefined) return null;
   const key = !at ? "inside.offlineShort" : offline ? "inside.offline" : "inside.stale";
   return (
-    <div className={s.stale}>
-      <Notice>{t(key, at ? { time: timeOfDay(locale, at) } : undefined)}</Notice>
-    </div>
+    <Notice>{t(key, at ? { time: timeOfDay(locale, at) } : undefined)}</Notice>
   );
 }
