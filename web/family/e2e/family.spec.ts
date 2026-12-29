@@ -145,7 +145,7 @@ test.describe("21 · the sessions", () => {
     await expect(page).toHaveURL(/localhost:\d+\/$/);
     // Which one it asks the server for is seen in e2e-real: the fake server has only one session.
     await page.goto("/familia");
-    await page.waitForURL("**/crear-cuenta");
+    await page.waitForURL(/\/entrar\?volver=%2Ffamilia$/);
   });
 
   test("if it cannot be closed, it says so and stays", async ({ page }) => {

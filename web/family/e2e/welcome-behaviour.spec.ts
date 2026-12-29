@@ -98,6 +98,19 @@ test("leaving the screen and coming back carries on where it was", async ({ page
   });
 });
 
+test("paused, it is still paused on coming back from the provider's pages", async ({ page }) => {
+  await page.getByRole("button", { name: "Parar la animación" }).click();
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await expect(page).toHaveURL(/\/simulador\/proveedor/);
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "Reanudar la animación" })).toBeVisible();
+  // As above: a pause takes effect on the next frame.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.ready)));
+  const before = await loopTimes(page);
+  await page.waitForTimeout(400);
+  expect(await loopTimes(page)).toEqual(before);
+});
+
 test.describe("reduce motion", () => {
   test.use({ reducedMotion: "reduce" });
 

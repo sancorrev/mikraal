@@ -11,3 +11,11 @@ export function dataSource(env: Record<string, string | undefined>): "fake" | "a
   }
   return data;
 }
+
+/**
+ * Files that count as routes. The simulator and the pretend provider are `*.dev.tsx`: outside a build with
+ * fake data they are not routes at all, and nothing of them is sent to the browser.
+ */
+export function routeExtensions(data: "fake" | "api"): string[] {
+  return data === "fake" ? ["dev.tsx", "dev.ts", "tsx", "ts"] : ["tsx", "ts"];
+}

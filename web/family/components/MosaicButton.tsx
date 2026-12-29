@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
+const KEPT = "mikraal-mosaic";
 const REDUCE = "(prefers-reduced-motion: reduce)";
 const subscribe = (cb: () => void) => {
   const mq = window.matchMedia(REDUCE);
@@ -36,6 +37,20 @@ const clock = {
     this.entranceSince = entrance ? t : null;
     this.loopSince = loop ? t : null;
   },
+  /** Leaving for the provider's pages unloads this one: the times wait in the tab, with nothing personal. */
+  keep() {
+    this.sync();
+    sessionStorage.setItem(KEPT, JSON.stringify([this.entranceMs, this.loopMs, this.paused]));
+  },
+  /** Only when coming back with the browser's «back»: any other visit starts from the beginning. */
+  restore() {
+    const kept = sessionStorage.getItem(KEPT);
+    sessionStorage.removeItem(KEPT);
+    const [visit] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+    if (!kept || visit?.type !== "back_forward") return;
+    [this.entranceMs, this.loopMs, this.paused] = JSON.parse(kept) as [number, number, boolean];
+    this.started = true;
+  },
 };
 
 /**
@@ -53,6 +68,8 @@ export function MosaicButton({ pauseLabel, resumeLabel, children }: { pauseLabel
     const el = ref.current;
     if (!el) return;
     const animations = el.getAnimations({ subtree: true });
+    if (!clock.started) clock.restore();
+    setPaused(clock.paused);
     if (clock.started) {
       for (const a of animations) a.currentTime = isEntrance(a) ? clock.entranceMs : clock.loopMs;
     } else {
@@ -73,8 +90,13 @@ export function MosaicButton({ pauseLabel, resumeLabel, children }: { pauseLabel
       clock.run(!document.hidden, !document.hidden && !clock.paused);
     };
     onVisibility();
+    const onLeave = () => clock.keep();
     document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onLeave);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", onLeave);
+    };
   }, [reduce]);
 
   const toggle = () => {

@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-import { dataSource } from "./lib/data-source";
+import { dataSource, routeExtensions } from "./lib/data-source";
 import pkg from "./package.json" with { type: "json" };
 
 // `pnpm dev` and `pnpm build` from web/ set MIKRAAL_DEPLOYMENT=local. Anything else is production.
@@ -9,8 +9,11 @@ const data = dataSource(process.env);
 const config: NextConfig = {
   // Another folder for the tests against the real backend, so they never start a build with the fake data.
   distDir: process.env.MIKRAAL_DIST ?? ".next",
+  // The two builds do not have the same routes, so each one checks only its own.
+  typescript: { tsconfigPath: process.env.MIKRAAL_DIST ? "tsconfig.real.json" : "tsconfig.json" },
   transpilePackages: ["@mikraal/common"],
   poweredByHeader: false,
+  pageExtensions: routeExtensions(data),
   // Inlined at build time: with `api`, the fake adapters and the fake server are dead code and are left out.
   env: { NEXT_PUBLIC_MIKRAAL_DATA: data, NEXT_PUBLIC_APP_VERSION: pkg.version },
   // `next dev` prints every address: the way back from the provider carries a code.

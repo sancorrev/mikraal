@@ -130,8 +130,8 @@ test("if the invitations did not load in Familia, it says so", async ({ page }) 
   await expect(page.getByRole("link", { name: /Nora/ })).toBeVisible();
 });
 
-test("without a session, a link asks to come in first", async ({ page }) => {
+test("without a session, a link asks to come in first, and comes back to the invitation", async ({ page }) => {
   await page.goto(invitationPlace(INVITATION));
-  // With the real API it comes back to the invitation (e2e-real).
-  await page.waitForURL("**/crear-cuenta");
+  await page.waitForURL(/\/entrar\?/);
+  expect(new URL(page.url()).searchParams.get("volver")).toBe(invitationPlace(INVITATION));
 });

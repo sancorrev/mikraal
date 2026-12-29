@@ -28,8 +28,8 @@ pnpm e2e:real       # Playwright en Chromium contra el backend de verdad (antes,
 
 `pnpm dev` y `pnpm build` desde `web/` fijan `MIKRAAL_DEPLOYMENT=local`, que enciende los **datos de mentira**. Sin esa
 variable la compilación se considera de producción: usa la API real y, si se le pide la de mentira, no compila
-(`lib/data-source.ts`). En `/simulador` se elige cómo responden (normal, lento, con error o sin conexión) y se ve el
-código del correo (482913). Cuenta de ejemplo: `carla.molina@example.com`, con cualquier contraseña.
+(`lib/data-source.ts`). En `/simulador` se elige cómo responden (normal, lento, con error o sin conexión). En vez
+del proveedor sale `/simulador/proveedor`, que solo pide un correo. Cuenta de ejemplo: `carla.molina@example.com`.
 
 `pnpm generate` (lo lanzan los demás) crea desde `docs/diseno` los tokens, los datos y los `@keyframes` del mosaico, y copia
 logotipo, pluma e iconos. Lo generado no se sube: se cambia el JSON o el SVG y se regenera.
@@ -144,7 +144,7 @@ logotipo, pluma e iconos. Lo generado no se sube: se cambia el JSON o el SVG y s
   `bienvenida.html` como la tabla «Comprobación» la ponen en −90° y −40°, y eso es lo que hace la app.
 - **«Casi una pieza cada vez»**: con los retardos de `teselas.json` se mueven una o dos piezas el 75 % del tiempo y hasta
   cinco hacia el segundo 11 (se ve en el fotograma de 10,4 s). Las pruebas fijan eso, no un número inventado.
-- Pantallas provisionales: recuperar contraseña, condiciones, privacidad, inicio y buscar grupo (hasta el punto 4).
+- Pantallas provisionales: condiciones, privacidad, inicio y buscar grupo (hasta el punto 4).
 
 ## Comprobado
 
@@ -206,9 +206,9 @@ logotipo, pluma e iconos. Lo generado no se sube: se cambia el JSON o el SVG y s
 vuelve con la sesión abierta. La sesión y los tokens son del backend (S189): la app solo tiene una cookie que no puede leer.
 
 - `proxy.ts` reenvía `/v1/**` al backend (`MIKRAAL_API_URL`, que se lee al arrancar y no al compilar). Sin esa variable, 503.
-- `lib/access` tiene ahora tres piezas: `Access` (paso, «Tus datos» y cerrar sesión, igual en los dos casos), `Provider`
-  (ir al proveedor, real) y `OwnPages` (las pantallas 02 a 04, solo con datos de mentira). `unavailableAccess` ya no existe.
-- `/entrando` es la vuelta del proveedor: el servidor dice el paso y adónde iba. `/entrar`, con datos reales, dice por qué se
+- `lib/access` tiene dos piezas, iguales con datos reales y de mentira: `Access` (paso, «Tus datos» y cerrar sesión) y
+  `Provider` (ir al proveedor).
+- `/entrando` es la vuelta del proveedor: el servidor dice el paso y adónde iba. `/entrar` dice por qué se
   está ahí (sesión cerrada, no se pudo abrir) y tiene los dos botones. No sale sola hacia el proveedor, para que el botón
   de volver del navegador no la atrape.
 - **05 crea la cuenta** cuando se viene del proveedor, con las dos casillas de la 03 (S193).
@@ -216,7 +216,7 @@ vuelve con la sesión abierta. La sesión y los tokens son del backend (S189): l
   entrar se vuelve a la misma pantalla con el borrador. El borrador es de una cuenta: otra persona no lo ve (S196).
 - Cerrar sesión, aquí o en todos los dispositivos, está en Familia.
 
-**Sin diseño, hecho con los componentes que hay:** `/entrar` con datos reales, `/entrando`, las casillas en 05, y los botones
+**Sin diseño, hecho con los componentes que hay:** `/entrar`, `/entrando`, las casillas en 05, y los botones
 de cerrar sesión (sustituidos por la pantalla 21).
 
 **Contra el contrato:** las pantallas 06 a 14 funcionan con el backend real sin cambiar `/v1/family`.
@@ -258,10 +258,15 @@ sesión, volver a escribir la contraseña y los tres correos.
 
 **Capturas:** `web/family/e2e-real/__screenshots__`, a 390, 360, escritorio y con la letra al 200 %.
 
-**Resultados (28 dic 2026, Chromium):** `pnpm e2e:real`, 34 pruebas en verde; 19 son nuevas y recorren estas páginas en el
-Keycloak de verdad. Otras 18 las recorren desde el backend (`ProviderPagesTest`).
+**Resultados (29 dic 2026, Chromium, con la parte 2 de «Dentro de la app» ya junta):** `pnpm e2e`, 508 pruebas, y `pnpm e2e:real`, 42,
+todas en verde. 19 de las reales recorren estas páginas en el Keycloak de verdad. Otras 18 las recorren desde el backend (`ProviderPagesTest`).
 
 **Sin comprobar:** Safari, lectores de pantalla, móviles reales y cómo se ven los correos en Gmail, Outlook o el correo del iPhone.
+
+**Las pantallas 02 a 04 ya no están en la app.** Con datos inventados, `/simulador/proveedor` hace de proveedor: pide un correo, no
+lleva el diseño a propósito y no existe en la compilación de producción: su archivo es `page.dev.tsx`, como en el kraal, y `e2e:real` comprueba que nada suyo llega al navegador. `/crear-cuenta`,
+`/crear-cuenta/codigo` y `/recuperar` llevan a `/entrar`. Las imágenes de diseño se conservan: mandan en las páginas de Keycloak.
+Al volver de esas páginas con el botón del navegador, el mosaico de la bienvenida sigue donde estaba, y parado si se había parado.
 
 La barra «Paso 3 de 3» de 05 cuadra otra vez: 1, el correo; 2, el enlace; 3, tus datos.
 

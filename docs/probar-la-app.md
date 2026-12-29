@@ -54,8 +54,9 @@ pnpm dev
 
 Abre <http://localhost:3000>.
 
-- **Entrar:** `carla.molina@example.com` con cualquier contraseña.
-- **Crear cuenta:** el código del correo es siempre `482913`.
+- **Entrar:** se abre un «proveedor de mentira», sencillo a propósito. Escribe `carla.molina@example.com`; no hay contraseña.
+- **Crear cuenta:** en esa misma página, cualquier otro correo acabado en `@example.com`. No llega nada: pasas a «¿Cómo te llamas?».
+  Las páginas de verdad, con el correo y la contraseña, solo están en la forma completa.
 - <http://localhost:3000/simulador>: que el servidor vaya lento, falle o se quede sin conexión.
 - **Dentro de la app:** entra con Carla y verás el inicio con lo pendiente de Nora y Mario. En `/simulador`, «Familia» elige otra
   situación (al día, un documento caducado, sin permiso, varios grupos, una invitación, tu propia ficha…) y te lleva al inicio.
@@ -224,7 +225,8 @@ Desde la raíz del proyecto:
 git pull
 ```
 
-Con la forma rápida, basta con `pnpm install` en `web/` y arrancar la app otra vez. Con la completa, además:
+Con la forma rápida, basta con `pnpm install` en `web/` y arrancar la app otra vez. Si `pnpm typecheck` se queja de páginas que ya no
+existen, borra `web/family/.next`: son restos de una compilación anterior. Con la completa, además:
 
 ```bash
 make up
@@ -279,7 +281,7 @@ de acceso, y ya no podrás entrar con ellas. Las de la tabla de arriba sí vuelv
 | `port is already allocated` o `EADDRINUSE` | Otro programa usa ese puerto. Hacen falta libres 3000, 3001 (la web del kraal), 5432, 8080, 8082, 8180, 8025, 1025, 9000 y 9001 |
 | `Cannot connect to the Docker daemon` | Docker no está abierto |
 | La app dice «Ahora mismo no podemos hacerlo» o «Algo ha fallado por nuestra parte» | Mira si <http://localhost:8080/health> responde. Si no, `make up` |
-| «Crear cuenta» no lleva a la página de acceso, sino a una de la app | Está con datos inventados: arráncala con las dos variables `MIKRAAL_…` |
+| «Crear cuenta» lleva a un «Proveedor de mentira» | Está con datos inventados: arráncala con las dos variables `MIKRAAL_…` |
 | No consigues entrar | Mira que no sea Safari y que la dirección sea `localhost`, no `127.0.0.1` ni otra |
 | Las páginas de acceso tienen el aspecto de Keycloak, no el de mikraal | Tu Keycloak es de antes: [Si ya lo tenías montado](#si-ya-lo-tenías-montado) |
 | El enlace del correo ha caducado | Pulsa otra vez **Crear cuenta** con el mismo correo y te llega otro |

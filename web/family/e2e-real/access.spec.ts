@@ -282,7 +282,7 @@ test("the invented data and the pretend provider are not in this build, and the 
   const sent = join(__dirname, "../.next-real/static");
   const code = readdirSync(sent, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".js"));
   expect(code.length).toBeGreaterThan(0);
-  expect(code.filter((f) => readFileSync(join(sent, f), "utf8").includes("Proveedor de mentira"))).toEqual([]);
+  expect(code.filter((f) => readFileSync(join(sent, f), "utf8").match(/Proveedor de mentira|Datos de prueba/))).toEqual([]);
   expect((await page.request.get("/fake/v1/access/state")).status()).toBe(404);
   for (const path of ["/crear-cuenta", "/crear-cuenta/codigo", "/recuperar"]) {
     await page.goto(path);
