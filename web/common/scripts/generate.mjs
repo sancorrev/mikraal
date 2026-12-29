@@ -6,6 +6,7 @@
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { kebab, tokensCss } from "./tokens-css.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "../../..");
@@ -15,32 +16,11 @@ const publicDir = join(repo, "web/family/public");
 mkdirSync(out, { recursive: true });
 
 const header = (src) => `/* Generated from ${src} by web/common/scripts/generate.mjs. Do not edit. */\n`;
-const kebab = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const camel = (s) => kebab(s).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
-const rem = (px) => `${+(px / 16).toFixed(4)}rem`;
 
 // ---- Tokens ----
 const tokens = JSON.parse(readFileSync(join(docs, "app/tokens-app.json"), "utf8"));
-const css = [":root {"];
-for (const [k, v] of Object.entries(tokens.color)) css.push(`  --color-${kebab(k)}: ${v};`);
-for (const group of ["radio", "espacio", "alto"]) {
-  for (const [k, v] of Object.entries(tokens[group])) css.push(`  --${group}-${kebab(k)}: ${v}px;`);
-}
-const families = { "Bricolage Grotesque": "var(--font-bricolage)", Inter: "var(--font-inter)" };
-for (const [k, t] of Object.entries(tokens.texto)) {
-  const n = kebab(k);
-  css.push(`  --texto-${n}-fuente: ${families[t.fuente] ?? "system-ui"}, system-ui, sans-serif;`);
-  css.push(`  --texto-${n}-peso: ${t.peso};`);
-  // Text in rem so it follows the browser's font size and zoom up to 200 %.
-  css.push(`  --texto-${n}-tamano: ${rem(t.tamano)};`);
-  css.push(`  --texto-${n}-linea: ${rem(t.linea)};`);
-  css.push(`  --texto-${n}-interletrado: ${t["interletrado-em"] ?? 0}em;`);
-  // Optical size fixed: with "auto" WebKit and Chromium pick different ones. The approved screens were drawn
-  // with the font's default optical size, 14 (measured against 01-bienvenida.png).
-  if (t.fuente === "Bricolage Grotesque") css.push(`  --texto-${n}-opsz: 14;`);
-}
-css.push("}");
-writeFileSync(join(out, "tokens.css"), header("docs/diseno/app/tokens-app.json") + css.join("\n") + "\n");
+writeFileSync(join(out, "tokens.css"), header("docs/diseno/app/tokens-app.json") + tokensCss(tokens));
 const colors = Object.fromEntries(Object.entries(tokens.color).map(([k, v]) => [camel(k), v]));
 writeFileSync(
   join(out, "tokens.ts"),

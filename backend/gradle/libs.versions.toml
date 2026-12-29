@@ -10,6 +10,8 @@ json-schema-validator = "3.0.9"
 awssdk = "2.61.3"
 snakeyaml = "2.7"
 pdfbox = "3.0.8"
+# The same as the image in infra/local/compose.yml (a test checks it). What to look at when raising it: infra/local/keycloak/README.md
+keycloak = "26.8.3"
 
 [libraries]
 spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
@@ -23,6 +25,10 @@ uuid = { module = "com.fasterxml.uuid:java-uuid-generator", version.ref = "uuid"
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
 snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
 pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
+keycloak-spi = { module = "org.keycloak:keycloak-server-spi", version.ref = "keycloak" }
+keycloak-spi-private = { module = "org.keycloak:keycloak-server-spi-private", version.ref = "keycloak" }
+keycloak-services = { module = "org.keycloak:keycloak-services", version.ref = "keycloak" }
+keycloak-themes = { module = "org.keycloak:keycloak-themes", version.ref = "keycloak" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }

@@ -15,4 +15,8 @@ include(
     "modules:treasury:api", "modules:treasury:impl",
     "modules:activities:api", "modules:activities:impl",
     "app",
+    "keycloak-extension",
 )
+
+// Not part of the backend: what the local Keycloak needs to look like mikraal. It is here to be built and tested with it.
+project(":keycloak-extension").projectDir = file("../infra/local/keycloak/extension")

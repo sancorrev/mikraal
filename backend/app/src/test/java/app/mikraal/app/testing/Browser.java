@@ -77,7 +77,7 @@ public final class Browser {
 
     public HttpResponse<String> open(String url) throws Exception {
         visited.add(url);
-        return send("GET", url, null, List.of());
+        return send("GET", url, null, List.of("Accept", "text/html"));
     }
 
     /** Opens and follows redirects until a page, or until an address of the web that is not the API's. */
@@ -110,6 +110,11 @@ public final class Browser {
     /** Fills it in and stays with the redirect, without following it. */
     public String submitAndStop(HttpResponse<String> page, Map<String, String> fields) throws Exception {
         return post(form(page), fields).headers().firstValue("Location").orElseThrow();
+    }
+
+    /** Whether, once filled in, the provider sends the person back to the web instead of another page of its own. */
+    public boolean submitsAndLeaves(HttpResponse<String> page, Map<String, String> fields) throws Exception {
+        return post(form(page), fields).headers().firstValue("Location").filter(l -> l.startsWith(web)).isPresent();
     }
 
     private HttpResponse<String> post(String action, Map<String, String> fields) throws Exception {

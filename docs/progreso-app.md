@@ -234,20 +234,35 @@ seguidas, todas en verde. Las reales prueban: cuenta nueva con el correo de Mail
 llegar por el enlace de un grupo o una invitación; entrar y salir; sesión caducada y cerrada desde otro dispositivo; y que
 no queda nada personal en el almacenamiento, la caché ni las cookies legibles. `pnpm dev` contra el backend real, probado.
 
-### Parte 2: lo que falta
+### Parte 2: el diseño de las páginas del proveedor (28 dic 2026)
 
-El diseño de mikraal en las páginas del proveedor, y quitar 02, 03 y 04 de la app con `OwnPages`. Lo que Keycloak 26.8.3
-permite de serie, comprobado en el local:
+Crear cuenta, entrar, recuperar la contraseña y el segundo paso tienen ya el aspecto de mikraal, y los correos también. Están en
+Keycloak, no en la app: [infra/local/keycloak/README.md](../infra/local/keycloak/README.md). Lo decidido, de S240 a S251.
 
-- **Verificar el correo es con un enlace**, no con un código. El código de seis cifras de la pantalla 04 exige programar una
-  acción propia para Keycloak, u otro proveedor. El enlace dura 5 minutos (configurable) y el correo dice «5 minutos minutos».
-- **El registro pide primero el correo y la contraseña después de verificarlo**, no los dos juntos como la pantalla 03. Así
-  nadie deja preparada una cuenta con el correo de otro. Se puede volver a pedir junta con una opción del registro.
-- **Abrir el enlace en otro navegador** termina en Keycloak, sin volver a la app (S199).
-- **El registro dice «El email ya existe»** (S31), contra el criterio del paquete 02. Evitarlo también exige programar. La
-  recuperación sí responde igual exista o no la cuenta.
-- El aspecto se cambia con un tema (plantillas, CSS y textos). En local salen castellano, catalán y euskera; valenciano, no.
-- La barra «Paso 3 de 3» de 05 ya no cuadra con lo anterior: hay que decidirla con el diseño.
+- **Los estilos son los de la app:** cada compilación los genera desde los tokens y el CSS de `web/family`.
+- **El correo se verifica con un enlace**, que vale 60 minutos. En otro navegador, la página explica qué pasa y deja seguir ahí. Un
+  enlace ya usado o caducado dice cómo continuar.
+- **Nadie sabe si un correo tiene cuenta** (S31): la misma página, y a su dueño le llega un aviso. Medido en local, 60 y 50
+  veces cada caso, en milisegundos (mediana): crear cuenta, 164 y 164; recuperar, 12 y 12; contraseña mala, 40 y 38.
+- **Cinco correos por hora** y dirección para cada tipo, con 45 segundos entre uno y otro.
+- Sin JavaScript se puede hacer todo; no se ve la contraseña, ni la cuenta atrás.
+- Política de seguridad de contenido sin `unsafe-inline` y sin nada de otros dominios.
+- Al llegar desde el kraal, ningún texto habla de hijos ni de familias.
+
+**En qué se aparta de las imágenes** (S247): 03 pide solo el correo, y 04 no tiene casillas ni botón morado.
+
+**Sin dibujo, hechas con los componentes de la guía:** recuperar y su confirmación, elegir contraseña, código del segundo paso, añadir
+un segundo paso, enlace abierto en otro navegador, cuenta lista, correo ya confirmado, página caducada, «No podemos seguir», cerrar
+sesión, volver a escribir la contraseña y los tres correos.
+
+**Capturas:** `web/family/e2e-real/__screenshots__`, a 390, 360, escritorio y con la letra al 200 %.
+
+**Resultados (28 dic 2026, Chromium):** `pnpm e2e:real`, 34 pruebas en verde; 19 son nuevas y recorren estas páginas en el
+Keycloak de verdad. Otras 18 las recorren desde el backend (`ProviderPagesTest`).
+
+**Sin comprobar:** Safari, lectores de pantalla, móviles reales y cómo se ven los correos en Gmail, Outlook o el correo del iPhone.
+
+La barra «Paso 3 de 3» de 05 cuadra otra vez: 1, el correo; 2, el enlace; 3, tus datos.
 
 ## Dentro de la app, parte 1 (28 dic 2026)
 

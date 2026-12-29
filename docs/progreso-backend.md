@@ -31,6 +31,18 @@ fuera del repositorio, un `~/.gradle/init.d/mirror.gradle` que antepone el espej
 
 ---
 
+## Acceso: páginas del proveedor (28 dic 2026)
+
+El backend no cambia: sigue hablando OIDC estándar. Lo nuevo vive en `infra/local/keycloak/extension`, que Gradle compila como
+`:keycloak-extension` (S240 a S250). Detalle en [su README](../infra/local/keycloak/README.md) y en
+[progreso-app.md](progreso-app.md).
+
+- `ProviderPagesTest` (18 pruebas): la misma página con y sin cuenta, los límites, los enlaces caducados, usados o abiertos en otro
+  navegador, el segundo factor al recuperar, el bloqueo, los idiomas y que Keycloak no escriba correos, enlaces ni contraseñas.
+- `:keycloak-extension:test`: versión de Keycloak igual en los tres sitios, clases que existen, ningún color a mano, ningún texto
+  en inglés y el límite de correos.
+- El Keycloak de las pruebas (`LocalKeycloak`) lleva la misma extensión que el de `make up`.
+
 ## 02 · Un grupo activo por web (28 dic 2026, hecha)
 
 Quien es familia en un grupo y scouter en otro ya puede tener abiertas las dos webs en el mismo navegador, cada una en su
