@@ -277,12 +277,13 @@ test("the browser's back button does not trap the person at the provider", async
 test("the invented data and the pretend provider are not in this build, and the old addresses lead to /entrar", async ({ page }) => {
   expect((await page.request.get("/simulador")).status()).toBe(404);
   expect((await page.request.get("/simulador/proveedor")).status()).toBe(404);
+  expect((await page.request.get("/galeria")).status()).toBe(404);
   expect((await page.request.post("/fake/v1/session/sign-in", { data: {} })).status()).toBe(404);
   // Nor in what the browser downloads.
   const sent = join(__dirname, "../.next-real/static");
   const code = readdirSync(sent, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".js"));
   expect(code.length).toBeGreaterThan(0);
-  expect(code.filter((f) => readFileSync(join(sent, f), "utf8").match(/Proveedor de mentira|Datos de prueba/))).toEqual([]);
+  expect(code.filter((f) => readFileSync(join(sent, f), "utf8").match(/Proveedor de mentira|Datos de prueba|Componentes de la base/))).toEqual([]);
   expect((await page.request.get("/fake/v1/access/state")).status()).toBe(404);
   for (const path of ["/crear-cuenta", "/crear-cuenta/codigo", "/recuperar"]) {
     await page.goto(path);
