@@ -39,17 +39,18 @@ export function FileViewer({ name, content, onClose }: FileViewerProps) {
   const isPicture = PICTURES.includes(content.type);
   const isReadable = !hasFailed && (isPicture || content.type === "application/pdf");
   return (
-    <section ref={region} tabIndex={-1} aria-labelledby={id} className="flex min-w-0 flex-col gap-3 rounded-card bg-surface p-4">
-      <div className="flex flex-wrap items-center gap-2">
+    <section ref={region} tabIndex={-1} aria-labelledby={id} className="flex min-w-0 flex-col rounded-card border border-line-strong">
+      <div className="flex flex-wrap items-center gap-1 px-3 py-2">
         <h4 id={id} className="mr-auto min-w-0 text-strong wrap-anywhere">
           {name}
         </h4>
         {isReadable && (
           <>
-            <Button size="icon" aria-label={t("viewer.smaller")} aria-disabled={step === 0} onClick={() => setStep((n) => Math.max(0, n - 1))}>
+            <Button variant="ghost" size="icon" aria-label={t("viewer.smaller")} aria-disabled={step === 0} onClick={() => setStep((n) => Math.max(0, n - 1))}>
               <ZoomOut aria-hidden="true" strokeWidth={1.75} className="size-icon-md" />
             </Button>
             <Button
+              variant="ghost"
               size="icon"
               aria-label={t("viewer.bigger")}
               aria-disabled={step === ZOOMS.length - 1}
@@ -59,12 +60,12 @@ export function FileViewer({ name, content, onClose }: FileViewerProps) {
             </Button>
           </>
         )}
-        <Button size="icon" aria-label={t("viewer.close")} onClick={onClose}>
+        <Button variant="ghost" size="icon" aria-label={t("viewer.close")} onClick={onClose}>
           <X aria-hidden="true" strokeWidth={1.75} className="size-icon-md" />
         </Button>
       </div>
       {!isReadable ? (
-        <p role="alert">{t("viewer.unreadable")}</p>
+        <p role="alert" className="border-t border-line p-3">{t("viewer.unreadable")}</p>
       ) : isPicture ? (
         <Picture name={name} content={content} zoom={zoom} onFail={fail} />
       ) : (
@@ -105,7 +106,7 @@ function Picture({ name, content, zoom, onFail }: PagesProps) {
 export function Sheet({ name, children }: { name: string; children: React.ReactNode }) {
   const t = useTexts();
   return (
-    <div role="group" aria-label={t("viewer.content", { file: name })} tabIndex={0} className="max-h-dvh overflow-auto rounded-card bg-muted">
+    <div role="group" aria-label={t("viewer.content", { file: name })} tabIndex={0} className="max-h-dvh overflow-auto rounded-b-card border-t border-line bg-muted">
       {children}
     </div>
   );

@@ -13,12 +13,12 @@ interface ReviewActionsProps {
   isBusy?: boolean;
 }
 
-/** The three answers to a change. The screen decides which ones the server allows. */
+/** The three answers to a change, one under another. The screen decides which ones the server allows. */
 export function ReviewActions({ onApprove, onAdjust, onReject, approveLabel, isBusy = false }: ReviewActionsProps) {
   const t = useTexts();
   const unlessBusy = (action: () => void) => () => !isBusy && action();
   return (
-    <div className="flex flex-col gap-2 tablet:flex-row tablet:flex-wrap">
+    <div className="flex flex-col gap-2">
       <Button variant="primary" size="lg" aria-disabled={isBusy} onClick={unlessBusy(onApprove)}>
         {isBusy ? t("common.busy") : (approveLabel ?? t("change.approve"))}
       </Button>

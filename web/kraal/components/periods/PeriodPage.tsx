@@ -15,10 +15,12 @@ import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
 import { DecisionForm } from "../review/DecisionForm";
 import { ReviewDialog } from "../review/ReviewDialog";
+import { PageLayout } from "../PageLayout";
 import { Section } from "../Section";
 import { ResourceView } from "../states/ResourceView";
 import { useTexts, useTextsLocale } from "../Texts";
 import { Button } from "../ui/button";
+import { Card } from "../ui/card";
 import { Answer } from "./Answer";
 import { PeriodStatus, sectionNames } from "./PeriodStatus";
 
@@ -50,53 +52,62 @@ function Loaded({ tracking, onChanged }: { tracking: Tracking; onChanged: () => 
   const responded = tracking.responded.filter(isShown);
 
   return (
-    <div className="flex max-w-reading-max flex-col gap-5">
+    <div className="flex flex-col gap-5 desktop:gap-4">
       <DoneNotice text={done} />
-      <PeriodStatus period={period} />
-      {period.open && (
-        <Actions
-          tracking={tracking}
-          onDone={(text) => {
-            setDone(text);
-            onChanged();
-          }}
-          onOvertaken={onChanged}
-        />
-      )}
-      <Section level={2} title={t("periods.message")}>
-        <p className="whitespace-pre-line wrap-anywhere">{period.message}</p>
-      </Section>
-      <ChoiceFilter label={t("requests.section")} every={t("requests.everySection")} choices={sections} value={chosen} onChange={setSection} />
-      <Section level={2} title={`${t("periods.pending")} (${pending.length})`}>
-        {pending.length === 0 ? (
-          <p>{t(period.open ? "periods.pending.none" : "periods.pending.noneClosed")}</p>
-        ) : (
-          <ul className="flex flex-col gap-4">
-            {pending.map(({ member, lastRemindedAt }) => (
-              <li key={member.id} className="flex flex-col">
-                <span className="text-strong">{member.name} {member.surnames}</span>
-                <span className="text-small text-ink-soft">
-                  <Reminded sectionName={member.section?.name} at={lastRemindedAt} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-      <Section level={2} title={`${t("periods.responded")} (${responded.length})`}>
-        {responded.length === 0 ? (
-          <p>{t("periods.responded.none")}</p>
-        ) : (
+      <PageLayout
+        summary={
           <>
-            {responded.some(({ blocks }) => Object.values(blocks).includes("changed")) && <p>{t("periods.changed.help")}</p>}
-            <ul className="flex flex-col gap-6">
-              {responded.map((one) => (
-                <Answer key={one.member.id} answer={one} />
+            <Card className="flex flex-col gap-5 compact:gap-4">
+              <PeriodStatus period={period} />
+              {period.open && (
+                <Actions
+                  tracking={tracking}
+                  onDone={(text) => {
+                    setDone(text);
+                    onChanged();
+                  }}
+                  onOvertaken={onChanged}
+                />
+              )}
+            </Card>
+            <Section level={2} title={t("periods.message")}>
+              <p className="whitespace-pre-line wrap-anywhere">{period.message}</p>
+            </Section>
+          </>
+        }
+      >
+        <ChoiceFilter label={t("requests.section")} every={t("requests.everySection")} choices={sections} value={chosen} onChange={setSection} />
+        <Section level={2} title={`${t("periods.pending")} (${pending.length})`}>
+          {pending.length === 0 ? (
+            <p>{t(period.open ? "periods.pending.none" : "periods.pending.noneClosed")}</p>
+          ) : (
+            <ul className="divide-y divide-line border-t border-line">
+              {pending.map(({ member, lastRemindedAt }) => (
+                <li key={member.id} className="flex flex-col py-3 last:pb-0 compact:flex-row compact:flex-wrap compact:items-baseline compact:justify-between compact:gap-x-4 compact:py-2">
+                  <span className="text-strong">{member.name} {member.surnames}</span>
+                  <span className="text-small text-ink-soft">
+                    <Reminded sectionName={member.section?.name} at={lastRemindedAt} />
+                  </span>
+                </li>
               ))}
             </ul>
-          </>
-        )}
-      </Section>
+          )}
+        </Section>
+        <Section level={2} title={`${t("periods.responded")} (${responded.length})`}>
+          {responded.length === 0 ? (
+            <p>{t("periods.responded.none")}</p>
+          ) : (
+            <>
+              {responded.some(({ blocks }) => Object.values(blocks).includes("changed")) && <p>{t("periods.changed.help")}</p>}
+              <ul className="@container divide-y divide-line border-t border-line">
+                {responded.map((one) => (
+                  <Answer key={one.member.id} answer={one} />
+                ))}
+              </ul>
+            </>
+          )}
+        </Section>
+      </PageLayout>
     </div>
   );
 }
@@ -136,7 +147,7 @@ function Actions({ tracking: { updatePeriod: period, pending, remindableFamilies
   return (
     <div className="flex flex-col gap-3">
       {pending.length > 0 && count === 0 && <p>{t("periods.remind.nobody")}</p>}
-      <div className="flex flex-col gap-2 tablet:flex-row tablet:flex-wrap">
+      <div className="flex flex-col gap-2">
         {count > 0 && (
           <Button variant="primary" size="lg" onClick={() => setAsking("remind")}>
             {t(count === 1 ? "periods.remind.one" : "periods.remind.many", { count })}

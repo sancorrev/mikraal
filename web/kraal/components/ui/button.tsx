@@ -13,7 +13,7 @@ const buttonVariants = cva(
         /** Everything else. */
         quiet: "border-line-strong bg-surface text-ink hover:bg-muted",
         /** What is repeated in every row or in the frame: it is only noticed when it is looked for. */
-        ghost: "text-ink hover:bg-muted",
+        ghost: "text-ink hover:bg-muted aria-disabled:bg-transparent",
       },
       size: {
         md: "min-h-control px-5 py-3 text-strong compact:px-3 compact:py-1",

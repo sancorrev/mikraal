@@ -4,6 +4,7 @@ import type { Locale } from "@mikraal/common/i18n";
 import type { Wording } from "@/lib/document-types/text";
 import { FilterChips } from "../FilterChips";
 import { useTexts } from "../Texts";
+import { Toolbar, ToolbarDivider } from "../Toolbar";
 
 interface TextChoiceProps {
   languages: readonly Locale[];
@@ -17,8 +18,9 @@ interface TextChoiceProps {
 /** Which of the texts is on screen: its language and who it speaks as. */
 export function TextChoice({ languages, language, onLanguage, wordings, wording, onWording }: TextChoiceProps) {
   const t = useTexts();
+  if (languages.length < 2 && wordings.length < 2) return null;
   return (
-    <div className="flex flex-col gap-4">
+    <Toolbar>
       {languages.length > 1 && (
         <FilterChips
           label={t("texts.language")}
@@ -27,6 +29,7 @@ export function TextChoice({ languages, language, onLanguage, wordings, wording,
           onChange={onLanguage}
         />
       )}
+      {languages.length > 1 && wordings.length > 1 && <ToolbarDivider />}
       {wordings.length > 1 && (
         <FilterChips
           label={t("texts.wording")}
@@ -35,6 +38,6 @@ export function TextChoice({ languages, language, onLanguage, wordings, wording,
           onChange={onWording}
         />
       )}
-    </div>
+    </Toolbar>
   );
 }

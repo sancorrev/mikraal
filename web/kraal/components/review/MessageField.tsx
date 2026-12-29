@@ -28,7 +28,7 @@ export function MessageField({ label, value, onChange, maxLength, audience, miss
   const id = useId();
   const described = [missing && `${id}-missing`, audience && `${id}-audience`, `${id}-count`];
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 compact:gap-1">
       <Field>
         <FieldLabel htmlFor={id}>{label}</FieldLabel>
         <Textarea
@@ -44,14 +44,16 @@ export function MessageField({ label, value, onChange, maxLength, audience, miss
         />
       </Field>
       <Missing id={`${id}-missing`} text={missing} />
-      {audience && (
-        <p id={`${id}-audience`} className="text-small">
-          {audience}
+      <div className="flex flex-col gap-2 compact:flex-row compact:flex-wrap compact:justify-between compact:gap-x-4 compact:gap-y-0">
+        {audience && (
+          <p id={`${id}-audience`} className="text-small">
+            {audience}
+          </p>
+        )}
+        <p id={`${id}-count`} className="text-small text-ink-soft tabular-nums">
+          {t("reason.count", { count: value.length, max: maxLength })}
         </p>
-      )}
-      <p id={`${id}-count`} className="text-small text-ink-soft tabular-nums">
-        {t("reason.count", { count: value.length, max: maxLength })}
-      </p>
+      </div>
     </div>
   );
 }

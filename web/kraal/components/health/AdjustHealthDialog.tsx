@@ -52,7 +52,7 @@ function AdjustForm({ submitted, fields, onConfirm, ...form }: AdjustFormProps) 
   return (
     <DecisionForm {...form} description={t("healthChanges.adjust.text")} confirmLabel={t("change.adjust")} onConfirm={confirm}>
       {hasOldAnswers && <p>{t("healthChanges.adjust.oldQuestions")}</p>}
-      <ul className="flex flex-col gap-3">
+      <ul className="divide-y divide-line border-y border-line">
         {blocksOf(fields).map((block) => (
           <EditableBlock
             key={block}
@@ -96,7 +96,7 @@ function EditableBlock({ block, content, fields, gap, onChange }: EditableBlockP
   const [isEditing, setIsEditing] = useState(false);
   const label = blockName(t, block, fields);
   return (
-    <li aria-labelledby={id} className="flex flex-col gap-3 rounded-card bg-muted p-4">
+    <li aria-labelledby={id} className="flex flex-col gap-3 py-4 compact:gap-2 compact:py-3">
       <p id={id} className="text-strong">{label}</p>
       {isEditing ? (
         <div ref={editor} className="flex flex-col gap-3">
@@ -106,13 +106,14 @@ function EditableBlock({ block, content, fields, gap, onChange }: EditableBlockP
         <div className="flex flex-col items-start gap-3">
           <BlockValue block={readBlock(t, content, block, fields)} />
           <Button
+            size="sm"
             onClick={() => {
               setIsEditing(true);
               // The button goes away: the keyboard stays in what it has opened.
               requestAnimationFrame(() => editor.current?.querySelector<HTMLElement>("button, input, textarea")?.focus());
             }}
           >
-            <Pencil aria-hidden="true" strokeWidth={1.75} className="size-icon-md" />
+            <Pencil aria-hidden="true" strokeWidth={1.75} className="size-icon-md compact:size-icon-sm" />
             {t("healthChanges.adjust.correct", { block: label })}
           </Button>
         </div>

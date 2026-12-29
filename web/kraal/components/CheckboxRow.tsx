@@ -12,11 +12,11 @@ interface CheckboxRowProps {
   inputRef?: React.Ref<HTMLButtonElement>;
 }
 
-/** A box with its text: the whole line can be pressed. */
+/** A box with its text: the whole line can be pressed. The box is in line with the other fields; what can be pressed goes past it. */
 export function CheckboxRow({ label, isChecked, onChange, isInvalid, describedBy, inputRef }: CheckboxRowProps) {
   const id = useId();
   return (
-    <div className="flex items-start">
+    <div className="-ml-3 flex items-start compact:-ml-[10px]">
       <Checkbox
         ref={inputRef}
         id={id}

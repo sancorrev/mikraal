@@ -14,6 +14,7 @@ import { Facts } from "../Facts";
 import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
 import { Notice } from "../Notice";
+import { PageLayout } from "../PageLayout";
 import { DecisionForm } from "../review/DecisionForm";
 import { ReviewDialog } from "../review/ReviewDialog";
 import { Section } from "../Section";
@@ -57,24 +58,36 @@ function Loaded({ type, sections, versions, manages, onChanged }: LoadedProps) {
   const t = useTexts();
   const [done, setDone] = useState<string>();
   return (
-    <div className="flex max-w-reading-max flex-col gap-5">
+    <div className="flex flex-col gap-5 desktop:gap-4">
       <DoneNotice text={done} />
-      {type.archived && <Notice>{t(isSigned(type) ? "types.archived.signed" : "types.archived")}</Notice>}
-      <HowItIs type={type} sections={sections} />
-      {isSigned(type) && (
-        <TypeText type={type} versions={versions} reach={reachesAdults(type.appliesTo, sections)} canWrite={manages && !type.archived} />
+      {type.archived && (
+        <Notice>
+          <p>{t(isSigned(type) ? "types.archived.signed" : "types.archived")}</p>
+        </Notice>
       )}
-      {manages ? (
-        <Shelving
-          type={type}
-          onDone={(text) => {
-            setDone(text);
-            onChanged();
-          }}
-        />
-      ) : (
-        <p>{t("types.readOnly")}</p>
-      )}
+      <PageLayout
+        // What is signed is its text; of the rest there is nothing else to look at than how it is.
+        summary={isSigned(type) && <HowItIs type={type} sections={sections} />}
+        actions={
+          manages ? (
+            <Shelving
+              type={type}
+              onDone={(text) => {
+                setDone(text);
+                onChanged();
+              }}
+            />
+          ) : (
+            <p className="text-ink-soft">{t("types.readOnly")}</p>
+          )
+        }
+      >
+        {isSigned(type) ? (
+          <TypeText type={type} versions={versions} reach={reachesAdults(type.appliesTo, sections)} canWrite={manages && !type.archived} />
+        ) : (
+          <HowItIs type={type} sections={sections} />
+        )}
+      </PageLayout>
     </div>
   );
 }
@@ -106,7 +119,7 @@ function Shelving({ type, onDone }: { type: DocumentType; onDone: (text: string)
   const way = type.archived ? "restore" : "archive";
   return (
     <>
-      <Button size="lg" className="tablet:self-start" onClick={() => setIsAsking(true)}>
+      <Button size="lg" className="w-full tablet:max-desktop:w-auto tablet:max-desktop:self-start" onClick={() => setIsAsking(true)}>
         {t(`types.${way}`)}
       </Button>
       <ReviewDialog isOpen={isAsking} onOpenChange={setIsAsking}>

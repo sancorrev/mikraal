@@ -47,10 +47,14 @@ function Settings({ loaded }: { loaded: GroupSettings }) {
     setDone(text);
   };
   return (
-    <div className="flex flex-col gap-6">
-      {!base.verified && <Notice>{t("settings.unverified")}</Notice>}
+    <div className="flex flex-col gap-6 desktop:gap-4">
+      {!base.verified && (
+        <Notice>
+          <p>{t("settings.unverified")}</p>
+        </Notice>
+      )}
       <DoneNotice text={done} />
-      <div className="grid items-start gap-8 desktop:grid-cols-2">
+      <div className="grid items-start gap-8 desktop:grid-cols-[minmax(0,1fr)_24rem] desktop:gap-4">
         <SettingsForm
           base={base}
           draft={draft}
@@ -61,7 +65,7 @@ function Settings({ loaded }: { loaded: GroupSettings }) {
           onSaved={(latest) => refresh(latest, t("settings.saved"))}
           onOvertaken={refresh}
         />
-        <div className="flex min-w-0 flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-6 desktop:gap-4">
           <GroupLink link={base.link} onRenewed={(latest) => refresh(latest, t("link.renewed"))} onOvertaken={refresh} />
           <PublicProfile profile={{ ...base.preview, enrollmentOpen: draft.enrollmentOpen }} visibility={draft.visibility} isVerified={base.verified} />
         </div>

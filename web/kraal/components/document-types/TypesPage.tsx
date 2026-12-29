@@ -26,7 +26,7 @@ export function TypesPage() {
   const manages = managesFamilies(workspace);
   return (
     <KraalPage title={t("nav.documents")} action={manages ? { label: t("types.new"), href: NEW_TYPE } : undefined}>
-      <p className="max-w-reading-max">{t(manages ? "types.intro" : "types.readOnly")}</p>
+      <p className="text-ink-soft">{t(manages ? "types.intro" : "types.readOnly")}</p>
       <ResourceView resource={resource} onRetry={reload}>
         {({ types, sections }) => <Types types={types} sections={sections} />}
       </ResourceView>

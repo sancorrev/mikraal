@@ -12,6 +12,7 @@ import { useFrame } from "../frame/FrameContext";
 import { ProblemText } from "../ProblemText";
 import { Resolved } from "../requests/Resolved";
 import { ChangeComparison, type ComparedField } from "../review/ChangeComparison";
+import { DetailLayout } from "../review/DetailLayout";
 import { ReasonDialog } from "../review/ReasonDialog";
 import { ReviewActions } from "../review/ReviewActions";
 import { ReviewHeader } from "../review/ReviewHeader";
@@ -63,35 +64,42 @@ function Loaded({ review, onOvertaken, onSettled }: LoadedProps) {
   const approval = useAction(() => answers.send(() => documents.approve(summary.id), t("documents.done.approve", names)));
 
   return (
-    <div className="flex flex-col gap-5">
-      <ReviewHeader title={t("documents.of", names)}>
-        {[
-          summary.member.section?.name,
-          request.submittedBy
-            ? t("documents.sentBy", { person: `${request.submittedBy.name} ${request.submittedBy.surnames}`, date: at(request.submittedAt) })
-            : t("documents.sent", { date: at(request.submittedAt) }),
-        ].filter(Boolean).join(" · ")}
-      </ReviewHeader>
-      {current && <p>{t("documents.stillCurrent", { date: fullDate(current.approvedAt, group.timeZone, locale) })}</p>}
-      <ChangeComparison label={t("documents.of", names)} fields={comparedFields(t, review, (day) => fullDate(day, group.timeZone, locale))} />
-      <FilesPanel current={current?.content.files} submitted={request.submitted.files} isMedical={summary.documentType.category === "medical"} />
-      {summary.status === "submitted" ? (
-        <>
-          {/* If somebody got there first, the detail is loaded again and says it itself. */}
-          {!(approval.problem instanceof Overtaken) && <ProblemText problem={approval.problem} />}
-          <ReviewActions
-            approveLabel={t("documents.approve")}
-            isBusy={approval.isBusy}
-            onApprove={() => void approval.run()}
-            onAdjust={() => answers.ask("adjust")}
-            onReject={() => answers.ask("reject")}
-          />
-        </>
-      ) : (
-        <div role="status">
-          <Resolved what={describe(review)} onContinue={() => onSettled(describe(review))} />
-        </div>
-      )}
+    <>
+      <DetailLayout
+        header={
+          <ReviewHeader title={t("documents.of", names)}>
+            {[
+              summary.member.section?.name,
+              request.submittedBy
+                ? t("documents.sentBy", { person: `${request.submittedBy.name} ${request.submittedBy.surnames}`, date: at(request.submittedAt) })
+                : t("documents.sent", { date: at(request.submittedAt) }),
+            ].filter(Boolean).join(" · ")}
+          </ReviewHeader>
+        }
+        state={current && <p className="text-small">{t("documents.stillCurrent", { date: fullDate(current.approvedAt, group.timeZone, locale) })}</p>}
+        actions={
+          summary.status === "submitted" ? (
+            <div className="flex flex-col gap-3">
+              {/* If somebody got there first, the detail is loaded again and says it itself. */}
+              {!(approval.problem instanceof Overtaken) && <ProblemText problem={approval.problem} />}
+              <ReviewActions
+                approveLabel={t("documents.approve")}
+                isBusy={approval.isBusy}
+                onApprove={() => void approval.run()}
+                onAdjust={() => answers.ask("adjust")}
+                onReject={() => answers.ask("reject")}
+              />
+            </div>
+          ) : (
+            <div role="status">
+              <Resolved what={describe(review)} onContinue={() => onSettled(describe(review))} />
+            </div>
+          )
+        }
+      >
+        <ChangeComparison label={t("documents.of", names)} fields={comparedFields(t, review, (day) => fullDate(day, group.timeZone, locale))} />
+        <FilesPanel current={current?.content.files} submitted={request.submitted.files} isMedical={summary.documentType.category === "medical"} />
+      </DetailLayout>
       <AdjustDialog
         {...answers.dialog("adjust")}
         title={t("documents.adjust.title", names)}
@@ -106,7 +114,7 @@ function Loaded({ review, onOvertaken, onSettled }: LoadedProps) {
         isReadByFamily
         onConfirm={(reason) => answers.send(() => documents.reject(summary.id, reason), t("documents.done.reject", names))}
       />
-    </div>
+    </>
   );
 }
 

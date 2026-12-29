@@ -17,10 +17,10 @@ interface ChoiceFieldProps<Id extends string> {
 /** One among two or three, all in view. */
 export function ChoiceField<Id extends string>({ label, help, ...choice }: ChoiceFieldProps<Id>) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 compact:gap-2">
       <p className="text-strong">{label}</p>
       <FilterChips look="answer" label={label} {...choice} />
-      {help && <p className="text-small">{help}</p>}
+      {help && <p className="text-small text-ink-soft">{help}</p>}
     </div>
   );
 }
@@ -30,7 +30,7 @@ export function SelectField<Id extends string>({ label, help, options, value, on
   const id = useId();
   const [only, ...others] = options;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 compact:gap-1">
       {only && others.length === 0 ? (
         <p>
           <span className="block text-label text-ink-soft">{label}</span>
@@ -56,7 +56,7 @@ export function SelectField<Id extends string>({ label, help, options, value, on
           </Select>
         </Field>
       )}
-      {help && <p id={`${id}-help`} className="text-small">{help}</p>}
+      {help && <p id={`${id}-help`} className="text-small text-ink-soft">{help}</p>}
     </div>
   );
 }

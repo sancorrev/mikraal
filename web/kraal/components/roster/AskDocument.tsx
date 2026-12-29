@@ -104,7 +104,11 @@ function AskForm({ members, options, first, onAsked, onOvertaken }: AskDocumentP
           people: t(members.length === 1 ? "ask.people.one" : "ask.people.many", { count: members.length }),
         })}
       </p>
-      {alone > 0 && <Notice>{t(alone === 1 ? "ask.unreachable.one" : "ask.unreachable.many", { count: alone })}</Notice>}
+      {alone > 0 && (
+        <Notice>
+          <p>{t(alone === 1 ? "ask.unreachable.one" : "ask.unreachable.many", { count: alone })}</p>
+        </Notice>
+      )}
     </DecisionForm>
   );
 }

@@ -60,9 +60,9 @@ function PartForm({ fields, onConfirm, ...form }: PartFormProps) {
 
   return (
     <DecisionForm {...form} description={t("dataChanges.part.text")} confirmLabel={t("change.adjust")} onConfirm={confirm}>
-      <ul className="flex flex-col gap-3">
+      <ul className="divide-y divide-line border-y border-line">
         {fields.map(({ field, name, value }) => (
-          <li key={field} className="flex flex-col gap-3 rounded-card bg-muted p-3">
+          <li key={field} className="flex flex-col gap-3 py-3 compact:gap-2 compact:py-2">
             <CheckboxRow
               label={t("dataChanges.part.approve", { field: name, value })}
               isChecked={!isRejected(rejections, field)}
@@ -70,7 +70,7 @@ function PartForm({ fields, onConfirm, ...form }: PartFormProps) {
               onChange={(isApproved) => change(withDecision(rejections, field, isApproved))}
             />
             {isRejected(rejections, field) && (
-              <div className="px-2 pb-2">
+              <div className="pb-2">
                 <MessageField
                   fieldRef={(element) => void (reasons.current[field] = element)}
                   label={t("dataChanges.part.reason", { field: name })}

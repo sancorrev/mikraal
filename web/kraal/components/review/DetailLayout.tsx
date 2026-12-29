@@ -1,7 +1,8 @@
 import { cn } from "@/lib/cn";
 
 interface DetailLayoutProps {
-  header: React.ReactNode;
+  /** Missing when it is already over it. */
+  header?: React.ReactNode;
   /** What to know before reading it, if there is anything. */
   state?: React.ReactNode;
   /** The answers, or how it ended. */

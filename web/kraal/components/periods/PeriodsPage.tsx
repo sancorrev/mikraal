@@ -41,18 +41,20 @@ export function PeriodsPage() {
         }}
       >
         {(list) => (
-          <ul className="flex max-w-reading-max flex-col gap-4">
-            {list.map((period) => (
-              <PeriodCard key={period.id} period={period} />
-            ))}
-          </ul>
+          <Card className="p-0">
+            <ul className="divide-y divide-line">
+              {list.map((period) => (
+                <PeriodRow key={period.id} period={period} />
+              ))}
+            </ul>
+          </Card>
         )}
       </ResourceView>
     </KraalPage>
   );
 }
 
-function PeriodCard({ period }: { period: Period }) {
+function PeriodRow({ period }: { period: Period }) {
   const t = useTexts();
   const locale = useTextsLocale();
   const { timeZone } = useFrame().workspace.group;
@@ -60,21 +62,19 @@ function PeriodCard({ period }: { period: Period }) {
   const by = period.openedBy;
   const name = sectionNames(t, period);
   return (
-    <li>
-      <Card className="flex flex-col items-start gap-4">
-        <div className="flex flex-col">
-          <h2 className="text-strong">{name}</h2>
-          <p className="text-small text-ink-soft">
-            {by ? t("periods.openedBy", { person: `${by.name} ${by.surnames}`, date }) : t("periods.openedOn", { date })}
-          </p>
-        </div>
-        <PeriodStatus period={period} />
-        <Button asChild>
-          <Link href={periodHref(period.id)} aria-label={t("periods.seeOne", { period: `${name}, ${date}` })}>
-            {t("periods.seeWho")}
-          </Link>
-        </Button>
-      </Card>
+    <li className="flex flex-col items-start gap-4 p-4 tablet:grid tablet:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] tablet:items-center tablet:gap-6 compact:py-3">
+      <div className="flex flex-col">
+        <h2 className="text-strong">{name}</h2>
+        <p className="text-small text-ink-soft">
+          {by ? t("periods.openedBy", { person: `${by.name} ${by.surnames}`, date }) : t("periods.openedOn", { date })}
+        </p>
+      </div>
+      <PeriodStatus period={period} isRow />
+      <Button asChild size="sm">
+        <Link href={periodHref(period.id)} aria-label={t("periods.seeOne", { period: `${name}, ${date}` })}>
+          {t("periods.seeWho")}
+        </Link>
+      </Button>
     </li>
   );
 }

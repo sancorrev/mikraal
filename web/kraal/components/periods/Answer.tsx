@@ -23,7 +23,7 @@ export function Answer({ answer: { member, blocks, confirmedAt, confirmedBy, cap
     return said ? [{ label: t(`periods.block.${block}`), value: <Said answer={said} /> }] : [];
   });
   return (
-    <li className="flex flex-col gap-3">
+    <li className="flex flex-col gap-3 py-4 last:pb-0 compact:py-3 @min-[42rem]:grid @min-[42rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @min-[42rem]:gap-x-6">
       <div className="flex flex-col">
         <span className="text-strong">{member.name} {member.surnames}</span>
         <span className="text-small text-ink-soft">
@@ -33,7 +33,7 @@ export function Answer({ answer: { member, blocks, confirmedAt, confirmedBy, cap
           ].filter(Boolean).join(" · ")}
         </span>
       </div>
-      <Facts facts={facts} />
+      <Facts size="narrow" facts={facts} />
     </li>
   );
 }

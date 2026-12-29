@@ -64,7 +64,7 @@ function Written({ block, content, onChange, gapId }: EditorProps & { block: Blo
 function AnswerChoice({ label, value, onChange }: { label: string; value: HealthAnswer; onChange: (answer: HealthAnswer) => void }) {
   const t = useTexts();
   const options = (["yes", "no", "unanswered"] as const).map((id) => ({ id, label: t(`health.${id}`) }));
-  return <FilterChips label={label} options={options} value={value} onChange={onChange} />;
+  return <FilterChips look="answer" label={label} options={options} value={value} onChange={onChange} />;
 }
 
 /** The answer to a question of the group that is a text. Left empty, it stays unanswered. */
@@ -121,6 +121,7 @@ function MedicationEditor({ content, onChange, gapId }: EditorProps) {
           <div className="flex flex-col gap-2">
             <p className="text-small">{t("health.carriesIt")}</p>
             <FilterChips
+              look="answer"
               label={t("health.carriesIt")}
               options={(["yes", "no"] as const).map((id) => ({ id, label: t(`health.${id}`) }))}
               value={carriesIt ? "yes" : "no"}
@@ -180,16 +181,16 @@ function ItemsEditor<T>({ items, empty, most, nameOf, addLabel, onChange, childr
         {items.map((item, at) => (
           <li key={at} className="flex flex-col items-start gap-2">
             <div className="flex w-full flex-col gap-2">{children(item, (part) => onChange(items.map((one, i) => (i === at ? { ...one, ...part } : one))))}</div>
-            <Button onClick={() => onChange(items.filter((_, i) => i !== at))}>
-              <Trash2 aria-hidden="true" strokeWidth={1.75} className="size-icon-md" />
+            <Button size="sm" onClick={() => onChange(items.filter((_, i) => i !== at))}>
+              <Trash2 aria-hidden="true" strokeWidth={1.75} className="size-icon-md compact:size-icon-sm" />
               {nameOf(item).trim() ? t("health.remove", { name: nameOf(item) }) : t("health.removeEmpty")}
             </Button>
           </li>
         ))}
       </ul>
       {items.length < most && (
-        <Button onClick={() => onChange([...items, empty])}>
-          <Plus aria-hidden="true" strokeWidth={1.75} className="size-icon-md" />
+        <Button size="sm" onClick={() => onChange([...items, empty])}>
+          <Plus aria-hidden="true" strokeWidth={1.75} className="size-icon-md compact:size-icon-sm" />
           {addLabel}
         </Button>
       )}

@@ -7,8 +7,14 @@ import type { DocumentType, TextVersion } from "@/lib/document-types/types";
 import { TextChoice } from "./TextChoice";
 import { TextReading } from "./TextReading";
 
+interface PublishedTextProps {
+  type: DocumentType;
+  version: TextVersion;
+  level?: 2 | 3;
+}
+
 /** A published version, only to be read. */
-export function PublishedText({ type, version }: { type: DocumentType; version: TextVersion }) {
+export function PublishedText({ type, version, level = 3 }: PublishedTextProps) {
   const [language, setLanguage] = useState<Locale>(REFERENCE);
   const [chosen, setWording] = useState<Wording>("guardian");
   const text = textDraftOf(version);
@@ -24,7 +30,7 @@ export function PublishedText({ type, version }: { type: DocumentType; version: 
         wording={wording}
         onWording={setWording}
       />
-      <TextReading type={type} text={text} language={language} wording={wording} />
+      <TextReading level={level} type={type} text={text} language={language} wording={wording} />
     </div>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useId } from "react";
 import { moment } from "@/lib/dates";
 import { versionHref, writeTextHref } from "@/lib/document-types/routes";
 import { textDraftOf, textGap, type Reach } from "@/lib/document-types/text";
@@ -25,7 +24,6 @@ interface TypeTextProps {
 /** The text the families sign: the one in force and the ones before. */
 export function TypeText({ type, versions, reach, canWrite }: TypeTextProps) {
   const t = useTexts();
-  const titleId = useId();
   const [current, ...before] = versions;
   const write = canWrite && (
     <Button asChild size="lg" className="tablet:self-start">
@@ -43,25 +41,27 @@ export function TypeText({ type, versions, reach, canWrite }: TypeTextProps) {
   }
   return (
     <>
-      {/* Not a card: the choices would not be told from it. */}
-      <section aria-labelledby={titleId} className="flex flex-col gap-4">
-        <h2 id={titleId} className="text-heading">{t("texts.current", { version: current.version })}</h2>
+      <Section level={2} title={t("texts.current", { version: current.version })}>
         <p className="text-small text-ink-soft"><PublishedOn version={current} /></p>
-        {textGap(textDraftOf(current), reach) && <Notice>{t("texts.incomplete")}</Notice>}
+        {textGap(textDraftOf(current), reach) && (
+          <Notice tone="attention">
+            <p>{t("texts.incomplete")}</p>
+          </Notice>
+        )}
         <PublishedText type={type} version={current} />
-        <p>{t("texts.fixed")}</p>
+        <p className="text-small text-ink-soft">{t("texts.fixed")}</p>
         {write}
-      </section>
+      </Section>
       {before.length > 0 && (
         <Section level={2} title={t("texts.history")}>
-          <ul className="flex flex-col gap-4">
+          <ul className="divide-y divide-line border-t border-line">
             {before.map((version) => (
-              <li key={version.id} className="flex flex-col items-start gap-2 tablet:flex-row tablet:items-center tablet:justify-between">
+              <li key={version.id} className="flex flex-col items-start gap-2 py-3 last:pb-0 tablet:flex-row tablet:items-center tablet:justify-between compact:py-2">
                 <span className="flex flex-col">
                   <span className="text-strong">{t("texts.version", { version: version.version })}</span>
                   <span className="text-small text-ink-soft"><PublishedOn version={version} /></span>
                 </span>
-                <Button asChild>
+                <Button asChild size="sm">
                   <Link href={versionHref(type.id, version.version)}>{t("texts.readVersion", { version: version.version })}</Link>
                 </Button>
               </li>

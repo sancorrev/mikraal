@@ -52,7 +52,7 @@ function Loaded() {
   const [members, reload] = useResource(roster.members);
   return (
     <>
-      <p className="max-w-reading-max">{t("families.intro")}</p>
+      <p className="text-ink-soft">{t("families.intro")}</p>
       <WaitingRequests />
       <ResourceView
         resource={members}
@@ -125,7 +125,7 @@ function People({ members, onChanged }: { members: readonly RosterMember[]; onCh
   return (
     <div className="flex flex-col gap-4">
       <Toolbar>
-        <SearchField label={t("families.search")} value={written} onChange={setWritten} className="compact:w-sidebar-width" />
+        <SearchField label={t("families.search")} value={written} onChange={setWritten} className="compact:max-w-[22rem] compact:min-w-sidebar-width compact:flex-1" />
         <FilterChips
           label={t("families.state")}
           options={[

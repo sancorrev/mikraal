@@ -16,6 +16,7 @@ import { decide, Overtaken } from "@/lib/requests/overtaken";
 import { uuidv7 } from "@/lib/uuid";
 import { CheckboxRow } from "../CheckboxRow";
 import { useDraft } from "../frame/Drafts";
+import { FormPanel } from "../FormPanel";
 import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
 import { Notice } from "../Notice";
@@ -25,6 +26,7 @@ import { ReviewDialog } from "../review/ReviewDialog";
 import { ResourceView } from "../states/ResourceView";
 import { useTexts, useTextsLocale } from "../Texts";
 import { Button } from "../ui/button";
+import { Card } from "../ui/card";
 import { OnlyManagers } from "../frame/OnlyManagers";
 import { isSigned } from "./texts";
 import { TextChoice } from "./TextChoice";
@@ -47,7 +49,9 @@ export function WriteTextPage({ id }: { id: string }) {
             isSigned(type) ? (
               <Editor type={type} current={versions[0]} reach={reachesAdults(type.appliesTo, sections)} onOvertaken={reload} />
             ) : (
-              <Notice>{t("errors.not-read-and-sign")}</Notice>
+              <Notice>
+                <p>{t("errors.not-read-and-sign")}</p>
+              </Notice>
             )
           }
         </ResourceView>
@@ -91,58 +95,72 @@ function Editor({ type, current, reach, onOvertaken }: EditorProps) {
     field.current?.focus();
   }
 
-  if (type.archived) return <Notice>{t("texts.archivedMeanwhile")}</Notice>;
+  if (type.archived) {
+    return (
+      <Notice>
+        <p>{t("texts.archivedMeanwhile")}</p>
+      </Notice>
+    );
+  }
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 desktop:gap-4">
       {wasKept && draft && (
-        <div className="flex max-w-reading-max flex-col items-start gap-3">
-          <Notice>{t("texts.kept")}</Notice>
-          <Button
-            onClick={() => {
-              setDraft(undefined);
-              setWasKept(false);
-              // The button goes away with what it discards.
-              field.current?.focus();
-            }}
-          >
-            {t("texts.discard")}
-          </Button>
-        </div>
+        <Notice
+          action={
+            <Button
+              size="sm"
+              onClick={() => {
+                setDraft(undefined);
+                setWasKept(false);
+                // The button goes away with what it discards.
+                field.current?.focus();
+              }}
+            >
+              {t("texts.discard")}
+            </Button>
+          }
+        >
+          <p>{t("texts.kept")}</p>
+        </Notice>
       )}
-      <p className="max-w-reading-max">{current ? t("texts.write.next", { version: current.version, next: current.version + 1 }) : t("texts.write.first")}</p>
+      <p className="text-ink-soft">{current ? t("texts.write.next", { version: current.version, next: current.version + 1 }) : t("texts.write.first")}</p>
       <div className="flex flex-col gap-2">
         <TextChoice languages={LOCALES} language={language} onLanguage={setLanguage} wordings={wordings} wording={wording} onWording={setWording} />
-        <p className="max-w-reading-max text-small">{t(language === REFERENCE ? "texts.language.reference" : "texts.language.other")}</p>
+        <p className="text-small text-ink-soft">{t(language === REFERENCE ? "texts.language.reference" : "texts.language.other")}</p>
       </div>
-      <div className="grid items-start gap-6 desktop:grid-cols-2">
+      <div className="grid items-start gap-6 desktop:grid-cols-2 desktop:gap-4">
         <form
           noValidate
-          className="flex flex-col gap-5"
+          className="min-w-0"
           onSubmit={(event) => {
             event.preventDefault();
             review();
           }}
         >
-          <MessageField
-            fieldRef={field}
-            label={t("texts.field", { language: t(`language.${language}`), wording: t(`texts.wording.${wording}`) })}
-            audience={t("texts.field.help")}
-            value={written(text, language, wording)}
-            maxLength={WORDING_LENGTH}
-            rows={16}
-            isRequired={language === REFERENCE}
-            missing={gap && t(language === REFERENCE ? "texts.missing" : "texts.missing.other")}
-            onChange={(value) => {
-              setDraft(withText(text, language, wording, value));
-              setProblem(undefined);
-            }}
-          />
-          <p role="alert" className="empty:hidden">{problem === "same" && t("texts.same")}</p>
-          <Button type="submit" variant="primary" size="lg" className="tablet:self-start">
-            {t("texts.publish")}
-          </Button>
+          <FormPanel>
+            <MessageField
+              fieldRef={field}
+              label={t("texts.field", { language: t(`language.${language}`), wording: t(`texts.wording.${wording}`) })}
+              audience={t("texts.field.help")}
+              value={written(text, language, wording)}
+              maxLength={WORDING_LENGTH}
+              rows={16}
+              isRequired={language === REFERENCE}
+              missing={gap && t(language === REFERENCE ? "texts.missing" : "texts.missing.other")}
+              onChange={(value) => {
+                setDraft(withText(text, language, wording, value));
+                setProblem(undefined);
+              }}
+            />
+            <p role="alert" className="empty:hidden">{problem === "same" && t("texts.same")}</p>
+            <Button type="submit" variant="primary" size="lg" className="tablet:self-start">
+              {t("texts.publish")}
+            </Button>
+          </FormPanel>
         </form>
-        <TextReading type={type} text={text} language={language} wording={wording} />
+        <Card>
+          <TextReading type={type} text={text} language={language} wording={wording} />
+        </Card>
       </div>
       <ReviewDialog isOpen={isConfirming} onOpenChange={setIsConfirming}>
         <Publishing
@@ -199,7 +217,7 @@ function Publishing({ type, current, text, onPublished, onOvertaken }: Publishin
       onOvertaken={onOvertaken}
     >
       {current && (
-        <div className="flex flex-col gap-2 rounded-card bg-muted p-4">
+        <div className="flex flex-col gap-1 border-y border-line py-3">
           <CheckboxRow label={t("texts.publish.again")} isChecked={asksAgain} onChange={setAsksAgain} />
           <p>{t(asksAgain ? "texts.publish.again.yes" : "texts.publish.again.no")}</p>
         </div>

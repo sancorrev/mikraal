@@ -7,7 +7,6 @@ import { CheckboxRow } from "./CheckboxRow";
 import { FilterChips } from "./FilterChips";
 import { Missing } from "./Missing";
 import { useTexts } from "./Texts";
-import { Card } from "./ui/card";
 
 export interface ChosenSections {
   /** Everybody, also whoever joins later in a new section. Otherwise, only the chosen ones. */
@@ -28,18 +27,19 @@ export function SectionsField({ label, sections, isForAll, sectionIds, missing, 
   const t = useTexts();
   const id = useId();
   return (
-    <div data-field="sections" className="flex flex-col gap-3">
+    <div data-field="sections" className="flex flex-col gap-3 compact:gap-2">
       <p className="text-strong">{label}</p>
       <FilterChips
+        look="answer"
         label={label}
         options={[{ id: "all", label: t("sections.all") }, { id: "some", label: t("sections.some") }]}
         value={isForAll ? "all" : "some"}
         onChange={(value) => onChange({ isForAll: value === "all" })}
       />
       {!isForAll && (
-        <Card>
-          <fieldset className="min-w-0">
-            <legend className="text-strong">{t("sections.title")}</legend>
+        <fieldset className="min-w-0">
+          <legend className="text-label text-ink-soft">{t("sections.title")}</legend>
+          <div className="grid compact:grid-cols-[repeat(auto-fill,minmax(min(10rem,100%),1fr))] compact:gap-x-4">
             {sections.map((section) => (
               <CheckboxRow
                 key={section.id}
@@ -50,8 +50,8 @@ export function SectionsField({ label, sections, isForAll, sectionIds, missing, 
                 onChange={() => onChange({ sectionIds: toggled(sectionIds, section.id) })}
               />
             ))}
-          </fieldset>
-        </Card>
+          </div>
+        </fieldset>
       )}
       <Missing id={`${id}-missing`} text={missing} />
     </div>

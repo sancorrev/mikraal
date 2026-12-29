@@ -17,6 +17,7 @@ import { Notice } from "../Notice";
 import { ProblemText } from "../ProblemText";
 import { Resolved } from "../requests/Resolved";
 import { ChangeComparison, type ComparedField } from "../review/ChangeComparison";
+import { DetailLayout } from "../review/DetailLayout";
 import { ReasonDialog } from "../review/ReasonDialog";
 import { ReviewActions } from "../review/ReviewActions";
 import { ReviewHeader } from "../review/ReviewHeader";
@@ -70,36 +71,49 @@ function Loaded({ change, onOvertaken, onSettled }: LoadedProps) {
   const approval = useAction(() => resolve(approveAll(fields), t("dataChanges.done.approve", name)));
 
   return (
-    <div className="flex flex-col gap-5">
-      <ReviewHeader title={t("dataChanges.of", name)}>
-        {[
-          member.section?.name,
-          t(`dataChanges.sent.${change.capacity}`, { person: `${submittedBy.name} ${submittedBy.surnames}`, date: at(change.submittedAt) }),
-        ].filter(Boolean).join(" · ")}
-      </ReviewHeader>
-      {change.canResolve && change.currentChanged.length > 0 && <Notice>{t("dataChanges.meanwhile")}</Notice>}
-      <ChangeComparison label={t("dataChanges.of", name)} fields={comparedFields(t, change, day)} />
-      {change.outsideSectionAge && <Notice>{t("dataChanges.outsideAge")}</Notice>}
-      {change.canResolve ? (
-        <>
-          {/* If somebody got there first, the detail is loaded again and says it itself. */}
-          {!(approval.problem instanceof Overtaken) && <ProblemText problem={approval.problem} />}
-          <ReviewActions
-            isBusy={approval.isBusy}
-            onApprove={() => void approval.run()}
-            // With just one there are no parts: it is approved or not.
-            onAdjust={fields.length > 1 ? () => answers.ask("adjust") : undefined}
-            onReject={() => answers.ask("reject")}
-          />
-        </>
-      ) : (
-        <>
-          <Decisions change={change} />
-          <div role="status">
-            <Resolved what={outcomeText(t, change, at)} onContinue={() => onSettled(outcomeText(t, change, at))} />
-          </div>
-        </>
-      )}
+    <>
+      <DetailLayout
+        header={
+          <ReviewHeader title={t("dataChanges.of", name)}>
+            {[
+              member.section?.name,
+              t(`dataChanges.sent.${change.capacity}`, { person: `${submittedBy.name} ${submittedBy.surnames}`, date: at(change.submittedAt) }),
+            ].filter(Boolean).join(" · ")}
+          </ReviewHeader>
+        }
+        actions={
+          change.canResolve ? (
+            <div className="flex flex-col gap-3">
+              {/* If somebody got there first, the detail is loaded again and says it itself. */}
+              {!(approval.problem instanceof Overtaken) && <ProblemText problem={approval.problem} />}
+              <ReviewActions
+                isBusy={approval.isBusy}
+                onApprove={() => void approval.run()}
+                // With just one there are no parts: it is approved or not.
+                onAdjust={fields.length > 1 ? () => answers.ask("adjust") : undefined}
+                onReject={() => answers.ask("reject")}
+              />
+            </div>
+          ) : (
+            <div role="status">
+              <Resolved what={outcomeText(t, change, at)} onContinue={() => onSettled(outcomeText(t, change, at))} />
+            </div>
+          )
+        }
+      >
+        {change.canResolve && change.currentChanged.length > 0 && (
+          <Notice tone="attention">
+            <p>{t("dataChanges.meanwhile")}</p>
+          </Notice>
+        )}
+        <ChangeComparison label={t("dataChanges.of", name)} fields={comparedFields(t, change, day)} />
+        {change.outsideSectionAge && (
+          <Notice tone="attention">
+            <p>{t("dataChanges.outsideAge")}</p>
+          </Notice>
+        )}
+        {!change.canResolve && <Decisions change={change} />}
+      </DetailLayout>
       <PartDialog
         {...answers.dialog("adjust")}
         title={t("dataChanges.part.title", name)}
@@ -115,7 +129,7 @@ function Loaded({ change, onOvertaken, onSettled }: LoadedProps) {
         isReadByFamily
         onConfirm={(reason) => resolve(rejectAll(fields, reason), t("dataChanges.done.reject", name))}
       />
-    </div>
+    </>
   );
 }
 

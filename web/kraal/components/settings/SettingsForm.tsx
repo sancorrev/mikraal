@@ -9,6 +9,7 @@ import type { GroupSettings } from "@/lib/settings/types";
 import { CheckboxRow } from "../CheckboxRow";
 import { ChoiceField } from "../ChoiceField";
 import { Facts } from "../Facts";
+import { FormPanel } from "../FormPanel";
 import { Missing } from "../Missing";
 import { DecisionForm } from "../review/DecisionForm";
 import { ReviewDialog } from "../review/ReviewDialog";
@@ -62,56 +63,60 @@ export function SettingsForm({ base, draft, onChange, onSaved, onOvertaken }: Se
     <form
       ref={form}
       noValidate
-      className="flex min-w-0 flex-col gap-8"
+      className="flex min-w-0 flex-col gap-8 desktop:gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         review();
       }}
     >
-      {base.verified ? (
-        <>
-          <ChoiceField
-            label={t("settings.visibility")}
-            help={t(`settings.visibility.${draft.visibility}.help`)}
-            options={(["searchable", "link_only"] as const).map((id) => ({ id, label: t(`settings.visibility.${id}`) }))}
-            value={draft.visibility}
-            onChange={(visibility) => change({ visibility })}
+      <FormPanel>
+        {base.verified ? (
+          <>
+            <ChoiceField
+              label={t("settings.visibility")}
+              help={t(`settings.visibility.${draft.visibility}.help`)}
+              options={(["searchable", "link_only"] as const).map((id) => ({ id, label: t(`settings.visibility.${id}`) }))}
+              value={draft.visibility}
+              onChange={(visibility) => change({ visibility })}
+            />
+            <ChoiceField
+              label={t("settings.enrollment")}
+              help={t(draft.enrollmentOpen ? "settings.enrollment.open.help" : "settings.enrollment.closed.help")}
+              options={(["open", "closed"] as const).map((id) => ({ id, label: t(`settings.enrollment.${id}`) }))}
+              value={draft.enrollmentOpen ? "open" : "closed"}
+              onChange={(id) => change({ enrollmentOpen: id === "open" })}
+            />
+          </>
+        ) : (
+          <Facts
+            facts={[
+              { label: t("settings.visibility"), value: t(`settings.visibility.${base.visibility}`) },
+              { label: t("settings.enrollment"), value: t(base.enrollmentOpen ? "settings.enrollment.open" : "settings.enrollment.closed") },
+            ]}
           />
-          <ChoiceField
-            label={t("settings.enrollment")}
-            help={t(draft.enrollmentOpen ? "settings.enrollment.open.help" : "settings.enrollment.closed.help")}
-            options={(["open", "closed"] as const).map((id) => ({ id, label: t(`settings.enrollment.${id}`) }))}
-            value={draft.enrollmentOpen ? "open" : "closed"}
-            onChange={(id) => change({ enrollmentOpen: id === "open" })}
-          />
-        </>
-      ) : (
-        <Facts
-          facts={[
-            { label: t("settings.visibility"), value: t(`settings.visibility.${base.visibility}`) },
-            { label: t("settings.enrollment"), value: t(base.enrollmentOpen ? "settings.enrollment.open" : "settings.enrollment.closed") },
-          ]}
-        />
-      )}
-      <div className="flex flex-col gap-1">
-        <CheckboxRow label={t("settings.askSchool")} isChecked={draft.askSchool} onChange={(askSchool) => change({ askSchool })} />
-        <p className="text-small">{t("settings.askSchool.help")}</p>
-      </div>
-      <fieldset className="flex min-w-0 flex-col gap-5">
-        <legend className="mb-2 text-strong">{t("settings.places")}</legend>
-        <p className="text-small">{t("settings.places.help")}</p>
-        {base.sections.map(({ section, taken }) => (
-          <Cap
-            key={section.id}
-            id={section.id}
-            name={section.name}
-            taken={taken}
-            cap={draft.caps[section.id] ?? { isCapped: false, written: "" }}
-            isWrong={wrong === section.id}
-            onChange={(cap) => change({ caps: { ...draft.caps, [section.id]: cap } })}
-          />
-        ))}
-      </fieldset>
+        )}
+        <div className="flex flex-col">
+          <CheckboxRow label={t("settings.askSchool")} isChecked={draft.askSchool} onChange={(askSchool) => change({ askSchool })} />
+          <p className="text-small text-ink-soft">{t("settings.askSchool.help")}</p>
+        </div>
+      </FormPanel>
+      <FormPanel>
+        <fieldset className="@container flex min-w-0 flex-col gap-5 compact:gap-3">
+          <legend className="float-left text-strong">{t("settings.places")}</legend>
+          <p className="clear-both text-small text-ink-soft">{t("settings.places.help")}</p>
+          {base.sections.map(({ section, taken }) => (
+            <Cap
+              key={section.id}
+              id={section.id}
+              name={section.name}
+              taken={taken}
+              cap={draft.caps[section.id] ?? { isCapped: false, written: "" }}
+              isWrong={wrong === section.id}
+              onChange={(cap) => change({ caps: { ...draft.caps, [section.id]: cap } })}
+            />
+          ))}
+        </fieldset>
+      </FormPanel>
       <Button type="submit" variant="primary" size="lg" className="tablet:self-start">
         {t("settings.save")}
       </Button>
@@ -156,25 +161,29 @@ function Cap({ id, name, taken, cap, isWrong, onChange }: CapProps) {
   const t = useTexts();
   const helpId = `cap-${id}`;
   return (
-    <div data-section={id} className="flex flex-col gap-1">
-      <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+    <div data-section={id} className="flex flex-col gap-1 compact:gap-0 compact:border-t compact:border-line compact:pt-3 @min-[26rem]:grid @min-[26rem]:grid-cols-[minmax(0,1fr)_10rem] @min-[26rem]:gap-x-6">
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3 @min-[26rem]:justify-start">
         <span className="text-strong">{name}</span>
         <span className="text-small text-ink-soft tabular-nums">{t(taken === 1 ? "settings.taken.one" : "settings.taken.many", { count: taken })}</span>
       </p>
-      <CheckboxRow label={t("settings.cap", { section: name })} isChecked={cap.isCapped} onChange={(isCapped) => onChange({ ...cap, isCapped })} />
+      <div className="@min-[26rem]:col-start-1">
+        <CheckboxRow label={t("settings.cap", { section: name })} isChecked={cap.isCapped} onChange={(isCapped) => onChange({ ...cap, isCapped })} />
+      </div>
       {cap.isCapped && (
-        <TextField
-          label={t("settings.cap.places", { section: name })}
-          value={cap.written}
-          maxLength={3}
-          inputMode="numeric"
-          isRequired
-          isInvalid={isWrong}
-          describedBy={helpId}
-          onChange={(written) => onChange({ ...cap, written })}
-        />
+        <div className="@min-[26rem]:col-start-2 @min-[26rem]:row-span-3 @min-[26rem]:row-start-1">
+          <TextField
+            label={t("settings.cap.places", { section: name })}
+            value={cap.written}
+            maxLength={3}
+            inputMode="numeric"
+            isRequired
+            isInvalid={isWrong}
+            describedBy={helpId}
+            onChange={(written) => onChange({ ...cap, written })}
+          />
+        </div>
       )}
-      <div id={helpId} className="text-small">
+      <div id={helpId} className="text-small text-ink-soft @min-[26rem]:col-start-1">
         {isWrong ? <Missing text={t("settings.cap.wrong")} /> : t(capHelp(cap, taken))}
       </div>
     </div>

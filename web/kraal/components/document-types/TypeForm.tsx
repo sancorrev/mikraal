@@ -9,6 +9,7 @@ import { CheckboxRow } from "../CheckboxRow";
 import { ChoiceField, SelectField } from "../ChoiceField";
 import { Facts, type Fact } from "../Facts";
 import { Missing } from "../Missing";
+import { FormPanel } from "../FormPanel";
 import { MessageField } from "../review/MessageField";
 import { SectionsField } from "../SectionsField";
 import { TextField } from "../TextField";
@@ -49,60 +50,64 @@ export function TypeForm({ draft, onChange, sections, isFixed, submitLabel, onRe
     <form
       ref={form}
       noValidate
-      className="flex max-w-reading-max flex-col gap-6"
+      className="grid items-start gap-6 desktop:grid-cols-2 desktop:gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         review();
       }}
     >
-      {isFixed ? <FixedKind draft={draft} /> : <KindFields draft={draft} onChange={change} />}
-      <div data-field="name" className="flex flex-col gap-2">
-        <TextField
-          label={t("types.form.name")}
-          value={draft.name}
-          maxLength={NAME_LENGTH}
-          isRequired
-          isInvalid={missingIn("name") !== undefined}
-          describedBy={missingIn("name") && "type-name-missing"}
-          onChange={(name) => change({ name })}
+      <FormPanel>
+        {isFixed ? <FixedKind draft={draft} /> : <KindFields draft={draft} onChange={change} />}
+        <div data-field="name" className="flex flex-col gap-2">
+          <TextField
+            label={t("types.form.name")}
+            value={draft.name}
+            maxLength={NAME_LENGTH}
+            isRequired
+            isInvalid={missingIn("name") !== undefined}
+            describedBy={missingIn("name") && "type-name-missing"}
+            onChange={(name) => change({ name })}
+          />
+          <Missing id="type-name-missing" text={missingIn("name")} />
+        </div>
+        <div data-field="explanation">
+          <MessageField
+            label={t("types.form.explanation")}
+            audience={t("types.form.explanation.where")}
+            value={draft.explanation}
+            maxLength={EXPLANATION_LENGTH}
+            isRequired
+            missing={missingIn("explanation")}
+            onChange={(explanation) => change({ explanation })}
+          />
+        </div>
+      </FormPanel>
+      <FormPanel>
+        <SectionsField
+          label={t("types.form.who")}
+          sections={withUnnamed(sections, draft.sectionIds, t("types.form.emptySection"))}
+          isForAll={draft.isForAll}
+          sectionIds={draft.sectionIds}
+          missing={missingIn("sections")}
+          onChange={change}
         />
-        <Missing id="type-name-missing" text={missingIn("name")} />
-      </div>
-      <div data-field="explanation">
-        <MessageField
-          label={t("types.form.explanation")}
-          audience={t("types.form.explanation.where")}
-          value={draft.explanation}
-          maxLength={EXPLANATION_LENGTH}
-          isRequired
-          missing={missingIn("explanation")}
-          onChange={(explanation) => change({ explanation })}
+        <CheckboxRow label={t("types.form.mandatory")} isChecked={draft.isMandatory} onChange={(isMandatory) => change({ isMandatory })} />
+        <SelectField
+          label={t(isSigned ? "types.form.requester" : "types.reviewer")}
+          help={t(isSigned ? "types.form.requester.help" : draft.category === "medical" ? "types.form.reviewer.medical" : "types.form.reviewer.help")}
+          options={reviewersFor(draft).map((id) => ({ id, label: t(`types.reviewer.${id}`) }))}
+          value={draft.reviewer}
+          onChange={(reviewer) => change({ reviewer })}
         />
-      </div>
-      <SectionsField
-        label={t("types.form.who")}
-        sections={withUnnamed(sections, draft.sectionIds, t("types.form.emptySection"))}
-        isForAll={draft.isForAll}
-        sectionIds={draft.sectionIds}
-        missing={missingIn("sections")}
-        onChange={change}
-      />
-      <CheckboxRow label={t("types.form.mandatory")} isChecked={draft.isMandatory} onChange={(isMandatory) => change({ isMandatory })} />
-      <SelectField
-        label={t(isSigned ? "types.form.requester" : "types.reviewer")}
-        help={t(isSigned ? "types.form.requester.help" : draft.category === "medical" ? "types.form.reviewer.medical" : "types.form.reviewer.help")}
-        options={reviewersFor(draft).map((id) => ({ id, label: t(`types.reviewer.${id}`) }))}
-        value={draft.reviewer}
-        onChange={(reviewer) => change({ reviewer })}
-      />
-      <SelectField
-        label={t("types.validity")}
-        help={isSigned && draft.answerKind === "yes-no" ? t("types.form.validity.consent") : undefined}
-        options={validitiesFor(draft).map((id) => ({ id, label: t(`types.validity.${id}`) }))}
-        value={draft.validity}
-        onChange={(validity) => change({ validity })}
-      />
-      <Button type="submit" variant="primary" size="lg" className="tablet:self-start">
+        <SelectField
+          label={t("types.validity")}
+          help={isSigned && draft.answerKind === "yes-no" ? t("types.form.validity.consent") : undefined}
+          options={validitiesFor(draft).map((id) => ({ id, label: t(`types.validity.${id}`) }))}
+          value={draft.validity}
+          onChange={(validity) => change({ validity })}
+        />
+      </FormPanel>
+      <Button type="submit" variant="primary" size="lg" className="tablet:justify-self-start">
         {submitLabel}
       </Button>
     </form>
@@ -156,9 +161,9 @@ function FixedKind({ draft: { documentClass, category, answerKind } }: { draft: 
       : { label: t("types.category"), value: t(`types.category.${category}`) },
   ];
   return (
-    <div className="flex flex-col gap-3 rounded-card bg-muted p-5">
+    <div className="flex flex-col gap-3 border-b border-line pb-5 compact:gap-2">
       <Facts facts={facts} />
-      <p className="text-small">{t("types.form.fixed")}</p>
+      <p className="text-small text-ink-soft">{t("types.form.fixed")}</p>
     </div>
   );
 }

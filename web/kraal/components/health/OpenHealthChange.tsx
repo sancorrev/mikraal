@@ -10,6 +10,7 @@ import { Overtaken } from "@/lib/requests/overtaken";
 import { useAction } from "@/lib/use-action";
 import { ProblemText } from "../ProblemText";
 import { ComparisonTable } from "../review/ComparisonTable";
+import { DetailLayout } from "../review/DetailLayout";
 import { ReasonDialog } from "../review/ReasonDialog";
 import { ReviewActions } from "../review/ReviewActions";
 import { useAnswers } from "../review/use-answers";
@@ -58,8 +59,21 @@ export function OpenHealthChange({ change, fields, name, isOver, whatHappened, o
   return (
     <>
       {!isOver && (
-        <>
-          <p className="text-small text-ink-soft">{t("health.recorded")}</p>
+        <DetailLayout
+          state={<p className="text-small text-ink-soft">{t("health.recorded")}</p>}
+          actions={
+            <div className="flex flex-col gap-3">
+              <ProblemText problem={approval.problem} />
+              <ReviewActions
+                approveLabel={t(current ? "change.approve" : "healthChanges.approveFirst")}
+                isBusy={approval.isBusy}
+                onApprove={() => void approval.run()}
+                onAdjust={() => answers.ask("adjust")}
+                onReject={() => answers.ask("reject")}
+              />
+            </div>
+          }
+        >
           {current ? (
             <Comparison label={t("healthChanges.of", name)} current={current} submitted={submitted} fields={fields} />
           ) : (
@@ -67,15 +81,7 @@ export function OpenHealthChange({ change, fields, name, isOver, whatHappened, o
               <HealthSheet content={submitted} fields={fields} blocks={blocksOf(fields, submitted)} />
             </Section>
           )}
-          <ProblemText problem={approval.problem} />
-          <ReviewActions
-            approveLabel={t(current ? "change.approve" : "healthChanges.approveFirst")}
-            isBusy={approval.isBusy}
-            onApprove={() => void approval.run()}
-            onAdjust={() => answers.ask("adjust")}
-            onReject={() => answers.ask("reject")}
-          />
-        </>
+        </DetailLayout>
       )}
       <AdjustHealthDialog
         {...dialog("adjust")}
@@ -126,7 +132,7 @@ function Comparison({ label, current, submitted, fields }: ComparisonProps) {
       {rest.length > 0 && (
         <div className="flex flex-col items-start gap-3">
           <p>{t("healthChanges.rest", { names: rest.map((block) => blockName(t, block, fields)).join(", ") })}</p>
-          <Button aria-expanded={showsRest} onClick={() => setShowsRest(!showsRest)}>
+          <Button size="sm" aria-expanded={showsRest} onClick={() => setShowsRest(!showsRest)}>
             {t(showsRest ? "healthChanges.rest.hide" : "healthChanges.rest.show")}
           </Button>
           {showsRest && (

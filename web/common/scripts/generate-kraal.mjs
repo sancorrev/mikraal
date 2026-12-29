@@ -94,6 +94,8 @@ writeFileSync(
 );
 
 // ---- Tailwind theme: its own palette, scale and breakpoints are removed, so only tokens can be used ----
+// The names that are not steps of the scale: tailwind-merge does not know they are measures.
+const measures = [...icons.map((t) => t.name), ...Object.keys(widths), ...rolesOf(kraal.alto).map(([name]) => name), ...rolesOf(kraal.tamano).map(([name]) => name)];
 const theme = [
   "--*: initial;",
   // Not a step of the scale, but `inset-0`, `min-w-0` and the like need it.
@@ -137,13 +139,15 @@ writeFileSync(
   header + block("@theme inline", theme) + `@custom-variant compact (@media ${COMPACT});\n` + texts.map(textUtility).join(""),
 );
 
-// ---- Values for the tests, and the text style names that tailwind-merge has to know ----
+// ---- Values for the tests, and the names that tailwind-merge has to know ----
 writeFileSync(
   join(out, "kraal-tokens.ts"),
   header +
     `export const kraalColors = ${JSON.stringify(colours, null, 2)} as const;\n\n` +
     `export type KraalColor = keyof typeof kraalColors;\n\n` +
-    `export const kraalTextStyles = ${JSON.stringify(texts.map(([name]) => name))} as const;\n`,
+    `export const kraalTextStyles = ${JSON.stringify(texts.map(([name]) => name))} as const;\n\n` +
+    `/** Heights, widths and icons: what goes after \`h-\`, \`size-\` or \`w-\` besides the steps of the scale. */\n` +
+    `export const kraalMeasures = ${JSON.stringify(measures)} as const;\n`,
 );
 
 // ---- Logo and icon: never redrawn ----

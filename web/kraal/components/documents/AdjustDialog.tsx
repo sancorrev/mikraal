@@ -75,7 +75,7 @@ function AdjustForm({ title, submitted, onConfirm, onDone, onOvertaken }: Adjust
         </Field>
       )}
       {submitted.files.length > 1 && (
-        <fieldset className="min-w-0 rounded-card bg-muted p-4">
+        <fieldset className="min-w-0 border-t border-line pt-4 compact:pt-3">
           <legend className="float-left text-strong">{t("documents.adjust.files")}</legend>
           <div className="clear-both">
             {submitted.files.map((file) => (

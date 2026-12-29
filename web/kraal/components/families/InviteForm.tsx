@@ -90,7 +90,9 @@ function Addresses({ people, first, skipped, onDone, onOvertaken }: Required<Inv
       onDone={() => onDone(t(isOne ? "invite.done.one" : "invite.done.many", { name, count: people.length }))}
       onOvertaken={onOvertaken}
     >
-      <Notice>{t(people.every(({ sees }) => sees.length === 0) ? "invite.access.own" : "invite.access")}</Notice>
+      <Notice tone="attention">
+        <p>{t(people.every(({ sees }) => sees.length === 0) ? "invite.access.own" : "invite.access")}</p>
+      </Notice>
       {skipped > 0 && <p>{t(skipped === 1 ? "invite.skipped.one" : "invite.skipped.many", { count: skipped })}</p>}
       <div ref={fields} className="flex flex-col gap-4">
         {people.map((person) => (

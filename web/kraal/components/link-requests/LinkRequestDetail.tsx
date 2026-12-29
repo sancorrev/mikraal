@@ -19,6 +19,7 @@ import { useFrame } from "../frame/FrameContext";
 import { Notice } from "../Notice";
 import { Resolved } from "../requests/Resolved";
 import { DecisionForm } from "../review/DecisionForm";
+import { DetailLayout } from "../review/DetailLayout";
 import { ReviewDialog } from "../review/ReviewDialog";
 import { ReviewHeader } from "../review/ReviewHeader";
 import { Section } from "../Section";
@@ -49,21 +50,28 @@ function Waiting({ request, onSettled }: { request: LinkRequest; onSettled: (tex
   const verb = invited ? "links.closeInvited" : "links.close";
   const settle = () => onSettled(t("links.done", { name }));
   return (
-    <div className="flex flex-col gap-5">
-      <ReviewHeader title={t("links.of", { name })}>{t("links.sent", { date: moment(request.createdAt, timeZone, locale) })}</ReviewHeader>
-      <Notice>{t("links.proof")}</Notice>
-      <Section title={t("links.written")}>
-        <Facts
-          facts={[
-            { label: t("links.name"), value: name },
-            { label: t("data.birthDate"), value: fullDate(request.birthDate, timeZone, locale) },
-          ]}
-        />
-      </Section>
-      {request.matches ? <Match memberId={request.matches} done={invited} onInvited={setInvited} /> : <NoMatch />}
-      <Button size="lg" className="self-start" variant={invited ? "primary" : undefined} onClick={() => setIsClosing(true)}>
-        {t(verb)}
-      </Button>
+    <>
+      <DetailLayout
+        header={<ReviewHeader title={t("links.of", { name })}>{t("links.sent", { date: moment(request.createdAt, timeZone, locale) })}</ReviewHeader>}
+        actions={
+          <Button size="lg" className="w-full" variant={invited ? "primary" : undefined} onClick={() => setIsClosing(true)}>
+            {t(verb)}
+          </Button>
+        }
+      >
+        <Notice tone="attention">
+          <p>{t("links.proof")}</p>
+        </Notice>
+        <Section title={t("links.written")}>
+          <Facts
+            facts={[
+              { label: t("links.name"), value: name },
+              { label: t("data.birthDate"), value: fullDate(request.birthDate, timeZone, locale) },
+            ]}
+          />
+        </Section>
+        {request.matches ? <Match memberId={request.matches} done={invited} onInvited={setInvited} /> : <NoMatch />}
+      </DetailLayout>
       <ReviewDialog isOpen={isClosing} onOpenChange={setIsClosing}>
         <DecisionForm
           title={t(`${verb}.title`, { name })}
@@ -77,7 +85,7 @@ function Waiting({ request, onSettled }: { request: LinkRequest; onSettled: (tex
           onOvertaken={settle}
         />
       </ReviewDialog>
-    </div>
+    </>
   );
 }
 
@@ -97,7 +105,7 @@ function Match({ memberId, done, onInvited }: MatchProps) {
       <ResourceView resource={record} onRetry={reload}>
         {(member) => (
           <>
-            <p>{[`${member.name} ${member.surnames}`, member.section?.name].filter(Boolean).join(" · ")}</p>
+            <p className="text-strong">{[`${member.name} ${member.surnames}`, member.section?.name].filter(Boolean).join(" · ")}</p>
             <p>{t("links.match.app")}</p>
             <DoneNotice text={done} />
             <Guardians
@@ -108,7 +116,7 @@ function Match({ memberId, done, onInvited }: MatchProps) {
               }}
               onOvertaken={reload}
             />
-            <Button asChild className="self-start">
+            <Button asChild size="sm" className="self-start">
               <Link href={`${ROUTES.roster}/${member.id}`}>{t("links.match.open", { name: member.name })}</Link>
             </Button>
           </>
@@ -123,9 +131,9 @@ function Guardians({ member, onDone, onOvertaken }: { member: MemberRecord; onDo
   const people = peopleOfRecord(member);
   if (people.length === 0) return <p>{t("links.match.nobody")}</p>;
   return (
-    <ul className="flex flex-col gap-6">
+    <ul className="flex flex-col gap-5 compact:gap-4">
       {people.map((person) => (
-        <li key={person.id} className="flex flex-col gap-3">
+        <li key={person.id} className="flex flex-col gap-3 compact:gap-2">
           <Facts facts={[{ label: `${person.name} ${person.surnames}`, value: t(`member.app.${person.appState}`) }]} />
           <PersonInvitation
             person={person}
@@ -145,7 +153,7 @@ function NoMatch() {
   return (
     <Section title={t("links.noMatch")}>
       <p>{t("links.noMatch.text")}</p>
-      <Button asChild className="self-start">
+      <Button asChild size="sm" className="self-start">
         <Link href={ROUTES.families}>{t("links.noMatch.open")}</Link>
       </Button>
     </Section>

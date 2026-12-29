@@ -11,6 +11,7 @@ import { periodHref, PERIODS } from "@/lib/periods/routes";
 import { roster } from "@/lib/roster";
 import { useResource } from "@/lib/use-resource";
 import { uuidv7 } from "@/lib/uuid";
+import { FormPanel } from "../FormPanel";
 import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
 import { Missing } from "../Missing";
@@ -75,55 +76,57 @@ function PeriodForm({ sections }: { sections: readonly Choice[] }) {
   }
 
   return (
-    <div className="grid items-start gap-6 desktop:grid-cols-2">
+    <div className="grid items-start gap-6 desktop:grid-cols-2 desktop:gap-4">
       <form
         ref={form}
         noValidate
-        className="flex flex-col gap-5"
+        className="min-w-0"
         onSubmit={(event) => {
           event.preventDefault();
           review();
         }}
       >
-        <SectionsField
-          label={t("periods.form.who")}
-          sections={sections}
-          isForAll={draft.isForAll}
-          sectionIds={draft.sectionIds}
-          missing={missingIn("sections")}
-          onChange={change}
-        />
-        <div data-field="deadline" className="flex flex-col gap-2">
-          <Field>
-            <FieldLabel htmlFor={`${id}-deadline`}>{t("periods.form.deadline")}</FieldLabel>
-            <Input
-              id={`${id}-deadline`}
-              type="date"
-              required
-              min={today}
-              max={yearAfter(today)}
-              value={draft.deadline}
-              aria-invalid={missingIn("deadline") ? true : undefined}
-              aria-describedby={missingIn("deadline") && `${id}-deadline-gap`}
-              onChange={(event) => change({ deadline: event.target.value })}
-            />
-          </Field>
-          <Missing id={`${id}-deadline-gap`} text={missingIn("deadline")} />
-        </div>
-        <div data-field="message">
-          <MessageField
-            label={t("periods.form.message")}
-            audience={t("periods.form.message.where")}
-            value={draft.message}
-            maxLength={MESSAGE_LENGTH}
-            isRequired
-            missing={missingIn("message")}
-            onChange={(message) => change({ message })}
+        <FormPanel>
+          <SectionsField
+            label={t("periods.form.who")}
+            sections={sections}
+            isForAll={draft.isForAll}
+            sectionIds={draft.sectionIds}
+            missing={missingIn("sections")}
+            onChange={change}
           />
-        </div>
-        <Button type="submit" variant="primary" size="lg" className="tablet:self-start">
-          {t("periods.form.send")}
-        </Button>
+          <div data-field="deadline" className="flex flex-col gap-2">
+            <Field>
+              <FieldLabel htmlFor={`${id}-deadline`}>{t("periods.form.deadline")}</FieldLabel>
+              <Input
+                id={`${id}-deadline`}
+                type="date"
+                required
+                min={today}
+                max={yearAfter(today)}
+                value={draft.deadline}
+                aria-invalid={missingIn("deadline") ? true : undefined}
+                aria-describedby={missingIn("deadline") && `${id}-deadline-gap`}
+                onChange={(event) => change({ deadline: event.target.value })}
+              />
+            </Field>
+            <Missing id={`${id}-deadline-gap`} text={missingIn("deadline")} />
+          </div>
+          <div data-field="message">
+            <MessageField
+              label={t("periods.form.message")}
+              audience={t("periods.form.message.where")}
+              value={draft.message}
+              maxLength={MESSAGE_LENGTH}
+              isRequired
+              missing={missingIn("message")}
+              onChange={(message) => change({ message })}
+            />
+          </div>
+          <Button type="submit" variant="primary" size="lg" className="tablet:self-start">
+            {t("periods.form.send")}
+          </Button>
+        </FormPanel>
       </form>
       <FamilyPreview deadline={draft.deadline} message={draft.message} />
       <ReviewDialog isOpen={isConfirming} onOpenChange={setIsConfirming}>

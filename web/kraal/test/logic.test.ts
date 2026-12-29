@@ -76,6 +76,7 @@ describe("invented data", () => {
 describe("small things", () => {
   it("keeps the text style next to the text colour", () => {
     expect(cn("text-body text-ink", "text-small")).toBe("text-ink text-small");
+    expect(cn("h-row min-h-control p-4", "h-auto min-h-main")).toBe("p-4 h-auto min-h-main");
   });
   it("writes the initials", () => expect(initials("óscar  Benítez Rey")).toBe("ÓB"));
 });

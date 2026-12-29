@@ -58,10 +58,10 @@ function Form({ loaded, sections }: { loaded: DocumentType; sections: readonly C
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="max-w-reading-max">
-        <Notice>{t("types.edit.kept")}</Notice>
-      </div>
+    <div className="flex flex-col gap-6 desktop:gap-4">
+      <Notice>
+        <p>{t("types.edit.kept")}</p>
+      </Notice>
       <TypeForm
         draft={draft}
         onChange={(next) => {

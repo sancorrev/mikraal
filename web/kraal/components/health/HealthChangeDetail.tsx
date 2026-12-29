@@ -10,7 +10,6 @@ import { useFrame } from "../frame/FrameContext";
 import { Resolved } from "../requests/Resolved";
 import { ReviewHeader } from "../review/ReviewHeader";
 import { useTexts, useTextsLocale } from "../Texts";
-import { Card } from "../ui/card";
 import { ClosedHealth } from "./ClosedHealth";
 import { OpenHealthChange } from "./OpenHealthChange";
 
@@ -52,12 +51,12 @@ function Waiting({ request, onSettled }: { request: HealthChangeSummary; onSettl
   const resolved = opening.status === "open" && !opening.data.change.canResolve ? outcomeText(t, opening.data.change, at) : ending;
   const showsAnswers = opening.status === "open" && opening.data.change.canResolve;
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 desktop:gap-4">
       <ReviewHeader title={t("healthChanges.of", name)}>
         {[member.section?.name, t("healthChanges.sent", { date: at(submittedAt) })].filter(Boolean).join(" · ")}
       </ReviewHeader>
       {opening.status !== "open" && resolved === undefined && (
-        <Card>
+        <div className="border-t border-line pt-4">
           <ClosedHealth
             isMain
             openLabel={t("healthChanges.open")}
@@ -65,7 +64,7 @@ function Waiting({ request, onSettled }: { request: HealthChangeSummary; onSettl
             problem={opening.status === "failed" ? opening.problem : undefined}
             onOpen={open}
           />
-        </Card>
+        </div>
       )}
       {resolved !== undefined && (
         <div role="status">
@@ -73,7 +72,7 @@ function Waiting({ request, onSettled }: { request: HealthChangeSummary; onSettl
         </div>
       )}
       {showsAnswers && (
-        <div ref={content} tabIndex={-1} className="flex flex-col gap-5 rounded-card">
+        <div ref={content} tabIndex={-1} className="rounded-card">
           <OpenHealthChange
             {...opening.data}
             name={name}
