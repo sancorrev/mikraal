@@ -33,6 +33,14 @@ describe("what is left to answer (package 08)", () => {
       { memberId: "Mario", blocks: { ...SAME, health: "changed" } },
     ]);
   });
+  it("a health record left empty is told apart before sending it, and whether it is empty is for the server to say", () => {
+    const answers: Answers = { Nora: { ...SAME, health: "not-filled" }, Mario: SAME };
+    expect(thingsLeft([nora, mario], answers)).toBe(0);
+    expect(confirmationsOf([nora, mario], answers)!.map((c) => c.blocks)).toEqual([SAME, SAME]);
+    expect(byAnswer([nora, mario], (m) => answers[m.member.id]?.health).map((g) => g.answer)).toEqual(["unchanged", "not-filled"]);
+    expect(answerText(t, "health", "not-filled", nora)).toBe("Sin rellenar");
+    expect(answerText(t, "health", "not-filled", nora, false)).toBe("Sin rellenar");
+  });
   it("different answers are told apart, each with whose it is", () => {
     const answers: Answers = { Nora: { data: "changed" }, Mario: { data: "unchanged" } };
     expect(byAnswer([nora, mario], (m) => answers[m.member.id]?.data).map((g) => [g.answer, g.members.map((m) => m.member.id)])).toEqual([["unchanged", ["Mario"]], ["changed", ["Nora"]]]);

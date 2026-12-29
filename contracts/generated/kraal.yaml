@@ -3462,7 +3462,7 @@ components:
         documents:
           $ref: "#/components/schemas/BlockAnswer"
         health:
-          $ref: "#/components/schemas/BlockAnswer"
+          $ref: "#/components/schemas/HealthBlockAnswer"
           description: Only for whoever can view the member's health record
     AppState:
       x-public: kraal
@@ -4164,6 +4164,8 @@ components:
               type: string
             url:
               type: string
+              format: uri
+              description: The page of the families app that opens this group, also for the QR
             createdAt:
               type: string
               format: date-time
@@ -4253,6 +4255,16 @@ components:
           minLength: 1
           maxLength: 2000
           description: Only with «yes», and then required
+    HealthBlockAnswer:
+      x-public: common
+      description: |
+        Of the health block, as the server keeps it: `not-filled` when the family left it `unchanged` and there was
+        nothing in the member's health record, nor sent for review.
+      type: string
+      enum:
+        - unchanged
+        - changed
+        - not-filled
     HealthChangeInbox:
       x-public: kraal
       type: object
@@ -6603,8 +6615,8 @@ components:
         returnTo:
           type: string
           maxLength: 200
-          pattern: ^(/[a-z0-9]+(-[a-z0-9]+)*)+$
-          description: "Path of the web to go to afterwards: a group, an invitation or the screen where the session expired"
+          pattern: ^(/[A-Za-z0-9_-]+)+$
+          description: "Path of the web to go to afterwards: a group or its link, an invitation or the screen where the session expired"
           example: /buscar-grupo
     SummaryArea:
       x-public: kraal

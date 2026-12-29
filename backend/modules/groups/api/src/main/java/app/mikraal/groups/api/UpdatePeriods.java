@@ -21,8 +21,13 @@ public interface UpdatePeriods {
 
     String UNCHANGED = "unchanged";
     String CHANGED = "changed";
+    /** Only of the health block, and only decided here: left as it was with nothing in the record. */
+    String NOT_FILLED = "not-filled";
 
-    /** The answer of each block: {@link #UNCHANGED} or {@link #CHANGED}. In the kraal, health is null when hidden. */
+    /**
+     * The answer of each block: {@link #UNCHANGED} or {@link #CHANGED}; health, once kept, also {@link #NOT_FILLED}. It is
+     * null for whoever cannot view the health record.
+     */
     record Blocks(String data, String guardians, String documents, String health) {
     }
 

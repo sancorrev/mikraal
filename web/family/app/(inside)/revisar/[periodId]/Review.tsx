@@ -17,7 +17,7 @@ import { useStepNav } from "@/lib/step-nav";
 import { answerText, blockTitle, namesOf } from "@/lib/update-periods/describe";
 import { thingsLeft, TOGETHER, withoutAnswer, type TogetherBlock } from "@/lib/update-periods/review";
 import type { BlockAnswer, UpdatePeriod } from "@/lib/update-periods/types";
-import { AnswerLines, AnsweredLine, Line } from "./AnswerLines";
+import { AnswerLines, AnswerMark, AnsweredLine, Line } from "./AnswerLines";
 import { AlreadyAnswered } from "./AlreadyAnswered";
 import { Card } from "./Card";
 import { loadReview, placeOf, Waiting, type Reviewed } from "./usePeriod";
@@ -139,7 +139,7 @@ function Form({ period, people, at, error }: { period: UpdatePeriod; people: Rev
                 <Row
                   href={`${reviewPlace(period.id)}/salud/${placeOf(m)}`}
                   plain={given !== undefined}
-                  lead={given === undefined ? <Initial>{m.member.name.charAt(0)}</Initial> : given === "changed" ? <Edited /> : <Tick />}
+                  lead={given === undefined ? <Initial>{m.member.name.charAt(0)}</Initial> : <AnswerMark answer={given} />}
                   title={m.isMe ? t("health.ofMe") : t("health.of", { name: m.member.name })}
                   detail={given === undefined ? t("review.health.open") : answerText(t, "health", given, m)}
                 />

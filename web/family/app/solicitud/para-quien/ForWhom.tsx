@@ -7,6 +7,7 @@ import { Screen } from "@/components/Screen";
 import { Button, Feather, Headline, Icon, Notice } from "@/components/ui";
 import type { ForWhom as Choice } from "@/lib/enrollment/types";
 import { applicationError, STEPS, useApplication } from "@/lib/enrollment/useApplication";
+import { groupPlace } from "@/lib/groups/place";
 import { useStepNav } from "@/lib/step-nav";
 import { StepAction, StepTop } from "../parts";
 import s from "../application.module.css";
@@ -58,7 +59,7 @@ export function ForWhom() {
   const message = error ?? (failed !== undefined ? applicationError(failed) : undefined);
   return (
     <Screen
-      header={<StepTop step={1} back={local ? `/grupos/${encodeURIComponent(local.draft.groupId)}` : "/buscar-grupo"} />}
+      header={<StepTop step={1} back={local ? groupPlace(local.draft.linkCode ? { linkCode: local.draft.linkCode } : { groupId: local.draft.groupId }) : "/buscar-grupo"} />}
       gap={28}
       onSubmit={next}
       actions={

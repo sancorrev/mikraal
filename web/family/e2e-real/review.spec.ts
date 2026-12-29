@@ -38,11 +38,13 @@ test("a whole review for two children: one phone changes, and the rest is the sa
       // Nobody has filled it in yet, and that does not hold the answer back.
       await press(page, "Dejarla sin rellenar");
       await expect(title(page, "¿Sigue todo igual?")).toBeVisible();
+      await expect(page.getByRole("link", { name: `Salud de ${name}` })).toContainText("Sin rellenar");
     }
     await page.getByRole("link", { name: "Seguir" }).click();
     await page.getByRole("button", { name: "Enviar respuesta" }).dblclick();
     await expect(title(page, "Ya has respondido")).toBeVisible();
-    const same = { guardians: "unchanged", documents: "unchanged", health: "unchanged" };
+    // The server says it on its own: nobody has filled them in.
+    const same = { guardians: "unchanged", documents: "unchanged", health: "not-filled" };
     expect((await members(family, period.id)).map((m) => [m.member.name, m.confirmation?.confirmedBy.isMe, m.confirmation?.blocks])).toEqual([
       ["Elia", true, { data: "changed", ...same }],
       ["Fidel", true, { data: "unchanged", ...same }],

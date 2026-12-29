@@ -2086,7 +2086,7 @@ paths:
         change request, guardians, documents, health record). All or nothing, idempotent by id. Requires the
         `documents` right (or being the holder) and, for the health block, the right to view the health record;
         `unchanged` health needs this account to have opened the record since the period opened (409
-        `health-record-not-opened`). If another guardian already answered: 409 `update-already-confirmed` and the
+        `health-record-not-opened`), and if there is nothing in it the answer is kept as `not-filled`. If another guardian already answered: 409 `update-already-confirmed` and the
         period shows who and when. A period past its deadline or closed: 409 `update-period-closed`. Event
         `groups.data-confirmed.v1` per member (ids only).
       parameters:
@@ -2610,7 +2610,7 @@ components:
         documents:
           $ref: "#/components/schemas/BlockAnswer"
         health:
-          $ref: "#/components/schemas/BlockAnswer"
+          $ref: "#/components/schemas/HealthBlockAnswer"
           description: Only for whoever can view the member's health record
     Authorization:
       x-public: family
@@ -4044,6 +4044,16 @@ components:
           minLength: 1
           maxLength: 2000
           description: Only with «yes», and then required
+    HealthBlockAnswer:
+      x-public: common
+      description: |
+        Of the health block, as the server keeps it: `not-filled` when the family left it `unchanged` and there was
+        nothing in the member's health record, nor sent for review.
+      type: string
+      enum:
+        - unchanged
+        - changed
+        - not-filled
     HealthChangeStatus:
       x-public: common
       type: string
@@ -5390,8 +5400,8 @@ components:
         returnTo:
           type: string
           maxLength: 200
-          pattern: ^(/[a-z0-9]+(-[a-z0-9]+)*)+$
-          description: "Path of the web to go to afterwards: a group, an invitation or the screen where the session expired"
+          pattern: ^(/[A-Za-z0-9_-]+)+$
+          description: "Path of the web to go to afterwards: a group or its link, an invitation or the screen where the session expired"
           example: /buscar-grupo
     SignableText:
       x-public: family

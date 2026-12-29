@@ -1594,7 +1594,7 @@ paths:
         change request, guardians, documents, health record). All or nothing, idempotent by id. Requires the
         `documents` right (or being the holder) and, for the health block, the right to view the health record;
         `unchanged` health needs this account to have opened the record since the period opened (409
-        `health-record-not-opened`). If another guardian already answered: 409 `update-already-confirmed` and the
+        `health-record-not-opened`), and if there is nothing in it the answer is kept as `not-filled`. If another guardian already answered: 409 `update-already-confirmed` and the
         period shows who and when. A period past its deadline or closed: 409 `update-period-closed`. Event
         `groups.data-confirmed.v1` per member (ids only).
       parameters:
@@ -2678,7 +2678,7 @@ components:
           required: [code, url, createdAt]
           properties:
             code: { type: string }
-            url: { type: string }
+            url: { type: string, format: uri, description: "The page of the families app that opens this group, also for the QR" }
             createdAt: { type: string, format: date-time }
         sections: { type: array, items: { $ref: "#/components/schemas/SectionOccupancy" } }
         preview: { $ref: "#/components/schemas/KraalPublicProfile" }
@@ -3585,6 +3585,13 @@ components:
       x-public: common
       type: string
       enum: [unchanged, changed]
+    HealthBlockAnswer:
+      x-public: common
+      description: |
+        Of the health block, as the server keeps it: `not-filled` when the family left it `unchanged` and there was
+        nothing in the member's health record, nor sent for review.
+      type: string
+      enum: [unchanged, changed, not-filled]
     UpdateBlocks:
       x-public: common
       type: object
@@ -3696,7 +3703,7 @@ components:
         data: { $ref: "#/components/schemas/BlockAnswer" }
         guardians: { $ref: "#/components/schemas/BlockAnswer" }
         documents: { $ref: "#/components/schemas/BlockAnswer" }
-        health: { $ref: "#/components/schemas/BlockAnswer", description: Only for whoever can view the member's health record }
+        health: { $ref: "#/components/schemas/HealthBlockAnswer", description: Only for whoever can view the member's health record }
     TrackedConfirmation:
       x-public: kraal
       type: object

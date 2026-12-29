@@ -36,6 +36,7 @@ export const FAMILIES = [
   "revision-respondida",
   "revision-sin-permiso",
   "revision-titular",
+  "revision-sin-ficha",
 ] as const;
 export type FamilyName = (typeof FAMILIES)[number];
 export const isFamily = (v: unknown): v is FamilyName => (FAMILIES as readonly unknown[]).includes(v);

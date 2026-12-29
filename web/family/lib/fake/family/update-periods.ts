@@ -54,7 +54,11 @@ export function confirmUpdatePeriod(sessionId: string | undefined, periodId: str
     if (m.confirmation) throw new Problem(409, "update-already-confirmed");
     if (c.blocks.health === "unchanged" && !m.healthOpened) throw new Problem(409, "health-record-not-opened");
   }
-  for (const { memberId, blocks } of confirmations) period.answers[memberId] = { blocks, confirmedAt: new Date().toISOString(), confirmedBy: { name: myName(sessionId).name, isMe: true } };
+  const filled = (m: string) => Boolean(w.health[m]?.approved) || w.health[m]?.changes.some((c) => c.status === "submitted");
+  for (const { memberId, blocks: b } of confirmations) {
+    const blocks = { ...b, health: b.health === "unchanged" && !filled(memberId) ? ("not-filled" as const) : b.health };
+    period.answers[memberId] = { blocks, confirmedAt: new Date().toISOString(), confirmedBy: { name: myName(sessionId).name, isMe: true } };
+  }
   ids.add(id);
   return seen(w, period);
 }

@@ -108,6 +108,7 @@ aquí antes de usarlo.
 | respuesta del periodo (confirmación) | update confirmation | `groups.update_confirmation`: una por educando y periodo; `POST /v1/family/update-periods/{id}/confirm` |
 | bloques de la revisión: datos, tutores, documentos, salud | blocks: `data`, `guardians`, `documents`, `health` | |
 | «Todo sigue igual» / «Cambiar» | unchanged / changed | Respuesta de cada bloque |
+| «Sin rellenar» | not-filled | Solo en salud y solo lo dice el servidor: se dejó igual sin haber nada en la ficha |
 | seguimiento (respondidas y pendientes) | tracking | `/v1/kraal/update-periods/{id}/tracking` |
 | recordatorio | reminder | `groups.update_reminder`; `/v1/kraal/update-periods/{id}/remind`, uno al día por cuenta |
 | cerrar el periodo | close | `/v1/kraal/update-periods/{id}/close` |

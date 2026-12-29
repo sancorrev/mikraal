@@ -251,7 +251,7 @@ class EnrollmentTest extends IntegrationTest {
         assertThat(renewed.statusCode()).as(renewed.body()).isEqualTo(200);
         String newCode = read(renewed).path("link").path("code").asString();
         assertThat(newCode).isNotEqualTo(code);
-        assertThat(read(renewed).path("link").path("url").asString()).isEqualTo("mikraal://links/" + newCode);
+        assertThat(read(renewed).path("link").path("url").asString()).isEqualTo("http://localhost:3000/enlaces/" + newCode);
         problem(app("GET", "/v1/family/links/" + code, a.token(), null), 404, "not-found");
         problem(app("POST", "/v1/family/enrollments", a.token(),
                 childDraft(Ids.newId(), DRAGO, code, "Nira", surnames, LocalDate.of(2016, 3, 3), null, null)), 404, "not-found");
@@ -849,7 +849,7 @@ class EnrollmentTest extends IntegrationTest {
         JsonNode s = read(get("/v1/kraal/settings", marta));
         assertThat(s.path("verified").asBoolean()).isTrue();
         assertThat(s.path("visibility").asString()).isEqualTo("searchable");
-        assertThat(s.path("link").path("url").asString()).startsWith("mikraal://links/");
+        assertThat(s.path("link").path("url").asString()).startsWith("http://localhost:3000/enlaces/");
         assertThat(s.path("sections").size()).isEqualTo(6);
         assertThat(s.path("preview").path("id").asString()).isEqualTo(BREZO.toString());
         assertThat(fields(s.path("preview"))).containsExactly("id", "name", "town", "enrollmentOpen", "roundName", "sections");

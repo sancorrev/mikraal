@@ -38,7 +38,7 @@ class SessionController {
     }
 
     /** A path of the web, as the contract says: no address, query or fragment, so it cannot lead anywhere else. */
-    private static final Pattern RETURN = Pattern.compile("^(/[a-z0-9]+(-[a-z0-9]+)*)+$");
+    private static final Pattern RETURN = Pattern.compile("^(/[A-Za-z0-9_-]+)+$");
     private static final int MAX_RETURN = 200;
     /** Longer than an attempt: whoever leaves it halfway and comes back another day still gets to their group. */
     private static final Duration RETURN_VALIDITY = Duration.ofDays(7);

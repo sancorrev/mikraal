@@ -19,12 +19,12 @@ assert {
 }
 
 tests {
-  test("Ainara's data and health changed; Iker's, nothing", function () {
+  test("Ainara's data and health changed; Iker's nothing, and his health record is still empty", function () {
     const a = res.body.responded.find((m) => m.member.id === bru.getVar("child_ainara"));
     expect(a.blocks.data).to.equal("changed");
     expect(a.blocks.health).to.equal("changed");
     const i = res.body.responded.find((m) => m.member.id === bru.getVar("child_iker"));
-    expect(i.blocks.health).to.equal("unchanged");
+    expect(i.blocks.health).to.equal("not-filled");
   });
 }
 

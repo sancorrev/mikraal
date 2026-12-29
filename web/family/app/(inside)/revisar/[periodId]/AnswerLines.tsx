@@ -1,20 +1,20 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Edited, Tick } from "@/components/inside/pieces";
+import { Edited, Empty, Tick } from "@/components/inside/pieces";
 import { useLocale, useT } from "@/components/Locale";
 import { weekdayDateYear } from "@/lib/dates";
 import { joinNames } from "@/lib/people";
 import { answerText, blockTitle, namesOf } from "@/lib/update-periods/describe";
 import { byAnswer, TOGETHER } from "@/lib/update-periods/review";
-import type { Block, BlockAnswer, Confirmation, PeriodMember } from "@/lib/update-periods/types";
+import type { Block, Confirmation, HealthBlockAnswer, PeriodMember } from "@/lib/update-periods/types";
 import u from "@/components/inside/inside.module.css";
 import s from "./review.module.css";
 
-type AnswerOf = (m: PeriodMember, block: Block) => BlockAnswer | undefined;
+type AnswerOf = (m: PeriodMember, block: Block) => HealthBlockAnswer | undefined;
 
 /** «Sigue igual», or a line for each different answer, with whose it is. */
-export function AnswerLines({ block, members, answerOf }: { block: Block; members: readonly PeriodMember[]; answerOf: (m: PeriodMember) => BlockAnswer | undefined }) {
+export function AnswerLines({ block, members, answerOf }: { block: Block; members: readonly PeriodMember[]; answerOf: (m: PeriodMember) => HealthBlockAnswer | undefined }) {
   const t = useT();
   const locale = useLocale();
   const groups = byAnswer(members, answerOf);
@@ -24,11 +24,16 @@ export function AnswerLines({ block, members, answerOf }: { block: Block; member
   });
 }
 
-/** A line of a list of answers, with a tick, a pencil or nothing before it. */
-export function Line({ title, detail, mark }: { title: string; detail: ReactNode; mark?: BlockAnswer }) {
+export function AnswerMark({ answer }: { answer: HealthBlockAnswer }) {
+  if (answer === "changed") return <Edited />;
+  return answer === "not-filled" ? <Empty /> : <Tick />;
+}
+
+/** A line of a list of answers, with its mark or nothing before it. */
+export function Line({ title, detail, mark }: { title: string; detail: ReactNode; mark?: HealthBlockAnswer }) {
   return (
     <li className={s.line}>
-      {mark && (mark === "changed" ? <Edited /> : <Tick />)}
+      {mark && <AnswerMark answer={mark} />}
       <span className={u.grow}>
         <span className={u.rowTitle}>{title}</span>
         <span className={u.rowDetail}>{detail}</span>

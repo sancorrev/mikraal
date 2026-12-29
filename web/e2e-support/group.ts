@@ -162,6 +162,10 @@ export async function invitedMother(group: GroupName, child: string, family?: Fa
   return { email, surnames, child, invitation: await invite(group, guardians[0]!, email) };
 }
 
+/** The link a group gives, as the kraal shows it and its QR carries it. */
+export const linkOf = async (group: GroupName) =>
+  (await call<{ link: { url: string } }>("GET", `${BACKEND}/v1/kraal/settings`, await staff(GROUPS[group].coordinator, GROUPS[group]))).link.url;
+
 /** An adult member whom Brezo invites to manage her own record, with a mother it registered who can do everything. */
 export async function invitedHolder(name: string) {
   const { email, surnames, session } = await newAccount(name);

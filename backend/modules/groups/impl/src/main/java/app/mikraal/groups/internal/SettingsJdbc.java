@@ -21,18 +21,18 @@ class SettingsJdbc implements EnrollmentSettings {
 
     static final Entry SETTINGS = new Entry(Set.of(Relations.COORDINATOR), Set.of());
 
-    static final String LINK_PREFIX = "mikraal://links/";
-
     private final ModuleDb db;
     private final Reads reads;
     private final Permissions permissions;
     private final PublicProfiles records;
+    private final FamilyAppLinks links;
 
-    SettingsJdbc(ModuleDb db, Reads reads, Permissions permissions, PublicProfiles records) {
+    SettingsJdbc(ModuleDb db, Reads reads, Permissions permissions, PublicProfiles records, FamilyAppLinks links) {
         this.db = db;
         this.reads = reads;
         this.permissions = permissions;
         this.records = records;
+        this.links = links;
     }
 
     @Override
@@ -87,8 +87,8 @@ class SettingsJdbc implements EnrollmentSettings {
                 .query((rs, n) -> new EnrollmentManagement.Occupancy(
                         new Families.Section(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), rs.getInt(5),
                         (Integer) rs.getObject(4))).list();
-        return new Settings((Boolean) g[0], (String) g[1], (Boolean) g[2], (Boolean) g[3], new GroupLink(code, LINK_PREFIX + code, created.toInstant()),
-                sections, records.build());
+        return new Settings((Boolean) g[0], (String) g[1], (Boolean) g[2], (Boolean) g[3],
+                new GroupLink(code, links.group(code), created.toInstant()), sections, records.build());
     }
 
     private void require() {

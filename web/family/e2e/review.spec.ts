@@ -197,6 +197,32 @@ test("what is answered goes away with the page, and the summary without answers 
   await expect(page.getByRole("button", { name: "Te faltan 5 cosas" })).toBeVisible();
 });
 
+test("a health record left empty is «Sin rellenar» at every step, and holds nothing back", async ({ page }) => {
+  await inside(page, "revision-sin-ficha");
+  const sent = confirms(page);
+  await page.goto(reviewPlace);
+  await together(page);
+  await sameHealth(page, "Mario");
+  await link(page, "Salud de Nora").click();
+  await expect(page.getByRole("button", { name: "Sigue igual" })).toHaveCount(0);
+  await press(page, "Dejarla sin rellenar");
+  await expect(link(page, /Salud de Nora/)).toContainText("Sin rellenar");
+  await expect(link(page, /Salud de Mario/)).toContainText("Sigue igual");
+  await link(page, "Seguir").click();
+  const health = (name: string) => page.getByRole("listitem").filter({ hasText: `Salud de ${name}` });
+  await expect(title(page, "¿Está todo bien?")).toBeVisible();
+  await expect(health("Nora")).toContainText("Sin rellenar");
+  await expect(health("Nora")).not.toContainText("Sigue igual");
+  await press(page, "Enviar respuesta");
+  await expect(title(page, "Ya has respondido")).toBeVisible();
+  await expect(health("Nora")).toContainText("Sin rellenar");
+  await expect(health("Mario")).toContainText("Sigue igual");
+  // The app does not say it is empty: the server does, on keeping it.
+  expect(sent.flatMap((s) => s.confirmations.map((c) => c.blocks.health))).toEqual(["unchanged", "unchanged"]);
+  expect((await periods(page))[0]!.members.map((m) => m.confirmation?.blocks.health)).toEqual(["not-filled", "unchanged"]);
+  expect(problemsWith("FamilyUpdatePeriods", await call(page, "GET", "/v1/family/update-periods"))).toEqual([]);
+});
+
 test("who cannot answer is told who manages it, and one that is not open says so", async ({ page }) => {
   await inside(page, "revision-sin-permiso", SERGIO);
   await page.goto(reviewPlace);
@@ -221,7 +247,7 @@ test("an adult answers for their own record, and is spoken to", async ({ page })
   expect(sent[0]!.confirmations.map((c) => c.memberId)).toEqual([SOFIA]);
 });
 
-for (const family of ["revision", "revision-de-uno", "revision-respondida", "revision-sin-permiso", "revision-titular"] as const) {
+for (const family of ["revision", "revision-de-uno", "revision-respondida", "revision-sin-permiso", "revision-titular", "revision-sin-ficha"] as const) {
   test(`the fake update periods of ${family} follow the contract`, async ({ page }) => {
     await inside(page, family, family === "revision-titular" ? SOFIA_PRIETO : undefined);
     await page.goto(reviewPlace);

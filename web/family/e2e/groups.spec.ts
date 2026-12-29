@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { BREZO, BREZO_ALTO, FAMILY, RETAMA_LINK_ONLY, reachDetails, setScenario, signedIn } from "./account-helpers";
+import { BREZO, BREZO_ALTO, FAMILY, RETAMA_LINK, RETAMA_LINK_ONLY, reachDetails, setScenario, signedIn } from "./account-helpers";
 import { problemsWith } from "./contract";
 
 const search = (page: Page) => page.getByLabel("Nombre o municipio");
@@ -108,6 +108,24 @@ test.describe("07 · group profile", () => {
     await signedIn(page);
     await page.goto(`/grupos/${RETAMA_LINK_ONLY}`);
     await expect(page.getByText("Este grupo no está disponible.", { exact: false })).toBeVisible();
+  });
+
+  test("the group's link opens one that is not in the search, also without a session yet", async ({ page }) => {
+    await page.goto(`/enlaces/${RETAMA_LINK}`);
+    await page.waitForURL(`**/entrar?volver=*`);
+    await signedIn(page);
+    await page.goto(`/enlaces/${RETAMA_LINK}`);
+    await expect(page.getByRole("heading", { name: "Grupo Scout Retama 99" })).toBeVisible();
+    const answer = await page.request.get(`/fake/v1/family/links/${RETAMA_LINK}`, { headers: FAMILY });
+    expect(problemsWith("GroupPublicProfile", await answer.json())).toEqual([]);
+  });
+
+  test("a link the group has renewed says so, and asking again would not help", async ({ page }) => {
+    await page.goto("/");
+    await signedIn(page);
+    await page.goto("/enlaces/un-enlace-que-ya-no-vale");
+    await expect(page.getByText("Este enlace ya no vale. Pide al grupo uno nuevo.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Intentarlo otra vez" })).toHaveCount(0);
   });
 
   test("a failure can be retried", async ({ page }) => {

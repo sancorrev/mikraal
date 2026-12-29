@@ -295,8 +295,8 @@ components:
         returnTo:
           type: string
           maxLength: 200
-          pattern: "^(/[a-z0-9]+(-[a-z0-9]+)*)+$"
-          description: "Path of the web to go to afterwards: a group, an invitation or the screen where the session expired"
+          pattern: "^(/[A-Za-z0-9_-]+)+$"
+          description: "Path of the web to go to afterwards: a group or its link, an invitation or the screen where the session expired"
           example: /buscar-grupo
     SignInRedirect:
       x-public: common

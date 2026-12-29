@@ -9,17 +9,21 @@ import { Button, ButtonLink, Notice } from "@/components/ui";
 import { localDraft, type LocalDraft } from "@/lib/enrollment/local-draft";
 import { applicationError, NO_DRAFT, STEPS } from "@/lib/enrollment/useApplication";
 import { groupsApi } from "@/lib/groups/client";
+import { groupPlace, refOf } from "@/lib/groups/place";
 import { useAccessState } from "@/lib/useAccessState";
 import { uuidv7 } from "@/lib/uuid";
 
 /**
- * «Pedir plaza» lands here with the group's public id. If this device has an application for that group in
+ * «Pedir plaza» lands here with the group's public id, and its link if it was reached with it. If this device has an application for that group in
  * progress, it resumes at its step; otherwise it starts one. Only one application in progress per device.
  */
 export function Start() {
   const t = useT();
   const router = useRouter();
-  const groupId = useSearchParams().get("grupo") ?? undefined;
+  const query = useSearchParams();
+  const groupId = query.get("grupo") ?? undefined;
+  const linkCode = query.get("enlace") ?? undefined;
+  const from = refOf(query);
   const { state, failed, retry } = useAccessState(["signed-in"]);
   const [error, setError] = useState<MessageKey>();
   const [attempt, setAttempt] = useState(0);
@@ -38,13 +42,14 @@ export function Start() {
         router.replace(NO_DRAFT);
         return;
       }
-      const group = await groupsApi.profile(groupId);
+      const group = await (linkCode ? groupsApi.openLink(linkCode) : groupsApi.profile(groupId));
       if (!group.enrollmentOpen) throw Object.assign(new Error("closed"), { closed: true });
       const draft: LocalDraft = {
         owner: account.id,
         draft: {
           id: uuidv7(),
           groupId: group.id,
+          ...(linkCode ? { linkCode } : {}),
           forWhom: "child",
           guardians: [{ name: account.name ?? "", surnames: account.surnames ?? "", isMe: true }],
         },
@@ -60,7 +65,7 @@ export function Start() {
     return () => {
       live = false;
     };
-  }, [state, groupId, router, attempt]);
+  }, [state, groupId, linkCode, router, attempt]);
 
   const message = error ?? (failed !== undefined ? applicationError(failed) : undefined);
   return (
@@ -72,7 +77,7 @@ export function Start() {
             {message !== "group.closedExplained" && (
               <Button kind="quiet" onClick={() => (state ? setAttempt((a) => a + 1) : retry())}>{t("common.retry")}</Button>
             )}
-            <ButtonLink href={groupId ? `/grupos/${encodeURIComponent(groupId)}` : "/buscar-grupo"} kind="quiet">
+            <ButtonLink href={from ? groupPlace(from) : "/buscar-grupo"} kind="quiet">
               {t("common.back")}
             </ButtonLink>
           </>

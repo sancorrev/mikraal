@@ -337,7 +337,7 @@ Pantallas 20 a 23 y las variantes de titular de 16 y 20, con datos del backend. 
 
 - Consultar el estado de una invitación por su enlace (S282) y borrar el móvil (S288).
 - Cambiar la contraseña desde la app (S251).
-- El correo de invitación lleva `mikraal://`, que no abre una PWA (S185). Hasta que cambie, la invitación se encuentra al entrar.
+- ~~El correo de invitación no abre la app~~: resuelto el 29 dic 2026 (S185).
 
 **Sin comprobar:** Safari, lectores de pantalla y móviles reales.
 
@@ -381,6 +381,18 @@ Pantallas 27 a 31, con datos del backend. Lo decidido está en [decisiones-abier
 
 **Resultados (29 dic 2026, Chromium):** 735 pruebas con datos de mentira y 48 contra el backend real, 6 de ellas
 nuevas, todas en verde. Además, 243 pruebas de funciones sueltas entre las dos webs.
+
+## Enlaces y «Sin rellenar» (29 dic 2026)
+
+- El correo de invitación y el enlace del grupo abren la app (S185, S315). El del grupo es una pantalla nueva, `/enlaces/{código}`,
+  con la misma ficha del grupo (07).
+- En la revisión de los datos, una ficha de salud que se deja vacía dice «Sin rellenar», con una marca gris en lugar del visto, tanto
+  antes de enviar como después (S311). Pantallas nuevas: `31-sin-rellenar` y `31-resumen-sin-rellenar`.
+- Los estados sin dibujar de la parte 3 quedan aprobados (S314).
+
+**Resultados (29 dic 2026):** `make test` en verde; `make bruno` dos veces seguidas en verde y 164 de 164 operaciones con petición;
+app, 746 pruebas en Chromium con datos de mentira y 49 contra el backend real; web del kraal, 166 y 12. Sin probar en Safari ni en
+móviles: en local los enlaces llevan `localhost`, que solo abre en el mismo ordenador.
 
 ## Notificaciones push: lo que falta en la app
 

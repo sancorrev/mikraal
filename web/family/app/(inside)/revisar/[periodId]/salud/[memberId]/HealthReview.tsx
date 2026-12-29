@@ -12,6 +12,7 @@ import { dayMonthYear, weekdayDate } from "@/lib/dates";
 import { shortName } from "@/lib/groups/names";
 import { sectionWords } from "@/lib/health/describe";
 import { useStepNav } from "@/lib/step-nav";
+import type { HealthBlockAnswer } from "@/lib/update-periods/types";
 import type { Whose } from "@/lib/whose";
 import u from "@/components/inside/inside.module.css";
 import b from "@/components/inside/blocks.module.css";
@@ -34,8 +35,8 @@ function Loaded({ whose, periodId }: { whose: Whose; periodId: string }) {
   if (!record) return <HealthMissing whose={whose} back={back} loaded={loaded} />;
   const { approved, pendingChange } = record;
   const never = !approved && !pendingChange;
-  const same = () => {
-    answer([whose.id], "health", "unchanged");
+  const leaveAs = (given: HealthBlockAnswer) => {
+    answer([whose.id], "health", given);
     nav.back(back);
   };
   const change = () => nav.replace(fromReview(`/familia/${whose.place}/salud/rellenar`, periodId));
@@ -59,8 +60,8 @@ function Loaded({ whose, periodId }: { whose: Whose; periodId: string }) {
       </div>
       {/* After the record and never fixed, so nobody answers without going through it. */}
       <div className={b.afterText}>
-        {never ? <Button arrow onClick={change}>{t("health.fillIn")}</Button> : <Button trailing="check" onClick={same}>{t("review.same")}</Button>}
-        {never ? <Button kind="quiet" onClick={same}>{t("review.health.leave")}</Button> : <Button kind="quiet" arrow onClick={change}>{t("health.sendChange")}</Button>}
+        {never ? <Button arrow onClick={change}>{t("health.fillIn")}</Button> : <Button trailing="check" onClick={() => leaveAs("unchanged")}>{t("review.same")}</Button>}
+        {never ? <Button kind="quiet" onClick={() => leaveAs("not-filled")}>{t("review.health.leave")}</Button> : <Button kind="quiet" arrow onClick={change}>{t("health.sendChange")}</Button>}
       </div>
     </main>
   );

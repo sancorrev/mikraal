@@ -23,6 +23,7 @@ tests {
     for (const id of [bru.getVar("child_ainara"), bru.getVar("child_iker")]) {
       const r = res.body.responded.find((m) => m.member.id === id);
       expect(r.confirmedBy.surnames).to.equal("Prueba " + bru.getVar("suffix"));
+      expect(r.blocks).to.not.have.property("health");
       expect(r.blocks.data).to.equal("unchanged");
       expect(res.body.pending.map((m) => m.member.id)).to.not.include(id);
     }

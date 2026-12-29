@@ -16,6 +16,7 @@ import app.mikraal.platform.context.RequestMemo;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.db.ModuleDbFactory;
 import app.mikraal.platform.email.EmailChannel;
+import app.mikraal.platform.encryption.FieldEncryption;
 import app.mikraal.platform.id.Ids;
 import app.mikraal.platform.language.TextCatalog;
 import app.mikraal.platform.outbox.EventErrors;
@@ -27,6 +28,7 @@ import com.zaxxer.hikari.metrics.IMetricsTracker;
 import java.time.Clock;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -41,6 +43,7 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -158,6 +161,11 @@ class HomeReadsTest {
         }
 
         @Bean
+        FieldEncryption encryption() {
+            return mock(FieldEncryption.class);
+        }
+
+        @Bean
         EmailChannel email() {
             return mock(EmailChannel.class);
         }
@@ -170,7 +178,11 @@ class HomeReadsTest {
 
     @BeforeAll
     static void start() {
-        context = new AnnotationConfigApplicationContext(WithOneMoreArea.class);
+        context = new AnnotationConfigApplicationContext();
+        context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("test",
+                Map.of("mikraal.groups.family-app-origin", "http://localhost:3000")));
+        context.register(WithOneMoreArea.class);
+        context.refresh();
         // Counts how many times something waits for a connection of the module.
         ((HikariDataSource) context.getBean("groupsDb", ModuleDb.class).dataSource()).setMetricsTrackerFactory((name, stats) ->
                 new IMetricsTracker() {

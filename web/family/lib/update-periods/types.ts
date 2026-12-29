@@ -4,10 +4,13 @@ import type { SectionSummary } from "../enrollment/types";
 export type BlockAnswer = "unchanged" | "changed";
 export type Block = "data" | "guardians" | "documents" | "health";
 export type Blocks = Record<Block, BlockAnswer>;
+/** Of health, once kept: the server says so when it was left as it was with nothing filled in. It is never sent. */
+export type HealthBlockAnswer = BlockAnswer | "not-filled";
+export type KeptBlocks = Omit<Blocks, "health"> & { health: HealthBlockAnswer };
 
 export interface Confirmation {
   /** Without health for whoever cannot see it. */
-  blocks: Omit<Blocks, "health"> & { health?: BlockAnswer };
+  blocks: Omit<KeptBlocks, "health"> & Partial<Pick<KeptBlocks, "health">>;
   confirmedAt: string;
   confirmedBy: { name: string; isMe: boolean };
 }

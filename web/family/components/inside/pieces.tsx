@@ -115,6 +115,10 @@ export function Tick() {
 export function Edited() {
   return <span aria-hidden="true" className={[s.tick, s.edited].join(" ")}><Icon name="pencil" size={18} /></span>;
 }
+/** In the place of a tick: nothing was filled in. */
+export function Empty() {
+  return <span aria-hidden="true" className={[s.tick, s.empty].join(" ")}><Icon name="attention" size={18} /></span>;
+}
 /** `low` leaves the height of the row to its texts, as in «Tu cuenta». */
 export function RowIcon({ name, low }: { name: IconName; low?: boolean }) {
   return <span aria-hidden="true" className={[s.rowIcon, low ? s.rowIconLow : ""].join(" ")}><Icon name={name} size={24} /></span>;

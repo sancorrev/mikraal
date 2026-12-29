@@ -7,7 +7,10 @@ import app.mikraal.app.testing.SeedData;
 import app.mikraal.app.testing.TestSetup;
 import app.mikraal.app.testing.Tokens;
 import app.mikraal.platform.clock.AdjustableClock;
+import app.mikraal.platform.context.Context;
+import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.email.EmailChannel;
+import app.mikraal.platform.encryption.FieldEncryption;
 import app.mikraal.platform.id.Ids;
 import app.mikraal.platform.testing.TestDatabase;
 import java.net.URI;
@@ -22,6 +25,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -64,6 +68,8 @@ class UpdatePeriodTest extends IntegrationTest {
     app.mikraal.platform.outbox.Dispatcher dispatcher;
     @Autowired
     app.mikraal.activities.api.NotificationQueue queue;
+    @Autowired
+    FieldEncryption encryption;
 
     @AfterEach
     void resetClock() {
@@ -188,6 +194,20 @@ class UpdatePeriodTest extends IntegrationTest {
         assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
     }
 
+    /** Sends a health record with nothing special in it; the group has not reviewed it yet. */
+    void fillInHealth(String token, UUID member) throws Exception {
+        JsonNode d = read(app("GET", "/v1/family/children/" + member + "/health", token, null)).path("declaration");
+        String no = "{\"answer\":\"no\"}";
+        String none = "{\"answer\":\"no\",\"items\":[]}";
+        HttpResponse<String> r = app("POST", "/v1/family/children/" + member + "/health/change-requests", token,
+                "{\"id\":\"" + Ids.newId() + "\",\"content\":{\"allergies\":" + none + ",\"medication\":" + none + ",\"diet\":" + no
+                        + ",\"conditions\":" + no + ",\"observations\":" + no + ",\"emergencyContacts\":[{\"name\":\"Abuela inventada\","
+                        + "\"phone\":\"600000001\",\"relationship\":\"abuela\"}]},\"declaration\":{\"version\":\""
+                        + d.path("version").asString() + "\",\"language\":\"" + d.path("language").asString() + "\",\"wording\":\""
+                        + d.path("wording").asString() + "\",\"sha256\":\"" + d.path("sha256").asString() + "\"}}");
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
+    }
+
     JsonNode myPeriod(String token, UUID period) throws Exception {
         HttpResponse<String> r = app("GET", "/v1/family/update-periods", token, null);
         assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
@@ -247,6 +267,8 @@ class UpdatePeriodTest extends IntegrationTest {
     void everything_stays_the_same_for_two_children_with_the_health_record_opened_is_a_complete_answer() throws Exception {
         Family f = family(ALL_RIGHTS);
         UUID second = enroll(f.token(), f.surnames(), ALL_RIGHTS);
+        fillInHealth(f.token(), f.member());
+        fillInHealth(f.token(), second);
         UUID period = open("[\"" + TROOP + "\"]", today().plusDays(14));
         JsonNode p = myPeriod(f.token(), period);
         assertThat(p.path("message").asString()).isEqualTo("Revisad los datos");
@@ -292,6 +314,64 @@ class UpdatePeriodTest extends IntegrationTest {
         String events = events(BREZO, period.toString());
         assertThat(events).contains("groups.update-period-opened.v1").contains("groups.data-confirmed.v1")
                 .doesNotContain("Revisad").doesNotContain("unchanged").doesNotContain(f.surnames());
+    }
+
+    @Test
+    void a_health_record_left_empty_is_kept_as_not_filled_and_not_as_unchanged() throws Exception {
+        Family f = family(ALL_RIGHTS);
+        UUID filled = enroll(f.token(), f.surnames(), ALL_RIGHTS);
+        UUID period = open("[]", today().plusDays(14));
+        openHealth(f.token(), f.member());
+        fillInHealth(f.token(), filled);
+        // The rest of the answer is not held back, and the client does not decide it: it says «unchanged».
+        UUID id = Ids.newId();
+        HttpResponse<String> r = confirm(f.token(), period, confirmation(id, f.member(), UNCHANGED, filled, UNCHANGED));
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
+        JsonNode empty = memberIn(read(r), f.member()).path("confirmation").path("blocks");
+        assertThat(empty.path("health").asString()).isEqualTo("not-filled");
+        assertThat(empty.path("data").asString()).isEqualTo("unchanged");
+        assertThat(memberIn(read(r), filled).path("confirmation").path("blocks").path("health").asString()).isEqualTo("unchanged");
+        // Whoever can view health records in the kraal sees it; the secretary, nothing about health.
+        assertThat(tracked(tracking("marta", period).path("responded"), f.member()).path("blocks").path("health").asString())
+                .isEqualTo("not-filled");
+        assertThat(tracking("pablo", period).toString()).doesNotContain("not-filled").doesNotContain("\"health\"");
+        assertThat(events(BREZO, period.toString())).doesNotContain("not-filled");
+        // A retry answers the same, even if it was filled in afterwards: it is what was answered then.
+        fillInHealth(f.token(), f.member());
+        HttpResponse<String> again = confirm(f.token(), period, confirmation(id, f.member(), UNCHANGED, filled, UNCHANGED));
+        assertThat(memberIn(read(again), f.member()).path("confirmation").path("blocks").path("health").asString())
+                .isEqualTo("not-filled");
+    }
+
+    @Test
+    void the_client_cannot_answer_not_filled_by_itself() throws Exception {
+        Family f = family(ALL_RIGHTS);
+        UUID period = open("[]", today().plusDays(14));
+        openHealth(f.token(), f.member());
+        JsonNode r = problem(confirm(f.token(), period, confirmation(Ids.newId(), f.member(),
+                UNCHANGED.replace("\"health\":\"unchanged\"", "\"health\":\"not-filled\""))), 400, "invalid-request");
+        assertThat(r.path("fields").toString()).contains("blocks.health");
+    }
+
+    @Test
+    void a_health_record_nobody_can_read_any_more_counts_as_not_filled() throws Exception {
+        Family f = family(ALL_RIGHTS);
+        fillInHealth(f.token(), f.member());
+        // It is moved to a round of its own, so that destroying that key touches nothing else in the shared database.
+        UUID round = Ids.newId();
+        as("groups_owner", BREZO, "insert into groups.round (id, tenant_id, name, valid_from, valid_to, status) values ('" + round
+                + "', '" + BREZO + "', 'Ronda destruida (revisión)', '2018-09-01', '2019-07-31', 'closed')");
+        byte[][] sealed = {null};
+        CurrentContext.with(Context.system(BREZO), () -> {
+            sealed[0] = encryption.encrypt(round, "{}", new FieldEncryption.Location("health_change_request", "content", round));
+            encryption.destroyKey(round);
+        });
+        assertThat(as("groups_owner", BREZO, "update groups.health_change_request set content = decode('"
+                + HexFormat.of().formatHex(sealed[0]) + "', 'hex') where member_id = '" + f.member() + "'")).isEqualTo("1");
+        UUID period = open("[]", today().plusDays(14));
+        openHealth(f.token(), f.member());
+        HttpResponse<String> r = confirm(f.token(), period, confirmation(Ids.newId(), f.member(), UNCHANGED));
+        assertThat(memberIn(read(r), f.member()).path("confirmation").path("blocks").path("health").asString()).isEqualTo("not-filled");
     }
 
     @Test

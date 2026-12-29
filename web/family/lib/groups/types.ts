@@ -21,4 +21,6 @@ export interface Groups {
   /** From 3 letters, ignoring accents and case. */
   search(text: string, page?: number): Promise<GroupsFound>;
   profile(id: string): Promise<GroupPublicProfile>;
+  /** The group behind its link or QR. not-found when the group has renewed it. */
+  openLink(code: string): Promise<GroupPublicProfile>;
 }

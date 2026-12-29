@@ -63,10 +63,15 @@ class GroupsConfiguration {
     }
 
     @Bean
+    FamilyAppLinks familyAppLinks(Environment env) {
+        return new FamilyAppLinks(env.getRequiredProperty("mikraal.groups.family-app-origin"));
+    }
+
+    @Bean
     InvitationsJdbc invitations(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox,
                                   Reads reads, Accounts accounts, Permissions permissions, EmailChannel email,
-                                  app.mikraal.platform.language.TextCatalog texts, ApplyNow apply) {
-        return new InvitationsJdbc(db, outbox, reads, accounts, permissions, email, texts, apply);
+                                  app.mikraal.platform.language.TextCatalog texts, FamilyAppLinks links, ApplyNow apply) {
+        return new InvitationsJdbc(db, outbox, reads, accounts, permissions, email, texts, links, apply);
     }
 
     @Bean
@@ -109,8 +114,9 @@ class GroupsConfiguration {
 
     @Bean
     app.mikraal.groups.api.EnrollmentSettings enrollmentSettings(@Qualifier("groupsDb") ModuleDb db, Reads reads,
-                                                                    Permissions permissions, PublicProfiles records) {
-        return new SettingsJdbc(db, reads, permissions, records);
+                                                                    Permissions permissions, PublicProfiles records,
+                                                                    FamilyAppLinks links) {
+        return new SettingsJdbc(db, reads, permissions, records, links);
     }
 
     @Bean(destroyMethod = "close")
@@ -211,8 +217,10 @@ class GroupsConfiguration {
     @Bean
     UpdatePeriodsJdbc updatePeriods(@Qualifier("groupsDb") ModuleDb db,
             @Qualifier("groupsOutbox") Outbox outbox, Reads reads, DocumentAccess access, Accounts accounts,
-            Permissions permissions, app.mikraal.platform.audit.Audit audit, JsonMapper json) {
-        return new UpdatePeriodsJdbc(db, outbox, reads, access, accounts, permissions, audit, json);
+            Permissions permissions, app.mikraal.platform.audit.Audit audit,
+            app.mikraal.platform.encryption.FieldEncryption encryption, JsonMapper json) {
+        return new UpdatePeriodsJdbc(db, outbox, reads, access, accounts, permissions, audit,
+                new FilledHealthRecords(db, encryption), json);
     }
 
     // --- Package 10: planning the next round and opening its renewal ---

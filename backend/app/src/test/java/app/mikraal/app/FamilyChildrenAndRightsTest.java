@@ -7,6 +7,7 @@ import app.mikraal.access.api.Permissions;
 import app.mikraal.access.api.Relations;
 import app.mikraal.app.testing.SeedData;
 import app.mikraal.app.testing.IntegrationTest;
+import app.mikraal.app.testing.TestSetup;
 import app.mikraal.app.testing.Tokens;
 import app.mikraal.groups.api.ComingOfAgeReview;
 import app.mikraal.platform.id.Ids;
@@ -49,6 +50,9 @@ class FamilyChildrenAndRightsTest extends IntegrationTest {
 
     @Autowired
     Clock clock;
+
+    @Autowired
+    TestSetup.RecordingEmail emails;
 
     @Autowired
     ComingOfAgeReview majorities;
@@ -305,6 +309,18 @@ class FamilyChildrenAndRightsTest extends IntegrationTest {
         // Once linked, they cannot be invited again.
         problem(submit("POST", "/v1/kraal/invitations", session("pablo", BREZO, true), "{\"invitations\":[{\"id\":\""
                 + Ids.newId() + "\",\"personId\":\"" + f.guardians().get(0) + "\",\"email\":\"x@example.com\"}]}"), 409, "conflict");
+    }
+
+    @Test
+    void the_invitation_email_opens_that_invitation_in_the_families_app_and_says_nothing_about_the_child() throws Exception {
+        Family f = registration("cubs", LocalDate.of(2017, 5, 3), 1);
+        Request guardian = newAccount();
+        UUID id = invite(f.guardians().get(0), guardian.email());
+        assertThat(emails.to(guardian.email())).singleElement().satisfies(e -> {
+            assertThat(e.text().lines()).contains("http://localhost:3000/invitaciones/" + id);
+            assertThat(e.text()).contains("Grupo Scout Brezo 214").doesNotContain("mikraal://").doesNotContain("Alba")
+                    .doesNotContain("Prueba Inventada").doesNotContain("{");
+        });
     }
 
     @Test

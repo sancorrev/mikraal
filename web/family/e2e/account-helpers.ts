@@ -56,4 +56,6 @@ export async function signedIn(page: Page, email = newEmail()) {
 
 export const BREZO = "0193f1a0-0000-7000-8000-000000000214";
 export const BREZO_ALTO = "0193f1a0-0000-7000-8000-000000000061";
+/** The link of the one below, as long as the real ones and with their characters. */
+export const RETAMA_LINK = "Retama_enlace-Inventado";
 export const RETAMA_LINK_ONLY = "0193f1a0-0000-7000-8000-000000000099";

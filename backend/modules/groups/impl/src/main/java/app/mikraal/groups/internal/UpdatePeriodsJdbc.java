@@ -37,8 +37,8 @@ import tools.jackson.databind.json.JsonMapper;
  * Package 08, second part: update periods. Which members a period touches is computed when asked (current memberships
  * in its sections), so a family that joins during the period is asked too. One answer per member and period, whoever
  * answers first; the answer of the health block "unchanged" needs the account to have opened the record during the
- * period (its {@code read} entry in the audit). Events carry identifiers only; the activities module sends the
- * reminders.
+ * period (its {@code read} entry in the audit), and is kept as "not-filled" if there was nothing in it. Events carry
+ * identifiers only; the activities module sends the reminders.
  */
 final class UpdatePeriodsJdbc implements UpdatePeriods {
 
@@ -56,10 +56,11 @@ final class UpdatePeriodsJdbc implements UpdatePeriods {
     private final Accounts accounts;
     private final Permissions permissions;
     private final Audit audit;
+    private final FilledHealthRecords healthRecords;
     private final JsonMapper json;
 
     UpdatePeriodsJdbc(ModuleDb db, Outbox outbox, Reads reads, DocumentAccess access, Accounts accounts,
-                      Permissions permissions, Audit audit, JsonMapper json) {
+                      Permissions permissions, Audit audit, FilledHealthRecords healthRecords, JsonMapper json) {
         this.db = db;
         this.outbox = outbox;
         this.reads = reads;
@@ -67,6 +68,7 @@ final class UpdatePeriodsJdbc implements UpdatePeriods {
         this.accounts = accounts;
         this.permissions = permissions;
         this.audit = audit;
+        this.healthRecords = healthRecords;
         this.json = json;
     }
 
@@ -260,7 +262,7 @@ final class UpdatePeriodsJdbc implements UpdatePeriods {
                         insert into update_confirmation (tenant_id, period_id, member_id, submission_id, blocks, account_id,
                           confirmer_person_id, capacity, confirmed_at)
                         values (?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?)""")
-                        .params(CurrentContext.tenantRequired(), periodId, m, n.id(), json.writeValueAsString(a.blocks()),
+                        .params(CurrentContext.tenantRequired(), periodId, m, n.id(), json.writeValueAsString(asKept(m, a.blocks())),
                                 account, person, person.equals(m) ? HOLDER : GUARDIAN, now)
                         .update();
                 outbox.publish(Event.of("groups.data-confirmed.v1", Map.of("updatePeriodId", periodId.toString(),
@@ -273,6 +275,12 @@ final class UpdatePeriodsJdbc implements UpdatePeriods {
             throw Reads.notFound();
         }
         return r.get(0);
+    }
+
+    /** Leaving an empty health record as it was is not the same as saying that what is in it still holds. */
+    private Blocks asKept(UUID memberId, Blocks b) {
+        return UNCHANGED.equals(b.health()) && !healthRecords.has(memberId)
+                ? new Blocks(b.data(), b.guardians(), b.documents(), NOT_FILLED) : b;
     }
 
     private static void validate(NewConfirmation n) {

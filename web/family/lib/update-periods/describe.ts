@@ -7,7 +7,7 @@ import { sectionWords } from "../health/describe";
 import { joinNames } from "../people";
 import type { ChildRecord } from "../children/types";
 import type { TogetherBlock } from "./review";
-import type { Block, BlockAnswer, PeriodMember } from "./types";
+import type { Block, HealthBlockAnswer, PeriodMember } from "./types";
 
 type T = (key: MessageKey, values?: Record<string, string | number>) => string;
 
@@ -22,8 +22,9 @@ export function blockTitle(t: T, locale: Locale, block: TogetherBlock, members: 
 
 const CHANGED = { data: "review.data.sent", guardians: "review.guardians.changed", documents: "review.documents.sent", health: "review.health.sent" } as const;
 
-/** «Sigue igual», or what happens with what changed. `mine`, the account answered it. */
-export function answerText(t: T, block: Block, answer: BlockAnswer, m: PeriodMember, mine = true) {
+/** «Sigue igual», «Sin rellenar», or what happens with what changed. `mine`, the account answered it. */
+export function answerText(t: T, block: Block, answer: HealthBlockAnswer, m: PeriodMember, mine = true) {
+  if (answer === "not-filled") return t("review.health.notFilled");
   if (answer === "unchanged") return t(block === "documents" ? "review.seen" : "review.same");
   if (!mine) return t("review.changed");
   if (block === "guardians" && m.isMe) return t("review.guardians.changedMe");

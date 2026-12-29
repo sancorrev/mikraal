@@ -89,15 +89,15 @@ export function saveDraft(sessionId: string | undefined, body: Record<string, un
   const { id, groupId, linkCode, forWhom, member: m, guardians: g, emergencyContact, memberEmail, ...rest } = body;
   if (Object.keys(rest).length > 0 || typeof id !== "string" || !UUID.test(id) || typeof groupId !== "string") throw invalid();
   if (forWhom !== "child" && forWhom !== "self") throw invalid();
-  if (linkCode !== undefined || emergencyContact !== undefined || memberEmail !== undefined) {
-    // Not asked for by these screens: link codes and «for me» come later.
+  if (emergencyContact !== undefined || memberEmail !== undefined) {
+    // Not asked for by these screens: «for me» comes later.
     throw invalid();
   }
   const data = { member: member(m), guardians: guardians(g) };
   const existing = memory.get(id);
   if (existing && existing.owner !== who) throw new Problem(404, "not-found");
   if (existing && existing.status !== "draft") throw new Problem(409, "transition-not-allowed");
-  const group = FAKE_GROUPS.find((x) => x.id === groupId && x.searchable);
+  const group = FAKE_GROUPS.find((x) => x.id === groupId && (x.searchable || (linkCode !== undefined && x.linkCode === linkCode)));
   if (!group) throw new Problem(404, "not-found");
   if (!group.enrollmentOpen) throw new Problem(409, "enrollment-closed");
   if (!existing) {

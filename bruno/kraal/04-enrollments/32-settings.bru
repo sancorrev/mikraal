@@ -29,7 +29,7 @@ script:post-response {
 
 tests {
   test("the QR comes from link.url", function () {
-    expect(res.body.link.url).to.equal("mikraal://links/" + res.body.link.code);
+    expect(res.body.link.url).to.equal("http://localhost:3000/enlaces/" + res.body.link.code);
   });
   test("the preview has exactly the public fields", function () {
     expect(Object.keys(res.body.preview)).to.eql(["id", "name", "town", "enrollmentOpen", "roundName", "sections"]);

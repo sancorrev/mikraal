@@ -43,6 +43,8 @@ import org.springframework.test.context.DynamicPropertySource;
             "mikraal.email.smtp.host=localhost", "mikraal.email.sender=x@example.com",
             "mikraal.security.issuer=" + Tokens.ISSUER, "mikraal.security.audience=" + Tokens.AUDIENCE,
             "mikraal.security.jwks=http://localhost:1/unused",
+            // The links of the emails and of the group's QR open the families app: it needs its address.
+            "mikraal.web-session.family.origin=https://familias.example.com",
             // Production only starts with published terms, not with the DRAFT (D6).
             "mikraal.terms.version=2027-01",
             // Nor with the sample texts to sign marked BORRADOR (package 06, D6): a stand-in for the reviewed ones.

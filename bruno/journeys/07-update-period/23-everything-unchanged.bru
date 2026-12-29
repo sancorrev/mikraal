@@ -44,6 +44,9 @@ tests {
   test("both answered by her", function () {
     expect(res.body.members.every((m) => m.confirmation && m.confirmation.confirmedBy.isMe)).to.equal(true);
   });
+  test("their health records were left empty, and it says so", function () {
+    expect(res.body.members.map((m) => m.confirmation.blocks.health)).to.eql(["not-filled", "not-filled"]);
+  });
 }
 
 docs {

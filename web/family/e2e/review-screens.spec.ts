@@ -49,6 +49,24 @@ shoot("31-resumen", {
     await heading(page, "¿Está todo bien?");
   },
 });
+const emptyAnswered = async (page: Page) => {
+  await answer(page, "Datos", "Sigue igual");
+  await answer(page, /Quién cuida/, "Sigue igual");
+  await answer(page, "Documentos", "Visto");
+  await sameHealth(page, "Mario");
+  await page.getByRole("link", { name: "Salud de Nora" }).click();
+  await page.getByRole("button", { name: "Dejarla sin rellenar" }).click();
+  await heading(page, ready);
+};
+shoot("31-sin-rellenar", { family: "revision-sin-ficha", at: reviewPlace, ready, then: async (page) => { await emptyAnswered(page); await top(page); } });
+shoot("31-resumen-sin-rellenar", {
+  family: "revision-sin-ficha", at: reviewPlace, ready,
+  then: async (page) => {
+    await emptyAnswered(page);
+    await page.getByRole("link", { name: "Seguir" }).click();
+    await heading(page, "¿Está todo bien?");
+  },
+});
 shoot("31-ya-respondido", { family: "revision-respondida", at: reviewPlace, ready: "Sergio ya ha respondido" });
 shoot("31-de-uno", { family: "revision-de-uno", at: reviewPlace, ready });
 shoot("31-de-quien", { family: "revision", at: `${reviewPlace}/elegir/datos`, ready: "¿De quién son los datos?" });

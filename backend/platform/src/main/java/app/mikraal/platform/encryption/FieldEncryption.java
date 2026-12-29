@@ -80,6 +80,11 @@ public class FieldEncryption {
         return new UUID(b.getLong(), b.getLong());
     }
 
+    /** Whether the field can still be decrypted, without doing it: false once its round's key is destroyed. */
+    public boolean readable(byte[] encryption) {
+        return dataKey(CurrentContext.tenantRequired(), roundOf(encryption), false).isPresent();
+    }
+
     /** Destroys the round's data key in the active group. Irreversible. */
     public void destroyKey(UUID roundId) {
         UUID tenant = CurrentContext.tenantRequired();

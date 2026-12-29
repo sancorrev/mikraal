@@ -49,6 +49,7 @@ const FAMILY_LABELS: Record<FamilyName, string> = {
   "revision-respondida": "Revisión: ya respondida",
   "revision-sin-permiso": "Revisión: sin permiso",
   "revision-titular": "Revisión: titular",
+  "revision-sin-ficha": "Revisión: salud sin rellenar",
 };
 
 /** A tool for trying the screens, in Spanish because only the team sees it. Not a designed screen. */

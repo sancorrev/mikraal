@@ -266,6 +266,12 @@ const WORLDS: Record<FamilyName, () => World> = {
   "revision-respondida": () => reviewing(NORA, MARIO),
   "revision-sin-permiso": () => ({ ...reviewing(), children: CHILDREN.map((c) => ({ ...c, myRights: ["view", "notices"] })) }),
   "revision-titular": () => ({ ...WORLDS.titular(), ...underReview() }),
+  // Nobody has filled in Nora's health record yet.
+  "revision-sin-ficha": () => {
+    const world = reviewing();
+    delete world.health[NORA];
+    return world;
+  },
   invitacion: () => ({ ...empty(), invitations: [invitation(901, BREZO, CHILDREN)] }),
   "invitacion-titular": () => ({
     ...empty(),

@@ -78,6 +78,7 @@
 .rowIconLow { min-height: 28px; }
 .tick { width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--color-morado); color: var(--color-blanco); }
 .edited { background: var(--color-lila); color: var(--color-tinta); }
+.empty { background: var(--color-gris-medio); color: var(--color-tinta); }
 .initial {
   /* Grows with big text, so the letters stay inside. */
   width: max(52px, 2.75rem); min-height: max(52px, 2.75rem); flex: none; display: flex; align-items: center; justify-content: center;

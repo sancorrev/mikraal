@@ -7,15 +7,22 @@ import { Screen } from "@/components/Screen";
 import { Button, ButtonLink, Feather, Headline, Notice, SquareLink } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
 import { groupsApi } from "@/lib/groups/client";
+import { applyPlace, type GroupRef } from "@/lib/groups/place";
 import type { GroupPublicProfile } from "@/lib/groups/types";
 import { ApiError } from "@/lib/http";
 import { useAccessState } from "@/lib/useAccessState";
-import s from "../../buscar-grupo/groups.module.css";
+import s from "../buscar-grupo/groups.module.css";
 
 type Load = { kind: "loading" } | { kind: "ready"; group: GroupPublicProfile } | { kind: "error"; message: MessageKey };
 
-/** 07 · Ficha del grupo. Only public data. With enrollment closed, no application can start, and it says why. */
-export function GroupProfile({ id }: { id: string }) {
+/**
+ * 07 · Ficha del grupo, from the search or from the group's link. Only public data. With enrollment closed, no application
+ * can start, and it says why.
+ */
+export function GroupProfile(ref: GroupRef) {
+  const linkCode = "linkCode" in ref ? ref.linkCode : undefined;
+  const groupId = "groupId" in ref ? ref.groupId : undefined;
+  const gone: MessageKey = linkCode ? "group.linkNotFound" : "group.notFound";
   const t = useT();
   const { state, failed, retry } = useAccessState(["signed-in"]);
   const [load, setLoad] = useState<Load>({ kind: "loading" });
@@ -25,16 +32,16 @@ export function GroupProfile({ id }: { id: string }) {
     if (!state) return;
     let live = true;
     setLoad({ kind: "loading" });
-    groupsApi.profile(id).then(
+    (linkCode ? groupsApi.openLink(linkCode) : groupsApi.profile(groupId!)).then(
       (group) => live && setLoad({ kind: "ready", group }),
       (e) =>
         live &&
-        setLoad({ kind: "error", message: e instanceof ApiError && e.code === "not-found" ? "group.notFound" : errorMessage(e) }),
+        setLoad({ kind: "error", message: e instanceof ApiError && e.code === "not-found" ? gone : errorMessage(e) }),
     );
     return () => {
       live = false;
     };
-  }, [id, state, attempt]);
+  }, [linkCode, groupId, gone, state, attempt]);
 
   useEffect(() => {
     if (failed !== undefined) setLoad({ kind: "error", message: errorMessage(failed) });
@@ -58,7 +65,7 @@ export function GroupProfile({ id }: { id: string }) {
         load.kind === "error" ? (
           <>
             <Notice>{t(load.message)}</Notice>
-            {load.message !== "group.notFound" && (
+            {load.message !== gone && (
               <Button kind="quiet" onClick={() => (state ? setAttempt((a) => a + 1) : retry())}>{t("common.retry")}</Button>
             )}
           </>
@@ -66,7 +73,7 @@ export function GroupProfile({ id }: { id: string }) {
           <>
             {group && !open && <Notice live={false}>{t("group.closedExplained")}</Notice>}
             {open ? (
-              <ButtonLink href={`/solicitud/nueva?grupo=${encodeURIComponent(id)}`} arrow>{t("group.apply")}</ButtonLink>
+              <ButtonLink href={applyPlace(group!.id, ref)} arrow>{t("group.apply")}</ButtonLink>
             ) : (
               <Button kind="disabled">{load.kind === "loading" ? t("common.busy") : t("group.closed")}</Button>
             )}

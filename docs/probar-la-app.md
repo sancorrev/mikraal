@@ -148,13 +148,14 @@ Una vez dentro, la sesión dura **30 días**, uses la app o no. Puedes cerrarla 
 | Sí | Aún no |
 |---|---|
 | Crear cuenta, entrar y cerrar sesión, aquí o en todos los dispositivos | Renovación y avisos: el inicio lleva a una pantalla que lo dice |
-| Buscar grupo y pedir plaza para un hijo | «Para mí», «Ya estoy dentro» y escanear el QR |
+| Buscar grupo y pedir plaza para un hijo | «Para mí» y «Ya estoy dentro» |
 | Cerrar la app a mitad y seguir donde estabas | Cambiar la contraseña desde la app |
 | Inicio con lo pendiente, ficha de cada hijo y sus documentos | |
 | Entregar un documento, verlo en revisión y retirarlo | |
 | Leer y firmar por uno o varios hijos, y descargar la copia | |
 | Cambiar tus datos y el idioma | |
-| Aceptar o rechazar una invitación, y cambiar de grupo | Abrir la invitación desde el enlace del correo |
+| Abrir una invitación desde su correo (<http://localhost:8025>), aceptarla o rechazarla, y cambiar de grupo | |
+| Abrir el enlace de un grupo, aunque no salga en el buscador, y pedir plaza desde ahí | Escanear su QR desde la app |
 | Llevar tu propia ficha y decidir quién actúa por ti | |
 | Rellenar la ficha de salud, cambiarla y ver quién la ha abierto | Que el kraal responda desde su web: de momento, solo por la API |
 | Pedir un cambio de datos, también de domicilio para varios hijos | Lo mismo |

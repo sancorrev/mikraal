@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { BREZO, BREZO_ALTO, recordRequests, setScenario } from "./account-helpers";
+import { BREZO, BREZO_ALTO, recordRequests, RETAMA_LINK, setScenario } from "./account-helpers";
 import {
   adjust,
   CARLA,
@@ -73,6 +73,29 @@ async function reachReview(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await signedInAsCarla(page);
+});
+
+test("reached through its link, the application carries it, and going back returns to it", async ({ page }) => {
+  const sent = recordRequests(page);
+  await page.goto(`/enlaces/${RETAMA_LINK}`);
+  await page.getByRole("link", { name: "Pedir plaza" }).click();
+  await page.waitForURL("**/solicitud/para-quien");
+  await next(page);
+  await page.waitForURL("**/solicitud/nombre");
+  await fillName(page);
+  await next(page);
+  await page.waitForURL("**/solicitud/fecha");
+  await setMay14th2014(page);
+  await next(page);
+  await page.waitForURL("**/solicitud/tutores");
+  await expect.poll(() => sent.filter((r) => r.url.endsWith("/v1/family/enrollments")).length).toBeGreaterThan(0);
+  const draft = JSON.parse(sent.find((r) => r.url.endsWith("/v1/family/enrollments"))!.body);
+  expect(draft.linkCode).toBe(RETAMA_LINK);
+  await page.goto("/solicitud/para-quien");
+  // Once the draft is read from the device.
+  await expect(page.getByRole("link", { name: "Volver" })).toHaveAttribute("href", `/enlaces/${RETAMA_LINK}`);
+  await page.getByRole("link", { name: "Volver" }).click();
+  await page.waitForURL(`**/enlaces/${RETAMA_LINK}`);
 });
 
 test("the whole application, from «Pedir plaza» to «Solicitud enviada», as in the contract", async ({ page }) => {

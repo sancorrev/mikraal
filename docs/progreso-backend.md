@@ -223,7 +223,7 @@ Si un push se da por perdido, lo que no se puede silenciar sale por correo aunqu
 **Sin probar contra el servicio real:** Web Push solo se ha probado contra un servidor simulado, nunca contra Google,
 Mozilla, Apple ni Microsoft (S182). Faltan las claves VAPID y verificar la lista de servicios (S183).
 
-**Pendiente:** los enlaces `mikraal://` de las invitaciones y de los grupos no abren una PWA (S185).
+**Enlaces:** los de las invitaciones y de los grupos ya abren la app (S185, resuelto el 29 dic 2026).
 
 **Resultados (28 dic 2026):** backend 536 pruebas, sin fallos ni saltadas; contratos 7 y herramientas de Bruno 4; `make up`
 y `make seed` bien; `make bruno` dos veces seguidas, 354 peticiones y 607 comprobaciones cada una; cobertura 155 de 155

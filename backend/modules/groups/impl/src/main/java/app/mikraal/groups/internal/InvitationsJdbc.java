@@ -53,10 +53,11 @@ class InvitationsJdbc implements Invitations {
     private final Permissions permissions;
     private final EmailChannel email;
     private final TextCatalog texts;
+    private final FamilyAppLinks links;
     private final ApplyNow apply;
 
     InvitationsJdbc(ModuleDb db, Outbox outbox, Reads reads, Accounts accounts, Permissions permissions, EmailChannel email,
-                     TextCatalog texts, ApplyNow apply) {
+                     TextCatalog texts, FamilyAppLinks links, ApplyNow apply) {
         this.db = db;
         this.outbox = outbox;
         this.reads = reads;
@@ -64,6 +65,7 @@ class InvitationsJdbc implements Invitations {
         this.permissions = permissions;
         this.email = email;
         this.texts = texts;
+        this.links = links;
         this.apply = apply;
     }
 
@@ -206,7 +208,7 @@ class InvitationsJdbc implements Invitations {
                 .params(n.id(), sha256(forWhom)).update();
         // The recipient may not have an account yet: Spanish, the reference language.
         emails.add(new EmailChannel.Email(forWhom, texts.text(CATALOG, "subject", Language.ES_ES),
-                texts.text(CATALOG, "body", Language.ES_ES, group, n.id().toString())));
+                texts.text(CATALOG, "body", Language.ES_ES, group, links.invitation(n.id()))));
         return view(search(n.id()).orElseThrow());
     }
 

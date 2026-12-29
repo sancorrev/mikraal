@@ -16,6 +16,7 @@ import {
   signInAtProvider,
   signUpAtProvider,
 } from "./helpers";
+import { linkOf } from "../../e2e-support/group";
 
 // Package 02 with D8: the app against the real backend, Keycloak and Mailpit of the local environment.
 
@@ -132,8 +133,7 @@ test("a new person: account, closing the app halfway, their details, group, appl
   for (const a of own) expect(a).not.toMatch(/eyJ|token|example\.com|Nora|Carla/);
 });
 
-test("arriving by a group's link, it is kept while signing up, even closing the app halfway", async ({ page }) => {
-  // The id as the group's link would carry it.
+test("arriving by a group's page, it is kept while signing up, even closing the app halfway", async ({ page }) => {
   const other = await page.context().browser()!.newContext({ baseURL: "http://localhost:3000" });
   const ana = await other.newPage();
   await ana.goto("/");
@@ -156,6 +156,25 @@ test("arriving by a group's link, it is kept while signing up, even closing the 
   await fillDetails(page);
   await expect(page).toHaveURL(new RegExp(`/grupos/${brezo}$`));
   await expect(page.getByRole("link", { name: "Pedir plaza" })).toBeVisible();
+});
+
+test("the link a group gives opens its page after signing up, and a place can be asked for although it is not in the search", async ({ page }) => {
+  // Drago only shows through its link, which is what its QR carries.
+  const link = await linkOf("Drago 77");
+  await page.goto(link);
+  await expect(page).toHaveURL(/\/entrar\?volver=/);
+  await expect(page.getByText("Drago")).toHaveCount(0);
+  await page.getByRole("button", { name: "Crear una cuenta" }).click();
+  await signUpAtProvider(page);
+  await fillDetails(page);
+  await expect(page).toHaveURL(link);
+  await expect(page.getByRole("heading", { name: /Drago 77/ })).toBeVisible();
+  await page.getByRole("link", { name: "Pedir plaza" }).click();
+  await expect(page).toHaveURL(/\/solicitud\/para-quien$/);
+  await page.getByRole("button", { name: "Seguir" }).click();
+  await expect(page).toHaveURL(/\/solicitud\/nombre$/);
+  await page.goto(`${link.slice(0, -4)}AAAA`);
+  await expect(page.getByText("Este enlace ya no vale. Pide al grupo uno nuevo.")).toBeVisible();
 });
 
 test("arriving by an invitation's link, it is kept while signing in, even closing the app halfway", async ({ page }) => {

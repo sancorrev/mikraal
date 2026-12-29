@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { invitedHolder, invitedMother, newFamily } from "../../e2e-support/group";
-import { moveClock, readableStorage, resetClock, signInAtProvider } from "./helpers";
+import { lastEmail, moveClock, readableStorage, resetClock, signInAtProvider } from "./helpers";
 
 // Packages 02 and 03: Familia, the sessions, the invitations, the active group and one's own record, against the real
 // backend and the real provider. Each test makes up its own people, so the seed can be in any state.
@@ -31,9 +31,12 @@ async function nothingKept(page: Page, personal: string[]) {
 test.beforeAll(() => resetClock());
 test.afterEach(() => resetClock());
 
-test("an invitation, from its link and without a session: signing in comes back to it, and accepting joins the group", async ({ page }) => {
+test("an invitation, from the link of its email and without a session: signing in comes back to it, and accepting joins the group", async ({ page }) => {
   const { email, surnames, child, invitation } = await invitedMother("Brezo 214", "Abril");
-  await page.goto(`/invitaciones/${invitation}`);
+  const { link, text } = await lastEmail(page, email, "Invitación a mikraal");
+  expect(text).not.toContain(child);
+  await page.goto(link);
+  await expect(page).toHaveURL(/^http:\/\/localhost:3000\//);
   await expect(page).toHaveURL(/\/entrar\?volver=/);
   // Before knowing who it is, nothing of the invitation is told.
   await expect(page.getByText(/Brezo|Abril/)).toHaveCount(0);

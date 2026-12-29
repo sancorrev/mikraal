@@ -34,6 +34,9 @@ mikraal:
     privacy-url: https://mikraal.app/legal/privacy
     allow-draft: false
   groups:
+    # The families app, for the link of the invitation email and that of the group with its QR (S185): the same address as
+    # its browser sessions. Each environment gives it, https and without a path; the backend does not start without it.
+    family-app-origin: ${mikraal.web-session.family.origin}
     consents:
       # Texts to read and sign shipped with the backend (package 06). The samples carry BORRADOR (D6): with any of
       # them the backend does not start unless drafts are allowed. Production points this to the reviewed texts.

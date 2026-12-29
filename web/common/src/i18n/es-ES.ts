@@ -69,6 +69,7 @@ export const esES = {
   "group.closed": "Plazo cerrado",
   "group.closedExplained": "Ahora no se puede pedir plaza en este grupo. Cuando abra el plazo, podrás hacerlo desde aquí.",
   "group.notFound": "Este grupo no está disponible. Pídele su enlace o su QR.",
+  "group.linkNotFound": "Este enlace ya no vale. Pide al grupo uno nuevo.",
   "common.retry": "Intentarlo otra vez",
 
   "provisional.title": "Pronto, aquí",
@@ -851,6 +852,7 @@ export const esES = {
   "review.guardians.changedMe": "Ha cambiado. Puedes cambiarlo en tu ficha.",
   "review.health.apartMe": "Se confirma aparte, abriendo la ficha.",
   "review.health.leave": "Dejarla sin rellenar",
+  "review.health.notFilled": "Sin rellenar",
   "review.summary.helpMe": "Es lo que verá el grupo.",
   "review.answeredBy": "{name} ya ha respondido, el {date}",
   "review.answeredByMe": "Ya has respondido, el {date}",

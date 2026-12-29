@@ -1,3 +1,4 @@
+import { groupPlace, refOf } from "./groups/place";
 import { ApiError } from "./http";
 
 /** Why the person is asked to sign in, in the address of /entrar. Nothing personal. */
@@ -13,8 +14,8 @@ export function signInAddress(reason?: SignInReason, returnTo?: string) {
 
 /** The page being looked at, as one to come back to: only a path. «Pedir plaza» carries the group apart. */
 export function herePath() {
-  const group = location.pathname === "/solicitud/nueva" ? new URLSearchParams(location.search).get("grupo") : null;
-  return group ? `/grupos/${encodeURIComponent(group)}` : location.pathname;
+  const group = location.pathname === "/solicitud/nueva" ? refOf(new URLSearchParams(location.search)) : undefined;
+  return group ? groupPlace(group) : location.pathname;
 }
 
 /**

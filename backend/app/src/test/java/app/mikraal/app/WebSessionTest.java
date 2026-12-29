@@ -222,6 +222,16 @@ class WebSessionTest extends IntegrationTest {
         assertThat(state(b).path("returnTo").asString()).isEqualTo("/grupos/" + SeedData.group("brezo"));
     }
 
+    /** Its code is Base64 for addresses: capitals, and hyphens or underscores anywhere. */
+    @Test
+    void the_link_of_a_group_is_kept_whatever_its_code() throws Exception {
+        for (String code : List.of("Abc_DEF-ghiJKL012345xy", "-Abc_DEFghiJKL0123456_", "__--AAAAAAAAAAAAAAAA--")) {
+            Browser b = browser();
+            b.submit(b.navigate(start(b, "sign-in", "/enlaces/" + code)), credentials(ANA));
+            assertThat(state(b).path("returnTo").asString()).isEqualTo("/enlaces/" + code);
+        }
+    }
+
     @Test
     void the_browser_only_gets_an_opaque_identifier_that_changes_when_signing_in() throws Exception {
         Browser b = signIn(browser(), ANA);

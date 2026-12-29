@@ -3,12 +3,12 @@
 import { useSearchParams } from "next/navigation";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import type { Answers } from "@/lib/update-periods/review";
-import type { Block, BlockAnswer } from "@/lib/update-periods/types";
+import type { Block, HealthBlockAnswer } from "@/lib/update-periods/types";
 
 interface Reviews {
   /** By period. */
   reviews: Record<string, Answers>;
-  answer: (periodId: string, memberIds: readonly string[], block: Block, value: BlockAnswer | undefined) => void;
+  answer: (periodId: string, memberIds: readonly string[], block: Block, value: HealthBlockAnswer | undefined) => void;
 }
 const ReviewContext = createContext<Reviews>({ reviews: {}, answer: () => undefined });
 
@@ -34,7 +34,7 @@ export function useReview(periodId: string) {
   const { reviews, answer } = useContext(ReviewContext);
   return {
     answers: reviews[periodId] ?? NOTHING,
-    answer: (memberIds: readonly string[], block: Block, value: BlockAnswer | undefined) => answer(periodId, memberIds, block, value),
+    answer: (memberIds: readonly string[], block: Block, value: HealthBlockAnswer | undefined) => answer(periodId, memberIds, block, value),
   };
 }
 
