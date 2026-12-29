@@ -25,7 +25,7 @@ export const repeatedEmails = (written: readonly string[]): string[] => {
   return [...new Set(all.filter((one, at) => all.indexOf(one) !== at))];
 };
 
-/** The invitations of several records, once each. */
+/** The invitations of several records, once each. A record only has them for whoever manages families. */
 export const invitationsIn = (records: readonly MemberRecord[]): Invitation[] => [
-  ...new Map(records.flatMap(({ invitations }) => invitations).map((one) => [one.id, one])).values(),
+  ...new Map(records.flatMap(({ invitations = [] }) => invitations).map((one) => [one.id, one])).values(),
 ];

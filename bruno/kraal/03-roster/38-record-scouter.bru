@@ -1,0 +1,33 @@
+meta {
+  name: A scouter opens a record without addresses or reasons (Raúl)
+  type: http
+  seq: 38
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{id_lucia}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq Lucía
+  res.body.guardians: isDefined
+  res.body.invitations: isUndefined
+  res.body.rightsHistory: isUndefined
+}
+
+tests {
+  test("no address reaches them", function () {
+    expect(JSON.stringify(res.body)).to.not.contain("@");
+  });
+}
+
+docs {
+  Permissions: whoever does not invite nor change rights gets neither the invitations, which have addresses, nor the reasons of the changes. Both are absent, not empty. Package 03.
+}

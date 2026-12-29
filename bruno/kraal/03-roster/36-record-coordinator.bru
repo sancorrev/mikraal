@@ -1,0 +1,26 @@
+meta {
+  name: The coordination sees the invitations and the rights history (Marta)
+  type: http
+  seq: 36
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{member_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.invitations.length: eq 1
+  res.body.rightsHistory.length: eq 3
+  res.body.rightsHistory[0].reason: eq Made-up custody ruling
+}
+
+docs {
+  The group coordination invites and changes rights: they get both, with the rights each guardian started with. Package 03.
+}

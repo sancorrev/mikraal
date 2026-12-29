@@ -11,7 +11,6 @@ import { openAreas, REQUEST_AREAS } from "@/lib/requests/areas";
 import { roster } from "@/lib/roster";
 import type { MemberRecord, RecordGuardian } from "@/lib/roster/types";
 import { useResource } from "@/lib/use-resource";
-import { managesFamilies } from "@/lib/workspace/offers";
 import { DoneNotice } from "../DoneNotice";
 import { Facts, type Fact } from "../Facts";
 import { PersonInvitation } from "../families/PersonInvitation";
@@ -41,18 +40,17 @@ export function MemberPage({ id }: { id: string }) {
 
 function Loaded({ member, onChanged }: { member: MemberRecord; onChanged: () => void }) {
   const t = useTexts();
-  const { workspace } = useFrame();
   const [done, setDone] = useState<string>();
-  const people = managesFamilies(workspace) ? peopleOfRecord(member) : [];
-  /** What whoever manages families can do for somebody to have an account. */
+  const { invitations } = member;
+  /** What whoever manages families can do for somebody to have an account. Only they are given the invitations. */
   const invitationOf = (personId: string) => {
-    const person = people.find(({ id }) => id === personId);
-    if (!person) return null;
+    const person = peopleOfRecord(member).find(({ id }) => id === personId);
+    if (!invitations || !person) return null;
     return (
       <PersonInvitation
         person={person}
         sees={personId === member.id ? [] : [`${member.name} ${member.surnames}`]}
-        invitations={member.invitations}
+        invitations={invitations}
         onDone={(text) => {
           setDone(text);
           onChanged();

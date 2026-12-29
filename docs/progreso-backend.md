@@ -31,6 +31,25 @@ fuera del repositorio, un `~/.gradle/init.d/mirror.gradle` que antepone el espej
 
 ---
 
+## 03 · La ficha del kraal, sin correos ni motivos de custodia para quien no los gestiona (29 dic 2026, hecha)
+
+`GET /v1/kraal/members/{id}` daba a cualquiera que abriese la ficha, también a monitores y a la coordinación de una sección, los
+correos de las invitaciones y el motivo de cada cambio de derechos, que puede hablar de custodia. La web no los enseñaba, pero
+llegaban al navegador (S385).
+
+| Quién | `invitations` | `rightsHistory` | Permiso |
+|---|---|---|---|
+| Coordinación de grupo | Sí | Sí | `manage_families` en el grupo y `manage_rights` en el educando |
+| Secretaría | Sí | No | `manage_families` en el grupo |
+| Coordinación de sección y monitores | No | No | — |
+
+- Lo decide el módulo (`RosterJdbc`), con los permisos que ya existían para invitar y para cambiar derechos, en una sola consulta a
+  OpenFGA. A quien no le toca, el campo no le llega: ni vacío ni con un aviso.
+- En el contrato los dos campos dejan de ser obligatorios. La web del kraal se despliega a la vez, así que no hace falta otra versión.
+- Nadie pierde lo que necesita: los tutores, lo que puede hacer cada uno y si tienen cuenta siguen llegando a todos.
+- Prueba: `the_record_gives_the_addresses_and_the_custody_reasons_only_to_whoever_manages_them`, que incluye otro grupo. Bruno:
+  `kraal/03-roster/17`, `36`, `38` y `39`.
+
 ## Acceso: páginas del proveedor (28 dic 2026)
 
 El backend no cambia: sigue hablando OIDC estándar. Lo nuevo vive en `infra/local/keycloak/extension`, que Gradle compila como

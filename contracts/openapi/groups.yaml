@@ -197,7 +197,9 @@ paths:
       x-package: "03"
       tags: [groups]
       summary: A member's record for the kraal, with guardians, invitations and rights history
-      description: Outside the sections the person sees, it answers as if it did not exist (404 `not-found`).
+      description: |
+        Outside the sections the person sees, it answers as if it did not exist (404 `not-found`).
+        The invitations and the rights history only come for whoever manages them; for everybody else they are absent.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
@@ -2319,7 +2321,7 @@ components:
     MemberRecord:
       x-public: kraal
       type: object
-      required: [id, name, surnames, birthDate, adult, guardians, invitations, rightsHistory, version]
+      required: [id, name, surnames, birthDate, adult, guardians, version]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -2330,8 +2332,8 @@ components:
         adult: { type: boolean }
         holder: { $ref: "#/components/schemas/HolderStatus" }
         guardians: { type: array, items: { $ref: "#/components/schemas/RecordGuardian" } }
-        invitations: { type: array, items: { $ref: "#/components/schemas/KraalInvitation" } }
-        rightsHistory: { type: array, items: { $ref: "#/components/schemas/RightsChangeDone" } }
+        invitations: { type: array, items: { $ref: "#/components/schemas/KraalInvitation" }, description: Only for whoever may invite (secretary and group coordination); it has addresses. Absent for everybody else }
+        rightsHistory: { type: array, items: { $ref: "#/components/schemas/RightsChangeDone" }, description: Only for whoever may change the rights (group coordination); the reasons may speak of custody. Absent for everybody else }
         address: { $ref: "#/components/schemas/Address" }
         phone: { type: string }
         school: { type: string }

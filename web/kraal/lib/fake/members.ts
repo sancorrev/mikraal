@@ -3,8 +3,8 @@ import { rosterDocuments } from "./member-documents";
 import { FakeProblem, isReached, ok, type FakeRequest, type Operation, type Operations } from "./operation";
 import { FAKE_PEOPLE, FAKE_SECTIONS } from "./people";
 
-/** Somebody of the invented roster: what their record says. */
-export type FakeMember = Schemas["MemberRecord"];
+/** Somebody of the invented roster: what their whole record says. */
+export type FakeMember = Schemas["MemberRecord"] & Required<Pick<Schemas["MemberRecord"], "invitations" | "rightsHistory">>;
 
 /** The same people as in the documents: their ids go from 60. */
 const id = (n: number) => `0193f1a0-0000-7000-8000-0000000d00${n}`;
@@ -144,7 +144,13 @@ const record: Operation = (request) => {
   const found = membersOf(request).find(({ id }) => id === request.id);
   if (!found) throw new FakeProblem(404, "not-found");
   const pending = request.world.dataChanges.find(({ memberId, status }) => memberId === found.id && status === "submitted");
-  return ok<Schemas["MemberRecord"]>({ ...found, pendingDataChangeId: pending?.id });
+  const { reach } = FAKE_PEOPLE[request.persona];
+  return ok<Schemas["MemberRecord"]>({
+    ...found,
+    invitations: reach.families && found.invitations,
+    rightsHistory: reach.rights && found.rightsHistory,
+    pendingDataChangeId: pending?.id,
+  });
 };
 
 export const memberOperations: Operations = {

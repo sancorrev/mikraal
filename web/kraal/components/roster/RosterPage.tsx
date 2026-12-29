@@ -185,7 +185,7 @@ const columns = (t: ReturnType<typeof useTexts>): Column<RosterMember>[] => [
   {
     id: "documents",
     header: t("roster.documents"),
-    width: 8,
+    width: 9,
     // Without a number, the server has not said how they are: neither does this.
     cell: ({ pendingDocuments: count }) =>
       count === undefined ? null : count === 0 ? (
@@ -197,7 +197,7 @@ const columns = (t: ReturnType<typeof useTexts>): Column<RosterMember>[] => [
   {
     id: "app",
     header: t("roster.app"),
-    width: 11.5,
+    width: 10.5,
     cell: (member) => {
       const { kind, label } = APP[appAccess(member)];
       return <StatusChip kind={kind} label={t(label)} />;

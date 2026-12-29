@@ -19,8 +19,9 @@ assert {
   res.body.guardians.length: eq 2
   res.body.invitations.length: eq 0
   res.body.adult: eq false
+  res.body.rightsHistory: isUndefined
 }
 
 docs {
-  Guardians with their rights, invitations and rights history. Package 03.
+  Guardians with their rights, and the invitations, because the secretary invites. The rights history is only for the group coordination, who changes the rights: its reasons may speak of custody. Package 03.
 }

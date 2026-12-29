@@ -36,6 +36,10 @@ public interface Roster {
                        Instant in) {
     }
 
+    /**
+     * The invitations have addresses: null unless the person manages families. The history has the reasons, which may
+     * speak of custody: null unless they manage the member's rights.
+     */
     record Details(Member member, LocalDate birthDate, String inGroupSince, List<Invitations.View> invitations,
                  List<ChangeDone> history, MemberDataChanges.Current data, long version) {
     }

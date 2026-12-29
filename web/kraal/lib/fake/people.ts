@@ -17,6 +17,8 @@ interface Reach {
   periods?: true;
   /** Whether they invite the families and see who asks to be linked. */
   families?: true;
+  /** Whether they change what each guardian can do. */
+  rights?: true;
   /** Areas with no screen yet: only their number. */
   others: readonly Schemas["SummaryArea"][];
 }
@@ -62,6 +64,7 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
       dataChanges: "all",
       periods: true,
       families: true,
+      rights: true,
       others: [
         { key: "renewal-not-continuing", count: 1, oldestSince: "2026-11-04T18:20:00Z", inbox: { name: "renewal-not-continuing", filter: {} } },
       ],

@@ -3,6 +3,7 @@ package app.mikraal.groups.internal;
 import app.mikraal.access.api.Accounts;
 import app.mikraal.access.api.FgaObject;
 import app.mikraal.access.api.Permissions;
+import app.mikraal.access.api.Permissions.Check;
 import app.mikraal.access.api.Relations;
 import app.mikraal.access.api.Forbidden;
 import app.mikraal.groups.api.Roster;
@@ -97,7 +98,7 @@ class RosterJdbc implements Roster {
     public Details details(UUID memberId) {
         UUID account = CurrentContext.accountId().orElseThrow(Forbidden::new);
         CurrentContext.tenantRequired();
-        return db.tx().inGroup(() -> visibleRecord(account, memberId));
+        return db.tx().inGroup(() -> recordFor(account, memberId));
     }
 
     @Override
@@ -109,8 +110,11 @@ class RosterJdbc implements Roster {
         UUID account = CurrentContext.accountId().orElseThrow(Forbidden::new);
         CurrentContext.tenantRequired();
         db.tx().inGroup(() -> {
-            visibleRecord(account, memberId);
-            permissions.require(account, Relations.MANAGE_RIGHTS, FgaObject.member(memberId));
+            reads.person(memberId).orElseThrow(Reads::notFound);
+            Access access = access(account, memberId);
+            if (!access.managesRights()) {
+                throw new Forbidden();
+            }
             // Adult and holder of their record: they decide, not the coordinator nor the custody document.
             if (reads.holderOf(memberId).isPresent()) {
                 throw new BusinessError("rights-decided-by-holder", 409);
@@ -172,19 +176,33 @@ class RosterJdbc implements Roster {
 
     // --- Helpers ----------------------------------------------------------------------------------------------
 
+    /** What somebody who can open a record manages of it. */
+    private record Access(boolean managesFamilies, boolean managesRights) {
+    }
+
     /** Outside what the person sees, it responds as if it did not exist. */
-    private Details visibleRecord(UUID account, UUID memberId) {
-        Reads.Person p = reads.person(memberId).orElseThrow(Reads::notFound);
-        if (!permissions.can(account, Relations.VIEW_IN_KRAAL, FgaObject.member(memberId))) {
+    private Access access(UUID account, UUID memberId) {
+        Check view = new Check(Relations.VIEW_IN_KRAAL, FgaObject.member(memberId));
+        Check families = new Check(Relations.MANAGE_FAMILIES, FgaObject.group(CurrentContext.tenantRequired()));
+        Check rights = new Check(Relations.MANAGE_RIGHTS, FgaObject.member(memberId));
+        Set<Check> allowed = permissions.allowed(account, List.of(view, families, rights));
+        if (!allowed.contains(view)) {
             throw Reads.notFound();
         }
+        return new Access(allowed.contains(families), allowed.contains(rights));
+    }
+
+    private Details recordFor(UUID account, UUID memberId) {
+        Reads.Person p = reads.person(memberId).orElseThrow(Reads::notFound);
+        Access access = access(account, memberId);
         List<Reads.CurrentGuardian> guardians = reads.guardians(memberId);
         List<UUID> people = new ArrayList<>();
         people.add(memberId);
         guardians.forEach(t -> people.add(t.guardianId()));
         Member e = member(p, accountsOf(people), documentData.membership(p.id()).map(documentData::items).orElse(List.of()));
-        return new Details(e, p.birthDate(), reads.inGroupSince(memberId), invitations.ofPeople(people),
-                history(memberId), reads.currentData(memberId), p.version());
+        return new Details(e, p.birthDate(), reads.inGroupSince(memberId),
+                access.managesFamilies() ? invitations.ofPeople(people) : null,
+                access.managesRights() ? history(memberId) : null, reads.currentData(memberId), p.version());
     }
 
     private Member member(Reads.Person p, Map<UUID, UUID> withAccount, List<DocumentData.Item> documents) {

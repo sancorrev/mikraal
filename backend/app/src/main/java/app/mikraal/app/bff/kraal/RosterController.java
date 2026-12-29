@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -159,11 +160,16 @@ class RosterController {
                 e.adult(), holder(e.holder()),
                 e.guardians().stream().map(t -> new RecordGuardian(t.personId(), t.name(), t.surnames(), t.relationship(),
                         t.contactOrder(), t.rights(), t.holderDecides(), t.appState())).toList(),
-                f.invitations().stream().map(RosterController::invitation).toList(),
-                f.history().stream().map(h -> new RightsChangeDone(h.guardianId(), h.before(), h.after(), h.origin(),
-                        h.reason(), h.byAccountId(), h.in())).toList(),
+                ifGiven(f.invitations(), RosterController::invitation),
+                ifGiven(f.history(), h -> new RightsChangeDone(h.guardianId(), h.before(), h.after(), h.origin(),
+                        h.reason(), h.byAccountId(), h.in())),
                 address(f.data().data().address()), f.data().data().phone(), f.data().data().school(),
                 f.data().outsideSectionAge(), f.data().pendingChangeId(), f.version());
+    }
+
+    /** What the module does not give this person is absent, not empty. */
+    private static <T, R> List<R> ifGiven(List<T> given, Function<T, R> each) {
+        return given == null ? null : given.stream().map(each).toList();
     }
 
     private static KraalInvitation invitation(Invitations.View v) {

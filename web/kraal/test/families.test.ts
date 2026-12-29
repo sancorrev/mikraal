@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Schemas } from "@/lib/api/client";
 import { isEmail, lastInvitation, openInvitation, repeatedEmails } from "@/lib/families/inviting";
 import { peopleOf } from "@/lib/families/people";
+import type { PersonaId } from "@/lib/fake/simulation";
 import type { Invitation } from "@/lib/families/types";
 import type { RosterMember } from "@/lib/roster/types";
 import { uuidv7 } from "@/lib/uuid";
@@ -13,7 +14,7 @@ const JAVIER = "0193f1a0-0000-7000-8000-0000000e0001";
 const ANA = "0193f1a0-0000-7000-8000-0000000e0000";
 
 const roster = (world = newWorld()) => ask<Schemas["Roster"]>("GET", "/v1/kraal/members", { world }).members;
-const recordOf = (id: string, world: ReturnType<typeof newWorld>) => ask<Schemas["MemberRecord"]>("GET", `/v1/kraal/members/${id}`, { world });
+const recordOf = (id: string, world: ReturnType<typeof newWorld>, persona?: PersonaId) => ask<Schemas["MemberRecord"]>("GET", `/v1/kraal/members/${id}`, { world, persona });
 
 describe("who can have an account", () => {
   const child = (id: string, name: string, guardians: RosterMember["guardians"], more: Partial<RosterMember> = {}): RosterMember => ({ id, name, surnames: "Prueba", adult: false, guardians, ...more });
@@ -65,7 +66,7 @@ describe("the invented server, as the contract says", () => {
     const world = newWorld();
     const first = invite(world, ROSA);
     const second = invite(world, ROSA, "corregida@example.com");
-    const { invitations, guardians } = recordOf(VEGA, world);
+    const { invitations = [], guardians } = recordOf(VEGA, world);
     expect(invitations.find(({ id }) => id === first.id)?.status).toBe("cancelled");
     expect(openInvitation(invitations, ROSA)?.email).toBe("corregida@example.com");
     expect(guardians[0]?.appState).toBe("invitation-sent");
@@ -78,6 +79,17 @@ describe("the invented server, as the contract says", () => {
     const body = { invitations: [JAVIER, ANA].map((personId) => ({ id: uuidv7(), personId, email: "x@example.com" })) };
     expect(refusal(() => ask("POST", "/v1/kraal/invitations", { world, body }))).toBe("conflict");
     expect(recordOf("0193f1a0-0000-7000-8000-0000000d0060", world).invitations).toHaveLength(1);
+  });
+  it("the addresses come with the record only for whoever invites, and the reasons for whoever changes the rights", () => {
+    const LUCIA = "0193f1a0-0000-7000-8000-0000000d0060";
+    const given = (persona: PersonaId) => {
+      const { invitations, rightsHistory } = recordOf(LUCIA, newWorld(), persona);
+      return [invitations !== undefined, rightsHistory !== undefined];
+    };
+    expect(given("group-coordinator")).toEqual([true, true]);
+    expect(given("secretary")).toEqual([true, false]);
+    expect(given("section-coordinator")).toEqual([false, false]);
+    expect(given("scouter")).toEqual([false, false]);
   });
   it("answering a request twice is answering it once, and only for whoever manages families", () => {
     const world = newWorld();

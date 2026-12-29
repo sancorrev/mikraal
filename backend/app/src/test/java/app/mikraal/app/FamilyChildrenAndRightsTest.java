@@ -495,6 +495,46 @@ class FamilyChildrenAndRightsTest extends IntegrationTest {
     }
 
     @Test
+    void the_record_gives_the_addresses_and_the_custody_reasons_only_to_whoever_manages_them() throws Exception {
+        Family f = registration("troop", LocalDate.of(2013, 9, 4), 2);
+        String email = "fam-" + f.member().toString().substring(24) + "@example.com";
+        String reason = "Made-up custody ruling 7/2026";
+        invite(f.guardians().get(0), email);
+        HttpResponse<String> changed = rights(session("marta", BREZO, true), f.member(), f.guardians().get(1), "[\"notices\"]", reason);
+        assertThat(read(changed).path("rightsHistory").get(0).path("reason").asString()).isEqualTo(reason);
+        String path = "/v1/kraal/members/" + f.member();
+
+        // The group coordination manages both.
+        JsonNode marta = read(get(path, session("marta", BREZO, true)));
+        assertThat(names(marta.path("invitations"), "email")).containsExactly(email);
+        assertThat(names(marta.path("rightsHistory"), "reason")).contains(reason);
+        // The secretary invites, but does not change rights.
+        HttpResponse<String> pablo = get(path, session("pablo", BREZO, true));
+        assertThat(names(read(pablo).path("invitations"), "email")).containsExactly(email);
+        assertThat(read(pablo).has("rightsHistory")).isFalse();
+        assertThat(pablo.body()).doesNotContain(reason);
+        // The section coordination and the scouters: who the guardians are, what each one can do and whether they use the app.
+        for (String who : List.of("irene", "raul")) {
+            HttpResponse<String> r = get(path, session(who, BREZO, true));
+            assertThat(r.statusCode()).as(who).isEqualTo(200);
+            JsonNode record = read(r);
+            assertThat(record.has("invitations")).as(who).isFalse();
+            assertThat(record.has("rightsHistory")).as(who).isFalse();
+            assertThat(r.body()).as(who).doesNotContain(email).doesNotContain(reason);
+            assertThat(names(record.path("guardians"), "appState")).as(who).containsExactly("invitation-sent", "not-invited");
+            assertThat(record.path("guardians").get(1).path("rights").toString()).as(who).isEqualTo("[\"notices\"]");
+        }
+        // Another group's coordination manages its own families, not these.
+        String tomas = session("tomas", DRAGO, true);
+        problem(get(path, tomas), 404, "not-found");
+        String noa = "/v1/kraal/members/" + SeedData.person("drago", "noa");
+        assertThat(read(get(noa, tomas)).has("rightsHistory")).isTrue();
+        JsonNode scouter = read(get(noa, session("carmen", DRAGO, true)));
+        assertThat(scouter.path("name").asString()).isEqualTo("Noa");
+        assertThat(scouter.has("invitations") || scouter.has("rightsHistory")).isFalse();
+    }
+
+    @Test
     void manual_registration_is_for_secretary_or_coordinator_and_idempotent() throws Exception {
         String body = "{\"id\":\"" + Ids.newId() + "\",\"name\":\"Leo\",\"surnames\":\"Prueba Inventada\",\"birthDate\":\"2019-02-02\","
                 + "\"sectionId\":\"" + SeedData.section("brezo", "beavers") + "\",\"guardians\":[]}";

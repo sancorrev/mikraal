@@ -1888,7 +1888,9 @@ paths:
       tags:
         - groups
       summary: A member's record for the kraal, with guardians, invitations and rights history
-      description: Outside the sections the person sees, it answers as if it did not exist (404 `not-found`).
+      description: |
+        Outside the sections the person sees, it answers as if it did not exist (404 `not-found`).
+        The invitations and the rights history only come for whoever manages them; for everybody else they are absent.
       parameters:
         - name: id
           in: path
@@ -5453,8 +5455,6 @@ components:
         - birthDate
         - adult
         - guardians
-        - invitations
-        - rightsHistory
         - version
       properties:
         id:
@@ -5483,10 +5483,12 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/KraalInvitation"
+          description: Only for whoever may invite (secretary and group coordination); it has addresses. Absent for everybody else
         rightsHistory:
           type: array
           items:
             $ref: "#/components/schemas/RightsChangeDone"
+          description: Only for whoever may change the rights (group coordination); the reasons may speak of custody. Absent for everybody else
         address:
           $ref: "#/components/schemas/Address"
         phone:

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { fullDate, moment } from "@/lib/dates";
+import { invitationsIn } from "@/lib/families/inviting";
 import { peopleOfRecord } from "@/lib/families/people";
 import { linkRequests } from "@/lib/link-requests";
 import type { LinkRequest } from "@/lib/link-requests/types";
@@ -129,7 +130,7 @@ function Guardians({ member, onDone, onOvertaken }: { member: MemberRecord; onDo
           <PersonInvitation
             person={person}
             sees={person.id === member.id ? [] : [`${member.name} ${member.surnames}`]}
-            invitations={member.invitations}
+            invitations={invitationsIn([member])}
             onDone={onDone}
             onOvertaken={onOvertaken}
           />

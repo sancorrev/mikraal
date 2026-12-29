@@ -33,7 +33,7 @@ assert {
   res.body.id: eq {{member_id}}
   res.body.guardians.length: eq 2
   res.body.section.type: eq cubs
-  res.body.rightsHistory.length: eq 2
+  res.body.invitations.length: eq 0
 }
 
 script:pre-request {
