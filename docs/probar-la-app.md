@@ -1,7 +1,8 @@
 # Montar todo y probar la app
 
 De cero a crear una cuenta y pedir plaza en un grupo, en tu ordenador y con datos inventados. Comprobado en Linux el 28 de
-diciembre de 2026, con una copia recién descargada. Lo de responder a la salud y a los datos y pedir una revisión, el 29.
+diciembre de 2026, con una copia recién descargada. Lo de responder a la salud y a los datos, pedir una
+revisión, publicar un texto, pedir un documento, invitar y cambiar los ajustes, el 29.
 
 Hay dos formas:
 
@@ -162,8 +163,9 @@ Una vez dentro, la sesión dura **30 días**, uses la app o no. Puedes cerrarla 
 | Revisar los datos cuando el grupo lo pide | |
 | Renovar la próxima ronda, de una vez para todos los hijos | |
 | Leer los avisos y el tablón, confirmar que se ha leído y elegir cómo te avisamos | Calendario, actividades y pagos |
-| **Kraal:** entrar, admitir, poner en espera o rechazar inscripciones, y revisar documentos | **Kraal:** todo lo demás (altas y bajas, familias, abrir la renovación, enviar avisos, ajustes…) |
+| **Kraal:** entrar, admitir, poner en espera o rechazar inscripciones, y revisar documentos | **Kraal:** todo lo demás (altas y bajas, cambiar lo que puede hacer cada tutor, abrir la renovación, enviar avisos…) |
 | **Kraal:** responder a los cambios de salud y de datos, consultar el censo y pedir que revisen sus datos | |
+| **Kraal:** crear documentos y textos para firmar, pedirlos, ver quién firmó, invitar a las familias, atender a quien dice que ya está en el grupo, y los ajustes del grupo | |
 
 ## Renovar la próxima ronda
 
@@ -250,7 +252,7 @@ Sale solo el número. Cambia cada 30 segundos: si no lo acepta, repite la orden 
 |---|---|---|
 | `marta.gil@example.com` | Coordina el grupo Brezo 214 | Todo |
 | `irene.molina@example.com` | Coordina la Tropa | Inscripciones, tarjetas sanitarias y salud de la Tropa |
-| `pablo.ruiz@example.com` | Secretaría | Documentos administrativos, cambios de datos y revisiones. Ni inscripciones ni salud |
+| `pablo.ruiz@example.com` | Secretaría | Documentos administrativos, cambios de datos, revisiones, documentos y textos, familias e invitaciones. Ni inscripciones, ni salud, ni ajustes |
 | `elena.soto@example.com` | Tesorería | Nada todavía |
 | `tomas.rivero@example.com` | Coordina el grupo Drago 77, en Canarias | Todo lo de su grupo |
 
@@ -305,6 +307,55 @@ apuntado. Si entras con Pablo, en ese sitio solo pone quién puede verla.
    quién falta. Si pone **Sin rellenar** en salud, es que esa ficha está vacía; no es un «Sigue igual».
 6. **Recordar a … familias** manda un correo a quien falta, una vez al día como mucho.
 7. **Cerrar la revisión** la termina antes de tiempo. No se puede volver a abrir. Las respuestas se quedan.
+
+### Publicar un texto para firmar
+
+1. En la **web del kraal**, entra con Marta o con Pablo. En el menú, **Documentos**, y pulsa **Crear documento**.
+2. Elige **Leer y firmar**. Ponle nombre, por ejemplo «Prueba de firma», y una explicación. Pulsa **Crear documento** y confirma.
+   Pone «Sin texto: no se ve»: las familias todavía no saben que existe.
+3. Pulsa **Escribir el texto** y escríbelo. Al lado ves cómo lo leerá la familia. Si el documento es también para personas adultas,
+   te pedirá una redacción para cada caso.
+4. Pulsa **Publicar** y confirma. Desde ese momento no se puede cambiar: para corregirlo se publica otra versión.
+5. En la **app**, con Ana, el documento sale en la ficha de Lucía. Léelo y fírmalo.
+6. En la web del kraal, **Censo**, abre a Lucía. En **Documentación de la ronda** pone quién lo firmó, cuándo y qué versión, y puedes
+   descargar la copia.
+7. Vuelve a **Documentos**, abre el tuyo y pulsa **Escribir otra versión**. Al publicar puedes marcar que firmen otra vez: si no lo
+   marcas, la firma de Ana sigue valiendo; si lo marcas, le vuelve a salir pendiente.
+8. Para terminar, pulsa **Archivar**. Deja de pedirse, y lo firmado se conserva.
+
+Los textos que ya vienen (derechos de imagen y otros) ponen «BORRADOR» y son de muestra. No se pueden usar de verdad.
+
+### Pedir un documento a varias familias
+
+1. En la **web del kraal**, con Marta, abre **Censo**. **Documentación pendiente** deja a la vista a quien le falta algo.
+2. Marca a dos o tres personas y pulsa **Pedir documento**.
+3. Elige cuál. Antes de enviarlo dice a cuántas familias llega. Solo salen los documentos que tú puedes pedir para todas.
+4. Pulsa **Pedir a las familias**. En la app les sale como pendiente, aunque no sea obligatorio.
+
+Si alguien ha dicho que no a los derechos de imagen, lo pone debajo de su nombre en el Censo y lo primero en su ficha.
+
+### Invitar a una familia
+
+1. En la **web del kraal**, entra con Pablo y abre **Familias**. Pulsa **Invitación enviada** para ver a quién se espera.
+2. Abre a **Pilar Pinto Lago**: se abre la ficha de su hija, Sofía. En **Quién puede actuar en su nombre** (en un menor, **Tutores**) pone a qué dirección se envió y hasta cuándo vale.
+3. Pulsa **Reenviar**. Cambia la dirección si no era esa, marca que la has comprobado y pulsa **Enviar invitación**. El enlace de
+   antes deja de valer.
+4. El correo sale en el buzón de pruebas, <http://localhost:8025>. Quien lo abra tiene que entrar en la app con esa misma dirección.
+5. ¿Te has equivocado? **Anular**, y el enlace deja de valer al momento. Después puedes volver a invitarla.
+
+Para invitar a varias personas: márcalas en **Familias** y pulsa **Invitar**. Se ven todas las direcciones antes de enviar.
+
+Quien pulsa en la app «Ya estoy en este grupo» sale en **Solicitudes**, **Peticiones de vínculo**. Que lo diga no prueba nada: habla
+antes con la familia. Si coincide con alguien del censo, desde ahí se invita a sus tutores.
+
+### Cambiar los ajustes del grupo
+
+1. En la **web del kraal**, entra con Marta y abre **Ajustes del grupo**, abajo en el menú. Solo lo ve la coordinación de grupo.
+2. Pulsa **Plazo cerrado**, luego **Guardar cambios**, y confirma. En la app, al buscar Brezo ya no se puede pedir plaza.
+3. Vuelve a poner **Plazo abierto** y guarda.
+4. En **Plazas por sección**, marca o quita el tope. Sin tope y cero no son lo mismo: con cero, cada admisión avisa de que está completa.
+5. **Copiar enlace** y **Descargar QR** son para dárselos a las familias. **Renovar** cambia los dos: los carteles que ya estén
+   impresos dejan de valer.
 
 ### Solo las pantallas, con datos inventados
 

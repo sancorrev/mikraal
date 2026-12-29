@@ -16,7 +16,7 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 | 03 | [Familia, hijos y derechos](03-familia-hijos-y-derechos.md) | 02 | Terminado | En curso ⁵ | En curso ⁶ |
 | 04 | [Inscripción nueva en el grupo](04-inscripcion-nueva.md) | 03 | Terminado | En curso ³ | En curso ⁶ |
 | 05 | [Entrega y revisión de documentos](05-entrega-de-documentos.md) | 03 | Terminado | En curso ⁵ | En curso ⁶ |
-| 06 | [Firma y consentimientos](06-firma-y-consentimientos.md) | 05 | Terminado | En curso ⁵ | Pendiente |
+| 06 | [Firma y consentimientos](06-firma-y-consentimientos.md) | 05 | Terminado | En curso ⁵ | En curso ⁶ |
 | 07 | [Ficha de salud](07-ficha-de-salud.md) | 05, 06 | Terminado | En curso ⁵ | En curso ⁶ |
 | 08 | [Cambios de datos y periodo de actualización](08-cambios-de-datos.md) | 05, 07 | Terminado | En curso ⁵ | En curso ⁶ |
 | 09 | [Inicio y pendientes](09-inicio-y-pendientes.md) | 04, 05, 06 | Terminado | En curso ⁵ | Pendiente |
@@ -44,11 +44,12 @@ Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../p
 
 - ⁴ **01:** la base está hecha y el servidor dice qué destinos ve cada persona (S200). Falta probar en WebKit, con lectores
   de pantalla y en móviles reales.
-- ⁶ **02 a 05, 07 y 08:** se entra con el proveedor y segundo paso, y se responde a inscripciones, lista de espera y documentos.
-  También a los cambios de salud y de datos, se consulta el censo y la ficha, y se pide a las familias que revisen sus datos.
-  Aprobado el aspecto de la parte 2 (salud, datos, censo y revisiones). Faltan alta, baja, derechos, invitaciones y peticiones de vínculo (03), el formulario de
-  salud del grupo (07), activar el segundo paso por primera vez (02), los ajustes de inscripción (04),
-  y los tipos de documento y pedir documentos (05).
+- ⁶ **02 a 08:** se entra con el proveedor y segundo paso, y se responde a inscripciones, lista de espera, documentos, cambios de
+  salud y de datos, y peticiones de vínculo. Se consulta el censo y la ficha, con lo que firmó cada familia, y se pide a las
+  familias que revisen sus datos. También se crean los documentos y los textos para firmar, se piden, se invita a las familias y se
+  cambian los ajustes del grupo. Aprobado el aspecto de la parte 2; el de la parte 3 (documentos, familias y ajustes) está pendiente.
+  Faltan alta, baja, derechos y documento de custodia (03), bloquear y desbloquear una cuenta (04), el formulario de salud del grupo (07) y
+  activar el segundo paso por primera vez (02).
 
 Primera versión que se puede enseñar a una familia: **00 a 06**. Se registra, inscribe a su hija, la admiten, entrega un documento y firma los consentimientos.
 

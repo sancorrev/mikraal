@@ -1,9 +1,11 @@
 # Progreso de la web del kraal
 
 La base del [paquete 01](paquetes/01-app-base-y-diseno.md) y las primeras pantallas con datos reales: entrar, inscripciones
-y documentos; y la parte 2: salud, cambios de datos, censo y revisión de datos. **El aspecto de la parte 2 está
+y documentos; la parte 2: salud, cambios de datos, censo y revisión de datos; y la parte 3: documentos y textos para firmar,
+pedirlos, familias e invitaciones, peticiones de vínculo y ajustes del grupo. **El aspecto de la parte 2 está
 aprobado por el usuario (29 de diciembre de 2026).** El de las primeras pantallas (entrar, inscripciones y documentos) no se le
-ha preguntado por separado. No había imagen de ellas y se han hecho con la guía y los componentes ya aprobados.
+ha preguntado por separado. **El de la parte 3 está pendiente
+de su visto bueno.** No había imagen de ninguna y se han hecho con la guía y los componentes ya aprobados.
 
 ## Pantallas hechas (29 de diciembre de 2026)
 
@@ -22,10 +24,20 @@ ha preguntado por separado. No había imagen de ellas y se han hecho con la guí
 | Revisiones de datos | `/censo/revisiones` | `revisiones-*` |
 | Pedir que revisen sus datos | `/censo/revisiones/nueva` | `pedir-revision-*` |
 | Seguimiento y recordar | `/censo/revisiones/{id}` | `revision-*`, `revision-recordar-*` |
+| Pedir un documento a varias personas | `/censo` | `pedir-documento-*` |
+| Quién firmó y quién no autoriza, en la ficha | `/censo/{id}` | `ficha-no-autoriza-*` |
+| Documentos que pide el grupo | `/documentos` | `tipos-*` |
+| Un documento, con y sin texto | `/documentos/{id}` | `tipo-*`, `tipo-sin-texto-*` |
+| Crear y editar | `/documentos/nuevo`, `/documentos/{id}/editar` | `tipo-nuevo-*`, `tipo-editar-*` |
+| Escribir y publicar el texto | `/documentos/{id}/texto` | `texto-*` |
+| Una versión publicada | `/documentos/{id}/versiones/{n}` | `version-*` |
+| Familias | `/familias` | `tutores-*`, `invitar-*` |
+| Peticiones de vínculo | `/solicitudes/vinculos/{id}` | `vinculos-*`, `peticion-vinculo-*` |
+| Ajustes del grupo | `/ajustes` | `ajustes-*`, `ajustes-sin-verificar` |
 
-Falta la parte web de lo demás: peticiones de vínculo, invitaciones, alta, baja y derechos (03), tipos de documento (05), textos
-para firmar (06), el formulario de salud del grupo (07), rondas (10), avisos (11) y ajustes. Lo decidido sin preguntar, en S260 a
-S275 y S320 a S334 de [decisiones-abiertas.md](decisiones-abiertas.md). Para probarlo: [probar-la-app.md](probar-la-app.md).
+Falta la parte web de lo demás: alta, baja, derechos y documento de custodia (03), bloquear una cuenta que abusa (04), el
+formulario de salud del grupo (07), activar el segundo paso (02), rondas (10) y avisos (11). Lo decidido sin preguntar, en S260 a
+S275, S320 a S334 y S370 a S388 de [decisiones-abiertas.md](decisiones-abiertas.md). Para probarlo: [probar-la-app.md](probar-la-app.md).
 
 ## Cómo se arranca
 
@@ -46,7 +58,7 @@ pnpm --filter @mikraal/kraal check:production   # compila como en producción y 
 
 - `/galeria`: todos los componentes. `/galeria/marco/censo` y las demás del menú: el marco con pantallas de ejemplo.
 - `/simulador`: quién trabaja (cinco cargos) y cómo responde el servidor (normal, lento, con error, sin conexión, sesión
-  terminada, sin segundo paso, cuenta de familia, varios grupos, y que otra persona se adelante).
+  terminada, sin segundo paso, cuenta de familia, varios grupos, que otra persona se adelante y grupo sin verificar).
 
 `e2e:kraal:real` y `e2e:real` (el de la app) no se pueden pasar a la vez: los dos mueven el reloj del backend.
 
@@ -74,6 +86,13 @@ producción ni siquiera son rutas.
 | Salud: abrir una sola vez (`lib/use-opening.ts`), leer, ajustar, y a quién se ofrece (`lib/health/viewer.ts`) | `web/kraal/lib/health` y `components/health` |
 | Censo y ficha | `web/kraal/lib/roster` y `components/roster` |
 | Revisiones de datos | `web/kraal/lib/periods` y `components/periods` |
+| Tipos de documento, textos por idioma y redacción, y versiones | `web/kraal/lib/document-types` y `components/document-types` |
+| Pedir un documento (`lib/roster/asking.ts`) y firmas de la ficha | `web/kraal/components/roster` |
+| Tutores y personas adultas, sacados del Censo, e invitaciones | `web/kraal/lib/families` y `components/families` |
+| Peticiones de vínculo | `web/kraal/lib/link-requests` y `components/link-requests` |
+| Ajustes, enlace y QR (`lib/settings/qr.ts`, dibujado en el navegador) | `web/kraal/lib/settings` y `components/settings` |
+| Lo que solo se ofrece a algunos, según los destinos que da el servidor | `web/kraal/lib/workspace/offers.ts` y `components/frame/OnlyFor.tsx` |
+| Textos a medio escribir, solo en memoria | `web/kraal/components/frame/Drafts.tsx` |
 | Servidor de mentira, que recuerda lo decidido en cada navegador | `web/kraal/lib/fake` |
 | Marco, revisión, estados y piezas de shadcn/ui | `web/kraal/components/{frame,review,states,ui}` |
 
@@ -87,7 +106,10 @@ producción ni siquiera son rutas.
    adelantado. Otro diálogo se hace con `ReviewDialog` y `DecisionForm`.
 6. **Datos de salud:** nunca con `useResource`, que vuelve a pedir solo. Con `useOpening` y `ClosedHealth`: una pulsación, una
    petición. Tampoco en una `DataTable`, un contador, un título ni una dirección.
-7. Si es otra clase de solicitud, una entrada en `lib/requests/areas.ts`: con eso sale su pestaña y la campana lleva a ella.
+7. **Otra persona a la vez:** el contrato no lleva versión al cambiar un tipo, publicar un texto o guardar los ajustes. Se pregunta
+   justo antes de guardar y, si algo cambió, se dice y lo escrito se pone encima (`rebased`).
+8. **Correos y direcciones de las familias:** solo en la ficha y en el diálogo de invitar, y solo para quien gestiona familias.
+9. Si es otra clase de solicitud, una entrada en `lib/requests/areas.ts`: con eso sale su pestaña y la campana lleva a ella.
 
 ## El acceso
 
@@ -162,6 +184,12 @@ Más, en [decisiones-abiertas.md](decisiones-abiertas.md), S200 a S206.
   rechazado; abrir una ficha deja una sola entrada, que la familia ve; secretaría no ve la salud ni con la dirección, ni deja un
   intento; quien coordina una sección no ve las de otra; y una revisión entera, con una respuesta sin rellenar la salud y un
   recordatorio que llega al correo.
+  Y de la parte 3: un tipo de leer y firmar con tres versiones, firmado por la familia, con y sin pedir otra firma, y visto en la
+  ficha; un «No» a la imagen que pasa a «Sí»; un documento pedido a dos familias y no a una tercera, y archivado; invitar, reenviar
+  a otra dirección y anular, comprobando con la familia qué enlaces abren; peticiones de vínculo; cerrar el plazo, esconder el
+  grupo y renovar su enlace, y lo que nota la familia; dos personas en los ajustes; y quien no tiene permiso, tampoco con la
+  dirección. Cada prueba deja el grupo como estaba, menos el enlace de Drago 77, que cambia en cada pasada.
+- **El QR:** una prueba lo dibuja y lo lee con un lector (`test/settings.test.ts`). Falta leerlo con móviles, impreso.
 - **Privacidad de la salud:** con valores reconocibles que se buscan en almacenamiento, cachés, direcciones, título, historial y
   consola, y contando las aperturas (`e2e/health.spec.ts`, `e2e/roster.spec.ts`).
 - **Tiempo máximo de una petición:** se cuenta a mano y ya no con `AbortSignal.any`, que en Node podía perderse y dejar la
@@ -172,6 +200,7 @@ Más, en [decisiones-abiertas.md](decisiones-abiertas.md), S200 a S206.
 - **WebKit y Safari:** la red bloquea su descarga (`cdn.playwright.dev`). Falta añadirlo a `playwright.config.ts` con sus capturas.
 - TalkBack, VoiceOver y NVDA de verdad: solo están probados los nombres, papeles y estados que reciben.
 - Móviles reales. La letra al 200 % se prueba cambiando el tamaño base, no con el ajuste del sistema.
+- Un grupo sin verificar contra el backend real: los dos de la semilla están verificados.
 - Cambiar de grupo contra el backend real: nadie de la semilla tiene cargo en dos.
 - Admitir a una persona adulta contra el backend real: solo con el servidor de mentira.
 - Una adulta con su propia ficha contra el backend real, y una revisión que se cierra sola al pasar el último día.
