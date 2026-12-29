@@ -33,6 +33,7 @@ const ALL_SCREENS = {
   revision: { path: "/censo/revisiones/0193f1a0-0000-7000-8000-0000000eb001", ready: "Sofía Navarro Gil" },
   tutores: { path: "/familias", ready: "Rosa Rey" },
   vinculos: { path: "/solicitudes/vinculos", ready: "Vega Montes Rey" },
+  ajustes: { path: "/ajustes", ready: "Así ven el grupo las familias" },
   tipos: { path: "/documentos", ready: "Normas del grupo" },
   tipo: { path: `/documentos/${TYPES.imageRights}`, ready: "Versiones anteriores" },
   "tipo-sin-texto": { path: `/documentos/${TYPES.groupRules}`, ready: "Sin texto: no se ve" },
