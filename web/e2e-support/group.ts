@@ -275,3 +275,12 @@ export async function pinAnnouncement(title: string, text: string) {
     takeDown: async () => call("POST", announcements(id, "/withdraw"), await marta()),
   };
 }
+
+/** The group's coordination stops asking for a document, by its name. What a test creates is not left asking the seed's families. */
+export async function archiveType(name: string) {
+  const marta = await staff(BREZO.coordinator);
+  const { types } = await call<{ types: { id: string; name: string }[] }>("GET", `${BACKEND}/v1/kraal/document-types`, marta);
+  for (const { id } of types.filter((type) => type.name === name)) {
+    await call("PATCH", `${BACKEND}/v1/kraal/document-types/${id}`, marta, { archived: true });
+  }
+}

@@ -11,6 +11,13 @@ interface Screen {
   persona?: PersonaId;
 }
 
+/** The invented documents: one delivered, one with two published texts, and one to be signed without any. */
+export const TYPES = {
+  healthCard: "0193f1a0-0000-7000-8000-0000000d0080",
+  imageRights: "0193f1a0-0000-7000-8000-0000000d0082",
+  groupRules: "0193f1a0-0000-7000-8000-0000000d0083",
+};
+
 /** Every screen there is, and the text that says it has finished loading. */
 const ALL_SCREENS = {
   // Only for whoever has nothing to do here yet: the rest go straight to their first destination.
@@ -24,6 +31,13 @@ const ALL_SCREENS = {
   revisiones: { path: "/censo/revisiones", ready: "Ver quién ha respondido" },
   "pedir-revision": { path: "/censo/revisiones/nueva", ready: "Lo que recibirá la familia" },
   revision: { path: "/censo/revisiones/0193f1a0-0000-7000-8000-0000000eb001", ready: "Sofía Navarro Gil" },
+  tipos: { path: "/documentos", ready: "Normas del grupo" },
+  tipo: { path: `/documentos/${TYPES.imageRights}`, ready: "Versiones anteriores" },
+  "tipo-sin-texto": { path: `/documentos/${TYPES.groupRules}`, ready: "Sin texto: no se ve" },
+  "tipo-nuevo": { path: "/documentos/nuevo", ready: "Cuánto vale" },
+  "tipo-editar": { path: `/documentos/${TYPES.healthCard}/editar`, ready: "Cuánto vale" },
+  texto: { path: `/documentos/${TYPES.imageRights}/texto`, ready: "Cómo lo lee la familia" },
+  version: { path: `/documentos/${TYPES.imageRights}/versiones/1`, ready: "Cómo lo lee la familia" },
   censo: { path: `${SAMPLES}/censo`, ready: "8 educandos" },
   solicitudes: { path: `${SAMPLES}/solicitudes`, ready: "Carmen Vega" },
   familias: { path: `${SAMPLES}/familias`, ready: "Aún no hay familias" },

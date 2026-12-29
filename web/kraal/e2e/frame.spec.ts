@@ -30,9 +30,34 @@ test("the application only offers what has a screen", async ({ page }) => {
   await expect(page.getByText("Ronda 2026–27")).toBeVisible();
   await expect(page.getByText("Marta Ibáñez")).toBeVisible();
   const links = page.getByRole("navigation", { name: "Principal" }).getByRole("link");
-  await expect(links).toHaveText([/^Solicitudes/, "Censo"]);
+  await expect(links).toHaveText([/^Solicitudes/, "Censo", "Documentos"]);
   await expect(links.first()).toHaveAccessibleName(/16 por decidir/);
 });
+
+for (const start of ["/", "/solicitudes"]) {
+  test(`choosing another destination while ${start} is still leading somewhere wins`, async ({ page }) => {
+    const gate = () => {
+      let open = () => {};
+      const isOpen = new Promise<void>((resolve) => (open = resolve));
+      return { open, isOpen };
+    };
+    const [summary, roster] = [gate(), gate()];
+    await page.route("**/v1/kraal/summary", async (route) => void (await summary.isOpen, await route.continue()));
+    await page.route(/\/censo\?_rsc/, async (route) => void (await roster.isOpen, await route.continue()));
+    await page.goto(start);
+    await expect(page).toHaveURL(/\/solicitudes$/);
+    await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Censo" }).click();
+    // While the page chosen is still on its way, where the first one leads is known.
+    const known = page.waitForResponse("**/v1/kraal/summary");
+    summary.open();
+    await known;
+    await page.waitForTimeout(300);
+    roster.open();
+    await expect(page.getByRole("heading", { level: 1, name: "Censo" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await expect(page).toHaveURL(/\/censo$/);
+  });
+}
 
 test("whoever has nothing to do here yet is told so, with no menu", async ({ page }) => {
   await open(page, "inicio");
@@ -99,7 +124,7 @@ test("the bell says how many there are, what they are, and leads to what can be 
 test("the menu and the bell ask for what is pending only once", async ({ page }) => {
   const count = recordRequests(page);
   await open(page, "inscripciones");
-  await page.getByRole("link", { name: /^Documentos/ }).click();
+  await page.locator("main").getByRole("link", { name: /^Documentos/ }).click();
   await expect(waiting(page, "Lucía Herrero")).toBeVisible();
   expect(count(/kraal\/summary/)).toBe(1);
   expect(count(/kraal\/workspace/)).toBe(1);

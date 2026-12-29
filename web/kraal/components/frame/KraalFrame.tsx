@@ -12,6 +12,7 @@ import { SignOutButton } from "../access/SignOutButton";
 import { LoadingState } from "../states/LoadingState";
 import { ProblemState } from "../states/ProblemState";
 import { useTexts } from "../Texts";
+import { DraftsProvider } from "./Drafts";
 import { FrameProvider } from "./FrameContext";
 import { Navigation } from "./Navigation";
 
@@ -81,7 +82,9 @@ function WorkingFrame({ workspace, source, routes, children }: KraalFrameProps &
         <aside className="sticky top-0 hidden h-dvh overflow-y-auto bg-muted desktop:block">
           <Navigation />
         </aside>
-        <div className="flex min-h-dvh min-w-0 flex-col">{children}</div>
+        <div className="flex min-h-dvh min-w-0 flex-col">
+          <DraftsProvider>{children}</DraftsProvider>
+        </div>
       </div>
     </FrameProvider>
   );

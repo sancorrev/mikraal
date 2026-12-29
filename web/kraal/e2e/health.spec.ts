@@ -115,7 +115,7 @@ test.describe("it goes away", () => {
     expect(await healthInView(page)).toBe(false);
     await opener(page).click();
     await expect(page.getByText("Has abierto datos de salud:")).toBeVisible();
-    await page.getByRole("link", { name: /^Documentos/ }).click();
+    await page.locator("main").getByRole("link", { name: /^Documentos/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Documentos" })).toBeVisible();
     expect(await healthInView(page)).toBe(false);
   });

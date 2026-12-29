@@ -10,8 +10,8 @@ const file = (n: number, name: string, mimeType: Schemas["DocumentFile"]["mimeTy
   size,
 });
 
-const HEALTH_CARD = { id: id(80), name: "Tarjeta sanitaria", category: "medical" } as const;
-const IDENTITY = { id: id(81), name: "Documento de identidad", category: "administrative" } as const;
+export const HEALTH_CARD = { id: id(80), name: "Tarjeta sanitaria", category: "medical" } as const;
+export const IDENTITY = { id: id(81), name: "Documento de identidad", category: "administrative" } as const;
 
 interface Sample {
   n: number;

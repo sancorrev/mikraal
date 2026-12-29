@@ -6,6 +6,7 @@ const CODES: ReadonlySet<string> = new Set([
   "transition-not-allowed",
   "change-request-already-resolved",
   "update-period-closed",
+  "document-type-archived",
 ]);
 
 /** Somebody got there first. `what` says how it is now, in the person's language, to be shown as it is. */

@@ -1,6 +1,5 @@
 "use client";
 
-import { CircleCheck } from "lucide-react";
 import { useCallback, useState } from "react";
 import { choicesOf, EVERY, inUse } from "@/lib/choices";
 import { moment } from "@/lib/dates";
@@ -11,6 +10,7 @@ import type { ReminderResult, Tracking } from "@/lib/periods/types";
 import { decide } from "@/lib/requests/overtaken";
 import { useResource } from "@/lib/use-resource";
 import { ChoiceFilter } from "../ChoiceFilter";
+import { DoneNotice } from "../DoneNotice";
 import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
 import { DecisionForm } from "../review/DecisionForm";
@@ -51,15 +51,7 @@ function Loaded({ tracking, onChanged }: { tracking: Tracking; onChanged: () => 
 
   return (
     <div className="flex max-w-reading-max flex-col gap-5">
-      {/* Always there, so that screen readers notice when it is filled. */}
-      <div role="status" className="empty:hidden">
-        {done && (
-          <p className="flex items-start gap-3 rounded-card bg-brand-soft p-4">
-            <CircleCheck aria-hidden="true" strokeWidth={1.75} className="size-icon-md shrink-0" />
-            {done}
-          </p>
-        )}
-      </div>
+      <DoneNotice text={done} />
       <PeriodStatus period={period} />
       {period.open && (
         <Actions

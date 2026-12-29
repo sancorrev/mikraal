@@ -1,12 +1,12 @@
 "use client";
 
-import { CircleAlert } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { enrollments } from "@/lib/enrollments";
 import { admissionOf, adultCase, overCapacity, RIGHTS, startingRights, withRight, type RightsByGuardian } from "@/lib/enrollments/admission";
 import type { ApplicantGuardian, Enrollment, Occupancy, Right } from "@/lib/enrollments/types";
 import { relationshipText } from "@/lib/relationship";
 import { CheckboxRow } from "../CheckboxRow";
+import { Missing } from "../Missing";
 import { DecisionForm } from "../review/DecisionForm";
 import { ReviewDialog } from "../review/ReviewDialog";
 import { useTexts } from "../Texts";
@@ -154,15 +154,6 @@ function SectionField({ occupancy, own, value, isMissing, fieldRef, onChange }: 
       </Field>
       {isMissing && <Missing id={`${id}-missing`} text={t("errors.no-section")} />}
     </div>
-  );
-}
-
-function Missing({ id, text }: { id?: string; text: string }) {
-  return (
-    <p id={id} role="alert" className="flex items-center gap-2 text-small">
-      <CircleAlert aria-hidden="true" strokeWidth={1.75} className="size-icon-md shrink-0" />
-      {text}
-    </p>
   );
 }
 

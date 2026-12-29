@@ -1,5 +1,6 @@
 import type { Schemas } from "../api/client";
 import { fakeDataChanges, type FakeDataChange } from "./data-changes";
+import { fakeDocumentTypes, type FakeDocumentType } from "./document-types";
 import { fakeReviews } from "./documents";
 import { fakeEnrollments, fakeOccupancy } from "./enrollments";
 import { fakeHealthChanges, fakeHealthRecords, type FakeHealthChange, type FakeHealthRecord } from "./health";
@@ -12,6 +13,7 @@ export interface World {
   enrollments: Schemas["KraalEnrollment"][];
   occupancy: Schemas["SectionOccupancy"][];
   reviews: Schemas["ChangeRequestReview"][];
+  documentTypes: FakeDocumentType[];
   members: FakeMember[];
   dataChanges: FakeDataChange[];
   healthRecords: FakeHealthRecord[];
@@ -31,6 +33,7 @@ export function worldOf(id: string): World {
     enrollments: fakeEnrollments(),
     occupancy: fakeOccupancy(),
     reviews: fakeReviews(),
+    documentTypes: fakeDocumentTypes(),
     members: fakeMembers(),
     dataChanges: fakeDataChanges(),
     healthRecords: fakeHealthRecords(),

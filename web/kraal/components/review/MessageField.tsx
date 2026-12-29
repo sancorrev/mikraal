@@ -1,7 +1,7 @@
 "use client";
 
-import { CircleAlert } from "lucide-react";
 import { useId } from "react";
+import { Missing } from "../Missing";
 import { useTexts } from "../Texts";
 import { Field, FieldLabel } from "../ui/field";
 import { Textarea } from "../ui/textarea";
@@ -17,11 +17,13 @@ interface MessageFieldProps {
   /** What is missing, once it has been tried to send without it. */
   missing?: string;
   isRequired?: boolean;
+  /** How tall it starts. */
+  rows?: number;
   fieldRef?: React.Ref<HTMLTextAreaElement>;
 }
 
 /** A text somebody will read: with who that is, what is missing and how much fits, all of it told to screen readers. */
-export function MessageField({ label, value, onChange, maxLength, audience, missing, isRequired, fieldRef }: MessageFieldProps) {
+export function MessageField({ label, value, onChange, maxLength, audience, missing, isRequired, rows = 4, fieldRef }: MessageFieldProps) {
   const t = useTexts();
   const id = useId();
   const described = [missing && `${id}-missing`, audience && `${id}-audience`, `${id}-count`];
@@ -32,7 +34,7 @@ export function MessageField({ label, value, onChange, maxLength, audience, miss
         <Textarea
           ref={fieldRef}
           id={id}
-          rows={4}
+          rows={rows}
           required={isRequired}
           maxLength={maxLength}
           value={value}
@@ -41,12 +43,7 @@ export function MessageField({ label, value, onChange, maxLength, audience, miss
           onChange={(event) => onChange(event.target.value)}
         />
       </Field>
-      {missing && (
-        <p id={`${id}-missing`} role="alert" className="flex items-center gap-2 text-small">
-          <CircleAlert aria-hidden="true" strokeWidth={1.75} className="size-icon-md shrink-0" />
-          {missing}
-        </p>
-      )}
+      <Missing id={`${id}-missing`} text={missing} />
       {audience && (
         <p id={`${id}-audience`} className="text-small">
           {audience}

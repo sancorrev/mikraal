@@ -96,3 +96,21 @@ export async function confirmPeriod(family: Family, periodId: string) {
     })),
   });
 }
+
+interface Signable {
+  versionId: string;
+  version: number;
+  language: string;
+  wording: string;
+  text: string;
+  sha256: string;
+}
+/** The text of a document she is asked to sign, as the app shows it to her. */
+export const textSeenBy = async (family: Family, child: Child, typeName: string) =>
+  family.ask<Signable>(`/v1/family/documents/${(await documentOf(family, child, typeName)).type.id}/text?memberId=${child.id}`);
+
+/** She reads it and signs it; what asks for a yes or a no, with her answer. */
+export async function sign(family: Family, child: Child, typeName: string, answer?: "yes" | "no") {
+  const { versionId, language, wording, sha256 } = await textSeenBy(family, child, typeName);
+  await call("POST", `${BACKEND}/v1/family/signatures`, family.session, { versionId, language, wording, sha256, items: [{ id: uuidv7(), memberId: child.id, answer }] });
+}

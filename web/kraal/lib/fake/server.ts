@@ -1,5 +1,6 @@
 import type { Schemas } from "../api/client";
 import { dataChangeOperations, dataChangesOf } from "./data-changes";
+import { documentTypeOperations } from "./document-types";
 import { healthChangesOf, healthOperations } from "./health";
 import { samplePdf, samplePicture } from "./files";
 import { FAKE_ACCOUNT_ID, FAKE_COLLEAGUE_ID, FAKE_GROUP, FAKE_OTHER_GROUP, FAKE_PEOPLE } from "./people";
@@ -263,6 +264,7 @@ const OPERATIONS: Operations = {
   "POST /v1/kraal/change-requests/{id}/reject": reject,
   "GET /v1/kraal/files/{id}/link": fileLink,
   "GET /v1/files/content": fileContent,
+  ...documentTypeOperations,
   ...memberOperations,
   ...healthOperations,
   ...dataChangeOperations,

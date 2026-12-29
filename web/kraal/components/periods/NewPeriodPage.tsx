@@ -1,6 +1,5 @@
 "use client";
 
-import { CircleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useId, useRef, useState } from "react";
 import { choicesOf, type Choice } from "@/lib/choices";
@@ -10,20 +9,18 @@ import { periods } from "@/lib/periods";
 import { EMPTY_DRAFT, FIELD_OF, MESSAGE_LENGTH, periodGap, periodOf, type PeriodDraft, type PeriodGap } from "@/lib/periods/draft";
 import { periodHref, PERIODS } from "@/lib/periods/routes";
 import { roster } from "@/lib/roster";
-import { toggled } from "@/lib/selection";
 import { useResource } from "@/lib/use-resource";
 import { uuidv7 } from "@/lib/uuid";
-import { CheckboxRow } from "../CheckboxRow";
-import { FilterChips } from "../FilterChips";
 import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
+import { Missing } from "../Missing";
 import { DecisionForm } from "../review/DecisionForm";
 import { MessageField } from "../review/MessageField";
 import { ReviewDialog } from "../review/ReviewDialog";
+import { SectionsField } from "../SectionsField";
 import { ResourceView } from "../states/ResourceView";
 import { useTexts, useTextsLocale } from "../Texts";
 import { Button } from "../ui/button";
-import { Card } from "../ui/card";
 import { Field, FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
 import { FamilyPreview } from "./FamilyPreview";
@@ -88,33 +85,14 @@ function PeriodForm({ sections }: { sections: readonly Choice[] }) {
           review();
         }}
       >
-        <div data-field="sections" className="flex flex-col gap-3">
-          <p className="text-strong">{t("periods.form.who")}</p>
-          <FilterChips
-            label={t("periods.form.who")}
-            options={[{ id: "all", label: t("periods.form.all") }, { id: "some", label: t("periods.form.some") }]}
-            value={draft.isForAll ? "all" : "some"}
-            onChange={(value) => change({ isForAll: value === "all" })}
-          />
-          {!draft.isForAll && (
-            <Card>
-              <fieldset className="min-w-0">
-                <legend className="text-strong">{t("periods.form.sections")}</legend>
-                {sections.map((section) => (
-                  <CheckboxRow
-                    key={section.id}
-                    label={section.name}
-                    isChecked={draft.sectionIds.has(section.id)}
-                    isInvalid={gap === "no-sections"}
-                    describedBy={gap === "no-sections" ? `${id}-sections` : undefined}
-                    onChange={() => change({ sectionIds: toggled(draft.sectionIds, section.id) })}
-                  />
-                ))}
-              </fieldset>
-            </Card>
-          )}
-          <Missing id={`${id}-sections`} text={missingIn("sections")} />
-        </div>
+        <SectionsField
+          label={t("periods.form.who")}
+          sections={sections}
+          isForAll={draft.isForAll}
+          sectionIds={draft.sectionIds}
+          missing={missingIn("sections")}
+          onChange={change}
+        />
         <div data-field="deadline" className="flex flex-col gap-2">
           <Field>
             <FieldLabel htmlFor={`${id}-deadline`}>{t("periods.form.deadline")}</FieldLabel>
@@ -158,16 +136,6 @@ function PeriodForm({ sections }: { sections: readonly Choice[] }) {
         />
       </ReviewDialog>
     </div>
-  );
-}
-
-function Missing({ id, text }: { id: string; text: string | undefined }) {
-  if (!text) return null;
-  return (
-    <p id={id} role="alert" className="flex items-center gap-2 text-small">
-      <CircleAlert aria-hidden="true" strokeWidth={1.75} className="size-icon-md shrink-0" />
-      {text}
-    </p>
   );
 }
 

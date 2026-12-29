@@ -7,7 +7,7 @@ export interface Choice {
 export const EVERY = "all";
 
 /** Each one once, in the order they appear. */
-export const choicesOf = (items: readonly (Choice | undefined)[]): Choice[] =>
+export const choicesOf = <One extends Choice>(items: readonly (One | undefined)[]): One[] =>
   [...new Map(items.flatMap((item) => (item ? [[item.id, item] as const] : []))).values()];
 
 /** What was filtered by may have run out: then everything is seen again. */
