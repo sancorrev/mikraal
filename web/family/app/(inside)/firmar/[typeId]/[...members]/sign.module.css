@@ -1,5 +1,4 @@
 /* 19 and 25. Measures from docs/diseno/app/propuestas/fuente. */
-.closeOnly { padding: calc(24px + env(safe-area-inset-top)) var(--espacio-margen) 0; }
 .reading {
   display: flex; flex-direction: column; gap: 20px; padding: calc(24px + env(safe-area-inset-top)) var(--espacio-margen) 12px;
   font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif;

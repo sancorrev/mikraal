@@ -3,12 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { MessageKey } from "@mikraal/common/i18n";
-import { Title } from "@/components/inside/pieces";
+import { FootFeather, Title } from "@/components/inside/pieces";
 import { Loading, LoadFailed } from "@/components/inside/states";
 import { useLoaded } from "@/components/inside/useLoaded";
 import { useT } from "@/components/Locale";
 import { Screen, useOnline } from "@/components/Screen";
-import { Button, ButtonLink, Feather, Icon, Notice, SquareLink } from "@/components/ui";
+import { Button, ButtonLink, Icon, Notice, SquareLink } from "@/components/ui";
 import { deliveriesApi, documentsApi } from "@/lib/documents/client";
 import { errorMessage } from "@/lib/errors";
 import { ApiError } from "@/lib/http";
@@ -60,7 +60,7 @@ export function Withdraw({ memberId, typeId }: { memberId: string; typeId: strin
     <Screen
       gap={28}
       offlineMessage="errors.offline"
-      decoration={<Feather className={s.withdrawFeather} color="var(--color-lila)" />}
+      decoration={<FootFeather />}
       header={<SquareLink href={back} label={t("common.back")} />}
       actions={
         <>
