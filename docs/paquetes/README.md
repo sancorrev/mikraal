@@ -13,12 +13,12 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 | 01 | [App base y sistema de diseño](01-app-base-y-diseno.md) | 00 | Terminado | En curso ¹ | En curso ⁴ |
 | **Prioridad: entrar, inscribirse y documentar** | | | | | |
 | 02 | [Registro y acceso](02-registro-y-acceso.md) | 00, 01 | Terminado | En curso ² | En curso ⁶ |
-| 03 | [Familia, hijos y derechos](03-familia-hijos-y-derechos.md) | 02 | Terminado | En curso ⁵ | Pendiente |
+| 03 | [Familia, hijos y derechos](03-familia-hijos-y-derechos.md) | 02 | Terminado | En curso ⁵ | En curso ⁶ |
 | 04 | [Inscripción nueva en el grupo](04-inscripcion-nueva.md) | 03 | Terminado | En curso ³ | En curso ⁶ |
 | 05 | [Entrega y revisión de documentos](05-entrega-de-documentos.md) | 03 | Terminado | En curso ⁵ | En curso ⁶ |
 | 06 | [Firma y consentimientos](06-firma-y-consentimientos.md) | 05 | Terminado | En curso ⁵ | Pendiente |
-| 07 | [Ficha de salud](07-ficha-de-salud.md) | 05, 06 | Terminado | En curso ⁵ | Pendiente |
-| 08 | [Cambios de datos y periodo de actualización](08-cambios-de-datos.md) | 05, 07 | Terminado | En curso ⁵ | Pendiente |
+| 07 | [Ficha de salud](07-ficha-de-salud.md) | 05, 06 | Terminado | En curso ⁵ | En curso ⁶ |
+| 08 | [Cambios de datos y periodo de actualización](08-cambios-de-datos.md) | 05, 07 | Terminado | En curso ⁵ | En curso ⁶ |
 | 09 | [Inicio y pendientes](09-inicio-y-pendientes.md) | 04, 05, 06 | Terminado | En curso ⁵ | Pendiente |
 | 10 | [Renovación de ronda](10-renovacion-de-ronda.md) | 06, 07, 08, 09 | Terminado | Pendiente | Pendiente |
 | **Después** | | | | | |
@@ -35,15 +35,16 @@ Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../pro
   privacidad y cambiar la contraseña desde la app (necesita backend, S251).
 - ³ **04:** ya funciona con la API real, desde buscar grupo hasta enviar la solicitud. «Para mí», «Ya estoy dentro», escanear el QR, y seguir o retirar una solicitud enviada.
 - ⁵ **03 y 05 a 09:** hechas las pantallas 15 a 31, con la ficha propia de un titular, la de salud, los cambios de datos y la revisión en un
-  periodo. Faltan el visto bueno de los estados sin dibujar de la parte 1 (S230) y de uno de la 2 (S291) y probar en móviles reales. En la web del kraal aún no se
-  puede responder a la salud ni a los cambios de datos.
+  periodo. Faltan el visto bueno de los estados sin dibujar de la parte 1 (S230) y de uno de la 2 (S291) y probar en móviles reales.
 
 Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../progreso-web-kraal.md):
 
 - ⁴ **01:** la base está hecha y el servidor dice qué destinos ve cada persona (S200). Falta probar en WebKit, con lectores
   de pantalla y en móviles reales.
-- ⁶ **02, 04 y 05:** se entra con el proveedor y segundo paso, y se responde a inscripciones, lista de espera y documentos.
-  Pendiente el visto bueno del aspecto. Faltan activar el segundo paso por primera vez (02), los ajustes de inscripción (04),
+- ⁶ **02 a 05, 07 y 08:** se entra con el proveedor y segundo paso, y se responde a inscripciones, lista de espera y documentos.
+  También a los cambios de salud y de datos, se consulta el censo y la ficha, y se pide a las familias que revisen sus datos.
+  Pendiente el visto bueno del aspecto. Faltan alta, baja, derechos, invitaciones y peticiones de vínculo (03), el formulario de
+  salud del grupo (07), activar el segundo paso por primera vez (02), los ajustes de inscripción (04),
   y los tipos de documento y pedir documentos (05).
 
 Primera versión que se puede enseñar a una familia: **00 a 06**. Se registra, inscribe a su hija, la admiten, entrega un documento y firma los consentimientos.

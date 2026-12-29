@@ -1,10 +1,10 @@
 # Progreso de la web del kraal
 
 La base del [paquete 01](paquetes/01-app-base-y-diseno.md) y las primeras pantallas con datos reales: entrar, inscripciones
-y documentos. **Su aspecto está pendiente del visto bueno del usuario**: no había imagen de ellas y se han hecho con la guía y
+y documentos; y la parte 2: salud, cambios de datos, censo y revisión de datos. **Su aspecto está pendiente del visto bueno del usuario**: no había imagen de ellas y se han hecho con la guía y
 los componentes ya aprobados.
 
-## Pantallas hechas (28 de diciembre de 2026)
+## Pantallas hechas (29 de diciembre de 2026)
 
 | Pantalla | Dirección | Capturas, en `web/kraal/e2e/__screenshots__/chromium` |
 |---|---|---|
@@ -14,10 +14,17 @@ los componentes ya aprobados.
 | Lista de espera | `/solicitudes/lista-de-espera` | `lista-de-espera-*` |
 | Documentos | `/solicitudes/documentos` | `documentos-*` |
 | Detalle, visor, ajustar y aprobar | `/solicitudes/documentos/{id}` | `documento-revisar-*`, `documento-visor-*`, `documento-ajustar-*` |
+| Cambios de datos: comparar, aprobar, una parte o nada | `/solicitudes/datos/{id}` | `datos-*`, `datos-revisar-*`, `datos-ajustar-*` |
+| Cambios de salud: cerrado, abierto y ajustar | `/solicitudes/salud/{id}` | `salud-*`, `salud-cerrada-*`, `salud-revisar-*`, `salud-ajustar-*` |
+| Censo | `/censo` | `educandos-*` |
+| Ficha de la persona, con la salud cerrada y abierta | `/censo/{id}` | `ficha-*`, `ficha-salud-*` |
+| Revisiones de datos | `/censo/revisiones` | `revisiones-*` |
+| Pedir que revisen sus datos | `/censo/revisiones/nueva` | `pedir-revision-*` |
+| Seguimiento y recordar | `/censo/revisiones/{id}` | `revision-*`, `revision-recordar-*` |
 
-Falta la parte web de lo demás: peticiones de vínculo e invitaciones (03), tipos de documento (05), textos para firmar (06),
-salud (07), cambios de datos (08), rondas (10), avisos (11), censo y ajustes. Lo decidido sin preguntar, en S260 a S275 de
-[decisiones-abiertas.md](decisiones-abiertas.md). Para probarlo: [probar-la-app.md](probar-la-app.md).
+Falta la parte web de lo demás: peticiones de vínculo, invitaciones, alta, baja y derechos (03), tipos de documento (05), textos
+para firmar (06), el formulario de salud del grupo (07), rondas (10), avisos (11) y ajustes. Lo decidido sin preguntar, en S260 a
+S275 y S320 a S334 de [decisiones-abiertas.md](decisiones-abiertas.md). Para probarlo: [probar-la-app.md](probar-la-app.md).
 
 ## Cómo se arranca
 
@@ -62,6 +69,10 @@ producción ni siquiera son rutas.
 | Áreas de «Solicitudes», cola y «otra persona se ha adelantado» | `web/kraal/lib/requests` y `components/requests` |
 | Inscripciones | `web/kraal/lib/enrollments` y `components/enrollments` |
 | Documentos y visor | `web/kraal/lib/documents` y `components/documents` |
+| Cambios de datos, campo a campo | `web/kraal/lib/data-changes` y `components/data-changes` |
+| Salud: abrir una sola vez (`lib/use-opening.ts`), leer, ajustar, y a quién se ofrece (`lib/health/viewer.ts`) | `web/kraal/lib/health` y `components/health` |
+| Censo y ficha | `web/kraal/lib/roster` y `components/roster` |
+| Revisiones de datos | `web/kraal/lib/periods` y `components/periods` |
 | Servidor de mentira, que recuerda lo decidido en cada navegador | `web/kraal/lib/fake` |
 | Marco, revisión, estados y piezas de shadcn/ui | `web/kraal/components/{frame,review,states,ui}` |
 
@@ -73,7 +84,9 @@ producción ni siquiera son rutas.
 4. Tabla con `DataTable`; bandeja con `ReviewTray`, `useQueue`, `ChangeComparison`, `ReviewActions` y `ReasonDialog`.
 5. Una decisión se envía con `useAction` (doble pulsación, sin efecto) y `decide`, que sabe decir que otra persona se ha
    adelantado. Otro diálogo se hace con `ReviewDialog` y `DecisionForm`.
-6. Si es otra clase de solicitud, una entrada en `lib/requests/areas.ts`: con eso sale su pestaña y la campana lleva a ella.
+6. **Datos de salud:** nunca con `useResource`, que vuelve a pedir solo. Con `useOpening` y `ClosedHealth`: una pulsación, una
+   petición. Tampoco en una `DataTable`, un contador, un título ni una dirección.
+7. Si es otra clase de solicitud, una entrada en `lib/requests/areas.ts`: con eso sale su pestaña y la campana lleva a ella.
 
 ## El acceso
 
@@ -144,6 +157,12 @@ Más, en [decisiones-abiertas.md](decisiones-abiertas.md), S200 a S206.
   que se entra; cerrar aquí y en todos los dispositivos; cuenta de familia; documento rechazado, vuelto a enviar y aprobado;
   ajustar; dos personas a la vez; admitir; rechazar con nota interna que la familia no recibe; quien solo coordina una sección;
   nada personal en el navegador.
+  Y de la parte 2: domicilio aprobado y teléfono rechazado, con su motivo; un cambio de salud aprobado, otro ajustado y otro
+  rechazado; abrir una ficha deja una sola entrada, que la familia ve; secretaría no ve la salud ni con la dirección, ni deja un
+  intento; quien coordina una sección no ve las de otra; y una revisión entera, con una respuesta sin rellenar la salud y un
+  recordatorio que llega al correo.
+- **Privacidad de la salud:** con valores reconocibles que se buscan en almacenamiento, cachés, direcciones, título, historial y
+  consola, y contando las aperturas (`e2e/health.spec.ts`, `e2e/roster.spec.ts`).
 - **Tiempo máximo de una petición:** se cuenta a mano y ya no con `AbortSignal.any`, que en Node podía perderse y dejar la
   petición sin rendirse. En Chromium no se ha podido reproducir. El código corregido es `lib/api/transport.ts`.
 
@@ -154,4 +173,5 @@ Más, en [decisiones-abiertas.md](decisiones-abiertas.md), S200 a S206.
 - Móviles reales. La letra al 200 % se prueba cambiando el tamaño base, no con el ajuste del sistema.
 - Cambiar de grupo contra el backend real: nadie de la semilla tiene cargo en dos.
 - Admitir a una persona adulta contra el backend real: solo con el servidor de mentira.
+- Una adulta con su propia ficha contra el backend real, y una revisión que se cierra sola al pasar el último día.
 - `web.yml` no se ha ejecutado todavía en GitHub.

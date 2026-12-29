@@ -1,7 +1,7 @@
 # Montar todo y probar la app
 
 De cero a crear una cuenta y pedir plaza en un grupo, en tu ordenador y con datos inventados. Comprobado en Linux el 28 de
-diciembre de 2026, con una copia recién descargada.
+diciembre de 2026, con una copia recién descargada. Lo de responder a la salud y a los datos y pedir una revisión, el 29.
 
 Hay dos formas:
 
@@ -60,8 +60,7 @@ Abre <http://localhost:3000>.
 - <http://localhost:3000/simulador>: que el servidor vaya lento, falle o se quede sin conexión.
 - **Dentro de la app:** entra con Carla y verás el inicio con lo pendiente de Nora y Mario. En `/simulador`, «Familia» elige otra
   situación (al día, un documento caducado, sin permiso, varios grupos, una invitación, tu propia ficha…) y te lleva al inicio.
-  Las que empiezan por «Salud», «Datos» y «Revisión» enseñan las respuestas del grupo, que en la forma completa aún no se pueden dar
-  desde la web del kraal.
+  Las que empiezan por «Salud», «Datos» y «Revisión» enseñan las respuestas del grupo.
 - <http://localhost:3000/galeria>: todos los componentes.
 
 Para parar, `Ctrl + C`.
@@ -157,10 +156,11 @@ Una vez dentro, la sesión dura **30 días**, uses la app o no. Puedes cerrarla 
 | Abrir una invitación desde su correo (<http://localhost:8025>), aceptarla o rechazarla, y cambiar de grupo | |
 | Abrir el enlace de un grupo, aunque no salga en el buscador, y pedir plaza desde ahí | Escanear su QR desde la app |
 | Llevar tu propia ficha y decidir quién actúa por ti | |
-| Rellenar la ficha de salud, cambiarla y ver quién la ha abierto | Que el kraal responda desde su web: de momento, solo por la API |
-| Pedir un cambio de datos, también de domicilio para varios hijos | Lo mismo |
-| Revisar los datos cuando el grupo lo pide | Que el grupo lo pida desde su web: de momento, solo por la API |
-| **Kraal:** entrar, admitir, poner en espera o rechazar inscripciones, y revisar documentos | **Kraal:** todo lo demás (censo, familias, salud, cambios de datos, avisos…) |
+| Rellenar la ficha de salud, cambiarla y ver quién la ha abierto | |
+| Pedir un cambio de datos, también de domicilio para varios hijos | |
+| Revisar los datos cuando el grupo lo pide | |
+| **Kraal:** entrar, admitir, poner en espera o rechazar inscripciones, y revisar documentos | **Kraal:** todo lo demás (altas y bajas, familias, avisos, ajustes…) |
+| **Kraal:** responder a los cambios de salud y de datos, consultar el censo y pedir que revisen sus datos | |
 
 ## Web del kraal: responder a las familias
 
@@ -193,8 +193,8 @@ Sale solo el número. Cambia cada 30 segundos: si no lo acepta, repite la orden 
 | Correo | Quién es | Qué puede responder |
 |---|---|---|
 | `marta.gil@example.com` | Coordina el grupo Brezo 214 | Todo |
-| `irene.molina@example.com` | Coordina la Tropa | Inscripciones y tarjetas sanitarias de la Tropa |
-| `pablo.ruiz@example.com` | Secretaría | Documentos administrativos, no inscripciones |
+| `irene.molina@example.com` | Coordina la Tropa | Inscripciones, tarjetas sanitarias y salud de la Tropa |
+| `pablo.ruiz@example.com` | Secretaría | Documentos administrativos, cambios de datos y revisiones. Ni inscripciones ni salud |
 | `elena.soto@example.com` | Tesorería | Nada todavía |
 | `tomas.rivero@example.com` | Coordina el grupo Drago 77, en Canarias | Todo lo de su grupo |
 
@@ -210,6 +210,45 @@ La sesión se cierra sola tras **2 horas** sin usarla, o **10** desde que entras
 3. En la app, vuelve al inicio: ya sale tu hijo. Entrega su tarjeta sanitaria.
 4. En la web del kraal, **Documentos**: ábrelo, mira el archivo y recházalo con un motivo. En la app verás el motivo y podrás
    enviarlo otra vez.
+
+### Responder a un cambio de salud
+
+1. En la **app**, entra con Ana. Abre la ficha de Lucía y, en su salud, envía un cambio (o rellénala, si está vacía) y fírmalo.
+2. En la **web del kraal**, entra con Irene, que coordina la Tropa. En **Solicitudes**, abre **Cambios de salud** y elige a Lucía.
+   Todavía no se ve nada de su salud: solo un aviso.
+3. Pulsa **Abrir el cambio**. Desde ese momento queda apuntado que Irene lo ha abierto, y la familia puede verlo. Si sales y
+   vuelves, tendrás que abrirlo otra vez, y se apuntará otra vez.
+4. Compara lo que había con lo que envía la familia y elige:
+   - **Aprobar cambio**, si está bien.
+   - **Ajustar y aprobar**, para corregir algo antes. La familia verá qué has cambiado.
+   - **Rechazar**, con un motivo que leerá la familia. Lo que había aprobado no cambia.
+5. En la app, la ficha de Lucía ya tiene la respuesta, y en quién la ha abierto sale Irene.
+
+«Sin contestar» no es lo mismo que «No»: quiere decir que la familia no ha dicho nada.
+
+Para ver la salud sin que haya un cambio: **Censo**, elige a la persona y, abajo, **Abrir los datos de salud**. También queda
+apuntado. Si entras con Pablo, en ese sitio solo pone quién puede verla.
+
+### Responder a un cambio de datos
+
+1. En la **app**, con Ana, abre la ficha de Lucía y pide cambiar su teléfono y su domicilio en el mismo envío.
+2. En la **web del kraal**, entra con Pablo. En **Solicitudes**, abre **Cambios de datos** y elige a Lucía.
+3. Verás cada dato como está y como lo pide la familia. Si alguien lo cambió entretanto, salen los tres valores.
+4. **Aprobar cambio** lo aprueba todo y **Rechazar** no aprueba nada. Para aprobar solo una parte, **Ajustar y aprobar**: quita la
+   marca de lo que no apruebas y escribe el motivo de cada uno.
+5. En la app, Ana ve qué se aprobó y el motivo de lo que no.
+
+### Pedir a las familias que revisen sus datos
+
+1. En la **web del kraal**, con Marta o con Pablo, abre **Censo** y pulsa **Pedir que revisen sus datos**.
+2. Elige si va a todas las secciones o solo a algunas, el último día para responder y el mensaje. Al lado ves lo que recibirá la
+   familia por correo, como notificación y en la app.
+3. Pulsa **Pedir la revisión** y confírmalo. El correo sale en el buzón de pruebas, <http://localhost:8025>.
+4. En la **app**, con Ana, el inicio le pide que revise sus datos. Responde.
+5. En la web del kraal, vuelve a **Censo**, **Ver las revisiones** y **Ver quién ha respondido**. Ahí está qué dijo cada familia y
+   quién falta. Si pone **Sin rellenar** en salud, es que esa ficha está vacía; no es un «Sigue igual».
+6. **Recordar a … familias** manda un correo a quien falta, una vez al día como mucho.
+7. **Cerrar la revisión** la termina antes de tiempo. No se puede volver a abrir. Las respuestas se quedan.
 
 ### Solo las pantallas, con datos inventados
 
