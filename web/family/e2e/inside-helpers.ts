@@ -15,6 +15,22 @@ export const IDENTITY = id(102);
 export const IMAGE_RIGHTS = id(103);
 export const GROUP_RULES = id(104);
 
+export const SOFIA = id(3);
+/** Sofía's parents, who may act on her behalf. */
+export const ANA = id(23);
+export const LUIS = id(24);
+/** Invitations: Carla's to Brezo 214, Sofía's, one she is too young for, one to another group, and those that no longer work. */
+export const INVITATION = id(901);
+export const HOLDER_INVITATION = id(902);
+export const TOO_YOUNG = id(903);
+export const OTHER_GROUP_INVITATION = id(904);
+export const EXPIRED = id(911);
+export const USED = id(912);
+export const CANCELLED = id(913);
+export const OTHER_EMAIL = id(914);
+export const SOFIA_PRIETO = { name: "Sofía", surnames: "Prieto Lara" };
+export const invitationPlace = (invitation: string) => `/invitaciones/${invitation}`;
+
 export const documents = (child: string) => `/familia/${child}/documentos`;
 export const documentPlace = (child: string, type: string) => `${documents(child)}/${type}`;
 
@@ -46,12 +62,17 @@ export async function noViolations(page: Page, whole = true) {
   expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
 }
 
-/** Everything that is pressed measures 48 or more each way. */
+/** Everything that is pressed measures 48 or more each way. A field is pressed on it or on its name. */
 export const smallTargets = (page: Page) =>
-  page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>("a[href], button, input, [role=radio], [role=checkbox]")]
+  page.evaluate(() => {
+    const boxOf = (e: HTMLElement) => {
+      const boxes = [e, ...((e as HTMLInputElement).labels ?? [])].map((x) => x.getBoundingClientRect());
+      const [left, top] = [Math.min(...boxes.map((b) => b.left)), Math.min(...boxes.map((b) => b.top))];
+      return { width: Math.max(...boxes.map((b) => b.right)) - left, height: Math.max(...boxes.map((b) => b.bottom)) - top };
+    };
+    return [...document.querySelectorAll<HTMLElement>("a[href], button, input, [role=radio], [role=checkbox], [role=switch]")]
       .filter((e) => e.checkVisibility() && e.getBoundingClientRect().width > 0)
-      .map((e) => ({ name: e.getAttribute("aria-label") ?? e.textContent ?? e.tagName, box: e.getBoundingClientRect() }))
+      .map((e) => ({ name: e.getAttribute("aria-label") ?? e.textContent ?? e.tagName, box: boxOf(e) }))
       .filter(({ box }) => box.width < 47.9 || box.height < 47.9)
-      .map(({ name, box }) => `${name}: ${Math.round(box.width)}×${Math.round(box.height)}`),
-  );
+      .map(({ name, box }) => `${name}: ${Math.round(box.width)}×${Math.round(box.height)}`);
+  });
