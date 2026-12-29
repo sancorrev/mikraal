@@ -132,7 +132,7 @@ De un vistazo: [conjunto-3-salud.png](conjunto-3-salud.png).
 
 **Tres respuestas, tres formas.** «Sí» es una tarjeta gris con lo que escribió la familia. «No» es una frase entera sin fondo: «No tiene alergias». «Sin contestar» es una tarjeta lila con icono y esas dos palabras. Se distinguen también sin color.
 
-**28, A o B.** La primera vez se contestan todas en los dos casos. La duda es al cambiar algo: A obliga a repasarlo todo y puede descubrir otro dato viejo, pero cambiar una dosis son unos 10 toques. B son 5, además de escribir. Recomiendo B: un cambio fácil de enviar se envía, y el repaso completo ya lo piden los periodos y la renovación.
+**28, A o B.** La primera vez se contestan todas en los dos casos. La duda es al cambiar algo: A obliga a repasarlo todo y puede descubrir otro dato viejo, pero cambiar una dosis son 9 toques. Con B son 5, sin contar escribir. Recomiendo B: un cambio fácil de enviar se envía, y el repaso completo ya lo piden los periodos y la renovación.
 
 Reglas que propone:
 
@@ -155,3 +155,35 @@ Reglas que propone:
 - **Teléfono de los tutores:** `suggestedContacts` trae nombre y parentesco, sin teléfono. La primera vez hay que escribirlo.
 - **De qué sección es la coordinación que abrió la ficha:** solo llega el tipo de cargo. Por eso pone «Coordinación de sección».
 - **Quién puede cambiarla** (`27-salud-solo-ver`): no viene con la ficha de salud; sale de la ficha del hijo, que es otra llamada.
+
+## Cambios de datos (30 y 31)
+
+De un vistazo: [conjunto-3-datos.png](conjunto-3-datos.png).
+
+| # | Pantalla | Imágenes |
+|---|---|---|
+| 30 | Pedir un cambio, desde la ficha, y cómo se ve la respuesta | `30-ficha`, `30-pedir-cambio`, `30-domicilio`, `30-cambio-listo`, `30-respuesta` |
+| 31 | Revisar los datos en un periodo de actualización | `31-revisar`, `-a-medias`, `31-salud`, `31-resumen`, `31-ya-respondido` |
+
+`30-ficha` es la 16 aprobada con dos añadidos: la fila de la ficha de salud y, en «Sus datos», lo que está en revisión y «Pedir un cambio». La 16 no se ha tocado.
+
+**Toques de 31, dos hijos sin cambios: 10** desde el inicio. Abrir 1, tres tarjetas 3, salud de cada uno 2 + 2, seguir 1, enviar 1. Debería caber en menos de 2 minutos, pero es un cálculo: no se ha cronometrado con nadie.
+
+Reglas que propone:
+
+- **30.** Un dato en revisión pierde el fondo y lleva reloj, con lo pedido y lo que consta. Se puede tocar para corregirlo. Al enviar otro cambio la app vuelve a mandar lo que seguía en revisión, porque solo cabe una solicitud abierta (S85).
+- **30.** El domicilio nuevo viene marcado para todos los hijos que esa persona puede cambiar; se desmarca a quien no viva ahí.
+- **31.** Cada tarjeta junta a Nora y a Mario, y un toque responde por los dos. «Cambiar» pregunta por quién y abre 30, o 18 si es un documento.
+- **31.** Los botones de `31-salud` van al final de la ficha y no fijos abajo, para que nadie la confirme sin pasar por ella.
+- **31.** Si el otro tutor respondió solo por uno, esa parte sale hecha con su nombre y queda la del otro.
+- La confirmación de 30 usa la forma de `28-enviado`: «Lo confirmará la secretaría».
+- Titular: una sola persona, sin nombres en las tarjetas. «¿Tu salud sigue igual?».
+
+**Decide el usuario:** si una tarjeta puede responder por varios hijos a la vez · si los botones de salud van al final (más seguro) o fijos (más rápido).
+
+**Componentes nuevos:** tarjeta de revisión con su par de respuestas · fila de resumen, con marca o lápiz.
+
+**Datos que faltan en el contrato:**
+
+- **Cambiar quién cuida de alguien:** el periodo deja decir que ha cambiado, pero no hay ninguna operación para contar qué. Por eso remite a la coordinación, de la que tampoco hay contacto.
+- **Documentos por caducar:** no vienen con el periodo; hay que pedir los de cada hijo aparte.
