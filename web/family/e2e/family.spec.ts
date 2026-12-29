@@ -188,6 +188,35 @@ test.describe("23 · the active group", () => {
     await expect(page.getByText("Esta ficha no está disponible.")).toBeVisible();
   });
 
+  test("an older answer that comes late does not put the previous group's name over the new one's data", async ({ page }) => {
+    await inside(page, "varios-grupos");
+    await page.goto("/familia");
+    await page.getByRole("button", { name: /Brezo 214/ }).click();
+    await page.getByRole("link", { name: /Cambiar/ }).click();
+    await expect(page.getByRole("button", { name: /Brezo Alto 61/ })).toBeVisible();
+    // Coming back to the app asks for the groups again: the server answers before the change, and it arrives after it.
+    let arrive = () => {};
+    const held = new Promise<void>((r) => (arrive = r));
+    let answered = () => {};
+    const old = new Promise<void>((r) => (answered = r));
+    await page.route("**/fake/v1/accounts/me/contexts", async (route) => {
+      const response = await route.fetch();
+      answered();
+      await held;
+      await route.fulfill({ response });
+    });
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await old;
+    await page.getByRole("button", { name: /Brezo Alto 61/ }).click();
+    await expect(page.getByRole("link", { name: /Brezo Alto 61 Cambiar/ })).toBeVisible();
+    const late = page.waitForResponse("**/fake/v1/accounts/me/contexts");
+    arrive();
+    await (await late).finished();
+    // Long enough for the page to have drawn it.
+    await page.waitForTimeout(500);
+    await expect(page.getByRole("link", { name: /Brezo Alto 61 Cambiar/ })).toBeVisible();
+  });
+
   test("with only one group there is nothing to change", async ({ page }) => {
     await inside(page, "familia");
     await page.goto("/familia/grupo");

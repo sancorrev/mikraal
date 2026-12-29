@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { AccessState } from "@/lib/access";
 import { childrenApi } from "@/lib/children/client";
 import { contextsApi } from "@/lib/contexts/client";
@@ -60,20 +60,28 @@ export function InsideProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<unknown>();
   const [attempt, setAttempt] = useState(0);
   const refresh = useCallback(() => setAttempt((a) => a + 1), []);
+  /** Goes up when the person opens a group: an answer asked for before that is old, and is let go. */
+  const choices = useRef(0);
+  const groupChosen = useCallback((chosen: MyContexts) => {
+    choices.current++;
+    setContexts(chosen);
+  }, []);
   const account = state?.account;
   const accountId = account?.id;
 
   useEffect(() => {
     if (!accountId) return;
     let live = true;
+    const asked = choices.current;
+    const current = () => live && asked === choices.current;
     setError(undefined);
     (async () => {
       const mine = await contextsApi.mine();
       const [first, ...others] = familyGroups(mine);
       return first && others.length === 0 && !activeOf(mine) ? contextsApi.activate(first.id) : mine;
     })().then(
-      (c) => live && setContexts(c),
-      (e: unknown) => live && setError(e),
+      (c) => current() && setContexts(c),
+      (e: unknown) => current() && setError(e),
     );
     return () => {
       live = false;
@@ -99,19 +107,19 @@ export function InsideProvider({ children }: { children: ReactNode }) {
             accountChanged: (changed) => setState({ ...state, account: changed }),
             group: activeOf(contexts),
             groups: familyGroups(contexts),
-            groupChosen: setContexts,
+            groupChosen,
             onlyMe,
             refresh,
           }
         : undefined,
-    [state, account, setState, contexts, onlyMe, refresh],
+    [state, account, setState, contexts, groupChosen, onlyMe, refresh],
   );
 
   if (!inside) {
     const problem = error ?? failed;
     return <main>{problem === undefined ? <Loading /> : <LoadFailed error={problem} retry={account ? refresh : retry} />}</main>;
   }
-  if (inside.groups.length > 1 && !inside.group) return <ChooseGroup groups={inside.groups} onChosen={setContexts} />;
+  if (inside.groups.length > 1 && !inside.group) return <ChooseGroup groups={inside.groups} onChosen={groupChosen} />;
   // Another group is another set of data: nothing of the previous one stays on screen.
   return (
     <InsideContext.Provider value={inside}>
