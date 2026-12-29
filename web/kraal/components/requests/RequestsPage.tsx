@@ -3,7 +3,7 @@
 import { CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { openAreas, REQUEST_AREAS, type RequestArea } from "@/lib/requests/areas";
+import { openAreas, type RequestArea } from "@/lib/requests/areas";
 import { isInside } from "@/lib/navigation/destinations";
 import { ROUTES } from "@/lib/navigation/routes";
 import type { Outcome } from "@/lib/requests/use-queue";
@@ -22,7 +22,7 @@ interface RequestsPageProps {
 export function RequestsPage({ area, outcome, children }: RequestsPageProps) {
   const t = useTexts();
   return (
-    <KraalPage title={t(`area.${area}`)} trail={[{ label: t("nav.applications"), href: ROUTES.applications ?? REQUEST_AREAS[area] }]}>
+    <KraalPage title={t(`area.${area}`)} trail={[{ label: t("nav.applications"), href: ROUTES.applications }]}>
       <div>
         <AreaTabs />
         {/* Always there, so that screen readers notice when it is filled. */}

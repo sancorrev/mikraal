@@ -30,8 +30,8 @@ test("the application only offers what has a screen", async ({ page }) => {
   await expect(page.getByText("Ronda 2026–27")).toBeVisible();
   await expect(page.getByText("Marta Ibáñez")).toBeVisible();
   const links = page.getByRole("navigation", { name: "Principal" }).getByRole("link");
-  await expect(links).toHaveText([/^Solicitudes/]);
-  await expect(links).toHaveAccessibleName(/16 por decidir/);
+  await expect(links).toHaveText([/^Solicitudes/, "Censo"]);
+  await expect(links.first()).toHaveAccessibleName(/16 por decidir/);
 });
 
 test("whoever has nothing to do here yet is told so, with no menu", async ({ page }) => {

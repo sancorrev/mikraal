@@ -170,7 +170,22 @@ const resolution =
     return ok({ ...view(found, request), current: before.current, changes: before.changes });
   };
 
+const record: Operation = (request) => {
+  const { persona, world, id: memberId } = request;
+  const member = memberOf(world.members, memberId);
+  if (!isReached(FAKE_PEOPLE[persona].reach.health, member.section)) throw new FakeProblem(403, "forbidden");
+  const pending = world.healthChanges.find((one) => one.memberId === memberId && one.status === "submitted");
+  return ok<Schemas["KraalHealthRecord"]>({
+    memberId,
+    approved: world.healthRecords.find((one) => one.memberId === memberId)?.approved,
+    pendingChange: pending && { id: pending.id, submittedAt: pending.submittedAt },
+    form: FAKE_HEALTH_FORM,
+    accessRecorded: true,
+  });
+};
+
 export const healthOperations: Operations = {
+  "GET /v1/kraal/members/{id}/health": record,
   "GET /v1/kraal/health-form": () => ok(FAKE_HEALTH_FORM),
   "GET /v1/kraal/health-change-requests": inbox,
   "GET /v1/kraal/health-change-requests/{id}": change,

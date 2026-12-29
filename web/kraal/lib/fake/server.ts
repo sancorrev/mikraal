@@ -3,6 +3,7 @@ import { dataChangeOperations, dataChangesOf } from "./data-changes";
 import { healthChangesOf, healthOperations } from "./health";
 import { samplePdf, samplePicture } from "./files";
 import { FAKE_ACCOUNT_ID, FAKE_COLLEAGUE_ID, FAKE_GROUP, FAKE_OTHER_GROUP, FAKE_PEOPLE } from "./people";
+import { memberOperations } from "./members";
 import { FakeProblem, isReached, now, ok, type FakeAnswer, type FakeRequest, type Operation, type Operations } from "./operation";
 import type { Scenario } from "./simulation";
 
@@ -261,6 +262,7 @@ const OPERATIONS: Operations = {
   "POST /v1/kraal/change-requests/{id}/reject": reject,
   "GET /v1/kraal/files/{id}/link": fileLink,
   "GET /v1/files/content": fileContent,
+  ...memberOperations,
   ...healthOperations,
   ...dataChangeOperations,
 };

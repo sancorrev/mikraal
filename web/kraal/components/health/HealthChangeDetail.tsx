@@ -10,6 +10,7 @@ import { useFrame } from "../frame/FrameContext";
 import { Resolved } from "../requests/Resolved";
 import { ReviewHeader } from "../review/ReviewHeader";
 import { useTexts, useTextsLocale } from "../Texts";
+import { Card } from "../ui/card";
 import { ClosedHealth } from "./ClosedHealth";
 import { OpenHealthChange } from "./OpenHealthChange";
 
@@ -56,12 +57,14 @@ function Waiting({ request, onSettled }: { request: HealthChangeSummary; onSettl
         {[member.section?.name, t("healthChanges.sent", { date: at(submittedAt) })].filter(Boolean).join(" · ")}
       </ReviewHeader>
       {opening.status !== "open" && resolved === undefined && (
-        <ClosedHealth
-          openLabel={t("healthChanges.open")}
-          isOpening={opening.status === "opening"}
-          problem={opening.status === "failed" ? opening.problem : undefined}
-          onOpen={open}
-        />
+        <Card>
+          <ClosedHealth
+            openLabel={t("healthChanges.open")}
+            isOpening={opening.status === "opening"}
+            problem={opening.status === "failed" ? opening.problem : undefined}
+            onOpen={open}
+          />
+        </Card>
       )}
       {resolved !== undefined && (
         <div role="status">

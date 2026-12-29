@@ -3,6 +3,8 @@ import type { PersonaId } from "./simulation";
 
 /** What each position decides in the fake server: `undefined`, nothing; `all`, the whole group. */
 interface Reach {
+  /** Whom they see in the roster. */
+  roster?: "all" | readonly string[];
   /** The sections whose applications they decide. */
   enrollments?: "all" | readonly string[];
   medical?: "all" | readonly string[];
@@ -48,6 +50,7 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
     roles: [{ role: "group_coordinator" }],
     destinations: ["applications", "roster", "families", "documents", "communication", "settings"],
     reach: {
+      roster: "all",
       enrollments: "all",
       medical: "all",
       administrative: "all",
@@ -64,7 +67,7 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
     email: "nuria.pardo@example.com",
     roles: [{ role: "section_coordinator", section: TROOP }],
     destinations: ["applications", "roster", "documents", "communication"],
-    reach: { enrollments: [TROOP.id], medical: [TROOP.id], health: [TROOP.id], others: [] },
+    reach: { roster: [TROOP.id], enrollments: [TROOP.id], medical: [TROOP.id], health: [TROOP.id], others: [] },
   },
   secretary: {
     name: "Irene",
@@ -72,7 +75,7 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
     email: "irene.soto@example.com",
     roles: [{ role: "secretary" }],
     destinations: ["applications", "roster", "families", "documents", "communication"],
-    reach: { administrative: "all", dataChanges: "all", others: [] },
+    reach: { roster: "all", administrative: "all", dataChanges: "all", others: [] },
   },
   treasurer: {
     name: "Óscar",
@@ -88,7 +91,7 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
     email: "alba.morales@example.com",
     roles: [{ role: "scouter", section: TROOP }],
     destinations: ["roster", "documents", "communication"],
-    reach: { others: [] },
+    reach: { roster: [TROOP.id], others: [] },
   },
 };
 

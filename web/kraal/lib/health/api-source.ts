@@ -1,5 +1,5 @@
 import { body, type KraalApi } from "../api/client";
-import type { HealthDesk } from "./types";
+import type { HealthDesk, HealthRecords } from "./types";
 
 export function apiHealth(api: KraalApi): HealthDesk {
   const of = (id: string) => ({ path: { id } });
@@ -22,3 +22,7 @@ export function apiHealth(api: KraalApi): HealthDesk {
     },
   };
 }
+
+export const apiHealthRecords = (api: KraalApi): HealthRecords => ({
+  open: (id, signal) => body(api.GET("/v1/kraal/members/{id}/health", { params: { path: { id } }, signal })),
+});

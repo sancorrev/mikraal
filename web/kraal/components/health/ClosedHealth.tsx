@@ -19,7 +19,7 @@ interface ClosedHealthProps {
 export function ClosedHealth({ openLabel, isOpening, problem, onOpen }: ClosedHealthProps) {
   const t = useTexts();
   return (
-    <div className="flex flex-col items-start gap-4 rounded-card bg-muted p-5">
+    <div className="flex flex-col items-start gap-4">
       <p className="flex items-start gap-3">
         <LockKeyhole aria-hidden="true" strokeWidth={1.75} className="size-icon-md shrink-0" />
         {t("health.closed")}

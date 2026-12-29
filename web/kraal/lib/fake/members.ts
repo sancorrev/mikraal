@@ -1,5 +1,6 @@
 import type { Schemas } from "../api/client";
-import { FAKE_SECTIONS } from "./people";
+import { FakeProblem, isReached, ok, type FakeRequest, type Operation, type Operations } from "./operation";
+import { FAKE_PEOPLE, FAKE_SECTIONS } from "./people";
 
 /** Somebody of the invented roster: what their record says, and how many of their documents are missing. */
 export type FakeMember = Schemas["MemberRecord"] & { pendingDocuments: number };
@@ -116,4 +117,31 @@ export const memberOf = (members: readonly FakeMember[], memberId: string): Fake
   const found = members.find((one) => one.id === memberId);
   if (!found) throw new Error("The invented data mention somebody who is not in the invented roster");
   return found;
+};
+
+/** The members this position sees. */
+export const membersOf = ({ persona, world }: FakeRequest) =>
+  world.members.filter(({ section }) => isReached(FAKE_PEOPLE[persona].reach.roster, section));
+
+const list: Operation = (request) => {
+  if (!FAKE_PEOPLE[request.persona].reach.roster) throw new FakeProblem(403, "forbidden");
+  return ok<Schemas["Roster"]>({
+    members: membersOf(request).map(({ id, name, surnames, section, adult, holder, guardians, pendingDocuments }) => ({
+      id, name, surnames, section, adult, holder, pendingDocuments,
+      guardians: guardians.map(({ personId, name, surnames, appState }) => ({ personId, name, surnames, appState })),
+    })),
+  });
+};
+
+const record: Operation = (request) => {
+  const found = membersOf(request).find(({ id }) => id === request.id);
+  if (!found) throw new FakeProblem(404, "not-found");
+  const { pendingDocuments: _, ...member } = found;
+  const pending = request.world.dataChanges.find(({ memberId, status }) => memberId === member.id && status === "submitted");
+  return ok<Schemas["MemberRecord"]>({ ...member, pendingDataChangeId: pending?.id });
+};
+
+export const memberOperations: Operations = {
+  "GET /v1/kraal/members": list,
+  "GET /v1/kraal/members/{id}": record,
 };

@@ -20,6 +20,7 @@ const ALL_SCREENS = {
   documentos: { path: "/solicitudes/documentos", ready: "Lucía Herrero" },
   salud: { path: "/solicitudes/salud", ready: "Lucía Herrero" },
   datos: { path: "/solicitudes/datos", ready: "Lucía Herrero" },
+  educandos: { path: "/censo", ready: "Lucía Herrero" },
   censo: { path: `${SAMPLES}/censo`, ready: "8 educandos" },
   solicitudes: { path: `${SAMPLES}/solicitudes`, ready: "Carmen Vega" },
   familias: { path: `${SAMPLES}/familias`, ready: "Aún no hay familias" },

@@ -6,6 +6,7 @@ export type HealthField = Schemas["HealthFormField"];
 export type HealthContact = Schemas["HealthContact"];
 export type HealthChange = Schemas["KraalHealthChange"];
 export type HealthChangeSummary = Schemas["HealthChangeSummary"];
+export type HealthRecord = Schemas["KraalHealthRecord"];
 export type HealthAdjustment = Schemas["HealthAdjustment"];
 
 /** A change as it is reviewed: what it says and the questions of the group, without which the answers have no name. */
@@ -25,4 +26,9 @@ export interface HealthDesk {
   approve(id: string): Promise<void>;
   adjust(id: string, adjustment: HealthAdjustment): Promise<void>;
   reject(id: string, familyMessage: string): Promise<void>;
+}
+
+/** The approved record of somebody. As with the changes, each reading is written down and the family sees it. */
+export interface HealthRecords {
+  open(memberId: string, signal: AbortSignal): Promise<HealthRecord>;
 }
