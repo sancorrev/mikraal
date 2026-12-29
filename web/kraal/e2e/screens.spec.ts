@@ -8,7 +8,7 @@ const SIZES = {
 } as const;
 
 /** The ones where most of the drawing is; the rest are looked at on the desktop and on a phone. */
-const AT_1200: readonly ScreenName[] = ["censo", "solicitudes", "inscripciones", "documentos", "salud", "datos", "educandos", "galeria"];
+const AT_1200: readonly ScreenName[] = ["censo", "solicitudes", "inscripciones", "documentos", "salud", "datos", "educandos", "revisiones", "pedir-revision", "revision", "galeria"];
 
 for (const scheme of ["light", "dark"] as const) {
   const theme = scheme === "light" ? "claro" : "oscuro";
@@ -27,7 +27,7 @@ for (const scheme of ["light", "dark"] as const) {
   }
 }
 
-for (const name of ["censo", "solicitudes", "inscripciones", "documentos", "salud", "datos", "educandos", "galeria"] as const) {
+for (const name of ["censo", "solicitudes", "inscripciones", "documentos", "salud", "datos", "educandos", "revisiones", "pedir-revision", "revision", "galeria"] as const) {
   for (const size of ["360", "1200"] as const) {
     test(`${name} · ${size} · text at 200 %`, async ({ page }) => {
       await page.setViewportSize(SIZES[size]);
@@ -106,7 +106,7 @@ test("at 1200 the whole table is in view, with no need to scroll it", async ({ p
 test("everything that can be pressed measures 48 px or more, as in the app", async ({ browser }) => {
   const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: SIZES[360] });
   const page = await context.newPage();
-  for (const name of ["censo", "solicitudes", "inscripciones", "lista-de-espera", "documentos", "salud", "datos", "educandos"] as const) {
+  for (const name of ["censo", "solicitudes", "inscripciones", "lista-de-espera", "documentos", "salud", "datos", "educandos", "revisiones", "pedir-revision", "revision"] as const) {
     await open(page, name);
     const small = await page.locator("button, main a, nav a[href]").evaluateAll((all) =>
       all

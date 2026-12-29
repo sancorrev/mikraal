@@ -13,6 +13,8 @@ interface Reach {
   health?: "all" | readonly string[];
   /** Whose changes of data they answer. */
   dataChanges?: "all";
+  /** Whether they ask the families to review their data. */
+  periods?: true;
   /** Areas with no screen yet: only their number. */
   others: readonly Schemas["SummaryArea"][];
 }
@@ -56,6 +58,7 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
       administrative: "all",
       health: "all",
       dataChanges: "all",
+      periods: true,
       others: [
         { key: "link-requests", count: 1, oldestSince: "2026-11-02T20:41:00Z", inbox: { name: "link-requests", filter: {} } },
       ],
@@ -75,7 +78,7 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
     email: "irene.soto@example.com",
     roles: [{ role: "secretary" }],
     destinations: ["applications", "roster", "families", "documents", "communication"],
-    reach: { roster: "all", administrative: "all", dataChanges: "all", others: [] },
+    reach: { roster: "all", administrative: "all", dataChanges: "all", periods: true, others: [] },
   },
   treasurer: {
     name: "Óscar",

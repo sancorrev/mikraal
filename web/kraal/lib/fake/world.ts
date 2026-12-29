@@ -4,6 +4,7 @@ import { fakeReviews } from "./documents";
 import { fakeEnrollments, fakeOccupancy } from "./enrollments";
 import { fakeHealthChanges, fakeHealthRecords, type FakeHealthChange, type FakeHealthRecord } from "./health";
 import { fakeMembers, type FakeMember } from "./members";
+import { fakePeriods, type FakePeriod } from "./periods";
 import { FAKE_GROUP } from "./people";
 
 /** What the fake server remembers of one browser: what has been decided in it, and nothing of any other. */
@@ -15,6 +16,7 @@ export interface World {
   dataChanges: FakeDataChange[];
   healthRecords: FakeHealthRecord[];
   healthChanges: FakeHealthChange[];
+  periods: FakePeriod[];
   activeGroupId?: string;
   returnTo?: string;
 }
@@ -33,6 +35,7 @@ export function worldOf(id: string): World {
     dataChanges: fakeDataChanges(),
     healthRecords: fakeHealthRecords(),
     healthChanges: fakeHealthChanges(),
+    periods: fakePeriods(),
     activeGroupId: FAKE_GROUP.id,
   };
   // The oldest one goes: this is a server for trying things, and it never stops being asked for new ones by the tests.
