@@ -58,7 +58,7 @@ Abre <http://localhost:3000>.
 - **Crear cuenta:** el código del correo es siempre `482913`.
 - <http://localhost:3000/simulador>: que el servidor vaya lento, falle o se quede sin conexión.
 - **Dentro de la app:** entra con Carla y verás el inicio con lo pendiente de Nora y Mario. En `/simulador`, «Familia» elige otra
-  situación (al día, un documento caducado, sin permiso, varios grupos, una invitación…) y te lleva al inicio.
+  situación (al día, un documento caducado, sin permiso, varios grupos, una invitación, tu propia ficha…) y te lleva al inicio.
 - <http://localhost:3000/galeria>: todos los componentes.
 
 Para parar, `Ctrl + C`.
@@ -134,6 +134,8 @@ Pulsa **Ya tengo cuenta**. La contraseña de todas es la que pone en `SEED_PASSW
 Con Ana puedes ver el inicio y las fichas de Lucía y Mario, entregar un documento, retirar el envío, y leer y firmar. Si al
 enviar un documento sale siempre «Falta por subir una foto», actualiza el proyecto y repite `make up`.
 
+Con Sofía ves «Mi ficha»: sus documentos y quién puede actuar por ella.
+
 Las cuentas del kraal (Marta, Pablo, Irene…) piden además un código de un solo uso, y su web aún no tiene pantalla de
 entrada: no las necesitas para probar la app.
 
@@ -145,10 +147,13 @@ Una vez dentro, la sesión dura **30 días**, uses la app o no. Puedes cerrarla 
 |---|---|
 | Crear cuenta, entrar y cerrar sesión, aquí o en todos los dispositivos | Cambios de datos, ficha de salud, renovación y avisos: el inicio lleva a una pantalla que lo dice |
 | Buscar grupo y pedir plaza para un hijo | «Para mí», «Ya estoy dentro» y escanear el QR |
-| Cerrar la app a mitad y seguir donde estabas | Aceptar una invitación |
+| Cerrar la app a mitad y seguir donde estabas | Cambiar la contraseña desde la app |
 | Inicio con lo pendiente, ficha de cada hijo y sus documentos | Que el grupo responda desde su web |
 | Entregar un documento, verlo en revisión y retirarlo | |
 | Leer y firmar por uno o varios hijos, y descargar la copia | |
+| Cambiar tus datos y el idioma | |
+| Aceptar o rechazar una invitación, y cambiar de grupo | Abrir la invitación desde el enlace del correo |
+| Llevar tu propia ficha y decidir quién actúa por ti | |
 
 ## Ver la web del kraal
 
