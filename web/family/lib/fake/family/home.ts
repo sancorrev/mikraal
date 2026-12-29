@@ -2,7 +2,7 @@ import type { FamilyHome, HomeInReview, HomeMember, HomePendingItem } from "../.
 import { list as enrollments } from "../enrollments";
 import { Problem } from "../server";
 import { documentOf } from "./documents";
-import { activeChildren, myName, worldOf } from "./state";
+import { activeChildren, myName, personWith, worldOf } from "./state";
 
 /** What each kind weighs in the queue of the example. The real order is the backend's. */
 const ORDER = ["document-rejected", "document-expired", "signature-pending", "document-missing", "enrollment-draft"];
@@ -10,29 +10,33 @@ const ORDER = ["document-rejected", "document-expired", "signature-pending", "do
 /** viewFamilyHome: from the real state each time, joining the same document of several children in one row. */
 export function home(sessionId: string | undefined, memberId?: string): FamilyHome {
   const w = worldOf(sessionId);
-  const all = activeChildren(w).filter((c) => c.myRights.some((r) => r !== "notices" && r !== "pickup"));
+  const own = w.activeGroupId && w.holder?.groupId === w.activeGroupId ? [personWith(w, w.holder.id)] : [];
+  const isMe = (c: { id: string }) => c.id === w.holder?.id;
+  const all = [...own, ...activeChildren(w).filter((c) => c.myRights.some((r) => r !== "notices" && r !== "pickup"))];
   if (memberId && !all.some((c) => c.id === memberId)) throw new Problem(404, "not-found");
   const rows = new Map<string, HomePendingItem>();
   const inGroupHands: HomeInReview[] = [];
 
   if (!w.failing.includes("documents")) {
     for (const child of all.filter((c) => !memberId || c.id === memberId)) {
-      const member: HomeMember = { id: child.id, name: child.name, isMe: false };
+      const member: HomeMember = { id: child.id, name: child.name, isMe: isMe(child) };
       for (const type of w.types) {
         const d = documentOf(w, child, type);
         const reference = { id: type.id, name: type.name };
         const signing = type.documentClass === "read-and-sign";
         const screen = signing ? "signature" : "document";
-        const target = { screen, memberIds: [child.id], referenceId: type.id, forMe: false };
+        const target = { screen, memberIds: [child.id], referenceId: type.id, forMe: isMe(child) };
         if (d.openRequest) inGroupHands.push({ kind: "document-in-review", members: [member], reference, since: d.openRequest.submittedAt, target });
         if (!(d.actionNeeded || d.lastRejected) || !child.myRights.includes(signing ? "sign" : "documents")) continue;
         const kind = signing ? "signature-pending" : d.lastRejected ? "document-rejected" : d.status === "expired" ? "document-expired" : "document-missing";
-        const same = rows.get(`${kind}/${type.id}`);
+        // What is one's own is never joined with the children's.
+        const key = `${kind}/${type.id}/${isMe(child)}`;
+        const same = rows.get(key);
         if (same) {
           same.members.push(member);
           same.target.memberIds.push(child.id);
           same.members.sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
-        } else rows.set(`${kind}/${type.id}`, { kind, members: [member], reference, deadline: null, overdue: false, mandatory: true, since: null, target });
+        } else rows.set(key, { kind, members: [member], reference, deadline: null, overdue: false, mandatory: true, since: null, target });
       }
     }
   }
@@ -51,7 +55,7 @@ export function home(sessionId: string | undefined, memberId?: string): FamilyHo
   return {
     greetingName: myName(sessionId).name || null,
     group: group ?? null,
-    people: all.map((c) => ({ id: c.id, name: c.name, isMe: false })),
+    people: all.map((c) => ({ id: c.id, name: c.name, isMe: isMe(c) })),
     showSelector: all.length > 1,
     selectedMemberId: memberId ?? null,
     pending: { total: items.length, items },

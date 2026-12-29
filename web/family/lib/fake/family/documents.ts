@@ -1,6 +1,7 @@
+import type { DocumentCount } from "../../children/types";
 import type { ChangeRequest, DocumentFile, DocumentOverview, FamilyDocument, FamilyDocumentDetail, FamilyDocumentType, FileUpload } from "../../documents/types";
 import { Problem } from "../server";
-import { childWith, worldOf } from "./state";
+import { childWith, holderOf, personWith, worldOf } from "./state";
 import type { FakeChild, World } from "./worlds";
 
 /** The fake documents of package 05: the state is computed from the requests, as in the backend. */
@@ -37,32 +38,64 @@ export function documentOf(w: World, child: FakeChild, type: FamilyDocumentType)
   };
 }
 
+const documentsOf = (w: World, person: FakeChild) => w.types.map((t) => documentOf(w, person, t));
+const isUpToDate = (d: FamilyDocument) => d.counts && ["up-to-date", "expiring-soon"].includes(d.status);
+
+/** The `documents` of listMyChildren. */
+export function countOf(w: World, child: FakeChild): DocumentCount {
+  const documents = documentsOf(w, child);
+  const mine = (d: FamilyDocument) => child.myRights.includes(d.type.documentClass === "read-and-sign" ? "sign" : "documents");
+  return {
+    upToDate: documents.filter(isUpToDate).length,
+    total: documents.filter((d) => d.counts).length,
+    yours: documents.filter((d) => (d.actionNeeded || d.lastRejected) && mine(d)).length,
+  };
+}
+
+function overviewOf(w: World, person: FakeChild): DocumentOverview {
+  if (w.failing.includes("documents")) throw new Problem(503, "unavailable");
+  const documents = documentsOf(w, person).sort((a, b) => Number(b.actionNeeded) - Number(a.actionNeeded));
+  return { memberId: person.id, upToDate: documents.filter(isUpToDate).length, total: documents.filter((d) => d.counts).length, documents };
+}
+
 /** listChildDocuments */
 export function overview(sessionId: string | undefined, memberId: string): DocumentOverview {
   const w = worldOf(sessionId);
-  const child = childWith(w, memberId, "view", "documents");
-  const documents = w.types.map((t) => documentOf(w, child, t)).sort((a, b) => Number(b.actionNeeded) - Number(a.actionNeeded));
-  const counted = documents.filter((d) => d.counts);
-  return { memberId, upToDate: counted.filter((d) => ["up-to-date", "expiring-soon"].includes(d.status)).length, total: counted.length, documents };
+  return overviewOf(w, childWith(w, memberId, "view", "documents"));
+}
+
+/** listMyDocuments */
+export function myOverview(sessionId: string | undefined): DocumentOverview {
+  const w = worldOf(sessionId);
+  return overviewOf(w, holderOf(w));
+}
+
+function detailOf(w: World, person: FakeChild, typeId: string): FamilyDocumentDetail {
+  const type = w.types.find((t) => t.id === typeId);
+  if (!type) throw new Problem(404, "not-found");
+  const history = requestsOf(w, person.id, typeId);
+  const current = history.find((r) => r.status === "approved");
+  const medical = type.category === "medical";
+  return {
+    document: documentOf(w, person, type),
+    reviewer: medical ? "section_coordinator" : "secretary",
+    visibleTo: medical ? ["section_coordinator", "group_coordinator"] : ["section_coordinator", "secretary", "group_coordinator"],
+    ...(current?.result && current.resolvedAt ? { current: { content: current.result, approvedAt: current.resolvedAt, outcome: "approved" as const } } : {}),
+    history,
+    ...(type.documentClass === "read-and-sign" ? { signatures: w.signatures.filter((s) => s.memberId === person.id && s.documentTypeId === typeId).reverse() } : {}),
+  };
 }
 
 /** viewChildDocument */
 export function detail(sessionId: string | undefined, memberId: string, typeId: string): FamilyDocumentDetail {
   const w = worldOf(sessionId);
-  const child = childWith(w, memberId, "view", "documents");
-  const type = w.types.find((t) => t.id === typeId);
-  if (!type) throw new Problem(404, "not-found");
-  const history = requestsOf(w, memberId, typeId);
-  const current = history.find((r) => r.status === "approved");
-  const medical = type.category === "medical";
-  return {
-    document: documentOf(w, child, type),
-    reviewer: medical ? "section_coordinator" : "secretary",
-    visibleTo: medical ? ["section_coordinator", "group_coordinator"] : ["section_coordinator", "secretary", "group_coordinator"],
-    ...(current?.result && current.resolvedAt ? { current: { content: current.result, approvedAt: current.resolvedAt, outcome: "approved" as const } } : {}),
-    history,
-    ...(type.documentClass === "read-and-sign" ? { signatures: w.signatures.filter((s) => s.memberId === memberId && s.documentTypeId === typeId).reverse() } : {}),
-  };
+  return detailOf(w, childWith(w, memberId, "view", "documents"), typeId);
+}
+
+/** viewMyDocument */
+export function myDetail(sessionId: string | undefined, typeId: string): FamilyDocumentDetail {
+  const w = worldOf(sessionId);
+  return detailOf(w, holderOf(w), typeId);
 }
 
 const isText = (v: unknown): v is string => typeof v === "string" && v.length > 0;
@@ -72,7 +105,7 @@ export function startUpload(sessionId: string | undefined, body: Record<string, 
   const w = worldOf(sessionId);
   const { id, memberId, documentTypeId, mimeType, size, name } = body;
   if (!isText(id) || !isText(memberId) || !isText(documentTypeId) || !isText(mimeType) || !isText(name) || typeof size !== "number") throw new Problem(400, "invalid-data");
-  childWith(w, memberId, "documents");
+  personWith(w, memberId, "documents");
   if (!MIME.includes(mimeType)) throw new Problem(415, "file-type-not-allowed");
   if (size > MAX_BYTES) throw new Problem(413, "file-too-large");
   w.uploads.set(id, { memberId, typeId: documentTypeId, file: { id, name, mimeType: mimeType as DocumentFile["mimeType"], size }, stored: false });
@@ -91,7 +124,7 @@ export function submit(sessionId: string | undefined, body: Record<string, unkno
   const w = worldOf(sessionId);
   const { id, memberId, documentTypeId, fileIds, expiresOn } = body;
   if (!isText(id) || !isText(memberId) || !Array.isArray(fileIds) || fileIds.length === 0 || fileIds.length > 10) throw new Problem(400, "invalid-data");
-  childWith(w, memberId, "documents");
+  personWith(w, memberId, "documents");
   const repeated = w.requests.find((r) => r.id === id);
   if (repeated) return repeated;
   const type = w.types.find((t) => t.id === documentTypeId);
@@ -115,7 +148,7 @@ export function withdraw(sessionId: string | undefined, id: string): ChangeReque
   const w = worldOf(sessionId);
   const request = w.requests.find((r) => r.id === id);
   if (!request) throw new Problem(404, "not-found");
-  childWith(w, request.memberId, "documents");
+  personWith(w, request.memberId, "documents");
   if (request.status === "withdrawn") return request;
   if (request.status !== "submitted") throw new Problem(409, "change-request-already-resolved");
   return Object.assign(request, { status: "withdrawn", resolvedAt: new Date().toISOString() });
@@ -126,6 +159,6 @@ export function link(sessionId: string | undefined, fileId: string, origin: stri
   const w = worldOf(sessionId);
   const request = w.requests.find((r) => r.submitted.files.some((f) => f.id === fileId));
   if (!request) throw new Problem(404, "not-found");
-  childWith(w, request.memberId, "view", "documents");
+  personWith(w, request.memberId, "view", "documents");
   return { url: `${origin}/fake/v1/files/content`, expiresAt: new Date(Date.now() + 300_000).toISOString() };
 }

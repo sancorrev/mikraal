@@ -1,4 +1,5 @@
 import type { Right } from "../../children/types";
+import type { Authorization } from "../../me/types";
 import type { ChangeRequest, DocumentFile, FamilyDocumentType } from "../../documents/types";
 import type { SectionSummary } from "../../enrollment/types";
 import type { PendingInvitation } from "../../invitations/types";
@@ -19,6 +20,18 @@ export interface FakeChild {
   address: { line: string; postalCode: string; municipality: string };
 }
 
+/** The account's own record. */
+export interface FakeHolder extends FakeChild {
+  authorizations: Authorization[];
+}
+
+/** What accepting it adds to the family. */
+export interface FakeInvitation extends PendingInvitation {
+  joins: Pick<World, "children" | "types" | "texts"> & Partial<Pick<World, "holder" | "requests" | "signatures">>;
+  /** Of somebody who has not turned 18 yet. */
+  notYetAdult?: boolean;
+}
+
 export interface FakeText {
   versionId: string;
   version: number;
@@ -29,11 +42,14 @@ export interface World {
   groups: { id: string; name: string }[];
   activeGroupId?: string;
   children: FakeChild[];
+  holder?: FakeHolder;
   types: FamilyDocumentType[];
   requests: ChangeRequest[];
   signatures: FamilySignature[];
   texts: Record<string, FakeText>;
-  invitations: PendingInvitation[];
+  invitations: FakeInvitation[];
+  /** Those that cannot be accepted any more, with the code the server answers. */
+  closedInvitations: Record<string, string>;
   /** The areas of the home that fail. */
   failing: string[];
   /** The day expiry dates are compared with, so the examples do not age. */
@@ -45,6 +61,14 @@ export interface World {
 const id = (n: number) => `0193f1a0-0000-7000-a000-${String(n).padStart(12, "0")}`;
 export const NORA = id(1);
 export const MARIO = id(2);
+export const SOFIA = id(3);
+/** Invitations that are not among the pending ones, to open them by their link. */
+export const CLOSED_INVITATIONS = {
+  [id(911)]: "invitation-expired",
+  [id(912)]: "invitation-used",
+  [id(913)]: "invitation-cancelled",
+  [id(914)]: "invitation-for-another-email",
+};
 export const TYPES = { healthCard: id(101), identity: id(102), imageRights: id(103), groupRules: id(104) };
 const [BREZO, BREZO_ALTO] = FAKE_GROUPS as [(typeof FAKE_GROUPS)[number], (typeof FAKE_GROUPS)[number]];
 export const ALL: Right[] = ["view", "documents", "sign", "pay", "notices", "pickup"];
@@ -55,6 +79,20 @@ const CHILDREN: FakeChild[] = [
   { id: NORA, groupId: BREZO.id, name: "Nora", surnames: "Vidal Molina", birthDate: "2014-05-14", section: { id: id(11), name: "Tropa", type: "troop" }, inGroupSince: "2026–27", myRights: ALL, address: ADDRESS },
   { id: MARIO, groupId: BREZO.id, name: "Mario", surnames: "Vidal Molina", birthDate: "2017-03-02", section: { id: id(12), name: "Manada", type: "cubs" }, inGroupSince: "2026–27", myRights: ALL, address: ADDRESS },
 ];
+
+const LEO: FakeChild = {
+  id: id(4), groupId: BREZO_ALTO.id, name: "Leo", surnames: "Vidal Molina", birthDate: "2018-01-20", section: { id: id(13), name: "Colonia", type: "beavers" },
+  inGroupSince: "2026–27", myRights: ALL, address: ADDRESS,
+};
+
+const HOLDER: FakeHolder = {
+  id: SOFIA, groupId: BREZO.id, name: "Sofía", surnames: "Prieto Lara", birthDate: "2007-03-08", section: { id: id(14), name: "Clan", type: "rovers" }, inGroupSince: "2018–19",
+  myRights: ALL, address: { line: "Calle Inventada 7, 1.º A", postalCode: "28801", municipality: "Alcalá de Henares" },
+  authorizations: [
+    { personId: id(23), name: "Ana", surnames: "Lara Gil", relationship: "mother", rights: ALL },
+    { personId: id(24), name: "Luis", surnames: "Prieto Mora", relationship: "father", rights: ["view", "notices"], confirmedAt: "2026-11-03T17:00:00Z" },
+  ],
+};
 
 const TYPE_LIST: FamilyDocumentType[] = [
   { id: TYPES.healthCard, name: "Tarjeta sanitaria", explanation: "Foto de la tarjeta sanitaria por las dos caras. La necesitamos para las salidas y los campamentos.", documentClass: "provide", category: "medical", validity: "expiry-date", mandatory: true, requiresSignature: false },
@@ -101,8 +139,8 @@ function request(memberId: string, documentTypeId: string, r: Omit<ChangeRequest
 }
 
 const signed = (memberId: string, documentTypeId: string, answer: FamilySignature["answer"]): FamilySignature => ({
-  id: id(sequence++), memberId, documentTypeId, textVersion: 1, language: "es-ES", answer, capacity: "guardian",
-  signedBy: "Carla Molina Ruiz", signedByMe: true, signedAt: "2026-09-14T16:20:00Z", roundName: "2026–27",
+  id: id(sequence++), memberId, documentTypeId, textVersion: 1, language: "es-ES", answer, capacity: memberId === SOFIA ? "holder" : "guardian",
+  signedBy: memberId === SOFIA ? "Sofía Prieto Lara" : "Carla Molina Ruiz", signedByMe: true, signedAt: "2026-09-14T16:20:00Z", roundName: "2026–27",
 });
 
 const REASON = "El reverso sale borroso y no se lee la fecha. ¿Puedes repetir esa foto?";
@@ -116,7 +154,7 @@ const noraSigned = () => [signed(NORA, TYPES.imageRights, "yes"), signed(NORA, T
 const marioSigned = () => [signed(MARIO, TYPES.imageRights, "yes"), signed(MARIO, TYPES.groupRules, "signed")];
 
 const empty = (): World => ({
-  groups: [], children: [], types: [], requests: [], signatures: [], texts: {}, invitations: [], failing: [], today: "2026-11-16", uploads: new Map(),
+  groups: [], children: [], types: [], requests: [], signatures: [], texts: {}, invitations: [], closedInvitations: { ...CLOSED_INVITATIONS }, failing: [], today: "2026-11-16", uploads: new Map(),
 });
 const inBrezo = (changes: Partial<World>): World => ({
   ...empty(),
@@ -134,12 +172,25 @@ const usual = (changes: Partial<World> = {}) =>
     ...changes,
   });
 
+/** Sofía's: only the image rights are missing. */
+const ownRecord = (): Pick<World, "holder" | "requests" | "signatures"> => ({
+  holder: structuredClone(HOLDER),
+  requests: [approvedCard(SOFIA), identityOf(SOFIA)],
+  signatures: [signed(SOFIA, TYPES.groupRules, "signed")],
+});
+const documentsOfGroup = () => ({ types: TYPE_LIST, texts: structuredClone(TEXTS) });
+const invitation = (n: number, group: (typeof FAKE_GROUPS)[number], people: FakeChild[], changes: Partial<FakeInvitation> = {}): FakeInvitation => ({
+  id: id(n), groupId: group.id, groupName: group.name, type: "guardian", people: people.map((c) => ({ personId: c.id, name: c.name, surnames: c.surnames })),
+  expiresIn: "2099-11-24T11:00:00Z", joins: { ...documentsOfGroup(), children: structuredClone(people) }, ...changes,
+});
+
 const WORLDS: Record<FamilyName, () => World> = {
   "sin-grupo": empty,
   familia: usual,
   "al-dia": () => inBrezo({ requests: [approvedCard(NORA), identityOf(NORA), marioInReview(), identityOf(MARIO)], signatures: [...noraSigned(), ...marioSigned()] }),
   "muchos-pendientes": () => inBrezo({ requests: [rejected()], signatures: [signed(NORA, TYPES.imageRights, "yes")] }),
   "area-caida": () => usual({ failing: ["enrollments"] }),
+  "documentos-sin-cargar": () => usual({ failing: ["documents"] }),
   // As Sergio sees it: he cannot sign for Nora, and of Mario he only receives the notices.
   "sin-permiso": () => usual({ children: CHILDREN.map((c) => ({ ...c, myRights: c.id === NORA ? SERGIO_RIGHTS : ["notices"] })) }),
   "firmar-varios": () => inBrezo({ requests: [approvedCard(NORA), identityOf(NORA), approvedCard(MARIO), identityOf(MARIO)] }),
@@ -151,16 +202,27 @@ const WORLDS: Record<FamilyName, () => World> = {
       requests: [oldCard(), request(NORA, TYPES.healthCard, { status: "submitted", submittedAt: "2026-12-01T12:00:00Z", expiresOn: "2030-11-30" }), identityOf(NORA)],
       today: "2026-12-02",
     }),
-  invitacion: () => ({
+  invitacion: () => ({ ...empty(), invitations: [invitation(901, BREZO, CHILDREN)] }),
+  "invitacion-titular": () => ({
     ...empty(),
     invitations: [
-      { id: id(901), groupId: BREZO.id, groupName: BREZO.name, type: "guardian", people: CHILDREN.map((c) => ({ personId: c.id, name: c.name, surnames: c.surnames })), expiresIn: "2099-01-01T00:00:00Z" },
+      invitation(902, BREZO, [HOLDER], { type: "holder", joins: { ...documentsOfGroup(), children: [], ...ownRecord() } }),
+      invitation(903, BREZO_ALTO, [HOLDER], { type: "holder", notYetAdult: true }),
     ],
   }),
+  "invitacion-otro-grupo": () => usual({ invitations: [invitation(904, BREZO_ALTO, [LEO])] }),
   "varios-grupos": () => {
     const world = usual();
     world.groups.push({ id: BREZO_ALTO.id, name: BREZO_ALTO.name });
     world.children[1]!.groupId = BREZO_ALTO.id;
+    return world;
+  },
+  titular: () => inBrezo({ children: [], ...ownRecord() }),
+  "titular-con-hijos": () => {
+    const mine = ownRecord();
+    const world = usual({ holder: mine.holder });
+    world.requests.push(...mine.requests);
+    world.signatures.push(...mine.signatures);
     return world;
   },
 };

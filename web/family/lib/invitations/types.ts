@@ -10,7 +10,20 @@ export interface PendingInvitation {
   expiresIn: string;
 }
 
+/** As AcceptedInvitation. */
+export interface AcceptedInvitation {
+  groupId: string;
+  type: PendingInvitation["type"];
+}
+
+/**
+ * Errors are `ApiError`: offline, server and, answering one, not-found, invitation-for-another-email, invitation-used,
+ * invitation-expired, invitation-cancelled, not-yet-adult, conflict.
+ */
 export interface Invitations {
   /** Those waiting for the account's verified email. */
   pending(): Promise<PendingInvitation[]>;
+  accept(invitationId: string): Promise<AcceptedInvitation>;
+  /** They are not the account's children, or it is not them: the group is told and the invitation stops working. */
+  reject(invitationId: string): Promise<void>;
 }
