@@ -379,7 +379,8 @@ Pantallas 27 a 31, con datos del backend. Lo decidido está en [decisiones-abier
 
 **Sin comprobar:** Safari, lectores de pantalla y móviles reales. Tampoco se ha cronometrado a nadie respondiendo a una revisión.
 
-**Resultados (29 dic 2026, Chromium):** pendientes de la última pasada completa
+**Resultados (29 dic 2026, Chromium):** 735 pruebas con datos de mentira y 48 contra el backend real, 6 de ellas
+nuevas, todas en verde. Además, 243 pruebas de funciones sueltas entre las dos webs.
 
 ## Notificaciones push: lo que falta en la app
 
