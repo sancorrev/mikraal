@@ -10,8 +10,6 @@ const PARTS: Record<string, MessageKey> = {
   actualizacion: "provisional.update",
   renovacion: "provisional.renewal",
   avisos: "provisional.announcement",
-  "mi-ficha": "provisional.myRecord",
-  invitacion: "provisional.haveInvitation",
 };
 
 export default async function Page({ params }: { params: Promise<{ que: string }> }) {

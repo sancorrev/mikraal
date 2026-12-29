@@ -1,6 +1,6 @@
 import { Problem, requireVerified, view } from "../server";
 import type { FamilyName } from "./names";
-import { createWorld, type FakeChild, type World } from "./worlds";
+import { createWorld, type FakeChild, type FakeHolder, type World } from "./worlds";
 import type { Right } from "../../children/types";
 
 /** Which invented family each account has. The example account has one; a new account is in no group, as in real life. */
@@ -31,6 +31,17 @@ export function myName(sessionId: string | undefined) {
 }
 
 export const activeChildren = (w: World): FakeChild[] => w.children.filter((c) => c.groupId === w.activeGroupId);
+
+/** The account's own record, if it manages one in the active group. */
+export function holderOf(w: World): FakeHolder {
+  if (!w.activeGroupId) throw new Problem(409, "no-active-group");
+  if (!w.holder || w.holder.groupId !== w.activeGroupId) throw new Problem(404, "not-a-holder");
+  return w.holder;
+}
+
+/** Whoever the account manages: its own record, for which it can do everything, or a child. */
+export const personWith = (w: World, memberId: string, ...rights: Right[]): FakeChild =>
+  w.activeGroupId && w.holder?.id === memberId ? holderOf(w) : childWith(w, memberId, ...rights);
 
 /** The child, if the account has the right. Somebody else's answers as if it did not exist. */
 export function childWith(w: World, memberId: string, ...rights: Right[]): FakeChild {

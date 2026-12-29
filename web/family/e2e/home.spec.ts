@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { setScenario } from "./account-helpers";
 import { NORA as NORA_DATA, NORA_GUARDIANS, readDraft, seedDraft, sentApplication, SERGIO } from "./application-helpers";
 import { problemsWith } from "./contract";
-import { call, documentPlace, documents, HEALTH_CARD, IDENTITY, IMAGE_RIGHTS, inside, MARIO, NORA } from "./inside-helpers";
+import { ANA, call, documentPlace, documents, HEALTH_CARD, IDENTITY, IMAGE_RIGHTS, inside, INVITATION, MARIO, NORA, SOFIA } from "./inside-helpers";
 
 // Package 09, 15 A and 26 of docs/diseno/app/propuestas, and the frame: bottom bar, active group, what is not built yet.
 
@@ -98,8 +98,8 @@ test.describe("without a group", () => {
     await expect(page.getByRole("heading", { name: "Hola, Carla" })).toBeVisible();
     await expect(page.getByText("Aún no estás en ningún grupo")).toBeVisible();
     await page.getByRole("link", { name: "Tengo una invitación" }).click();
-    await expect(page.getByRole("heading", { name: "Pronto, aquí" })).toBeVisible();
-    await page.getByRole("link", { name: "Volver" }).click();
+    await expect(page.getByRole("heading", { name: "No hay ninguna invitación" })).toBeVisible();
+    await page.getByRole("link", { name: "Cerrar" }).click();
     await page.getByRole("link", { name: "Buscar mi grupo" }).click();
     await page.waitForURL("**/buscar-grupo");
   });
@@ -151,6 +151,7 @@ test("the bottom bar says where you are and goes to Familia, where the sessions 
   await page.getByRole("link", { name: /Nora/ }).click();
   await page.waitForURL(`**/familia/${NORA}`);
   await page.getByRole("link", { name: "Volver" }).click();
+  await page.getByRole("link", { name: /Cerrar sesión/ }).click();
   await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
   await expect(page).toHaveURL(/localhost:\d+\/$/);
   await page.goto("/familia");
@@ -166,7 +167,7 @@ test("with one group it is set alone; with several, the person chooses and can c
   await expect(page.getByText("Mario")).toHaveCount(0);
   await page.goto("/familia");
   await expect(page.getByRole("link", { name: /Nora/ })).toBeVisible();
-  await page.getByRole("button", { name: "Cambiar de grupo" }).click();
+  await page.getByRole("link", { name: /Cambiar/ }).click();
   await page.getByRole("button", { name: /Brezo Alto 61/ }).click();
   await expect(page.getByRole("link", { name: /Mario/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Nora/ })).toHaveCount(0);
@@ -197,6 +198,23 @@ test("the fake server answers as the contract says", async ({ page }) => {
   for (const child of [NORA, MARIO]) expect(problemsWith("DocumentOverview", await get(`/v1/family/children/${child}/documents`))).toEqual([]);
   expect(problemsWith("FamilyDocumentDetail", await get(`/v1/family/children/${NORA}/documents/${HEALTH_CARD}`))).toEqual([]);
   expect(problemsWith("SignableText", await get(`/v1/family/documents/${IMAGE_RIGHTS}/text?memberId=${NORA}`))).toEqual([]);
+  for (const family of ["documentos-sin-cargar", "sin-permiso"]) {
+    await call(page, "POST", "/v1/dev/family", { family });
+    await page.goto("/inicio");
+    await expect(page.getByRole("heading", { name: "Hola, Carla" })).toBeVisible();
+    expect(problemsWith("MyChildren", await get("/v1/family/children")), family).toEqual([]);
+  }
+  await call(page, "POST", "/v1/dev/family", { family: "titular" });
+  await page.goto("/familia");
+  await expect(page.getByRole("heading", { name: "Quién puede actuar por mí" })).toBeVisible();
+  expect(problemsWith("FamilyHome", await get("/v1/family/home"))).toEqual([]);
+  expect(problemsWith("MyRecord", await get("/v1/family/me/record"))).toEqual([]);
+  expect(problemsWith("MyRecord", await call(page, "PUT", `/v1/family/me/authorizations/${ANA}`, { rights: ["view", "pickup"] }))).toEqual([]);
+  expect(problemsWith("DocumentOverview", await get("/v1/family/me/documents"))).toEqual([]);
+  expect(problemsWith("FamilyDocumentDetail", await get(`/v1/family/me/documents/${HEALTH_CARD}`))).toEqual([]);
+  expect(problemsWith("SignableText", await get(`/v1/family/documents/${IMAGE_RIGHTS}/text?memberId=${SOFIA}`))).toEqual([]);
+  expect(problemsWith("Account", await call(page, "PATCH", "/v1/accounts/me", { phone: "600 111 222" }))).toEqual([]);
   await call(page, "POST", "/v1/dev/family", { family: "invitacion" });
   expect(problemsWith("MyInvitations", await get("/v1/invitations"))).toEqual([]);
+  expect(problemsWith("AcceptedInvitation", await call(page, "POST", "/v1/invitations/accept", { invitationId: INVITATION }))).toEqual([]);
 });

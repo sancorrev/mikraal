@@ -1,5 +1,6 @@
 import type { MessageKey } from "@mikraal/common/i18n";
 import { STEPS } from "../enrollment/steps";
+import { ME } from "../me/types";
 import type { HomeInReview, HomePendingItem, HomeTarget } from "./types";
 
 /**
@@ -59,18 +60,17 @@ const LATER: Record<string, string> = {
   announcement: "avisos",
 };
 
-const documentsOf = (memberId: string) => `/familia/${memberId}/documentos`;
+const documentsOf = (place: string) => `/familia/${place}/documentos`;
 
 /** Where a row leads, with the person already chosen. Only opaque ids in the address. */
 function placeOf(target: HomeTarget, document: (memberId: string, typeId: string) => string, enrollment: (id: string) => string): string {
   const [first, ...others] = target.memberIds;
   const { referenceId, screen } = target;
   if (screen === "enrollment" && referenceId) return enrollment(referenceId);
-  if (target.forMe) return "/pronto/mi-ficha";
   if (screen === "signature" && referenceId && first) return `/firmar/${referenceId}/${target.memberIds.join("/")}`;
   if (screen === "document" && referenceId && first) {
     // The same document of several children: each one has its own, so the person says whose first.
-    return others.length > 0 ? `/entregar/${referenceId}/${target.memberIds.join("/")}` : document(first, referenceId);
+    return others.length > 0 ? `/entregar/${referenceId}/${target.memberIds.join("/")}` : document(target.forMe ? ME : first, referenceId);
   }
   return LATER[screen] ? `/pronto/${LATER[screen]}` : "/inicio";
 }

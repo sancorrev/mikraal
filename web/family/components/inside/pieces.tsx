@@ -37,6 +37,8 @@ const FEATHERS = {
   signed: { className: s.featherSigned, color: undefined },
   choose: { className: s.featherChoose, color: undefined },
   child: { className: s.featherChild, color: undefined },
+  invitation: { className: s.featherInvitation, color: "var(--color-lila)" },
+  thanks: { className: s.featherThanks, color: undefined },
 };
 
 /** The purple top with its cut feather. `closed` rounds the bottom when nothing white goes over it. */
@@ -60,6 +62,16 @@ export function GroupMark({ name, onLight }: { name?: string; onLight?: boolean 
   );
 }
 
+/** A text of the catalogue with one of its values standing out, as an address in the middle of a sentence. */
+export function Highlighted({ text, value, placeholder }: { text: string; value: string; placeholder: string }) {
+  const [before, after] = text.split(placeholder);
+  if (after === undefined) return text;
+  return <>{before}<strong className={s.highlighted}>{value}</strong>{after}</>;
+}
+
+/** The lila feather at the foot of the screens that only say or ask one thing. */
+export const FootFeather = () => <Feather className={s.footFeather} color="var(--color-lila)" />;
+
 /** A row that leads somewhere: with a grey background if it is the person's turn, without it if it is the group's. */
 export function Row(props: { href: string; lead?: ReactNode; title: ReactNode; detail?: ReactNode; plain?: boolean }) {
   return (
@@ -75,14 +87,15 @@ export function Row(props: { href: string; lead?: ReactNode; title: ReactNode; d
 }
 
 /** Before the text of a row: a person's initial, a tick or a clock. The words always say the same. */
-export function Initial({ children, main }: { children: string; main?: boolean }) {
-  return <span aria-hidden="true" className={[s.initial, main ? s.initialMain : ""].join(" ")}>{children}</span>;
+export function Initial({ children, main, white }: { children: string; main?: boolean; white?: boolean }) {
+  return <span aria-hidden="true" className={[s.initial, main ? s.initialMain : "", white ? s.initialWhite : ""].join(" ")}>{children}</span>;
 }
 export function Tick() {
   return <span aria-hidden="true" className={s.tick}><Icon name="check" size={18} /></span>;
 }
-export function RowIcon({ name }: { name: IconName }) {
-  return <span aria-hidden="true" className={s.rowIcon}><Icon name={name} size={24} /></span>;
+/** `low` leaves the height of the row to its texts, as in «Tu cuenta». */
+export function RowIcon({ name, low }: { name: IconName; low?: boolean }) {
+  return <span aria-hidden="true" className={[s.rowIcon, low ? s.rowIconLow : ""].join(" ")}><Icon name={name} size={24} /></span>;
 }
 
 /** «3 de 4 al día», drawn. The text beside it says it. */

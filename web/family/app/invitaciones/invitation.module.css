@@ -1,0 +1,14 @@
+/* 22. Measures from docs/diseno/app/propuestas/fuente. */
+.top { min-height: 330px; padding-bottom: 44px; }
+.inviter { display: flex; flex-direction: column; gap: 8px; }
+.from { font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.sheet { gap: 18px; flex: 1 0 auto; padding-bottom: 24px; }
+.as { font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.person { display: flex; align-items: center; gap: 14px; }
+.person > :last-child { min-width: 0; overflow-wrap: break-word; }
+.foot { display: flex; flex-direction: column; gap: var(--espacio-entre-campos); padding: 10px var(--espacio-margen) max(var(--espacio-pie), calc(env(safe-area-inset-bottom) + 8px)); }
+.said { display: flex; flex-direction: column; gap: 14px; }
+.thanks { min-height: 560px; padding-bottom: 36px; }
+.thanksText { display: flex; flex-direction: column; gap: 14px; font: 500 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.pushed { margin-top: auto; }

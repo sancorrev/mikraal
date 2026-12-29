@@ -7,7 +7,7 @@ import { orSignIn } from "./session-over";
 /** Every /v1/family call says the app's version (only that), to the real API and to the fake server alike. */
 const APP = { [APP_VERSION_HEADER]: APP_VERSION };
 
-export type Method = "GET" | "POST";
+export type Method = "GET" | "POST" | "PUT";
 export type Call = <T>(method: Method, path: string, body?: unknown, headers?: Record<string, string>) => Promise<T>;
 export type FileCall = (path: string) => Promise<Blob>;
 

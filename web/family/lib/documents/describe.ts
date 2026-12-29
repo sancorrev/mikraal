@@ -1,5 +1,6 @@
 import type { MessageKey } from "@mikraal/common/i18n";
-import type { ChangeRequest, FamilyDocument, Reviewer } from "./types";
+import type { DocumentCount } from "../children/types";
+import type { ChangeRequest, DocumentOverview, FamilyDocument, Reviewer } from "./types";
 
 /** The blocks of a child's documents (17). The server decides the state; this only puts each one in its place. */
 export type Block = "rejected" | "to-do" | "in-review" | "up-to-date" | "optional";
@@ -11,6 +12,12 @@ export function blockOf(d: FamilyDocument): Block {
   if (d.status === "up-to-date" || d.status === "expiring-soon") return "up-to-date";
   return d.status === "in-review" ? "in-review" : "optional";
 }
+
+/** Somebody of the family has to do something with it: whoever can, by their rights. */
+export const isWaiting = (d: FamilyDocument) => Boolean(d.lastRejected) || d.actionNeeded;
+
+/** The three numbers of the account's own documents: everything waiting is theirs to do. */
+export const countOf = ({ upToDate, total, documents }: DocumentOverview): DocumentCount => ({ upToDate, total, yours: documents.filter(isWaiting).length });
 
 export const isSigned = (d: FamilyDocument) => d.type.documentClass === "read-and-sign";
 

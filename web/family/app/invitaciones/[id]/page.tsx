@@ -1,11 +1,8 @@
-import { NeedsSession } from "@/components/NeedsSession";
-import { Provisional } from "@/components/Provisional";
+import type { Viewport } from "next";
+import { Invitation } from "./Invitation";
 
-/** Where an invitation's link leads. Not designed yet (package 03): it only checks who is there. */
-export default function Page() {
-  return (
-    <Provisional message="provisional.invitation" back="/inicio">
-      <NeedsSession />
-    </Provisional>
-  );
+export const viewport: Viewport = { themeColor: "#6F51F6" };
+
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  return <Invitation id={(await params).id} />;
 }

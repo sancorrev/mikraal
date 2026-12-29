@@ -10,8 +10,6 @@ import { useLoaded } from "@/components/inside/useLoaded";
 import { useT } from "@/components/Locale";
 import { Screen, useOnline } from "@/components/Screen";
 import { Button, Notice } from "@/components/ui";
-import { childOf } from "@/lib/children/child-of";
-import type { Child } from "@/lib/children/types";
 import { deliveriesApi, documentsApi } from "@/lib/documents/client";
 import { deliver } from "@/lib/documents/deliver";
 import { reviewerKey } from "@/lib/documents/describe";
@@ -21,6 +19,7 @@ import { usePages } from "@/lib/documents/usePages";
 import { errorMessage } from "@/lib/errors";
 import { ApiError } from "@/lib/http";
 import { uuidv7 } from "@/lib/uuid";
+import { whoseOf, type Whose } from "@/lib/whose";
 import { ExpiryField } from "./ExpiryField";
 import { AddPages, PageGrid } from "./PageGrid";
 import u from "@/components/inside/inside.module.css";
@@ -31,10 +30,10 @@ export function DeliverDocument({ memberId, typeId }: { memberId: string; typeId
   const t = useT();
   const documents = `/familia/${memberId}/documentos`;
   const { data, error, loading, reload } = useLoaded(`${memberId}/${typeId}`, async () => {
-    const [child, detail] = await Promise.all([childOf(memberId), documentsApi.detail(memberId, typeId)]);
-    return { child, detail };
+    const [whose, detail] = await Promise.all([whoseOf(memberId), documentsApi.detail(memberId, typeId)]);
+    return { whose, detail };
   });
-  if (data?.child.myRights.includes("documents")) return <Delivery {...data} back={`${documents}/${typeId}`} />;
+  if (data?.whose.myRights.includes("documents")) return <Delivery {...data} back={`${documents}/${typeId}`} />;
   return (
     <main className={u.page}>
       <div className={[u.margin, f.page].join(" ")}>
@@ -42,7 +41,7 @@ export function DeliverDocument({ memberId, typeId }: { memberId: string; typeId
         {data && (
           <>
             <Title as="h1" size={44}>{data.detail.document.type.name}</Title>
-            <p>{t("documents.notAllowed", { name: data.child.name })}</p>
+            <p>{t("documents.notAllowed", { name: data.whose.name })}</p>
           </>
         )}
       </div>
@@ -70,7 +69,7 @@ const DOUBLE_PRESS_MS = 700;
 
 type Stage = "choosing" | "sending" | "failed";
 
-function Delivery({ child, detail, back }: { child: Child; detail: FamilyDocumentDetail; back: string }) {
+function Delivery({ whose, detail, back }: { whose: Whose; detail: FamilyDocumentDetail; back: string }) {
   const t = useT();
   const router = useRouter();
   const online = useOnline();
@@ -118,7 +117,7 @@ function Delivery({ child, detail, back }: { child: Child; detail: FamilyDocumen
     setStage("sending");
     try {
       await deliver(
-        { requestId: requestId.current, memberId: child.id, typeId: type.id, expiresOn: needsDate ? expiresOn : undefined },
+        { requestId: requestId.current, memberId: whose.id, typeId: type.id, expiresOn: needsDate ? expiresOn : undefined },
         pages,
         { api: deliveriesApi, put: putFile },
         change,
@@ -151,7 +150,7 @@ function Delivery({ child, detail, back }: { child: Child; detail: FamilyDocumen
         offlineMessage="errors.offline"
         actions={<Button kind="quiet" onClick={cancel}>{t("deliver.cancel")}</Button>}
       >
-        <p className={[f.topName, f.topLine].join(" ")}>{`${type.name} · ${child.name}`}</p>
+        <p className={[f.topName, f.topLine].join(" ")}>{`${type.name} · ${whose.name}`}</p>
         <div className={f.intro}>
           <Title as="h1" size={44} ref={title} focusable>{t("deliver.uploading")}</Title>
           <p className={u.help17}>{t("deliver.uploadingHelp")}</p>
@@ -186,7 +185,7 @@ function Delivery({ child, detail, back }: { child: Child; detail: FamilyDocumen
     );
   }
 
-  const section = child.section?.name;
+  const section = whose.section?.name;
   const missing: MessageKey | undefined = pages.length === 0 ? "deliver.noPages" : needsDate && !expiresOn ? "deliver.noDate" : undefined;
   return (
     <Screen
@@ -194,7 +193,7 @@ function Delivery({ child, detail, back }: { child: Child; detail: FamilyDocumen
       header={
         <>
           <CloseLink href={back} />
-          <p className={f.topName}>{child.name}</p>
+          <p className={f.topName}>{whose.name}</p>
         </>
       }
       actions={

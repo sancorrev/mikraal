@@ -10,7 +10,8 @@ Lo lleva quien ejecuta [docs/prompts/app-entrada.md](prompts/app-entrada.md). Si
 | 4 | Grupo: 06 y 07 | Hecho |
 | 5 | Solicitud: 08 a 14 | Hecho, con visto bueno |
 | 6 | Dentro, parte 1: 15 a 19 y 24 a 26 | Hecho, pendiente de visto bueno |
-| 7 | Dentro, parte 2: 20 a 23, y lo que está abajo | Pendiente |
+| 7 | Dentro, parte 2: 20 a 23 y la ficha propia | Hecho, pendiente de visto bueno |
+| 8 | Salud, cambios de datos, renovación, avisos y tablón | Pendiente, sin diseño |
 
 ## Cómo se arranca
 
@@ -213,10 +214,10 @@ vuelve con la sesión abierta. La sesión y los tokens son del backend (S189): l
 - **05 crea la cuenta** cuando se viene del proveedor, con las dos casillas de la 03 (S193).
 - **Sesión caducada o cerrada desde otro dispositivo:** cualquier llamada que lo diga lleva a `/entrar` con el mensaje, y al
   entrar se vuelve a la misma pantalla con el borrador. El borrador es de una cuenta: otra persona no lo ve (S196).
-- Cerrar sesión, aquí o en todos los dispositivos, está en Familia. `/invitaciones/{id}` es provisional.
+- Cerrar sesión, aquí o en todos los dispositivos, está en Familia.
 
-**Sin diseño, hecho con los componentes que hay:** `/entrar` con datos reales, `/entrando`, las casillas en 05, los botones
-de cerrar sesión y `/invitaciones/{id}`.
+**Sin diseño, hecho con los componentes que hay:** `/entrar` con datos reales, `/entrando`, las casillas en 05, y los botones
+de cerrar sesión (sustituidos por la pantalla 21).
 
 **Contra el contrato:** las pantallas 06 a 14 funcionan con el backend real sin cambiar `/v1/family`.
 
@@ -296,15 +297,46 @@ del backend. Lo decidido por el camino está en [decisiones-abiertas.md](decisio
 
 - La zona horaria del grupo (S221) y el nombre de la ronda en la lista de documentos (S226).
 
-El estado de los documentos de cada hijo ya está en el contrato (S217): lo usará la pantalla 20.
-
-**Lo que va en la parte 2:** 20 a 23, variantes de titular, ficha de salud, cambios de datos, renovación, avisos, tablón y
-notificaciones. Mientras, el inicio lleva a `/pronto/…`, que dice qué irá ahí.
+**Lo que aún no tiene diseño:** ficha de salud, cambios de datos, renovación, avisos, tablón y notificaciones. Mientras, el inicio lleva a `/pronto/…`, que dice qué irá ahí.
 
 **Resultados (28 dic 2026, Chromium):** 418 pruebas con datos de mentira y 15 contra el backend real, con subida al almacén
 incluida, todas en verde. Las capturas de 01 a 14 no han cambiado.
 
 **Sin comprobar:** Safari, lectores de pantalla y móviles reales (cámara, HEIC de un iPhone y archivos muy grandes).
+
+## Dentro de la app, parte 2 (29 dic 2026)
+
+Pantallas 20 a 23 y las variantes de titular de 16 y 20, con datos del backend. Lo decidido está en
+[decisiones-abiertas.md](decisiones-abiertas.md), de S280 a S291.
+
+**Dónde está cada cosa**
+
+- `app/(inside)/familia`: Familia, `mis-datos`, `seguridad`, `cerrar-sesion`, `grupo` y `yo` (la ficha propia).
+- `app/invitaciones`: el enlace del correo, «No son mis hijos» y «Tengo una invitación». Fuera de `(inside)`: hace falta sesión, no grupo.
+- `lib/{account,me,invitations}` y `lib/whose.ts`, que dice de quién son unos documentos: de un hijo o propios.
+- En `/simulador` hay cinco familias nuevas: titular, titular con hijos, dos con invitación y una con los documentos sin cargar.
+
+**Cómo se comporta**
+
+- Mirar una invitación pendiente no la responde. Quien llega sin sesión entra y vuelve a ella.
+- Al cambiar de grupo no queda a la vista nada del anterior.
+- Al cerrar sesión se recarga la página: no queda nada en memoria ni al volver atrás.
+
+**En qué se aparta del diseño**
+
+- 21 no tiene el apartado de contraseña (S286).
+- Los titulares salen un 4 % más anchos, como en la parte 1: «¿No son tus hijos?» ocupa por eso dos líneas a 390.
+
+**Falta en el contrato o en el backend**
+
+- Consultar el estado de una invitación por su enlace (S282) y borrar el móvil (S288).
+- Cambiar la contraseña desde la app (S251).
+- El correo de invitación lleva `mikraal://`, que no abre una PWA (S185). Hasta que cambie, la invitación se encuentra al entrar.
+
+**Sin comprobar:** Safari, lectores de pantalla y móviles reales.
+
+**Resultados (29 dic 2026, Chromium):** 531 pruebas con datos de mentira y 42 contra el backend real, 8 de ellas nuevas, todas en verde.
+En la web del kraal falla una prueba suelta, «gives up when the answer takes too long»; ya fallaba antes de estos cambios.
 
 ## Notificaciones push: lo que falta en la app
 

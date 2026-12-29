@@ -32,7 +32,7 @@ export function Sign({ typeId, members }: { typeId: string; members: string[] })
   if (!texts) {
     return (
       <main className={u.page}>
-        <div className={s.closeOnly}><CloseLink href="/inicio" /></div>
+        <div className={u.closeOnly}><CloseLink href="/inicio" /></div>
         {loaded.error === undefined || loaded.loading ? (
           <Loading />
         ) : (

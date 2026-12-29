@@ -8,13 +8,12 @@ import { Loading, LoadFailed, Staleness } from "@/components/inside/states";
 import { useLoaded } from "@/components/inside/useLoaded";
 import { useLocale, useT } from "@/components/Locale";
 import { ButtonLink, Icon, SquareLink } from "@/components/ui";
-import { childOf } from "@/lib/children/child-of";
-import type { Child } from "@/lib/children/types";
 import { dayMonth, dayMonthYear, longDay, weekdayDate } from "@/lib/dates";
 import { documentsApi } from "@/lib/documents/client";
 import { historyOf, isSigned, reviewerKey, viewerKeys } from "@/lib/documents/describe";
 import type { ChangeRequest, DocumentContent, FamilyDocumentDetail } from "@/lib/documents/types";
 import { joinNames } from "@/lib/people";
+import { whoseOf, type Whose } from "@/lib/whose";
 import { RejectedCard } from "../RejectedCard";
 import { OpenPages } from "./OpenPages";
 import u from "@/components/inside/inside.module.css";
@@ -27,22 +26,23 @@ export function DocumentDetail({ memberId, typeId }: { memberId: string; typeId:
   const loaded = useLoaded(
     `${memberId}/${typeId}`,
     async () => {
-      const [child, detail] = await Promise.all([childOf(memberId), documentsApi.detail(memberId, typeId)]);
-      return { child, detail };
+      const [whose, detail] = await Promise.all([whoseOf(memberId), documentsApi.detail(memberId, typeId)]);
+      return { whose, detail };
     },
     true,
   );
   const { data } = loaded;
   const signed = data && isSigned(data.detail.document);
+  const signFor = signed ? data.whose.id : undefined;
   useEffect(() => {
-    if (signed) router.replace(`/firmar/${typeId}/${memberId}`);
-  }, [signed, router, typeId, memberId]);
+    if (signFor) router.replace(`/firmar/${typeId}/${signFor}`);
+  }, [signFor, router, typeId]);
   return (
     <WithBar busy={loaded.loading}>
       <div className={[u.margin, s.page, s.detail].join(" ")}>
         <div className={s.top}>
           <SquareLink href={`/familia/${memberId}/documentos`} label={t("common.back")} />
-          <p className={s.topName}>{data?.child.name}</p>
+          <p className={s.topName}>{data?.whose.name}</p>
         </div>
         {data && !signed ? (
           <>
@@ -77,11 +77,11 @@ function StateBlock(props: { icon: typeof TICK | "clock" | "calendar" | "attenti
   );
 }
 
-function Content({ child, detail }: { child: Child; detail: FamilyDocumentDetail }) {
+function Content({ whose, detail }: { whose: Whose; detail: FamilyDocumentDetail }) {
   const t = useT();
   const locale = useLocale();
   const { document: d, current } = detail;
-  const section = child.section?.name;
+  const section = whose.section?.name;
   const viewers = joinNames(locale, viewerKeys(detail.visibleTo, section).map((key) => t(key, { section: section ?? "" })));
   return (
     <>
@@ -89,14 +89,14 @@ function Content({ child, detail }: { child: Child; detail: FamilyDocumentDetail
         <Title as="h1" size={44}>{d.type.name}</Title>
         {d.type.explanation && <p className={s.soft}>{d.type.explanation}</p>}
       </div>
-      {current && <Current child={child} detail={detail} content={current.content} />}
-      {d.openRequest && <InReview child={child} detail={detail} request={d.openRequest} />}
+      {current && <Current whose={whose} detail={detail} content={current.content} />}
+      {d.openRequest && <InReview whose={whose} detail={detail} request={d.openRequest} />}
       {!d.openRequest && d.lastRejected && (
-        <RejectedCard request={d.lastRejected}><Deliver child={child} detail={detail} label={t("documents.sendAgain")} /></RejectedCard>
+        <RejectedCard request={d.lastRejected}><Deliver whose={whose} detail={detail} label={t("documents.sendAgain")} /></RejectedCard>
       )}
       {!current && !d.openRequest && !d.lastRejected && (
         <StateBlock icon="attention" title={t(d.actionNeeded ? "document.missing" : "documents.optional")} text={t(d.actionNeeded ? "document.missingHelp" : "document.optionalHelp")} urgent={d.actionNeeded}>
-          <Deliver child={child} detail={detail} label={t("documents.deliver")} />
+          <Deliver whose={whose} detail={detail} label={t("documents.deliver")} />
         </StateBlock>
       )}
       <Section title={t("document.whoSees")} className={s.close}>
@@ -107,7 +107,7 @@ function Content({ child, detail }: { child: Child; detail: FamilyDocumentDetail
           </li>
           <li>
             <p className={u.help}>{t("document.inFamily")}</p>
-            <p className={s.semibold}>{t("document.familyViewers", { name: child.name })}</p>
+            <p className={s.semibold}>{whose.isMe ? t("me.viewers") : t("document.familyViewers", { name: whose.name })}</p>
           </li>
         </ul>
       </Section>
@@ -117,16 +117,16 @@ function Content({ child, detail }: { child: Child; detail: FamilyDocumentDetail
 }
 
 /** Sending one, or who decides it if the account cannot. */
-function Deliver({ child, detail, label }: { child: Child; detail: FamilyDocumentDetail; label: string }) {
+function Deliver({ whose, detail, label }: { whose: Whose; detail: FamilyDocumentDetail; label: string }) {
   const t = useT();
-  if (!child.myRights.includes("documents")) return <p>{t("documents.notAllowed", { name: child.name })}</p>;
-  return <ButtonLink href={`/familia/${child.id}/documentos/${detail.document.type.id}/entregar`} arrow>{label}</ButtonLink>;
+  if (!whose.myRights.includes("documents")) return <p>{t("documents.notAllowed", { name: whose.name })}</p>;
+  return <ButtonLink href={`/familia/${whose.place}/documentos/${detail.document.type.id}/entregar`} arrow>{label}</ButtonLink>;
 }
 
 const seeLabel = (t: ReturnType<typeof useT>, files: number) => (files === 1 ? t("document.seeOne") : t("document.seePages", { count: files }));
 
 /** The one that counts for the group, whatever is in review. */
-function Current({ child, detail, content }: { child: Child; detail: FamilyDocumentDetail; content: DocumentContent }) {
+function Current({ whose, detail, content }: { whose: Whose; detail: FamilyDocumentDetail; content: DocumentContent }) {
   const t = useT();
   const locale = useLocale();
   const { document: d } = detail;
@@ -137,7 +137,7 @@ function Current({ child, detail, content }: { child: Child; detail: FamilyDocum
     const date = dayMonth(locale, expiresOn);
     return (
       <StateBlock icon="attention" title={t("document.expired")} text={t(canRenew ? "document.expiredHelp" : "document.expiredOnly", { date })} urgent={canRenew}>
-        {canRenew && <Deliver child={child} detail={detail} label={t("documents.sendNew")} />}
+        {canRenew && <Deliver whose={whose} detail={detail} label={t("documents.sendNew")} />}
         <OpenPages files={content.files} label={t("document.seeExpired")} white={canRenew} />
       </StateBlock>
     );
@@ -145,7 +145,7 @@ function Current({ child, detail, content }: { child: Child; detail: FamilyDocum
   if (d.status === "expiring-soon" && expiresOn) {
     return (
       <StateBlock icon="calendar" title={t("document.expires", { date: dayMonth(locale, expiresOn) })} text={canRenew && t("document.expiresHelp")}>
-        {canRenew && <Deliver child={child} detail={detail} label={t("documents.sendNew")} />}
+        {canRenew && <Deliver whose={whose} detail={detail} label={t("documents.sendNew")} />}
         <OpenPages files={content.files} label={t("document.seeCurrent")} />
       </StateBlock>
     );
@@ -159,10 +159,10 @@ function Current({ child, detail, content }: { child: Child; detail: FamilyDocum
   );
 }
 
-function InReview({ child, detail, request }: { child: Child; detail: FamilyDocumentDetail; request: ChangeRequest }) {
+function InReview({ whose, detail, request }: { whose: Whose; detail: FamilyDocumentDetail; request: ChangeRequest }) {
   const t = useT();
   const locale = useLocale();
-  const section = child.section?.name;
+  const section = whose.section?.name;
   const who = t(reviewerKey(detail.reviewer, section), { section: section ?? "" });
   const files = request.submitted.files;
   return (
@@ -172,8 +172,8 @@ function InReview({ child, detail, request }: { child: Child; detail: FamilyDocu
       text={t("document.inReviewHelp", { who, date: weekdayDate(locale, request.submittedAt) })}
     >
       <OpenPages files={files} label={detail.current ? t("document.seeSent") : seeLabel(t, files.length)} />
-      {child.myRights.includes("documents") && (
-        <Link href={`/familia/${child.id}/documentos/${detail.document.type.id}/retirar`} className={s.link}>{t("document.withdraw")}</Link>
+      {whose.myRights.includes("documents") && (
+        <Link href={`/familia/${whose.place}/documentos/${detail.document.type.id}/retirar`} className={s.link}>{t("document.withdraw")}</Link>
       )}
     </StateBlock>
   );

@@ -15,7 +15,7 @@ export function WhoseDocument({ typeId, members }: { typeId: string; members: st
   const t = useT();
   const { group } = useInside();
   const { data, error, loading, reload } = useLoaded(group?.id ?? "", childrenApi.list);
-  const children = data?.filter((c) => members.includes(c.id));
+  const children = data?.children.filter((c) => members.includes(c.id));
   return (
     <WithBar busy={loading}>
       <div className={[u.margin, f.page].join(" ")}>

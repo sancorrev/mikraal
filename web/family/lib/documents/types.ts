@@ -103,10 +103,10 @@ export interface FileUpload {
   expiresAt: string;
 }
 
-/** Looking at a child's documents. Errors are `ApiError`: offline, server, missing-right, not-found. */
+/** Looking at the documents of a child, by their id, or of the account's own record, with `ME`. Errors are `ApiError`: offline, server, missing-right, not-found. */
 export interface Documents {
-  ofChild(memberId: string): Promise<DocumentOverview>;
-  detail(memberId: string, typeId: string): Promise<FamilyDocumentDetail>;
+  of(whose: string): Promise<DocumentOverview>;
+  detail(whose: string, typeId: string): Promise<FamilyDocumentDetail>;
   /** An address to open one file, for a few minutes. It is recorded on the server: only when the person asks for it. */
   link(fileId: string): Promise<{ url: string; expiresAt: string }>;
 }

@@ -27,14 +27,15 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 | 13 | [Pagos por transferencia](13-pagos.md) | 04, 09, 11, 12 | Pendiente | Pendiente | Pendiente |
 | 14 | [Derechos sobre los datos y baja](14-derechos-rgpd.md) | 02–13 | Pendiente | Pendiente | Pendiente |
 
-Lo que falta en la app (28 dic 2026), con el detalle en [progreso-app.md](../progreso-app.md):
+Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../progreso-app.md):
 
 - ¹ **01:** aviso de versión nueva, decir que no hay conexión en la bienvenida, pantalla de arranque del iPhone, y los componentes de dentro que aún no hacen falta (importe). Probar en móviles reales.
-- ² **02:** entrar con el proveedor y la sesión en cookie ya funcionan en local. Las páginas del proveedor llevan el diseño de mikraal. Faltan elegir el proveedor de producción (D4), condiciones, privacidad, invitaciones y la pantalla 23 de elegir grupo (hay una provisional).
+- ² **02:** entrar con el proveedor y la sesión en cookie ya funcionan en local. Las páginas del proveedor llevan el diseño de mikraal.
+  Hechas también 20 a 23: tus datos, sesiones, invitaciones y elegir grupo. Faltan elegir el proveedor de producción (D4), condiciones,
+  privacidad y cambiar la contraseña desde la app (necesita backend, S251).
 - ³ **04:** ya funciona con la API real, desde buscar grupo hasta enviar la solicitud. «Para mí», «Ya estoy dentro», escanear el QR, y seguir o retirar una solicitud enviada.
-- ⁵ **03, 05, 06 y 09:** hechas las pantallas 15 a 19 y 24 a 26: inicio, ficha de un hijo, documentos, entregar, retirar y firmar por uno o
-  varios. Faltan las 20 a 23 (Familia con el estado de sus documentos, invitar, elegir grupo) y lo que dice la parte 2 en
-  [progreso-app.md](../progreso-app.md).
+- ⁵ **03, 05, 06 y 09:** hechas las pantallas 15 a 26, con la ficha propia de un titular. Faltan el visto bueno de los estados sin
+  dibujar (S230 y S291) y probar en móviles reales. El enlace del correo de invitación aún no abre la app (S185).
 
 Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../progreso-web-kraal.md):
 

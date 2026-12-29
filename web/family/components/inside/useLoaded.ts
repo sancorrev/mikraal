@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/http";
-import { useInside } from "./InsideProvider";
+import { useRefreshGroups } from "./InsideProvider";
 
 interface Loaded<T> {
   data?: T;
@@ -18,7 +18,7 @@ interface Loaded<T> {
  * and with `watch` also when the person comes back to the app.
  */
 export function useLoaded<T>(key: string, load: () => Promise<T>, watch = false) {
-  const { refresh } = useInside();
+  const refresh = useRefreshGroups();
   const [state, setState] = useState<Loaded<T>>({ loading: true });
   const [attempt, setAttempt] = useState(0);
   const current = useRef(load);

@@ -1,4 +1,4 @@
-import { BACKEND, call, overview, uuidv7, type Child, type Family, type Mother } from "./group";
+import { BACKEND, call, overview, uuidv7, type Account, type Child, type Family } from "./group";
 
 /**
  * What a family does, through its API, for the tests of the kraal web. Outside both applications, like `group.ts`:
@@ -19,7 +19,7 @@ export async function documentOf(family: Family, child: Child, typeName: string)
 export async function deliver(family: Family, child: Child, typeName: string, expiresOn?: string): Promise<string> {
   const documentTypeId = (await documentOf(family, child, typeName)).type.id;
   const fileId = uuidv7();
-  const upload = await call<{ uploadUrl: string; headers: Record<string, string> }>("POST", `${BACKEND}/v1/family/files`, family.token, {
+  const upload = await call<{ uploadUrl: string; headers: Record<string, string> }>("POST", `${BACKEND}/v1/family/files`, family.session, {
     id: fileId,
     memberId: child.id,
     documentTypeId,
@@ -30,15 +30,15 @@ export async function deliver(family: Family, child: Child, typeName: string, ex
   const stored = await fetch(upload.uploadUrl, { method: "PUT", headers: upload.headers, body: PICTURE });
   if (!stored.ok) throw new Error(`The store: ${stored.status}`);
   const id = uuidv7();
-  await call("POST", `${BACKEND}/v1/family/change-requests`, family.token, { id, memberId: child.id, documentTypeId, fileIds: [fileId], expiresOn });
+  await call("POST", `${BACKEND}/v1/family/change-requests`, family.session, { id, memberId: child.id, documentTypeId, fileIds: [fileId], expiresOn });
   return id;
 }
 
 /** Everything the family receives about her applications, as text: to look for what should never be there. */
-export const applicationsSeenBy = async (mother: Mother, id: string) =>
+export const applicationsSeenBy = async (mother: Account, id: string) =>
   JSON.stringify([
-    await call("GET", `${BACKEND}/v1/family/enrollments`, mother.token),
-    await call("GET", `${BACKEND}/v1/family/enrollments/${id}`, mother.token),
+    await call("GET", `${BACKEND}/v1/family/enrollments`, mother.session),
+    await call("GET", `${BACKEND}/v1/family/enrollments/${id}`, mother.session),
   ]);
 
 /** What she sees of a child's document, as text: how it is and everything that has happened to it. */
