@@ -226,3 +226,47 @@ Reglas que propone:
 - **Cambiar quién cuida de alguien:** igual que en 31. Remite a la coordinación, de la que no hay contacto.
 - **Documentos:** no vienen con la renovación; hay que pedirlos aparte.
 - **En el inicio:** el pendiente no dice si está empezada ni si solo falta la firma de otra persona. Sergio la seguiría viendo como algo suyo.
+
+## Avisos y notificaciones (33 y 34)
+
+De un vistazo: [conjunto-3-avisos.png](conjunto-3-avisos.png).
+
+| # | Pantalla | Imágenes |
+|---|---|---|
+| 33 | Avisos: tablón y avisos por fecha | `33-avisos`, `33-vacio`, `33-vacio-hijo`, `33-aviso` |
+| 33 | Anuncio del tablón | `33-anuncio`, `-confirmado`, `-cambiado` |
+| 33 | Inicio con el tablón y la barra nueva | `33-inicio` |
+| 34 | Permiso, iPhone sin instalar y denegado | `34-permiso`, `34-iphone`, `34-denegado` |
+| 34 | Preferencias por tipo y canal | `34-preferencias`, `-minimo`, `-sin-activar` |
+
+**Barra inferior: Inicio · Avisos · Familia.** El icono va al lado de la palabra; cabe a 360. Cuando lleguen Calendario y Pagos y sean cinco, el icono pasará encima. Los avisos sin leer se cuentan en un número sobre Avisos, que un lector de pantalla lee como «2 sin leer». Sustituye a la campana prevista en el paquete 09: las dos llevarían al mismo sitio.
+
+Reglas que propone:
+
+- **33.** Sin leer: con fondo y las palabras «Sin leer». Leído: sin fondo y «Leído». Lila solo si piden confirmarlo.
+- **33.** Un aviso no tiene título: manda la sección, con quién lo envía y el principio del texto.
+- **33.** «Confirmar que lo he leído» va al final, después del texto y los adjuntos. Si el anuncio cambia después, se dice arriba y se pide otra vez.
+- **33.** En el inicio, un cambio de salud en revisión es «Un cambio de Nora», sin decir de qué.
+- **34.** Se pregunta después del primer envío. «Ahora no» no gasta el permiso del navegador, que solo se pide al tocar «Activar». No se vuelve a preguntar solo: queda en «Cómo te avisamos».
+- **34.** El aviso de muestra lleva el texto real del backend.
+- **34.** Si alguien quitó el correo en un tipo y ese móvil no recibe avisos, no le llegaría nada: `34-preferencias-sin-activar` debe decirlo en vez de «te llegan por correo», y lo mismo en `34-denegado`. Sin imagen.
+- **34.** «Cómo te avisamos» se abre desde Avisos y desde «Tu cuenta», en Familia. La fila de Familia no está dibujada.
+- Titular: «Cambios en tu ficha» y «tu sección», y en la barra «Mi ficha».
+
+**Decide el usuario:** la barra de tres con el número, en lugar de la campana.
+
+**Componentes nuevos:** tarjeta de aviso · barra de tres con número · muestra de notificación · par de casillas por canal · pasos numerados.
+
+**Datos que faltan en el contrato:**
+
+- **Quién publica un anuncio:** `FamilyAnnouncement` no lo trae. Solo se enseña quién envía en los avisos de sección.
+
+## Comprobado en la tanda 3
+
+- **Tamaños:** a 390 y 360 de ancho, con letra normal y al 200 %, sin cortes y con todo lo pulsable de 48 o más.
+- **Contrastes calculados:** blanco sobre `morado` 5,0 y sobre `morado-oscuro` 9,6; `tinta` sobre `lila` 11,6; `tinta-suave` sobre `gris` 5,9. Sin marcar, casillas y círculos: 3,1 sobre `gris` y 3,5 sobre blanco. Sobre `lila` no llegarían (2,2) y por eso no hay ninguno.
+- **Lo ya aprobado:** las 66 capturas de 15 a 26 salen idénticas con los estilos nuevos.
+
+**Sin comprobar:** lector de pantalla, móviles reales, otros idiomas, los tiempos con personas, y los estados de carga y sin conexión, que no están dibujados. Los pasos de `34-iphone` y `34-denegado` están escritos sin probarlos en un teléfono: cambian según la versión y el navegador.
+
+Para repetir solo estas capturas: `node fuente/capturar.cjs pantallas 390 16 2 "^(2[7-9]|3)"`.
