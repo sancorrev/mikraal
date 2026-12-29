@@ -17,6 +17,18 @@ import {
 // Package 02 in the kraal web, against the real backend and Keycloak of the local environment.
 
 test.afterEach(resetClock);
+
+const LISTS = { Inscripciones: "submitted", "Lista de espera": "waitlisted" } as const;
+/**
+ * Goes to another list and waits for its answer: with a request still on its way, moving the clock again would count
+ * it as used later, or not at all.
+ */
+async function visit(page: Page, name: keyof typeof LISTS) {
+  const answered = page.waitForResponse((r) => r.url().endsWith(`/v1/kraal/enrollments?status=${LISTS[name]}`));
+  await page.getByRole("link", { name: new RegExp(`^${name}`) }).click();
+  expect((await answered).status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+}
 const heading = (name: string) => ({ level: 1, name }) as const;
 /** If the server's cleaning passes just before, it no longer knows there was a session and only offers to sign in. */
 const OVER = /^(Tu sesión se ha cerrado|La web del kraal)$/;
@@ -65,10 +77,7 @@ test("after two hours without use it is over: nothing stays on screen, and signi
   await openAs(page, IRENE, "/solicitudes/lista-de-espera");
   await expect(page.getByRole("heading", heading("Lista de espera"))).toBeVisible();
   await moveClock(119);
-  // The clock moves again only after the answers: a request still on its way would count as used two hours later.
-  await page.getByRole("link", { name: /^Inscripciones/ }).click();
-  await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("heading", heading("Inscripciones"))).toBeVisible();
+  await visit(page, "Inscripciones");
   await moveClock(119 + 122);
   await page.getByRole("link", { name: /^Lista de espera/ }).click();
   await isOver(page);
@@ -79,12 +88,10 @@ test("after two hours without use it is over: nothing stays on screen, and signi
 
 test("ten hours after signing in it is over, however much it is used", async ({ page }) => {
   await openAs(page, IRENE, "/solicitudes/inscripciones");
+  await expect(page.getByRole("link", { name: /^Lista de espera/ })).toBeVisible();
   for (const [turn, minutes] of [100, 200, 300, 400, 500, 595].entries()) {
     await moveClock(minutes);
-    const name = turn % 2 === 0 ? "Lista de espera" : "Inscripciones";
-    await page.getByRole("link", { name: new RegExp(`^${name}`) }).click();
-    await expect(page.getByRole("heading", heading(name))).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await visit(page, turn % 2 === 0 ? "Lista de espera" : "Inscripciones");
   }
   await moveClock(602);
   await page.reload();

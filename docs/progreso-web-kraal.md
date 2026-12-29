@@ -140,6 +140,13 @@ Más, en [decisiones-abiertas.md](decisiones-abiertas.md), S200 a S206.
   dentro de su columna; `no-store`; nada personal en el navegador ni en las direcciones.
 - **A mano:** la compilación de producción no lleva galería, simulador, servidor de mentira ni datos inventados.
 
+- **Contra el backend real** (`e2e:kraal:real`): entrar con segundo paso y volver a la misma página; 2 horas sin uso y 10 desde
+  que se entra; cerrar aquí y en todos los dispositivos; cuenta de familia; documento rechazado, vuelto a enviar y aprobado;
+  ajustar; dos personas a la vez; admitir; rechazar con nota interna que la familia no recibe; quien solo coordina una sección;
+  nada personal en el navegador.
+- **Tiempo máximo de una petición:** se cuenta a mano y ya no con `AbortSignal.any`, que en Node podía perderse y dejar la
+  petición sin rendirse. En Chromium no se ha podido reproducir. El código corregido es `lib/api/transport.ts`.
+
 ## Sin comprobar
 
 - **WebKit y Safari:** la red bloquea su descarga (`cdn.playwright.dev`). Falta añadirlo a `playwright.config.ts` con sus capturas.

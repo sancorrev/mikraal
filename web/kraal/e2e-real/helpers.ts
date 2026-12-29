@@ -18,7 +18,7 @@ export async function passwordAtProvider(page: Page, email: string) {
   await expect(password).toBeVisible();
   // If it still remembers who it was, it only asks for the password again.
   const username = page.locator("input[name=username]");
-  if (await username.isVisible()) await username.fill(email);
+  if (await username.isEditable()) await username.fill(email);
   await password.fill(SEED_PASSWORD);
   await page.locator("[type=submit]").first().click();
 }
