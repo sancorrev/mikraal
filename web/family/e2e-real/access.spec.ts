@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
@@ -268,8 +270,15 @@ test("the browser's back button does not trap the person at the provider", async
   await expect(page).toHaveURL(PROVIDER);
 });
 
-test("the invented data and the app's own password pages cannot be reached in this build", async ({ page }) => {
+test("the invented data and the pretend provider are not in this build, and the old addresses lead to /entrar", async ({ page }) => {
   expect((await page.request.get("/simulador")).status()).toBe(404);
+  expect((await page.request.get("/simulador/proveedor")).status()).toBe(404);
+  expect((await page.request.post("/fake/v1/session/sign-in", { data: {} })).status()).toBe(404);
+  // Nor in what the browser downloads.
+  const sent = join(__dirname, "../.next-real/static");
+  const code = readdirSync(sent, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".js"));
+  expect(code.length).toBeGreaterThan(0);
+  expect(code.filter((f) => readFileSync(join(sent, f), "utf8").includes("Proveedor de mentira"))).toEqual([]);
   expect((await page.request.get("/fake/v1/access/state")).status()).toBe(404);
   for (const path of ["/crear-cuenta", "/crear-cuenta/codigo", "/recuperar"]) {
     await page.goto(path);

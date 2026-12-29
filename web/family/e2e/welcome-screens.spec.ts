@@ -34,7 +34,7 @@ for (const [name, size] of [
     await freezeAt(page, 1.4);
     await expect(page).toHaveScreenshot(`bienvenida-${name}.png`);
     // The buttons are never cut: rows of the mosaic go first.
-    const button = await page.getByRole("link", { name: "Ya tengo cuenta" }).boundingBox();
+    const button = await page.getByRole("button", { name: "Ya tengo cuenta" }).boundingBox();
     expect(button!.y + button!.height).toBeLessThanOrEqual(size.height);
   });
 }
@@ -43,6 +43,6 @@ test("welcome with text at 200 %", async ({ page }) => {
   await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
   await freezeAt(page, 1.4);
   await expect(page).toHaveScreenshot("bienvenida-letra-200.png");
-  const button = await page.getByRole("link", { name: "Ya tengo cuenta" }).boundingBox();
+  const button = await page.getByRole("button", { name: "Ya tengo cuenta" }).boundingBox();
   expect(button!.y + button!.height).toBeLessThanOrEqual(844);
 });

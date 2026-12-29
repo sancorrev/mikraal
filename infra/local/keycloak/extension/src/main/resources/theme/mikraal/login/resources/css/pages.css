@@ -16,9 +16,29 @@
 /* An email can be longer than the column. */
 .ui-subtitle, .account-legal, .ui-notice { overflow-wrap: anywhere; }
 
+.address { font-weight: 600; color: var(--color-tinta); overflow-wrap: anywhere; }
+.inline-link {
+  align-self: flex-start; padding: 12px 0;
+  font: 600 0.9375rem/1.5rem var(--font-inter), system-ui, sans-serif; color: var(--color-tinta);
+}
+
+/* 04 */
 .sent-content { gap: 32px; }
 .sent-title { gap: 12px; }
 .sent-text { font-size: 1.0625rem; }
+.sent-headline { font-size: 3rem; line-height: 2.9375rem; }
+.sent-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px;
+  font: 500 0.9375rem/1.5rem var(--font-inter), system-ui, sans-serif; color: var(--color-tinta-suave);
+}
+.sent-row a, .again {
+  padding: 12px 0; border: 0; background: transparent; cursor: pointer; text-align: left; text-decoration: underline;
+  font: 600 0.9375rem/1.5rem var(--font-inter), system-ui, sans-serif; color: var(--color-tinta);
+}
+.countdown { font-variant-numeric: tabular-nums; }
+.sent-feather {
+  position: absolute; width: 250px; height: 712px; right: -96px; bottom: -250px; transform: rotate(28deg);
+}
 
 /* The second factor by hand and Keycloak's lists. */
 .totp-steps { margin: 0; padding-left: 1.5em; display: flex; flex-direction: column; gap: 16px; font: 400 1rem/1.5rem var(--font-inter), system-ui, sans-serif; }

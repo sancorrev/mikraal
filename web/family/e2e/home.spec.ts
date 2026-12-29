@@ -154,8 +154,7 @@ test("the bottom bar says where you are and goes to Familia, where the sessions 
   await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
   await expect(page).toHaveURL(/localhost:\d+\/$/);
   await page.goto("/familia");
-  // With the invented data, whoever has no session starts at 03; with the real API, at /entrar (e2e-real).
-  await page.waitForURL("**/crear-cuenta");
+  await page.waitForURL(/\/entrar\?volver=%2Ffamilia$/);
 });
 
 test("with one group it is set alone; with several, the person chooses and can change", async ({ page }) => {

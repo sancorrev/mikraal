@@ -12,10 +12,10 @@
 <li>
 <#if byHand>
 <p>${msg("loginTotpManualStep2")}</p><p class="totp-key">${totp.totpSecretEncoded}</p>
-<a class="account-inlineLink" href="${totp.qrUrl}">${msg("loginTotpScanBarcode")}</a>
+<a class="inline-link" href="${totp.qrUrl}">${msg("loginTotpScanBarcode")}</a>
 <#else>
 <p>${msg("loginTotpStep2")}</p><img class="totp-qr" src="data:image/png;base64, ${totp.totpSecretQrCode}" alt="${msg("totpQr")}">
-<a class="account-inlineLink" href="${totp.manualUrl}">${msg("loginTotpUnableToScan")}</a>
+<a class="inline-link" href="${totp.manualUrl}">${msg("loginTotpUnableToScan")}</a>
 </#if>
 </li>
 <li><p>${msg("loginTotpStep3")}</p></li>

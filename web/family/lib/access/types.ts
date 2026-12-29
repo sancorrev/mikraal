@@ -5,14 +5,11 @@ import type { Locale } from "@mikraal/common/i18n";
  * so closing the app halfway resumes at the same step (package 02).
  * `signup`: the email is verified at the provider and the mikraal account is still to be created.
  */
-export type AccessStage = "anonymous" | "verifying" | "signup" | "details" | "signed-in";
+export type AccessStage = "anonymous" | "signup" | "details" | "signed-in";
 
 export interface AccessState {
   stage: AccessStage;
-  /** The address being verified or the account's. */
   email?: string;
-  /** When another code can be asked for (ISO 8601). Only with the app's own pages. */
-  resendAvailableAt?: string;
   account?: { id: string; name?: string; surnames?: string; phone?: string; language: Locale };
   /** There was a session and it is over: it expired or was closed from another device. Told once. */
   ended?: boolean;
@@ -58,22 +55,4 @@ export interface Access {
 /** Signing in and up at the identity provider's own pages (D8): the browser leaves the app and comes back to `/entrando`. */
 export interface Provider {
   start(intent: "sign-in" | "sign-up", returnTo?: string): Promise<void>;
-}
-
-export interface SignUp extends Acceptance {
-  email: string;
-  password: string;
-  language: Locale;
-}
-
-/**
- * The app's own pages 02 to 04. Only with the fake data: they are the reference of the provider's look and leave the app
- * with it. More codes: invalid-credentials, invalid-code, too-many-attempts, too-soon. Never says whether an address has
- * an account.
- */
-export interface OwnPages {
-  signIn(email: string, password: string): Promise<AccessState>;
-  signUp(input: SignUp): Promise<AccessState>;
-  verifyEmail(code: string): Promise<AccessState>;
-  resendCode(): Promise<AccessState>;
 }

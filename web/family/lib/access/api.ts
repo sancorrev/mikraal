@@ -4,7 +4,7 @@ import { uuidv7 } from "../uuid";
 import type { Access, AccessState, CurrentTerms, Provider } from "./types";
 
 /** As SessionState in contracts/generated/family.yaml. */
-interface SessionState extends Omit<AccessState, "email" | "resendAvailableAt" | "account"> {
+interface SessionState extends Omit<AccessState, "email" | "account"> {
   account?: NonNullable<AccessState["account"]> & { email: string };
 }
 
@@ -28,12 +28,15 @@ export const apiAccess: Access = {
   signOutEverywhere: () => orSignIn(() => request<void>("DELETE", "/v1/accounts/me/sessions")),
 };
 
-export const apiProvider: Provider = {
+type ProviderCall = <T>(method: "POST", path: string, body: unknown, headers: Record<string, string>) => Promise<T>;
+
+/** The way to the provider: the backend's or, with the fake data, the fake server's. */
+export const providerThrough = (call: ProviderCall): Provider => ({
   async start(intent, returnTo) {
-    const { authorizationUrl } = await request<{ authorizationUrl: string }>("POST", "/v1/session/sign-in", { intent, returnTo }, {
+    const { authorizationUrl } = await call<{ authorizationUrl: string }>("POST", "/v1/session/sign-in", { intent, returnTo }, {
       // The provider's pages open in the app's language.
       "Accept-Language": document.documentElement.dataset.locale ?? "es-ES",
     });
     location.assign(authorizationUrl);
   },
-};
+});

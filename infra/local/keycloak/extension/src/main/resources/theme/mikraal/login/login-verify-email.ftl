@@ -2,14 +2,14 @@
 <#import "template.ftl" as layout>
 <#import "ui.ftl" as ui>
 <@layout.page title=msg("sentTitle")>
-<@ui.feather class="account-feather04"/>
+<@ui.feather class="sent-feather"/>
 <form action="${url.loginAction}" method="post" novalidate class="screen-body">
 <div class="screen-content sent-content">
-<div class="account-titleBlock sent-title"><@ui.headline class="account-codeTitle">${msg("sentTitle")}</@ui.headline>
-<p class="account-legal sent-text">${msg("confirmEmailText")} <span class="account-email">${(verifyEmail)!((user.email)!"")}</span></p>
+<div class="account-titleBlock sent-title"><@ui.headline class="sent-headline">${msg("sentTitle")}</@ui.headline>
+<p class="account-legal sent-text">${msg("confirmEmailText")} <span class="address">${(verifyEmail)!((user.email)!"")}</span></p>
 <p class="account-legal">${msg("verifyEmailHelp")}</p></div>
 <@layout.message/>
-<div class="account-codeRow"><button type="submit" class="account-resend">${msg("confirmEmailAgain")}</button></div>
+<div class="sent-row"><button type="submit" class="again">${msg("confirmEmailAgain")}</button></div>
 </div>
 </form>
 </@layout.page>

@@ -1,8 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { CODE, DEMO_EMAIL, reachDetails, setScenario, startSignUp } from "./account-helpers";
+import { reachDetails } from "./account-helpers";
 
-// Screens 02 to 05 with the example data of docs/diseno/app/pantallas, as regression references.
-const PASSWORD = "botas con barro";
+// /entrar, and 05 with the example data of docs/diseno/app/pantallas, as regression references.
 
 async function settle(page: Page) {
   await page.waitForLoadState("networkidle");
@@ -13,24 +12,9 @@ async function settle(page: Page) {
 }
 
 const screens: Record<string, (page: Page) => Promise<void>> = {
-  "02-iniciar-sesion": async (page) => {
+  // Without a drawing: the way to the provider's pages, which have 02 to 04 (e2e-real).
+  entrar: async (page) => {
     await page.goto("/entrar");
-    await page.getByLabel("Correo").fill(DEMO_EMAIL);
-    await page.getByLabel("Contraseña", { exact: true }).fill(PASSWORD);
-  },
-  "03-crear-cuenta": async (page) => {
-    await page.goto("/crear-cuenta");
-    await page.getByLabel("Correo").fill(DEMO_EMAIL);
-    await page.getByLabel("Contraseña", { exact: true }).fill(PASSWORD);
-  },
-  "04-codigo-correo": async (page) => {
-    await page.goto("/");
-    const state = await startSignUp(page, DEMO_EMAIL);
-    // The countdown stays at 0:45.
-    await page.clock.setFixedTime(Date.parse(state.resendAvailableAt) - 45_000);
-    await page.goto("/crear-cuenta/codigo");
-    await expect(page.getByText(DEMO_EMAIL)).toBeVisible();
-    await page.getByLabel("Código de seis cifras").fill(CODE.slice(0, 3));
   },
   "05-tus-datos": async (page) => {
     await page.goto("/");
@@ -45,9 +29,7 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
 for (const [name, open] of Object.entries(screens)) {
   test(`${name} at 390 × 844`, async ({ page }) => {
     await open(page);
-    // 04 keeps its focus: the lila box is part of the drawing.
-    if (name.startsWith("04")) await page.waitForLoadState("networkidle");
-    else await settle(page);
+    await settle(page);
     await expect(page).toHaveScreenshot(`${name}-390.png`);
   });
 
@@ -79,64 +61,11 @@ for (const [name, open] of Object.entries(screens)) {
   });
 }
 
-test("02 on a desktop: a 430 column on grey", async ({ page }) => {
+test("/entrar on a desktop: a 430 column on grey", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
-  await screens["02-iniciar-sesion"]!(page);
+  await screens.entrar!(page);
   await settle(page);
-  await expect(page).toHaveScreenshot("02-iniciar-sesion-escritorio.png");
-});
-
-test("02 · error: wrong pair", async ({ page }) => {
-  await page.goto("/entrar");
-  await page.getByLabel("Correo").fill("nadie@example.com");
-  await page.getByLabel("Contraseña", { exact: true }).fill(PASSWORD);
-  await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByText("El correo o la contraseña no son correctos.")).toBeVisible();
-  await settle(page);
-  await expect(page).toHaveScreenshot("02-error.png");
-});
-
-test("02 · loading", async ({ page }) => {
-  await page.goto("/");
-  await setScenario(page, "lento");
-  await screens["02-iniciar-sesion"]!(page);
-  await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("button", { name: "Un momento…" })).toBeVisible();
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await expect(page).toHaveScreenshot("02-cargando.png");
-});
-
-test("03 · errors on the fields", async ({ page }) => {
-  await page.goto("/crear-cuenta");
-  await page.getByLabel("Correo").fill("carla.molina");
-  await page.getByLabel("Contraseña", { exact: true }).fill("corta");
-  await page.getByRole("checkbox", { name: "Tengo 18 años o más" }).click();
-  await page.getByRole("checkbox", { name: "Acepto las condiciones de uso" }).click();
-  await page.getByRole("button", { name: "Crear cuenta" }).click();
-  await expect(page.getByText("Tiene que tener al menos 12 caracteres.")).toBeVisible();
-  await settle(page);
-  await expect(page).toHaveScreenshot("03-error.png");
-});
-
-test("03 · offline", async ({ page, context }) => {
-  await screens["03-crear-cuenta"]!(page);
-  await settle(page);
-  await context.setOffline(true);
-  await expect(page.getByText("Sin conexión.", { exact: false })).toBeVisible();
-  await expect(page).toHaveScreenshot("03-sin-conexion.png");
-  await context.setOffline(false);
-});
-
-test("04 · wrong code", async ({ page }) => {
-  await page.goto("/");
-  const state = await startSignUp(page, DEMO_EMAIL);
-  await page.clock.setFixedTime(Date.parse(state.resendAvailableAt) - 45_000);
-  await page.goto("/crear-cuenta/codigo");
-  await expect(page.getByText(DEMO_EMAIL)).toBeVisible();
-  await page.getByLabel("Código de seis cifras").fill("000000");
-  await expect(page.getByText("Ese código no es el correcto", { exact: false })).toBeVisible();
-  await settle(page);
-  await expect(page).toHaveScreenshot("04-error.png");
+  await expect(page).toHaveScreenshot("entrar-escritorio.png");
 });
 
 test("05 · empty and with errors", async ({ page }) => {

@@ -7,16 +7,15 @@ type Context = { params: Promise<{ operation: string }> };
 export async function GET(request: Request, { params }: Context) {
   const { operation } = await params;
   if (operation !== "state") return new Response(null, { status: 404 });
-  return fake(request, (id) => (id ? server.view(server.session(id)) : { stage: "anonymous" }));
+  return fake(request, (id) => (id ? server.viewAndWay(server.session(id)) : { stage: "anonymous" }));
 }
 
 export async function POST(request: Request, { params }: Context) {
   const { operation } = await params;
   const step = {
     "sign-up": server.signUp,
-    verify: server.verify,
-    resend: server.resend,
     "sign-in": server.signIn,
+    account: server.createAccount,
   }[operation];
   if (operation === "sign-out") return fake(request, (id) => void (id && server.endSession(id)), { endSession: true });
   if (!step) return new Response(null, { status: 404 });
@@ -36,7 +35,7 @@ export async function PATCH(request: Request, { params }: Context) {
     (id, body) => {
       const s = server.session(id!);
       locale = server.saveDetails(s, body);
-      return server.view(s);
+      return server.viewAndWay(s);
     },
     { setLocale: () => locale },
   );

@@ -15,6 +15,10 @@ const config: NextConfig = {
   env: { NEXT_PUBLIC_MIKRAAL_DATA: data, NEXT_PUBLIC_APP_VERSION: pkg.version },
   // `next dev` prints every address: the way back from the provider carries a code.
   logging: { incomingRequests: { ignore: [/^\/v1\//] } },
+  // The app's own pages to sign up and recover the password, which are now the provider's: links kept from before.
+  async redirects() {
+    return ["/crear-cuenta", "/crear-cuenta/codigo", "/recuperar"].map((source) => ({ source, destination: "/entrar", permanent: false }));
+  },
   async headers() {
     return [
       {

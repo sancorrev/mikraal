@@ -42,7 +42,7 @@ function useProvider(returnTo?: string) {
   return { start, busy, error };
 }
 
-/** The two buttons of 01 with real data. */
+/** The two buttons of 01. */
 export function WelcomeButtons() {
   const t = useT();
   const { start, busy, error } = useProvider();
@@ -56,8 +56,8 @@ export function WelcomeButtons() {
 }
 
 /**
- * /entrar and /crear-cuenta with real data: why the person is here and the way to the provider's pages. It does not leave
- * by itself, so the browser's «back» does not send them there again. Not designed: made with the pieces of 02.
+ * /entrar: why the person is here and the way to the provider's pages. It does not leave by itself, so the browser's «back»
+ * does not send them there again. Not designed: made with the pieces of 02.
  */
 export function ProviderEntry() {
   const t = useT();

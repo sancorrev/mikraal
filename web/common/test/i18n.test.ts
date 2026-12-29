@@ -11,7 +11,7 @@ describe("catalogue", () => {
     expect(documentLanguage("ca-ES-valencia")).toBe("es-ES");
   });
   it("fills in values", () => {
-    expect(t("code.resendIn", "es-ES", { time: "0:45" })).toBe("Otro código en 0:45");
+    expect(t("common.stepOf", "es-ES", { step: 2, total: 3 })).toBe("Paso 2 de 3");
   });
   it("knows the four languages and nothing else", () => {
     expect(["es-ES", "ca-ES", "ca-ES-valencia", "eu-ES"].every(isLocale)).toBe(true);

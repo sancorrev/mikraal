@@ -8,7 +8,7 @@
 <@layout.content>
 <@layout.header><@ui.logo/></@layout.header>
 <div class="account-titleBlock"><@ui.headline>${msg("choosePasswordTitle")}</@ui.headline>
-<p class="ui-subtitle">${msg("choosePasswordText")} <span class="account-email">${username!""}</span></p></div>
+<p class="ui-subtitle">${msg("choosePasswordText")} <span class="address">${username!""}</span></p></div>
 <@ui.whose email=username!""/>
 <div class="account-fields">
 <@ui.field name="password-new" label=msg("passwordNew") type="password" error=wrong describedBy="help" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"/>

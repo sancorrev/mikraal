@@ -12,6 +12,3 @@ export const SCENARIO_COOKIE = "mikraal-simulacion";
 export function parseScenario(value: string | undefined): Scenario {
   return (SCENARIOS as readonly string[]).includes(value ?? "") ? (value as Scenario) : "normal";
 }
-
-/** The verification code the fake email "sends". Invented. */
-export const FAKE_CODE = "482913";

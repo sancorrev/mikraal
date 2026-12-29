@@ -3,14 +3,14 @@
 <#import "ui.ftl" as ui>
 <#if message?has_content && message.summary == msg("emailSentMessage")>
 <@layout.page title=msg("sentTitle")>
-<@ui.feather class="account-feather04"/>
+<@ui.feather class="sent-feather"/>
 <div class="screen-body" id="reset-sent" data-here="${url.loginAction}">
 <div class="screen-content sent-content">
 <@layout.header><@ui.back href=url.loginUrl/></@layout.header>
-<div class="account-titleBlock sent-title"><@ui.headline class="account-codeTitle">${msg("sentTitle")}</@ui.headline>
+<div class="account-titleBlock sent-title"><@ui.headline class="sent-headline">${msg("sentTitle")}</@ui.headline>
 <p class="account-legal sent-text">${msg("resetSentText")}</p>
 <p class="account-legal">${msg("resetSentHelp")}</p></div>
-<div class="account-codeRow"><a href="${url.loginResetCredentialsUrl}">${msg("resetAgain")}</a><a href="${url.loginUrl}">${msg("backToLogin")}</a></div>
+<div class="sent-row"><a href="${url.loginResetCredentialsUrl}">${msg("resetAgain")}</a><a href="${url.loginUrl}">${msg("backToLogin")}</a></div>
 </div>
 </div>
 </@layout.page>
@@ -27,15 +27,15 @@
 <@layout.content>
 <#if !wrong><@layout.message/></#if>
 <#if known>
-<div><p class="account-legal">${msg("signInAs")} <span class="account-email">${(auth.attemptedUsername)!}</span></p>
-<a class="account-inlineLink" href="${url.loginRestartFlowUrl}">${msg("signInOther")}</a></div>
+<div><p class="account-legal">${msg("signInAs")} <span class="address">${(auth.attemptedUsername)!}</span></p>
+<a class="inline-link" href="${url.loginRestartFlowUrl}">${msg("signInOther")}</a></div>
 <@ui.whose email=(auth.attemptedUsername)!""/>
 <#else>
 <@ui.emailField name="username" value=(login.username)!"" invalid=wrong describedBy=wrong?then("wrong", "")/>
 </#if>
 <@ui.field name="password" label=msg("password") type="password" invalid=wrong describedBy=wrong?then("wrong", "") autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"/>
 <#if wrong><@ui.notice id="wrong">${ui.errorOf("username", "password")}</@ui.notice></#if>
-<#if realm.resetPasswordAllowed><a href="${url.loginResetCredentialsUrl}" class="account-inlineLink">${msg("doForgotPassword")}</a></#if>
+<#if realm.resetPasswordAllowed><a href="${url.loginResetCredentialsUrl}" class="inline-link">${msg("doForgotPassword")}</a></#if>
 </@layout.content>
 <@layout.actions>
 <@ui.submit>${msg("doLogIn")}</@ui.submit>

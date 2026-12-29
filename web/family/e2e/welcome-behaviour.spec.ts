@@ -86,8 +86,8 @@ test("with the tab hidden every animation stops, and resumes where it was", asyn
 test("leaving the screen and coming back carries on where it was", async ({ page }) => {
   await page.waitForTimeout(3000);
   const before = await loopTimes(page);
-  await page.getByRole("link", { name: "Crear cuenta" }).click();
-  await expect(page).toHaveURL(/crear-cuenta/);
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await expect(page).toHaveURL(/\/simulador\/proveedor/);
   await page.waitForTimeout(1000);
   await page.goBack();
   await expect(page.getByRole("button", { name: "Parar la animación" })).toBeVisible();
@@ -110,13 +110,13 @@ test.describe("reduce motion", () => {
 });
 
 test("navigation: Crear cuenta and Ya tengo cuenta, and the browser's back button", async ({ page }) => {
-  await page.getByRole("link", { name: "Ya tengo cuenta" }).click();
-  await expect(page).toHaveURL(/\/entrar$/);
+  await page.getByRole("button", { name: "Ya tengo cuenta" }).click();
+  await expect(page).toHaveURL(/\/simulador\/proveedor\?intento=entrar$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
-  await page.getByRole("link", { name: "Crear cuenta" }).click();
-  await expect(page).toHaveURL(/\/crear-cuenta$/);
-  await page.getByRole("link", { name: "Volver" }).click();
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await expect(page).toHaveURL(/\/simulador\/proveedor\?intento=crear$/);
+  await page.getByRole("link", { name: "Volver a la app" }).click();
   await expect(page).toHaveURL(/\/$/);
 });
 
@@ -126,9 +126,9 @@ test("keyboard only: tab to the mosaic, pause it, reach both buttons", async ({ 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Reanudar la animación" })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Crear cuenta" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Crear cuenta" })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Ya tengo cuenta" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Ya tengo cuenta" })).toBeFocused();
 });
 
 test("accessibility (axe)", async ({ page }) => {

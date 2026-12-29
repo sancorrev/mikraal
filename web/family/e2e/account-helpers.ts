@@ -1,14 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 /** The version the app says on every /v1/family call, as its package.json has it: no operating system. */
 export const APP_VERSION = (JSON.parse(readFileSync(join(__dirname, "../package.json"), "utf8")) as { version: string }).version;
 export const FAMILY = { "Mikraal-App": APP_VERSION };
 
 export const TERMS_VERSION = "BORRADOR-2026-12";
-export const CODE = "482913";
 export const DEMO_EMAIL = "carla.molina@example.com";
 
 /** A new invented address for each test, so tests running at once do not share accounts. */
@@ -20,15 +19,22 @@ async function call(page: Page, method: string, path: string, data?: unknown) {
   return response.status() === 204 ? undefined : response.json();
 }
 
-/** Leaves this browser's session at 04, waiting for the code. */
-export async function startSignUp(page: Page, email = newEmail()) {
-  return call(page, "POST", "/v1/access/sign-up", { email, adult: true, termsVersion: TERMS_VERSION, language: "es-ES" });
+/** Leaves this browser's session back from the provider, with the account still to be created. */
+export async function backFromProvider(page: Page, email = newEmail()) {
+  return call(page, "POST", "/v1/access/sign-up", { email });
 }
 
-/** Leaves this browser's session at 05, with the email verified. */
+/** Leaves this browser's session at 05, with the account created. */
 export async function reachDetails(page: Page, email = newEmail()) {
-  await startSignUp(page, email);
-  return call(page, "POST", "/v1/access/verify", { code: CODE });
+  await backFromProvider(page, email);
+  return call(page, "POST", "/v1/access/account", { adult: true, termsVersion: TERMS_VERSION, language: "es-ES" });
+}
+
+/** At the fake provider, which stands for the real one's pages. */
+export async function throughProvider(page: Page, email: string) {
+  await expect(page).toHaveURL(/\/simulador\/proveedor\?/);
+  await page.getByLabel("Correo").fill(email);
+  await page.getByRole("button", { name: "Seguir" }).click();
 }
 
 export async function setScenario(page: Page, scenario: "normal" | "lento" | "error" | "sin-conexion") {

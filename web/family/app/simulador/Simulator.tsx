@@ -6,7 +6,7 @@ import { OptionGroup } from "@/components/controls";
 import { Button, ButtonLink, Headline, Notice, Subtitle } from "@/components/ui";
 import { access } from "@/lib/access";
 import { FAMILIES, type FamilyName } from "@/lib/fake/family/names";
-import { FAKE_CODE, parseScenario, SCENARIO_COOKIE, SCENARIOS, type Scenario } from "@/lib/fake/scenario";
+import { parseScenario, SCENARIO_COOKIE, SCENARIOS, type Scenario } from "@/lib/fake/scenario";
 
 const LABELS: Record<Scenario, string> = {
   normal: "Normal",
@@ -52,8 +52,7 @@ export function Simulator() {
     <main style={{ display: "flex", flexDirection: "column", gap: 20, padding: "calc(24px + env(safe-area-inset-top)) 24px 48px" }}>
       <Headline>Datos de prueba</Headline>
       <Subtitle>
-        La app usa datos inventados. El código del correo es <strong>{FAKE_CODE}</strong>. Cuenta de ejemplo:
-        carla.molina@example.com, con cualquier contraseña.
+        La app usa datos inventados. Cuenta de ejemplo: carla.molina@example.com, sin contraseña.
       </Subtitle>
       <span id="escenario" style={{ fontWeight: 600 }}>Cómo responde</span>
       <OptionGroup labelledBy="escenario" options={SCENARIOS.map((v) => ({ value: v, label: LABELS[v] }))} value={scenario} onChange={choose} />
