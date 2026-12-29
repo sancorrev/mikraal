@@ -43,7 +43,7 @@ Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../p
   de pantalla y en móviles reales.
 - ⁶ **02 a 05, 07 y 08:** se entra con el proveedor y segundo paso, y se responde a inscripciones, lista de espera y documentos.
   También a los cambios de salud y de datos, se consulta el censo y la ficha, y se pide a las familias que revisen sus datos.
-  Pendiente el visto bueno del aspecto. Faltan alta, baja, derechos, invitaciones y peticiones de vínculo (03), el formulario de
+  Aprobado el aspecto de la parte 2 (salud, datos, censo y revisiones). Faltan alta, baja, derechos, invitaciones y peticiones de vínculo (03), el formulario de
   salud del grupo (07), activar el segundo paso por primera vez (02), los ajustes de inscripción (04),
   y los tipos de documento y pedir documentos (05).
 
