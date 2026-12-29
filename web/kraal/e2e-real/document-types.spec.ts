@@ -73,7 +73,7 @@ test("a document to sign: hidden without text, signed, and signed again only whe
 test("archiving it takes it away from the families, and using it again brings it back with what they signed", async ({ page }) => {
   test.setTimeout(90_000);
   const name = `Archivable ${uuidv7().slice(-6)}`;
-  const family = await newFamily("Noa");
+  const family = await newFamily("Nadia");
   const [noa] = family.children as [(typeof family.children)[0]];
   const names = async () => (await overview(family, noa)).documents.map(({ type }) => type.name);
   try {

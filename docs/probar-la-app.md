@@ -311,12 +311,14 @@ apuntado. Si entras con Pablo, en ese sitio solo pone quién puede verla.
 ### Publicar un texto para firmar
 
 1. En la **web del kraal**, entra con Marta o con Pablo. En el menú, **Documentos**, y pulsa **Crear documento**.
-2. Elige **Leer y firmar**. Ponle nombre, por ejemplo «Prueba de firma», y una explicación. Pulsa **Crear documento** y confirma.
-   Pone «Sin texto: no se ve»: las familias todavía no saben que existe.
-3. Pulsa **Escribir el texto** y escríbelo. Al lado ves cómo lo leerá la familia. Si el documento es también para personas adultas,
-   te pedirá una redacción para cada caso.
+2. Elige **Se lee y se firma**. Ponle nombre, por ejemplo «Prueba de firma», y una explicación. En **A quién se pide**, elige **Solo a
+   algunas** y marca **Tropa**, que es la sección de Lucía. Pulsa **Crear documento** y confirma. Las familias todavía no lo ven:
+   le falta el texto.
+3. Pulsa **Escribir el texto** y escríbelo. Al lado ves cómo lo leerá la familia. Si el documento llegara también al
+   Clan, donde hay personas adultas, te pediría una redacción para cada caso.
 4. Pulsa **Publicar** y confirma. Desde ese momento no se puede cambiar: para corregirlo se publica otra versión.
-5. En la **app**, con Ana, el documento sale en la ficha de Lucía. Léelo y fírmalo.
+5. En la **app**, con Ana, el documento sale entre los pendientes de Lucía. Si no lo ves en el inicio, pulsa **Ver los … pendientes**.
+   Léelo y fírmalo.
 6. En la web del kraal, **Censo**, abre a Lucía. En **Documentación de la ronda** pone quién lo firmó, cuándo y qué versión, y puedes
    descargar la copia.
 7. Vuelve a **Documentos**, abre el tuyo y pulsa **Escribir otra versión**. Al publicar puedes marcar que firmen otra vez: si no lo

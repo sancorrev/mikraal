@@ -13,15 +13,19 @@ export const ASK_AT_MOST = 200;
 export const canAsk = (summary: Resource<Summary>): boolean =>
   summary.status === "ready" && openAreas(summary.data).some(({ key }) => key === "documents");
 
+const isFor = ({ allSections, sectionIds = [] }: DocumentType["appliesTo"], section?: string) =>
+  allSections || (section !== undefined && sectionIds.includes(section));
+
 /**
  * What can be asked of all of them at once: only whoever reviews a document for each one can. The server refuses the
- * whole request otherwise. One to be signed without a published text would reach nobody.
+ * whole request otherwise. One to be signed without a published text would reach nobody, and in a section it is not for
+ * its text may lack the wording of whoever would read it.
  */
 export const askable = (types: readonly DocumentType[], roles: readonly Role[], members: readonly RosterMember[]): DocumentType[] =>
   types.filter(
-    ({ archived, documentClass, currentTextVersion, reviewer }) =>
+    ({ archived, documentClass, currentTextVersion, reviewer, appliesTo }) =>
       !archived &&
-      (documentClass !== "read-and-sign" || currentTextVersion !== undefined) &&
+      (documentClass !== "read-and-sign" || (currentTextVersion !== undefined && members.every(({ section }) => isFor(appliesTo, section?.id)))) &&
       members.every(({ section }) => holds(roles, reviewer, section?.id)),
   );
 

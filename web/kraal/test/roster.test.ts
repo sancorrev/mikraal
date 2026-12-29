@@ -7,9 +7,10 @@ import type { Resource } from "@/lib/resource";
 import { FAKE_PEOPLE } from "@/lib/fake/people";
 import { appAccess } from "@/lib/roster/app-access";
 import { apiRoster } from "@/lib/roster/api-source";
+import type { DocumentType } from "@/lib/document-types/types";
 import { askable, familiesOf, unreachable } from "@/lib/roster/asking";
 import { isNamed } from "@/lib/roster/search";
-import type { AppState } from "@/lib/roster/types";
+import type { AppState, RosterMember } from "@/lib/roster/types";
 import { uuidv7 } from "@/lib/uuid";
 import type { Summary } from "@/lib/workspace/types";
 import { ask, newWorld, refusal } from "./contract";
@@ -113,6 +114,15 @@ describe("asking several families for a document", () => {
     expect(offered("section-coordinator", [lucia!, iker!])).toEqual(["Tarjeta sanitaria"]);
     expect(offered("section-coordinator", [lucia!, leo!])).toEqual([]);
     expect(offered("scouter", [lucia!])).toEqual([]);
+  });
+  it("a text to sign, only in the sections it was written for; what is handed in, in any", () => {
+    const only = (documentClass: DocumentType["documentClass"]) =>
+      types.filter((type) => type.documentClass === documentClass && !type.archived && (documentClass === "provide" || type.currentTextVersion !== undefined))
+        .map((type) => ({ ...type, appliesTo: { allSections: false, sectionIds: [lucia!.section!.id] } }));
+    const count = (documentClass: DocumentType["documentClass"], ...some: RosterMember[]) => askable(only(documentClass), FAKE_PEOPLE["group-coordinator"].roles, some).length;
+    expect(count("read-and-sign", lucia!)).toBe(1);
+    expect(count("read-and-sign", lucia!, leo!)).toBe(0);
+    expect(count("provide", lucia!, leo!)).toBe(2);
   });
   it("counts families and not children: siblings share a guardian, also through another one", () => {
     const child = (id: string, ...guardians: string[]) =>
