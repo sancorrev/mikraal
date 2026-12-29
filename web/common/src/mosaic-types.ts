@@ -2,7 +2,6 @@
 export interface MosaicShape {
   trazado?: string;
   circulo?: { centro: number[]; radio: number };
-  ranura?: { desde: number[]; hasta: number[]; grosor: number; color: string };
 }
 
 export interface MosaicLoop {

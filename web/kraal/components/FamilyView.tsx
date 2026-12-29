@@ -26,6 +26,11 @@ export function FamilyView({ icon: Icon, title, level = 2, children }: FamilyVie
 }
 
 /** Their side: set apart by a frame, so that nobody takes it for something of this page. */
-export function FamilyFrame({ children }: { children: React.ReactNode }) {
-  return <div className="flex flex-col gap-3 rounded-card border border-line-strong bg-canvas p-4 wrap-anywhere">{children}</div>;
+export function FamilyFrame({ top, children }: { /** From side to side, before the rest. */ top?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="overflow-hidden rounded-card border border-line-strong bg-canvas wrap-anywhere">
+      {top}
+      <div className="flex flex-col gap-3 p-4">{children}</div>
+    </div>
+  );
 }

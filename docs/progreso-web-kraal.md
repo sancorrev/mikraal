@@ -7,6 +7,10 @@ aprobado por el usuario (29 de diciembre de 2026).** El de las primeras pantalla
 ha preguntado por separado. **El de la parte 3, también
 (29 de diciembre de 2026).** No había imagen de ninguna y se han hecho con la guía y los componentes ya aprobados.
 
+**Rediseño (29 de diciembre de 2026, S389 a S392).** Aprobado en Censo, Inscripciones y la ficha, y extendido a todas las
+pantallas, con el logotipo nuevo y el mosaico en las de entrada y las vacías. Falta que el usuario dé el visto bueno a estas
+últimas y decida la portada, que de momento es una propuesta en `/galeria/inicio`.
+
 ## Pantallas hechas (29 de diciembre de 2026)
 
 | Pantalla | Dirección | Capturas, en `web/kraal/e2e/__screenshots__/chromium` |
@@ -94,6 +98,7 @@ producción ni siquiera son rutas.
 | Lo que solo se ofrece a algunos, según los destinos que da el servidor | `web/kraal/lib/workspace/offers.ts` y `components/frame/OnlyFor.tsx` |
 | Textos a medio escribir, solo en memoria | `web/kraal/components/frame/Drafts.tsx` |
 | Servidor de mentira, que recuerda lo decidido en cada navegador | `web/kraal/lib/fake` |
+| Bloque morado, mosaico quieto y animado, y logotipo | `web/kraal/components/BrandPanel.tsx`, `components/mosaic` y `components/Logo.tsx` |
 | Marco, revisión, estados y piezas de shadcn/ui | `web/kraal/components/{frame,review,states,ui}` |
 
 ## Cómo se añade una pantalla

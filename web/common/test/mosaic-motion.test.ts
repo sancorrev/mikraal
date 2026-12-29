@@ -39,8 +39,8 @@ describe("welcome mosaic motion", () => {
     for (const t of blots) expect(tileState(data, t, 1.4).scale).toBe(0);
   });
 
-  it("second 7: the split leaf at (3, 2) has turned 90°", () => {
-    expect(tile(3, 2).forma).toBe("hoja-partida");
+  it("second 7: the quarter at (3, 2) has turned 90°", () => {
+    expect(tile(3, 2).forma).toBe("cuarto");
     expect(at(3, 2, 7).rotation).toBeCloseTo(90, 6);
   });
 

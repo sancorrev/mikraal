@@ -174,34 +174,38 @@ const FEATHER_PATHS = [
   "M50 6 C42 7 36 17 36 32 C36 48 41 63 48.7 77 L48.7 16 Z",
 ];
 
-function FeatherGroup({ color, stroke = 4, transform }: { color: string; stroke?: number; transform?: string }) {
-  return (
-    <g fill={color} transform={transform}>
-      {FEATHER_PATHS.map((d) => <path key={d} d={d} />)}
-      <path d="M50 74 V95" fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" />
-    </g>
-  );
-}
-
 /** The big feather of docs/diseno/app/pluma.svg, cut by its container. Decorative. Never behind text under 24. */
 export function Feather({ color = "var(--color-morado-claro)", className, style }: { color?: string; className?: string; style?: React.CSSProperties }) {
   return (
     <svg aria-hidden="true" viewBox="34 4 33 94" preserveAspectRatio="none" className={[s.feather, className].filter(Boolean).join(" ")} style={style}>
-      <FeatherGroup color={color} />
+      <g fill={color}>
+        {FEATHER_PATHS.map((d) => <path key={d} d={d} />)}
+        <path d="M50 74 V95" fill="none" stroke={color} strokeWidth={4} strokeLinecap="round" />
+      </g>
     </svg>
   );
 }
 
-/** Three feathers from one point, as in 02. */
-export function FeatherTrio({ className, oneColour, color }: { className?: string; oneColour?: boolean; /** The three of them, as in the mark beside the group's name. */ color?: string }) {
-  const at = (angle: number, scale: number) => `translate(0 -8) translate(50 95) rotate(${angle}) scale(${scale}) translate(-50 -95)`;
-  const side = color ?? "var(--color-morado-claro)", middle = color ?? (oneColour ? side : "var(--color-morado-suave)");
+/** The three feathers of docs/diseno/logos/mikraal-simbolo-morado.svg, from the front one to the back one. */
+const MARK_PATHS = [
+  "M17.87 14.86C13.74 37.35 21.67 65.59 28.24 87.2C28.44 87.85 28.82 87.94 29.25 87.42C48.28 64.01 57.52 23.74 19.13 14.04C18.49 13.88 18.01 14.2 17.87 14.86Z",
+  "M48.99 44.88C49.28 59.23 42.83 74.44 34.54 85.92C34.15 86.46 34.31 86.65 34.96 86.44C59.74 78.09 82.64 55.65 62.06 29.9C61.62 29.38 61.05 29.33 60.56 29.78C56.32 33.69 52.75 38.13 49.55 42.92C49.18 43.47 48.97 44.22 48.99 44.88Z",
+  "M66.28 69.32C58.67 79.21 46.4 86.29 34.63 90C33.99 90.21 33.99 90.46 34.61 90.68C56.16 97.99 83.49 94.64 83.27 66.13C83.25 65.45 82.83 65.06 82.17 65.11C77.28 65.52 72.6 66.61 67.94 68.12C67.31 68.33 66.68 68.78 66.28 69.32Z",
+];
+
+/** Front to back, by what is behind the mark. The last two are an ornament: big, cut by the edge and quieter. */
+const MARK_TONES = {
+  light: ["morado", "morado-claro", "morado-suave"],
+  purple: ["blanco", "lila", "morado-suave"],
+  ornament: ["morado-suave", "morado-claro", "morado-claro"],
+  quietOrnament: ["morado-claro", "morado-claro", "morado-claro"],
+} as const;
+
+/** The mark of mikraal: three feathers from one point, each one in its tone. */
+export function FeatherTrio({ className, on }: { className?: string; on: keyof typeof MARK_TONES }) {
   return (
     <svg aria-hidden="true" viewBox="9 13 82 82" className={[s.feather, className].filter(Boolean).join(" ")}>
-      <FeatherGroup color={side} stroke={4.6} transform={at(-40, 0.64)} />
-      <FeatherGroup color={side} stroke={4.6} transform={at(40, 0.64)} />
-      <FeatherGroup color={middle} transform={at(0, 0.8)} />
-      <circle cx="50" cy="87" r="5" fill={middle} />
+      {MARK_PATHS.map((d, i) => <path key={d} d={d} fill={`var(--color-${MARK_TONES[on][i]})`} />)}
     </svg>
   );
 }

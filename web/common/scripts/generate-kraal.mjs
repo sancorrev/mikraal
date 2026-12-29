@@ -151,7 +151,7 @@ writeFileSync(
 );
 
 // ---- Logo and icon: never redrawn ----
-for (const name of ["mikraal-simbolo-morado.svg", "mikraal-icono-app-morado.svg"]) {
+for (const name of ["mikraal-simbolo-morado.svg", "mikraal-simbolo-negativo.svg", "mikraal-icono-app-morado.svg"]) {
   copyFileSync(join(docs, "logos", name), join(brand, name));
 }
 console.log("generated the kraal tokens, theme and brand files");

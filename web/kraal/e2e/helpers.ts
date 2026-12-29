@@ -77,8 +77,15 @@ export async function simulate(page: Page, { persona, scenario }: { persona?: Pe
 export const enlargeText = (page: Page) => page.evaluate(() => void (document.documentElement.style.fontSize = "200%"));
 
 export async function expectNoAxeProblems(page: Page) {
-  // Half-way through appearing, colours are not the real ones.
-  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
+  // Half-way through appearing, colours are not the real ones. The loops of the mosaic never finish.
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime))
+        .map((animation) => animation.finished),
+    ),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
     .analyze();

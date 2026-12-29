@@ -11,12 +11,14 @@ import { openAreas, REQUEST_AREAS } from "@/lib/requests/areas";
 import { roster } from "@/lib/roster";
 import type { MemberRecord, RecordGuardian } from "@/lib/roster/types";
 import { useResource } from "@/lib/use-resource";
+import { BrandPanel } from "../BrandPanel";
 import { DoneNotice } from "../DoneNotice";
 import { Facts, type Fact } from "../Facts";
 import { PersonInvitation } from "../families/PersonInvitation";
 import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
 import { MemberHealth } from "../health/MemberHealth";
+import { QuietMosaic } from "../mosaic/QuietMosaic";
 import { Notice } from "../Notice";
 import { Section } from "../Section";
 import { ResourceView } from "../states/ResourceView";
@@ -150,21 +152,31 @@ function Data({ member }: { member: MemberRecord }) {
   const locale = useTextsLocale();
   const { timeZone } = useFrame().workspace.group;
   const day = (date: string) => fullDate(date, timeZone, locale);
+  const section = member.section?.name ?? t("roster.noSection");
   const optional = (["address", "phone", "school"] as const).flatMap((field): Fact[] => {
     const value = fieldText(member, field, day);
     return value ? [{ label: t(`data.${field}`), value }] : [];
   });
   return (
-    <Section level={2} title={t("member.data")}>
-      <Facts
-        facts={[
-          { label: t("data.birthDate"), value: day(member.birthDate) },
-          { label: t("member.section"), value: member.section?.name ?? t("roster.noSection") },
-          ...(member.inGroupSince ? [{ label: t("member.since"), value: member.inGroupSince }] : []),
-          ...optional,
-        ]}
-      />
-    </Section>
+    <div className="flex flex-col gap-4">
+      {/* Only in the column: on a phone the title of the page already is this big. */}
+      <BrandPanel ornament={<QuietMosaic className="absolute inset-y-0 right-0 h-full w-[38%]" />} className="hidden @min-[54rem]:block">
+        <div className="flex min-h-[5rem] flex-col justify-end pr-[40%]">
+          <p className="text-heading">{member.name} {member.surnames}</p>
+          <p>{section}</p>
+        </div>
+      </BrandPanel>
+      <Section level={2} title={t("member.data")}>
+        <Facts
+          facts={[
+            { label: t("data.birthDate"), value: day(member.birthDate) },
+            { label: t("member.section"), value: section },
+            ...(member.inGroupSince ? [{ label: t("member.since"), value: member.inGroupSince }] : []),
+            ...optional,
+          ]}
+        />
+      </Section>
+    </div>
   );
 }
 

@@ -18,7 +18,7 @@ export default async function Welcome() {
           </MosaicButton>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/logo-horizontal-morado.svg" alt={t("app.name", locale)} className={s.logo} width={142} height={30} />
+        <img src="/brand/logo-horizontal-morado.svg" alt={t("app.name", locale)} className={s.logo} width={136} height={30} />
       </div>
       <Resume />
       <div className={s.footer}>

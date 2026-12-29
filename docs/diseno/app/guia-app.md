@@ -22,7 +22,7 @@ Los nombres, correos y grupos de las imágenes son ejemplos.
 - **La casilla activa del código** es al revés: recta salvo la de abajo a la derecha, que es 18, sobre `lila`.
 - **Titulares grandes**, uno por pantalla, en forma de pregunta cuando se pide algo.
 - **Plumas grandes y cortadas** por el borde. No pasan por detrás de texto de menos de 24.
-- El mosaico de teselas solo sale en la bienvenida, donde se mueve, y en la solicitud enviada, donde está quieto.
+- El mosaico de teselas solo sale en la bienvenida, donde se mueve, y en la solicitud enviada, donde está quieto. No lleva plumas ni el logotipo (S391).
 
 ## Medidas
 

@@ -53,7 +53,7 @@ Los retardos están repartidos para que se mueva **casi una pieza cada vez**. Es
 | 0 | cualquiera con forma giratoria | −90° | 1 |
 | 1,4 | todas las giratorias | 0° | 1 |
 | 1,4 | las dos `mancha` | — | 0 |
-| 7 | (3, 2) `hoja-partida` | 90° | 1 |
+| 7 | (3, 2) `cuarto` | 90° | 1 |
 | 12,2 | (2, 2) `punto` | — | 1,55 |
 | 15 | (3, 1) y (1, 3) `mancha` | — | 1 |
 | 24 más su retardo | todas las giratorias | 360°, igual que al empezar | 1 |

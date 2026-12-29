@@ -30,7 +30,7 @@ export function Private({ children }: { children: ReactNode }) {
   return (
     <>
       {!gone && children}
-      {covered && <div className={s.cover} data-testid="cover"><FeatherTrio className={s.mark} color="var(--color-blanco)" /></div>}
+      {covered && <div className={s.cover} data-testid="cover"><FeatherTrio on="purple" className={s.mark} /></div>}
     </>
   );
 }

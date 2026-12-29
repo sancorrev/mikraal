@@ -19,7 +19,9 @@ test("a family's account is told where its things are, and nothing else", async 
   await expect(page.getByRole("heading", heading("Esta web es para el kraal"))).toBeVisible();
   await expect(page.getByText("Tus gestiones están en la app.")).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/Brezo|Marta/);
-  await expect(page.getByRole("button")).toHaveText(["Cerrar sesión"]);
+  await expect(page.getByRole("button")).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Parar la animación" })).toBeVisible();
 });
 
 test("when the session ends in the middle, what was loaded leaves the screen", async ({ page }) => {

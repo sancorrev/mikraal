@@ -6,21 +6,6 @@
   "hoja": {
    "trazado": "M0 100A100 100 0 0 1 100 0A100 100 0 0 1 0 100Z"
   },
-  "hoja-partida": {
-   "trazado": "M0 100A100 100 0 0 1 100 0A100 100 0 0 1 0 100Z",
-   "ranura": {
-    "desde": [
-     -10,
-     110
-    ],
-    "hasta": [
-     110,
-     -10
-    ],
-    "grosor": 9,
-    "color": "el del fondo"
-   }
-  },
   "cuarto": {
    "trazado": "M0 0H100A100 100 0 0 1 0 100Z"
   },
@@ -231,7 +216,7 @@
    "columna": 3,
    "fila": 2,
    "fondo": "morado-oscuro",
-   "forma": "hoja-partida",
+   "forma": "cuarto",
    "color": "morado",
    "giroInicial": 0,
    "entradaRetardo": 0.14,
@@ -242,7 +227,7 @@
    "columna": 0,
    "fila": 3,
    "fondo": "morado",
-   "forma": "hoja-partida",
+   "forma": "media",
    "color": "morado-oscuro",
    "giroInicial": 90,
    "entradaRetardo": 0.42,

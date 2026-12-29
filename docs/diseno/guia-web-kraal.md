@@ -1,6 +1,6 @@
 # Guía de diseño de la web del kraal (gestión de familias)
 
-> **Aspecto propio desde el 29 dic 2026 (S389): herramienta de gestión, sobria y densa.** Sustituye, solo en esta web, al aspecto de la app de familias (S205) y rehace el tema oscuro (S206). Todo sale de [tokens-kraal.json](tokens-kraal.json). La app de familias no cambia: sus reglas están en [app/guia-app.md](app/guia-app.md). **Pendiente de que el usuario lo apruebe** en Censo, Inscripciones y la ficha de un educando, antes de rematar el resto de pantallas.
+> **Aspecto propio desde el 29 dic 2026 (S389): herramienta de gestión, sobria y densa.** Sustituye, solo en esta web, al aspecto de la app de familias (S205) y rehace el tema oscuro (S206). Todo sale de [tokens-kraal.json](tokens-kraal.json). La app de familias no cambia: sus reglas están en [app/guia-app.md](app/guia-app.md). Aprobado por el usuario en Censo, Inscripciones y la ficha de un educando, y extendido al resto.
 
 Aquí trabajan la coordinación, la secretaría y la tesorería con lo que envían las familias. Solo se construye lo relacionado con familias.
 
@@ -28,6 +28,15 @@ Un significado, un color, siempre con icono y palabra:
 | Sin fondo | Un dato que conviene saber, sin nada que hacer | Mayor de edad, Con hermanos en el grupo |
 
 El morado no avisa de nada. El naranja vivo solo aparece en el punto de la campana. El verde es el único color que no está en la paleta de mikraal.
+
+## El toque de mikraal
+
+Para que no sea una herramienta sin cara, con medida (S391):
+
+- **Bloque morado** (`BrandPanel`): uno por pantalla como mucho, y solo donde presenta algo: el resumen de la ficha, el perfil público del grupo y las bandejas vacías. Nunca en listas ni en formularios.
+- **Mosaico quieto** (`QuietMosaic`): a la derecha del bloque, en tono sobre tono, sin texto encima.
+- **Mosaico animado** (`Mosaic`), el mismo de la bienvenida de la app: solo donde no hay nada que hacer. Son las pantallas de entrada (entrar, sesión caducada, falta el segundo paso, cuenta que no es del kraal), las bandejas vacías y el inicio sin destinos. Lleva siempre su botón de parar; con el movimiento reducido no se mueve y el botón no sale.
+- El logotipo no forma parte del mosaico.
 
 ## Dos tamaños
 

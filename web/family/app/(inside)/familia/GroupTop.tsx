@@ -16,7 +16,7 @@ export function GroupTop({ onPurple }: { onPurple?: boolean }) {
   if (groups.length < 2) return <GroupMark onLight={!onPurple} name={name} />;
   return (
     <Link href="/familia/grupo" className={u.otherGroup}>
-      <FeatherTrio className={u.markIcon} color="var(--color-morado)" />
+      <FeatherTrio on="light" className={u.markIcon} />
       <span className={u.grow}>{name}</span>
       <span className={u.otherGroupAction}>{t("family.change")}<Icon name="swap" size={20} /></span>
     </Link>

@@ -79,7 +79,7 @@ export function ProviderEntry() {
     <Screen
       hero={
         <>
-          <FeatherTrio className={s.trio} />
+          <FeatherTrio on="ornament" className={s.trio} />
           <SquareLink href="/" label={t("common.back")} onLight />
           <Headline className={s.heroTitle}>{t("signIn.title")}</Headline>
         </>

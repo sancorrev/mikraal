@@ -2,7 +2,9 @@
 
 import { Smartphone } from "lucide-react";
 import type { PublicProfile as Profile, Visibility } from "@/lib/settings/types";
+import { BrandPanel } from "../BrandPanel";
 import { FamilyFrame, FamilyView } from "../FamilyView";
+import { QuietMosaic } from "../mosaic/QuietMosaic";
 import { StatusChip } from "../StatusChip";
 import { useTexts } from "../Texts";
 import { Card } from "../ui/card";
@@ -20,11 +22,17 @@ export function PublicProfile({ profile, visibility, isVerified }: PublicProfile
     <Card>
       <FamilyView icon={Smartphone} title={t("profile.title")}>
         <p className="text-small text-ink-soft">{t(isVerified ? `profile.who.${visibility}` : "profile.who.nobody")}</p>
-        <FamilyFrame>
-          <div>
-            <p className="text-heading">{profile.name}</p>
-            <p>{profile.town}</p>
-          </div>
+        <FamilyFrame
+          // As it opens in the app: the name on the purple, with the feather.
+          top={
+            <BrandPanel ornament={<QuietMosaic className="absolute inset-y-0 right-0 h-full w-[38%]" />} className="rounded-none">
+              <div className="pr-[40%]">
+                <p className="text-heading">{profile.name}</p>
+                <p>{profile.town}</p>
+              </div>
+            </BrandPanel>
+          }
+        >
           <StatusChip
             className="self-start"
             kind={profile.enrollmentOpen ? "done" : "note"}

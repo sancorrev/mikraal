@@ -8,6 +8,7 @@ import { waitingRequests } from "@/lib/requests/areas";
 import type { Workspace } from "@/lib/workspace/types";
 import { AccountMenu } from "../access/AccountMenu";
 import { GroupMenu } from "../access/GroupMenu";
+import { Logo } from "../Logo";
 import { useTexts } from "../Texts";
 import { Avatar } from "../ui/avatar";
 import { useFrame } from "./FrameContext";
@@ -38,9 +39,7 @@ function GroupHeader({ group, groups }: Pick<Workspace, "group" | "groups">) {
   const t = useTexts();
   return (
     <GroupMenu groups={groups} activeId={group.id}>
-      {/* The logo as it comes, never redrawn. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/mikraal-simbolo-morado.svg" alt="mikraal" className="size-avatar shrink-0" />
+      <Logo className="size-avatar shrink-0" />
       <span className="flex min-w-0 flex-col wrap-anywhere">
         <span className="text-strong">{group.name}</span>
         {group.round && <span className="text-label text-ink-soft">{t("nav.round", { round: group.round })}</span>}

@@ -84,6 +84,8 @@ export const esES = {
   "common.close": "Cerrar",
   "common.retry": "Intentarlo otra vez",
   "common.loading": "Cargando…",
+  "mosaic.pause": "Parar la animación",
+  "mosaic.resume": "Reanudar la animación",
   "common.skip": "Saltar al contenido",
   "common.yes": "Sí",
   "common.no": "No",

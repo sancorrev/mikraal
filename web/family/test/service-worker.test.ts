@@ -31,7 +31,7 @@ function worker(windows: Window[] = []) {
     registration: { showNotification: async (title: string, options: Shown["options"]) => void shown.push({ title, options }) },
     clients: { claim: () => undefined, matchAll: async () => windows, openWindow: async (to: string) => void opened.push(to) },
   };
-  const caches = { open: async () => cache, keys: async () => ["shell-v1", "shell-v2"], delete: async (k: string) => void stored.push(`deleted ${k}`), match: async () => undefined };
+  const caches = { open: async () => cache, keys: async () => ["shell-v2", "shell-v3"], delete: async (k: string) => void stored.push(`deleted ${k}`), match: async () => undefined };
   const fetch = async () => ({ ok: true, clone: () => ({}) });
   runInNewContext(CODE, { self, caches, fetch, URL, URLSearchParams, Response, Promise });
   const send = async (type: string, event: Record<string, unknown>) => {
@@ -125,6 +125,6 @@ describe("what it keeps", () => {
   it("the version before goes away", async () => {
     const w = worker();
     await w.send("activate", {});
-    expect(w.stored).toEqual(["deleted shell-v1"]);
+    expect(w.stored).toEqual(["deleted shell-v2"]);
   });
 });

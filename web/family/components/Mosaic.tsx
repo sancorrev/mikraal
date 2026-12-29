@@ -60,14 +60,6 @@ function Tile({ tile }: { tile: MosaicTile }) {
               {shape.circulo && (
                 <circle cx={shape.circulo.centro[0]} cy={shape.circulo.centro[1]} r={shape.circulo.radio} fill={fill} />
               )}
-              {shape.ranura && (
-                // "el del fondo": the slot is painted in the tile's background colour.
-                <path
-                  d={`M${shape.ranura.desde.join(" ")}L${shape.ranura.hasta.join(" ")}`}
-                  stroke={background}
-                  strokeWidth={shape.ranura.grosor}
-                />
-              )}
             </g>
           </g>
         </g>

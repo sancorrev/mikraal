@@ -58,7 +58,7 @@ export function GroupMark({ name, onLight }: { name?: string; onLight?: boolean 
   const t = useT();
   return (
     <p className={s.mark}>
-      <FeatherTrio className={s.markIcon} color={onLight ? "var(--color-morado)" : "var(--color-blanco)"} />
+      <FeatherTrio on={onLight ? "light" : "purple"} className={s.markIcon} />
       <span>{name ?? t("app.name")}</span>
     </p>
   );

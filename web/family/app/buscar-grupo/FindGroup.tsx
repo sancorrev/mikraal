@@ -55,7 +55,7 @@ export function FindGroup() {
     <Screen
       top={
         <div className={s.searchTop}>
-          <FeatherTrio oneColour className={s.trio} />
+          <FeatherTrio on="quietOrnament" className={s.trio} />
           <div className={s.searchTopInner}>
             <SquareLink href="/crear-cuenta/tus-datos" label={t("common.back")} onLight />
             <Headline className={s.bigTitle}>{t("find.title")}</Headline>

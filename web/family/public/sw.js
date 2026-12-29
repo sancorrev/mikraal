@@ -2,7 +2,7 @@
 // It keeps only the shell: the start page, the build's static files, fonts, brand files and icons.
 // It also shows the push notifications and opens the screen of each one (see the end).
 // It never stores a response with personal data: API calls (/v1/...) and any other request go to the network.
-const VERSION = "shell-v2";
+const VERSION = "shell-v3";
 const SHELL = ["/", "/manifest.webmanifest", "/brand/logo-horizontal-morado.svg", "/icons/icono-192.png"];
 
 self.addEventListener("install", (event) => {

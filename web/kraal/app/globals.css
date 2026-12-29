@@ -1,6 +1,7 @@
 @import "tailwindcss" source("..");
 @import "@mikraal/common/kraal-tokens.css";
 @import "@mikraal/common/kraal-theme.css";
+@import "@mikraal/common/mosaic.css";
 
 /* The fonts are served by this app (next/font), so the tokens' names point to them. */
 :root {

@@ -26,7 +26,7 @@
 
 <#-- The mark, on the pages that the app has not designed. -->
 <#macro logo>
-<img src="${url.resourcesPath}/img/logo.svg" alt="mikraal" width="132" height="28" class="logo">
+<img src="${url.resourcesPath}/img/logo.svg" alt="mikraal" width="127" height="28" class="logo">
 </#macro>
 
 <#macro headline class="">
