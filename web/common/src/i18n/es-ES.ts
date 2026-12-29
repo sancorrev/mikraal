@@ -802,6 +802,8 @@ export const esES = {
   "data.failed.offline": "Se ha cortado la conexión. Lo que has escrito sigue aquí. Vuelve a intentarlo: no se enviará dos veces.",
   "data.failed.server": "Ha fallado por nuestra parte. Lo que has escrito sigue aquí. Vuelve a intentarlo: no se enviará dos veces.",
   "data.failed.some": "Se ha enviado el cambio de {arrived}. Falta el de {left}: vuelve a intentarlo.",
+  "data.failed.someNotAble": "Se ha enviado el cambio de {arrived}. El de {left} no: ya no puedes cambiar sus datos.",
+  "data.failed.someWrong": "Se ha enviado el cambio de {arrived}. El de {left} no: hay algún dato que no vale. Revísalo y vuelve a enviarlo.",
   "data.notAllowed": "No puedes cambiar estos datos",
   "data.notAllowed.help": "Los datos de {name} los cambia quien tiene permiso. Lo gestiona la coordinación del grupo.",
 

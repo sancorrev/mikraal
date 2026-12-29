@@ -12,18 +12,23 @@ import { Screen, useOnline } from "@/components/Screen";
 import { Button, Icon, Notice, SquareButton, uiStyles } from "@/components/ui";
 import { addressLines, FIELD_TITLE, valueOf, valueText } from "@/lib/data-changes/describe";
 import { FIELDS, inFront, MAX, openRequest, rebased, saysMore, wrongIn } from "@/lib/data-changes/request";
+import type { Reason, Target } from "@/lib/data-changes/send";
 import type { Address, DataChanges, DataField, MemberData } from "@/lib/data-changes/types";
 import { dayMonth } from "@/lib/dates";
 import { joinNames } from "@/lib/people";
 import { useStepNav } from "@/lib/step-nav";
 import type { Whose } from "@/lib/whose";
 import { AddressStep, type Housemate } from "./AddressStep";
-import { useSendingData, type Target } from "./useSendingData";
+import { useSendingData } from "./useSendingData";
 import u from "@/components/inside/inside.module.css";
 import b from "@/components/inside/blocks.module.css";
 import s from "./change-data.module.css";
 
 const WRONG: Partial<Record<DataField, MessageKey>> = { name: "data.wrong.name", surnames: "data.wrong.surnames", birthDate: "data.wrong.birthDate", phone: "data.wrong.phone" };
+
+const FAILED: Record<Exclude<Reason, "not-able">, MessageKey> = { offline: "data.failed.offline", server: "data.failed.server", wrong: "data.invalid" };
+/** The same, when somebody's did arrive: whose is said first. */
+const SOME_FAILED: Record<Reason, MessageKey> = { offline: "data.failed.some", server: "data.failed.some", "not-able": "data.failed.someNotAble", wrong: "data.failed.someWrong" };
 
 /** A new address, and who lives there. */
 interface Move {
@@ -108,14 +113,10 @@ export function DataForm(props: { whose: Whose; loaded: DataChanges; fix?: { fie
         const list = both?.both.map((f) => t(FIELD_TITLE[f])) ?? [];
         return setNotices([t("data.meanwhile"), ...(list.length > 0 ? [t("data.meanwhile.both", { list: joinNames(locale, list) })] : [])]);
       }
-      case "not-able":
-        return out.leave();
-      case "wrong":
-        return setNotices([t("data.invalid")]);
       case "failed": {
-        const { arrived, left, offline } = outcome;
-        const why = t(offline ? "data.failed.offline" : "data.failed.server");
-        return setNotices([arrived.length > 0 ? t("data.failed.some", { arrived: joinNames(locale, arrived), left: joinNames(locale, left) }) : why]);
+        const { arrived, left, why } = outcome;
+        if (arrived.length > 0) return setNotices([t(SOME_FAILED[why], { arrived: joinNames(locale, arrived), left: joinNames(locale, left) })]);
+        return why === "not-able" ? out.leave() : setNotices([t(FAILED[why])]);
       }
     }
   };

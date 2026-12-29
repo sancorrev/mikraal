@@ -93,6 +93,28 @@ test("if only one of two arrives it says whose, and trying again sends only the 
   expect((await changes(page, NORA)).changeRequests.map((c) => c.id)).toEqual([first!.id]);
 });
 
+for (const [status, code, why] of [[403, "missing-right", "ya no puedes cambiar sus datos."], [404, "not-found", "ya no puedes cambiar sus datos."], [400, "invalid-request", "hay algún dato que no vale. Revísalo y vuelve a enviarlo."]] as const) {
+  test(`if the second of two is refused with ${status} it says that the first did arrive, and only the other is sent again`, async ({ page }) => {
+    await inside(page, "familia");
+    await page.goto(form(NORA));
+    await newAddress(page);
+    await press(page, "Usar este domicilio");
+    await page.route(`**/children/${MARIO}/data-change-requests`, (route) =>
+      route.request().method() === "POST" ? route.fulfill({ status, contentType: "application/problem+json", body: JSON.stringify({ type: "about:blank", status, code }) }) : route.fallback(),
+    );
+    await press(page, "Enviar el cambio");
+    await expect(page.getByText(`Se ha enviado el cambio de Nora. El de Mario no: ${why}`)).toBeVisible();
+    // What was written is still there.
+    await expect(page.getByRole("button", { name: /Domicilio nuevo/ })).toContainText("Calle Nueva 8");
+    await page.unroute(`**/children/${MARIO}/data-change-requests`);
+    const sent = sends(page);
+    await press(page, "Enviar el cambio");
+    await expect(title(page, "Enviado")).toBeVisible();
+    expect(sent.map((s) => s.to)).toEqual([MARIO]);
+    expect((await changes(page, NORA)).changeRequests).toHaveLength(1);
+  });
+}
+
 test("something under review can be written again", async ({ page }) => {
   await inside(page, "datos-en-revision");
   await page.goto(form(NORA));
