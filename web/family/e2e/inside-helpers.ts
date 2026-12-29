@@ -77,6 +77,8 @@ export const smallTargets = (page: Page) =>
       .map(({ name, box }) => `${name}: ${Math.round(box.width)}×${Math.round(box.height)}`);
   });
 
+export const PERIOD = id(601);
+export const reviewPlace = `/revisar/${PERIOD}`;
 export const healthPlace = (whose: string) => `/familia/${whose}/salud`;
 
 /** Everything the browser has written down on its own: storage, databases, caches, the address, the title and the state of the history. */

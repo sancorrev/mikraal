@@ -36,6 +36,7 @@ const FEATHERS = {
   record: { className: s.featherRecord, color: "var(--color-lila)" },
   signed: { className: s.featherSigned, color: undefined },
   sent: { className: s.featherSent, color: undefined },
+  answered: { className: s.featherAnswered, color: undefined },
   choose: { className: s.featherChoose, color: undefined },
   child: { className: s.featherChild, color: undefined },
   invitation: { className: s.featherInvitation, color: "var(--color-lila)" },
@@ -109,6 +110,10 @@ export function Initial({ children, main, white }: { children: string; main?: bo
 }
 export function Tick() {
   return <span aria-hidden="true" className={s.tick}><Icon name="check" size={18} /></span>;
+}
+/** In the place of a tick: it has changed. */
+export function Edited() {
+  return <span aria-hidden="true" className={[s.tick, s.edited].join(" ")}><Icon name="pencil" size={18} /></span>;
 }
 /** `low` leaves the height of the row to its texts, as in «Tu cuenta». */
 export function RowIcon({ name, low }: { name: IconName; low?: boolean }) {

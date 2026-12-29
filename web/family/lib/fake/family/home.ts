@@ -4,10 +4,11 @@ import { Problem } from "../server";
 import { openChangeOf } from "./data-changes";
 import { documentOf } from "./documents";
 import { pendingOf } from "./health";
+import { updatePeriods } from "./update-periods";
 import { activeChildren, myName, personWith, worldOf } from "./state";
 
 /** What each kind weighs in the queue of the example. The real order is the backend's. */
-const ORDER = ["document-rejected", "document-expired", "signature-pending", "document-missing", "enrollment-draft"];
+const ORDER = ["update-confirmation", "document-rejected", "document-expired", "signature-pending", "document-missing", "enrollment-draft"];
 
 /** viewFamilyHome: from the real state each time, joining the same document of several children in one row. */
 export function home(sessionId: string | undefined, memberId?: string): FamilyHome {
@@ -50,6 +51,13 @@ export function home(sessionId: string | undefined, memberId?: string): FamilyHo
     const members = [{ id: child.id, name: child.name, isMe: isMe(child) }];
     if (asked) inGroupHands.push({ kind: "data-change-in-review", members, reference: null, since: asked.submittedAt, target: { ...target, screen: "data-change", referenceId: asked.id } });
     if (change) inGroupHands.push({ kind: "health-in-review", members, reference: null, since: change.submittedAt, target });
+  }
+  for (const period of updatePeriods(sessionId).updatePeriods) {
+    const left = period.members.filter((m) => m.canConfirm && !m.confirmation && (!memberId || m.member.id === memberId));
+    if (left.length === 0) continue;
+    const members = left.map((m) => ({ id: m.member.id, name: m.member.name, isMe: m.isMe }));
+    const target = { screen: "update-period", memberIds: left.map((m) => m.member.id), referenceId: period.id, forMe: left.every((m) => m.isMe) };
+    rows.set(period.id, { kind: "update-confirmation", members, reference: null, deadline: period.deadline, overdue: false, mandatory: false, since: period.openedAt, target });
   }
   if (!w.failing.includes("enrollments") && !memberId) {
     for (const e of enrollments(sessionId).enrollments) {

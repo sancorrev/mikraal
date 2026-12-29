@@ -34,7 +34,7 @@ interface Move {
 }
 
 /** 30 · «¿Qué ha cambiado?»: every datum with what it says now, to write over it. */
-export function DataForm(props: { whose: Whose; loaded: DataChanges; fix?: { field: DataField; value: MemberData }; out: WayOut; onSent: (names: string[]) => void }) {
+export function DataForm(props: { whose: Whose; loaded: DataChanges; fix?: { field: DataField; value: MemberData }; out: WayOut; onSent: (people: { id: string; name: string }[], isMe: boolean) => void }) {
   const { whose, fix, out } = props;
   const t = useT();
   const locale = useLocale();
@@ -94,7 +94,7 @@ export function DataForm(props: { whose: Whose; loaded: DataChanges; fix?: { fie
     const outcome = await send(targets);
     switch (outcome?.kind) {
       case "sent":
-        return props.onSent(whose.isMe ? [] : targets.filter((x) => x !== targets[0] || saysMore(changes, mine)).map((x) => x.name));
+        return props.onSent(targets.filter((x) => x !== targets[0] || saysMore(changes, mine)).map((x) => ({ id: x === targets[0] ? whose.id : x.place, name: x.name })), whose.isMe);
       case "moved": {
         const { now } = outcome;
         const mineNow = now[whose.place];

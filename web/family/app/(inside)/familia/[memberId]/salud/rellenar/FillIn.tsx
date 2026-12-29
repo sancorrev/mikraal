@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { HealthGate, HealthMissing, useHealthRecord } from "@/components/inside/health/HealthGate";
+import { useOpenedReview } from "@/components/inside/ReviewProvider";
 import { useWayOut, type WayOut } from "@/components/inside/useSteps";
 import type { Whose } from "@/lib/whose";
 import { Flow } from "./Flow";
@@ -15,9 +16,14 @@ export function FillInScreen({ place }: { place: string }) {
 
 function Filling({ whose, back }: { whose: Whose; back: string }) {
   const out = useWayOut(back);
+  const review = useOpenedReview();
   const [sent, setSent] = useState(false);
-  if (sent) return <Sent whose={whose} onSee={() => out.go(`/familia/${whose.place}/salud`)} />;
-  return <Loaded whose={whose} back={back} out={out} onSent={() => setSent(true)} />;
+  if (sent) return <Sent whose={whose} toReview={review !== undefined} onSee={() => out.go(review?.href ?? `/familia/${whose.place}/salud`)} />;
+  const onSent = () => {
+    review?.changed("health", [whose.id]);
+    setSent(true);
+  };
+  return <Loaded whose={whose} back={back} out={out} onSent={onSent} />;
 }
 
 function Loaded({ whose, back, out, onSent }: { whose: Whose; back: string; out: WayOut; onSent: () => void }) {

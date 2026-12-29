@@ -11,7 +11,7 @@
 .block dd { margin: 0; font-weight: 600; white-space: pre-line; }
 .items { display: flex; flex-direction: column; gap: 20px; list-style: none; margin: 0; padding: 0; }
 .item { display: flex; flex-direction: column; gap: 12px; }
-.name { font: 600 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.name { margin: 0; font: 600 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
 .small { font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
 .soft { color: var(--color-tinta-suave); }
 .semibold { font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; white-space: pre-line; }

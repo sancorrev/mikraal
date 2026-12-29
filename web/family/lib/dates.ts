@@ -52,6 +52,9 @@ function plain(locale: Locale, value: string, options: Intl.DateTimeFormatOption
 /** «jue 5 nov». */
 export const weekdayDate = (locale: Locale, value: string) => together(shortDate(value, momentZone(), documentLanguage(locale)));
 
+/** «sáb 14 nov 2026». */
+export const weekdayDateYear = (locale: Locale, value: string) => `${weekdayDate(locale, value)}\u00a0${dayMonthYear(locale, value).split("\u00a0").at(-1)}`;
+
 /** «10 nov». */
 export const dayMonth = (locale: Locale, value: string) => together(plain(locale, value, {}).date);
 

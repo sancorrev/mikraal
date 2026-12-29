@@ -54,7 +54,6 @@ export const areaName = (key: string): MessageKey => AREAS[key] ?? "home.area.ot
 
 /** The part of the app each screen of the contract is in, while it is not built (see app/pronto). */
 const LATER: Record<string, string> = {
-  "update-period": "actualizacion",
   renewal: "renovacion",
   announcement: "avisos",
 };
@@ -72,6 +71,7 @@ function placeOf(target: HomeTarget, document: (memberId: string, typeId: string
     return others.length > 0 ? `/entregar/${referenceId}/${target.memberIds.join("/")}` : document(target.forMe ? ME : first, referenceId);
   }
   if (screen === "data-change" && first && referenceId) return `/familia/${target.forMe ? ME : first}/datos/${referenceId}`;
+  if (screen === "update-period" && referenceId) return `/revisar/${referenceId}`;
   if (screen === "health" && first) return `/familia/${target.forMe ? ME : first}/salud`;
   return LATER[screen] ? `/pronto/${LATER[screen]}` : "/inicio";
 }

@@ -44,6 +44,11 @@ const FAMILY_LABELS: Record<FamilyName, string> = {
   "datos-en-parte": "Datos: aprobado en parte",
   "datos-rechazados": "Datos: no aprobado",
   "datos-aprobados": "Datos: aprobado",
+  "revision": "Revisión: por responder",
+  "revision-de-uno": "Revisión: falta un hijo",
+  "revision-respondida": "Revisión: ya respondida",
+  "revision-sin-permiso": "Revisión: sin permiso",
+  "revision-titular": "Revisión: titular",
 };
 
 /** A tool for trying the screens, in Spanish because only the team sees it. Not a designed screen. */

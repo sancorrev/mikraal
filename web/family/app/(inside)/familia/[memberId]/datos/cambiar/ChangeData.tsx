@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { NotAllowed } from "@/components/inside/NotAllowed";
+import { useOpenedReview } from "@/components/inside/ReviewProvider";
 import { SentPage } from "@/components/inside/SentPage";
 import { Loading, LoadFailed } from "@/components/inside/states";
 import { useLoaded } from "@/components/inside/useLoaded";
@@ -22,13 +23,18 @@ const isField = (text: string | null): text is DataField => FIELDS.includes(text
 /** 30 · Asking to change somebody's data. What is written stays in memory and is lost on leaving, which it warns about. */
 export function ChangeData({ place }: { place: string }) {
   const out = useWayOut(`/familia/${place}`);
+  const review = useOpenedReview();
   /** Whose changes were sent. */
   const [sent, setSent] = useState<string[]>();
-  if (sent) return <Sent names={sent} onSee={() => out.go(`/familia/${place}`)} />;
-  return <Loaded place={place} out={out} onSent={setSent} />;
+  if (sent) return <Sent names={sent} toReview={review !== undefined} onSee={() => out.go(review?.href ?? `/familia/${place}`)} />;
+  const onSent = (people: { id: string; name: string }[], isMe: boolean) => {
+    review?.changed("data", people.map((p) => p.id));
+    setSent(isMe ? [] : people.map((p) => p.name));
+  };
+  return <Loaded place={place} out={out} onSent={onSent} />;
 }
 
-function Loaded({ place, out, onSent }: { place: string; out: WayOut; onSent: (names: string[]) => void }) {
+function Loaded({ place, out, onSent }: { place: string; out: WayOut; onSent: (people: { id: string; name: string }[], isMe: boolean) => void }) {
   const t = useT();
   const query = useSearchParams();
   const back = `/familia/${place}`;
@@ -54,7 +60,7 @@ function Loaded({ place, out, onSent }: { place: string; out: WayOut; onSent: (n
   return <DataForm whose={data.whose} loaded={data.changes} fix={isField(field) && asked ? { field, value: asked.value } : undefined} out={out} onSent={onSent} />;
 }
 
-function Sent({ names, onSee }: { names: string[]; onSee: () => void }) {
+function Sent({ names, toReview, onSee }: { names: string[]; toReview: boolean; onSee: () => void }) {
   const t = useT();
   const locale = useLocale();
   return (
@@ -63,7 +69,7 @@ function Sent({ names, onSee }: { names: string[]; onSee: () => void }) {
       title={t("health.sent")}
       help={t("data.sent.help")}
       points={[{ icon: "clock", text: t("data.sent.meanwhile") }]}
-      button={t("health.sent.see")}
+      button={t(toReview ? "review.back" : "health.sent.see")}
       onButton={onSee}
     />
   );

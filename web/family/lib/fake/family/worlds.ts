@@ -4,6 +4,7 @@ import type { Authorization } from "../../me/types";
 import type { ChangeRequest, DocumentFile, FamilyDocumentType } from "../../documents/types";
 import type { SectionSummary } from "../../enrollment/types";
 import type { PendingInvitation } from "../../invitations/types";
+import type { Confirmation, UpdatePeriod } from "../../update-periods/types";
 import type { FamilySignature } from "../../signatures/types";
 import { FAKE_GROUPS } from "../groups";
 import { adjustedHealth, approvedHealth, firstHealthInReview, healthInReview, MARIO_CONTENT, NORA_CONTENT, rejectedHealth, SOFIA_CONTENT, unreadableHealth, type FakeHealth } from "./health-samples";
@@ -57,6 +58,8 @@ export interface World {
   health: Record<string, FakeHealth>;
   /** Whose record this account has opened. */
   healthOpened: Set<string>;
+  /** Those open now, with what was answered of each one. */
+  updatePeriods: (Omit<UpdatePeriod, "members"> & { answers: Record<string, Confirmation> })[];
   invitations: FakeInvitation[];
   /** Those that cannot be accepted any more, with the code the server answers. */
   closedInvitations: Record<string, string>;
@@ -164,7 +167,7 @@ const noraSigned = () => [signed(NORA, TYPES.imageRights, "yes"), signed(NORA, T
 const marioSigned = () => [signed(MARIO, TYPES.imageRights, "yes"), signed(MARIO, TYPES.groupRules, "signed")];
 
 const empty = (): World => ({
-  groups: [], children: [], types: [], requests: [], signatures: [], texts: {}, dataChanges: {}, health: {}, healthOpened: new Set(), invitations: [], closedInvitations: { ...CLOSED_INVITATIONS }, failing: [], today: "2026-11-16", uploads: new Map(),
+  groups: [], children: [], types: [], requests: [], signatures: [], texts: {}, dataChanges: {}, health: {}, healthOpened: new Set(), updatePeriods: [], invitations: [], closedInvitations: { ...CLOSED_INVITATIONS }, failing: [], today: "2026-11-16", uploads: new Map(),
 });
 const inBrezo = (changes: Partial<World>): World => ({
   ...empty(),
@@ -210,6 +213,24 @@ const withAnswer = (decisions: DataChange["decisions"], status: DataChange["stat
     dataChanges: { [NORA]: [answered(decisions, status)] },
   });
 
+/** The examples of 31: Mario's card expires soon, and Sergio may have answered already. */
+const SERGIO_ANSWER: Confirmation = {
+  blocks: { data: "unchanged", guardians: "unchanged", documents: "unchanged", health: "unchanged" }, confirmedAt: "2026-11-14T11:00:00Z", confirmedBy: { name: "Sergio", isMe: false },
+};
+const underReview = (...answered: string[]): Pick<World, "updatePeriods"> => ({
+  updatePeriods: [{
+    id: id(601), message: "Antes del campamento de invierno, necesitamos los datos al día.", deadline: "2026-11-20", openedAt: "2026-11-09T09:00:00Z",
+    answers: Object.fromEntries(answered.map((m) => [m, structuredClone(SERGIO_ANSWER)])),
+  }],
+});
+const reviewing = (...answered: string[]) =>
+  inBrezo({
+    requests: [approvedCard(NORA), identityOf(NORA), { ...oldCard(), memberId: MARIO }, identityOf(MARIO)],
+    signatures: [...noraSigned(), ...marioSigned()],
+    health: { [NORA]: approvedHealth(NORA_CONTENT), [MARIO]: approvedHealth({ ...MARIO_CONTENT, diet: { answer: "yes", details: "No come carne" } }) },
+    ...underReview(...answered),
+  });
+
 const WORLDS: Record<FamilyName, () => World> = {
   "sin-grupo": empty,
   familia: usual,
@@ -240,6 +261,11 @@ const WORLDS: Record<FamilyName, () => World> = {
   "datos-en-parte": () => withAnswer([{ field: "address", decision: "approve" }, PHONE_REJECTED], "adjusted"),
   "datos-rechazados": () => withAnswer([{ field: "address", decision: "reject", reason: "¿Es el domicilio de los dos? Dínoslo." }, PHONE_REJECTED], "rejected"),
   "datos-aprobados": () => withAnswer([{ field: "address", decision: "approve" }, { field: "phone", decision: "approve" }], "approved"),
+  revision: () => reviewing(),
+  "revision-de-uno": () => reviewing(NORA),
+  "revision-respondida": () => reviewing(NORA, MARIO),
+  "revision-sin-permiso": () => ({ ...reviewing(), children: CHILDREN.map((c) => ({ ...c, myRights: ["view", "notices"] })) }),
+  "revision-titular": () => ({ ...WORLDS.titular(), ...underReview() }),
   invitacion: () => ({ ...empty(), invitations: [invitation(901, BREZO, CHILDREN)] }),
   "invitacion-titular": () => ({
     ...empty(),

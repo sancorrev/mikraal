@@ -51,6 +51,7 @@
 .zone > .featherRecord { position: absolute; width: 118px; height: 336px; right: -8px; top: -62px; transform: rotate(-24deg); }
 .zone > .featherSigned { position: absolute; width: 190px; height: 541px; right: -22px; top: -150px; transform: rotate(-24deg); }
 .zone > .featherSent { position: absolute; width: 150px; height: 427px; right: -26px; top: -150px; transform: rotate(-24deg); }
+.zone > .featherAnswered { position: absolute; width: 150px; height: 427px; right: -26px; top: -190px; transform: rotate(-24deg); }
 .zone > .featherChoose { position: absolute; width: 150px; height: 427px; right: -10px; top: -60px; transform: rotate(-24deg); }
 .zone > .featherInvitation { position: absolute; width: 150px; height: 427px; right: -22px; top: -120px; transform: rotate(-24deg); }
 .zone > .featherThanks { position: absolute; width: 190px; height: 541px; right: -22px; top: -110px; transform: rotate(-24deg); }
@@ -76,6 +77,7 @@
 .rowIcon { width: 28px; min-height: 52px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--color-tinta-suave); }
 .rowIconLow { min-height: 28px; }
 .tick { width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--color-morado); color: var(--color-blanco); }
+.edited { background: var(--color-lila); color: var(--color-tinta); }
 .initial {
   /* Grows with big text, so the letters stay inside. */
   width: max(52px, 2.75rem); min-height: max(52px, 2.75rem); flex: none; display: flex; align-items: center; justify-content: center;

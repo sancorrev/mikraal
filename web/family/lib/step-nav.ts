@@ -61,6 +61,12 @@ function change(direction: "forward" | "back", update: () => void) {
   transition.finished.finally(() => delete root.dataset.step).catch(() => undefined);
 }
 
+/** The next page takes the place of this one, also in what is known to be behind. */
+function replaced(navigate: () => void) {
+  visited.pop();
+  navigate();
+}
+
 const pathOf = (href: string) => href.split(/[?#]/)[0];
 
 export function useStepNav() {
@@ -72,12 +78,12 @@ export function useStepNav() {
       back: (href: string) =>
         slide("back", () => (visited[visited.length - 2] === pathOf(href) ? router.back() : router.push(href))),
       /** Closing something opened from several places: to where the person was, or to [href] if they came from outside. */
-      leave: (href: string) => (cameFromInside() ? router.back() : router.replace(href)),
+      leave: (href: string) => (cameFromInside() ? router.back() : replaced(() => router.replace(href))),
       /** To a page in particular, that takes the place of this one: with the browser's own «back» if that is where it leads. */
-      land: (href: string) => (visited[visited.length - 2] === pathOf(href) ? router.back() : router.replace(href)),
+      land: (href: string) => (visited[visited.length - 2] === pathOf(href) ? router.back() : replaced(() => router.replace(href))),
       change,
       /** Without leaving the page in history (14: there is no going back to the form). */
-      replace: (href: string, direction: "forward" | "back" = "forward") => slide(direction, () => router.replace(href)),
+      replace: (href: string, direction: "forward" | "back" = "forward") => slide(direction, () => replaced(() => router.replace(href))),
     }),
     [router],
   );

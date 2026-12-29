@@ -1,11 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { MessageKey } from "@mikraal/common/i18n";
 import { CloseLink } from "@/components/inside/CloseLink";
 import { DayField } from "@/components/inside/DayField";
 import { Title } from "@/components/inside/pieces";
+import { useOpenedReview } from "@/components/inside/ReviewProvider";
 import { Loading, LoadFailed } from "@/components/inside/states";
 import { useLoaded } from "@/components/inside/useLoaded";
 import { useT } from "@/components/Locale";
@@ -19,6 +19,7 @@ import type { FamilyDocumentDetail } from "@/lib/documents/types";
 import { usePages } from "@/lib/documents/usePages";
 import { errorMessage } from "@/lib/errors";
 import { ApiError } from "@/lib/http";
+import { useStepNav } from "@/lib/step-nav";
 import { uuidv7 } from "@/lib/uuid";
 import { whoseOf, type Whose } from "@/lib/whose";
 import { AddPages, PageGrid } from "./PageGrid";
@@ -71,7 +72,8 @@ type Stage = "choosing" | "sending" | "failed";
 
 function Delivery({ whose, detail, back }: { whose: Whose; detail: FamilyDocumentDetail; back: string }) {
   const t = useT();
-  const router = useRouter();
+  const nav = useStepNav();
+  const review = useOpenedReview();
   const online = useOnline();
   const { type } = detail.document;
   const needsDate = type.validity === "expiry-date";
@@ -124,7 +126,8 @@ function Delivery({ whose, detail, back }: { whose: Whose; detail: FamilyDocumen
         controller.signal,
       );
       clear();
-      router.replace(back);
+      review?.changed("documents", [whose.id]);
+      nav.land(review?.href ?? back);
     } catch (e) {
       sending.current = undefined;
       if (controller.signal.aborted) return setStage("choosing");

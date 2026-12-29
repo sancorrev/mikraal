@@ -193,6 +193,14 @@ export function uuidv7() {
   return `${time.slice(0, 8)}-${time.slice(8)}-7${random.slice(13, 16)}-${random.slice(16, 20)}-${random.slice(20)}`;
 }
 
+/** The group asks the troop's families to review their data. Whoever opens one closes it: the seed's families see it too. */
+export async function openPeriod(message: string) {
+  const id = uuidv7();
+  const deadline = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+  await call("POST", `${BACKEND}/v1/kraal/update-periods`, await staff(BREZO.coordinator), { id, sectionIds: [BREZO.troop], deadline, message });
+  return { id, close: async () => call("POST", `${BACKEND}/v1/kraal/update-periods/${id}/close`, await staff(BREZO.coordinator)) };
+}
+
 /** Somebody's health. Opening it is what leaves the trace the family sees. */
 const health = (id: string, action = "") => `${BACKEND}/v1/kraal/health-change-requests/${id}${action}`;
 export const openHealth = async (id: string) => call("GET", health(id), await staff(IRENE));

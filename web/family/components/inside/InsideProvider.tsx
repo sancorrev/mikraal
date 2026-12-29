@@ -8,6 +8,7 @@ import type { MyContexts } from "@/lib/contexts/types";
 import { ownRecordApi } from "@/lib/me/client";
 import { useAccessState } from "@/lib/useAccessState";
 import { ChooseGroup } from "./ChooseGroup";
+import { ReviewProvider } from "./ReviewProvider";
 import { Loading, LoadFailed } from "./states";
 
 export interface InsideGroup {
@@ -123,7 +124,7 @@ export function InsideProvider({ children }: { children: ReactNode }) {
   // Another group is another set of data: nothing of the previous one stays on screen.
   return (
     <InsideContext.Provider value={inside}>
-      <div key={inside.group?.id} style={{ display: "contents" }}>{children}</div>
+      <div key={inside.group?.id} style={{ display: "contents" }}><ReviewProvider>{children}</ReviewProvider></div>
     </InsideContext.Provider>
   );
 }

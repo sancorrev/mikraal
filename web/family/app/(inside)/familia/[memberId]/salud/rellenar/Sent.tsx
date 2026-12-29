@@ -6,7 +6,7 @@ import { sectionWords } from "@/lib/health/describe";
 import type { Whose } from "@/lib/whose";
 
 /** 28 · «Enviado». Nothing of what was written is here any more. */
-export function Sent({ whose, onSee }: { whose: Whose; onSee: () => void }) {
+export function Sent({ whose, toReview, onSee }: { whose: Whose; toReview: boolean; onSee: () => void }) {
   const t = useT();
   return (
     <SentPage
@@ -17,7 +17,7 @@ export function Sent({ whose, onSee }: { whose: Whose; onSee: () => void }) {
         { icon: "eye", text: t("health.sent.already") },
         { icon: "clock", text: t("health.sent.soon") },
       ]}
-      button={t("health.sent.see")}
+      button={t(toReview ? "review.back" : "health.sent.see")}
       onButton={onSee}
     />
   );
