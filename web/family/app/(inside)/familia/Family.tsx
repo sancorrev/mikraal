@@ -74,8 +74,8 @@ function InGroup({ group }: { group: InsideGroup }) {
       <GroupTop />
       <div className={s.children}>
         <Title as="h1" size={44}>{t("family.title")}</Title>
-        {data ? <People {...data} reload={reload} loading={loading} /> : error === undefined || loading ? <Loading /> : <LoadFailed error={error} retry={reload} />}
         {data && <Staleness at={at} error={error} />}
+        {data ? <People {...data} reload={reload} loading={loading} /> : error === undefined || loading ? <Loading untitled /> : <LoadFailed error={error} retry={reload} />}
       </div>
       <Invitations />
       <Account />

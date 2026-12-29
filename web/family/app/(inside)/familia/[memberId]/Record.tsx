@@ -1,7 +1,8 @@
 "use client";
 
+import { RecordLoading } from "@/components/inside/loading";
 import { Initial, Section, WithBar } from "@/components/inside/pieces";
-import { Loading, LoadFailed, Staleness } from "@/components/inside/states";
+import { LoadFailed, Staleness } from "@/components/inside/states";
 import { useLoaded } from "@/components/inside/useLoaded";
 import { useT } from "@/components/Locale";
 import { SquareLink } from "@/components/ui";
@@ -19,21 +20,21 @@ export function Record({ memberId }: { memberId: string }) {
   const record = useLoaded(memberId, () => childrenApi.record(memberId));
   const documents = useLoaded(`${memberId}/documents`, () => documentsApi.of(memberId));
   const { data } = record;
+  const back = <SquareLink href="/familia" label={t("common.back")} onLight />;
+  if (!data && record.loading) return <WithBar busy><RecordLoading>{back}</RecordLoading></WithBar>;
   if (!data) {
     return (
-      <WithBar busy={record.loading}>
-        <div className={[u.margin, s.page].join(" ")}><SquareLink href="/familia" label={t("common.back")} /></div>
-        {record.error === undefined || record.loading ? (
-          <Loading />
-        ) : (
+      <WithBar>
+        <div className={[u.margin, s.page].join(" ")}>
+          <SquareLink href="/familia" label={t("common.back")} />
           <LoadFailed error={record.error} retry={record.reload} messages={{ "not-found": "child.notFound", "missing-right": "family.notAllowed" }} />
-        )}
+        </div>
       </WithBar>
     );
   }
   return (
     <WithBar>
-      <RecordTop person={data}><SquareLink href="/familia" label={t("common.back")} onLight /></RecordTop>
+      <RecordTop person={data}>{back}</RecordTop>
       <div className={[u.sheet, s.sheet].join(" ")}>
         <Staleness at={record.at} error={record.error} />
         <DocumentsArea loaded={documents} whose={{ ...data, place: data.id, isMe: false }} />

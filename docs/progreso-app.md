@@ -9,8 +9,8 @@ Lo lleva quien ejecuta [docs/prompts/app-entrada.md](prompts/app-entrada.md). Si
 | 3 | Cuenta: 02 a 05 | Hecho |
 | 4 | Grupo: 06 y 07 | Hecho |
 | 5 | Solicitud: 08 a 14 | Hecho, con visto bueno |
-| 6 | Dentro, parte 1: 15 a 19 y 24 a 26 | Hecho, pendiente de visto bueno |
-| 7 | Dentro, parte 2: 20 a 23 y la ficha propia | Hecho y aprobado el 29 dic 2026, menos un estado sin ver en captura (S291) |
+| 6 | Dentro, parte 1: 15 a 19 y 24 a 26 | Hecho y aprobado el 29 dic 2026, menos el dibujo de la carga (S317) |
+| 7 | Dentro, parte 2: 20 a 23 y la ficha propia | Hecho y aprobado el 29 dic 2026 |
 | 8 | Dentro, parte 3: 27 a 31 (salud, cambios de datos y revisar los datos) | Hecho y aprobado el 29 dic 2026 (S314) |
 | 9 | Renovación (32), avisos, tablón y notificaciones (33 y 34) | Pendiente. Diseño aprobado |
 
@@ -389,6 +389,8 @@ nuevas, todas en verde. Además, 243 pruebas de funciones sueltas entre las dos 
 - En la revisión de los datos, una ficha de salud que se deja vacía dice «Sin rellenar», con una marca gris en lugar del visto, tanto
   antes de enviar como después (S311). Pantallas nuevas: `31-sin-rellenar` y `31-resumen-sin-rellenar`.
 - Los estados sin dibujar de la parte 3 quedan aprobados (S314).
+- También los de las partes 1 y 2 (S230, S291), con tres arreglos: el aviso de sin conexión arriba, los márgenes iguales y la carga con
+  la forma de lo que va a salir. Capturas nuevas: `cargando-*`, `sin-cargar-*`, `sin-conexion-*` y `16-titular-sin-nadie-*`.
 
 **Resultados (29 dic 2026):** `make test` en verde; `make bruno` dos veces seguidas en verde y 164 de 164 operaciones con petición;
 app, 746 pruebas en Chromium con datos de mentira y 49 contra el backend real; web del kraal, 166 y 12. Sin probar en Safari ni en

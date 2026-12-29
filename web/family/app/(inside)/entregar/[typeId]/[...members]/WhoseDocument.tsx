@@ -31,7 +31,7 @@ export function WhoseDocument({ typeId, members }: { typeId: string; members: st
             ))}
           </ul>
         )}
-        {!children && (error === undefined || loading ? <Loading /> : <LoadFailed error={error} retry={reload} />)}
+        {!children && (error === undefined || loading ? <Loading untitled /> : <LoadFailed error={error} retry={reload} />)}
       </div>
     </WithBar>
   );

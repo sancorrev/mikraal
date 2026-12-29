@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { OptionGroup } from "@/components/controls";
 import { type InsideGroup, useInside } from "@/components/inside/InsideProvider";
+import { HomeLoading } from "@/components/inside/loading";
 import { AreaFailed, GroupMark, Section, Title, WithBar, Zone } from "@/components/inside/pieces";
-import { Loading, LoadFailed, Staleness } from "@/components/inside/states";
+import { LoadFailed, Staleness } from "@/components/inside/states";
 import { useLoaded } from "@/components/inside/useLoaded";
 import { useT } from "@/components/Locale";
 import { Button, ButtonLink } from "@/components/ui";
@@ -43,14 +44,13 @@ export function GroupHome({ group }: { group: InsideGroup }) {
   if (!data) {
     return (
       <WithBar busy={home.loading}>
-        {home.error === undefined || home.loading ? <Loading /> : <LoadFailed error={home.error} retry={home.reload} />}
+        {home.error === undefined || home.loading ? <HomeLoading group={group.name} /> : <LoadFailed error={home.error} retry={home.reload} />}
       </WithBar>
     );
   }
   return (
     <WithBar busy={home.loading}>
-      <Loaded group={group} home={data} person={person} onPerson={setPerson} loading={home.loading} error={home.error} reload={home.reload} />
-      {(data.selectedMemberId ?? undefined) === person && <Staleness at={home.at} error={home.error} />}
+      <Loaded group={group} home={data} person={person} onPerson={setPerson} loading={home.loading} at={home.at} error={home.error} reload={home.reload} />
     </WithBar>
   );
 }
@@ -61,6 +61,8 @@ function Loaded(props: {
   person?: string;
   onPerson: (id: string | undefined) => void;
   loading: boolean;
+  /** When what is on screen came. */
+  at?: string;
   error?: unknown;
   reload: () => void;
 }) {
@@ -135,6 +137,7 @@ function Loaded(props: {
         </Zone>
       )}
       <div className={[u.margin, s.body].join(" ")}>
+        {(home.selectedMemberId ?? undefined) === person && <Staleness at={props.at} error={props.error} />}
         {home.unavailable.map((key) => (
           <AreaFailed key={key} title={t("home.areaFailed", { area: t(areaName(key)) })} help={t("home.areaFailedHelp")} retry={props.reload} busy={props.loading} />
         ))}

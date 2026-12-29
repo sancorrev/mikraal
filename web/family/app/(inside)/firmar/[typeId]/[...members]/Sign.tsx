@@ -34,7 +34,7 @@ export function Sign({ typeId, members }: { typeId: string; members: string[] })
       <main className={u.page}>
         <div className={u.closeOnly}><CloseLink href="/inicio" /></div>
         {loaded.error === undefined || loaded.loading ? (
-          <Loading />
+          <Loading like="text" />
         ) : (
           <LoadFailed error={loaded.error} retry={loaded.reload} messages={{ "not-found": "sign.notFound", "missing-right": "sign.notFound" }} />
         )}

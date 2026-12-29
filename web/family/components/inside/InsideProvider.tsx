@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { AccessState } from "@/lib/access";
 import { childrenApi } from "@/lib/children/client";
@@ -8,6 +9,7 @@ import type { MyContexts } from "@/lib/contexts/types";
 import { ownRecordApi } from "@/lib/me/client";
 import { useAccessState } from "@/lib/useAccessState";
 import { ChooseGroup } from "./ChooseGroup";
+import { HomeLoading } from "./loading";
 import { ReviewProvider } from "./ReviewProvider";
 import { Loading, LoadFailed } from "./states";
 
@@ -57,6 +59,7 @@ const activeOf = (c: MyContexts) => familyGroups(c).find((g) => g.id === c.activ
  */
 export function InsideProvider({ children }: { children: ReactNode }) {
   const { state, setState, failed, retry } = useAccessState(["signed-in"]);
+  const atHome = usePathname() === "/inicio";
   const [contexts, setContexts] = useState<MyContexts>();
   const [error, setError] = useState<unknown>();
   const [attempt, setAttempt] = useState(0);
@@ -118,7 +121,7 @@ export function InsideProvider({ children }: { children: ReactNode }) {
 
   if (!inside) {
     const problem = error ?? failed;
-    return <main>{problem === undefined ? <Loading /> : <LoadFailed error={problem} retry={account ? refresh : retry} />}</main>;
+    return <main>{problem === undefined ? (atHome ? <HomeLoading /> : <Loading />) : <LoadFailed error={problem} retry={account ? refresh : retry} />}</main>;
   }
   if (inside.groups.length > 1 && !inside.group) return <ChooseGroup groups={inside.groups} onChosen={groupChosen} />;
   // Another group is another set of data: nothing of the previous one stays on screen.

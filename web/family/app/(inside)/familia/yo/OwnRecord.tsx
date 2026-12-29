@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useInside } from "@/components/inside/InsideProvider";
+import { RecordLoading } from "@/components/inside/loading";
 import { Initial, Section, WithBar } from "@/components/inside/pieces";
-import { Loading, LoadFailed, Staleness } from "@/components/inside/states";
+import { LoadFailed, Staleness } from "@/components/inside/states";
 import { useLoaded } from "@/components/inside/useLoaded";
 import { useLocale, useT } from "@/components/Locale";
 import { ButtonLink, SquareLink } from "@/components/ui";
@@ -27,16 +28,15 @@ export function OwnRecord() {
   useEffect(() => {
     if (onlyMe) router.replace("/familia");
   }, [onlyMe, router]);
-  if (data) {
-    return <OwnRecordView record={data} top={<SquareLink href="/familia" label={t("common.back")} onLight />} stale={<Staleness at={at} error={error} />} />;
-  }
+  const back = <SquareLink href="/familia" label={t("common.back")} onLight />;
+  if (data) return <OwnRecordView record={data} top={back} stale={<Staleness at={at} error={error} />} />;
+  if (loading) return <WithBar busy><RecordLoading>{back}</RecordLoading></WithBar>;
   return (
-    <WithBar busy={loading}>
+    <WithBar>
       <div className={[u.margin, s.page].join(" ")}>
         <SquareLink href="/familia" label={t("common.back")} />
-        {at !== undefined && !loading && <p>{t("child.notFound")}</p>}
+        {at === undefined ? <LoadFailed error={error} retry={reload} /> : <p>{t("child.notFound")}</p>}
       </div>
-      {at === undefined && (error === undefined || loading ? <Loading /> : <LoadFailed error={error} retry={reload} />)}
     </WithBar>
   );
 }

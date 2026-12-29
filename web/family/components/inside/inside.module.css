@@ -12,7 +12,8 @@
 .help { color: var(--color-tinta-suave); font: var(--texto-ayuda-peso) var(--texto-ayuda-tamano) / var(--texto-ayuda-linea) var(--texto-ayuda-fuente); }
 .help17 { color: var(--color-tinta-suave); font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
 .state { display: flex; flex-direction: column; gap: 14px; padding: calc(24px + env(safe-area-inset-top)) var(--espacio-margen) 24px; font: 500 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
-.stale { padding: 8px var(--espacio-margen) 16px; }
+/* Inside something that already has the margin of the screen. */
+.margin .state { padding: 0; }
 
 /* Titles. As the headline of 02 to 13, with big text they grow at half the pace of the rest, up to what lets a long word fit. */
 .title {
@@ -57,6 +58,12 @@
 .zone > .featherThanks { position: absolute; width: 190px; height: 541px; right: -22px; top: -110px; transform: rotate(-24deg); }
 .footFeather { position: absolute; width: 170px; height: 484px; right: -34px; bottom: -150px; transform: rotate(24deg); }
 .sheet { position: relative; margin-top: -16px; padding: 28px var(--espacio-margen) 32px; border-radius: var(--radio-panel) var(--radio-panel) 0 0; background: var(--color-blanco); display: flex; flex-direction: column; }
+
+/* While 15, 16 and 26 load. */
+.loadingTitle { display: flex; flex-direction: column; gap: 12px; font: 500 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.loadingHome { gap: 20px; min-height: 430px; }
+.loadingRecord { gap: 28px; min-height: 262px; padding-bottom: 44px; }
+.loadingBody { padding-top: 28px; padding-bottom: 24px; }
 
 .mark { display: flex; align-items: center; gap: 10px; min-height: 28px; font: 600 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
 .markIcon { width: 28px; height: 28px; flex: none; }

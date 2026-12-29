@@ -46,11 +46,11 @@ export function DocumentDetail({ memberId, typeId }: { memberId: string; typeId:
         </div>
         {data && !signed ? (
           <>
-            <Content {...data} />
             <Staleness at={loaded.at} error={loaded.error} />
+            <Content {...data} />
           </>
         ) : loaded.error === undefined || loaded.loading ? (
-          <Loading />
+          <Loading like="card" />
         ) : (
           <LoadFailed error={loaded.error} retry={loaded.reload} messages={{ "not-found": "document.notFound", "missing-right": "family.notAllowed" }} />
         )}

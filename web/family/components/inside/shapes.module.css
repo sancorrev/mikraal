@@ -1,0 +1,16 @@
+/* The place of what is loading. Same measures and corners as what will be there. */
+.shapes { display: flex; flex-direction: column; gap: 12px; }
+.shapes > *, .pair > * { display: block; background: var(--color-gris); border-radius: var(--radio-barra); }
+.shapes > .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; background: none; }
+.shapes > .gap { height: 4px; background: none; }
+.shapes > .title { width: 72%; height: 2.5rem; border-radius: var(--radio-control); background: var(--color-gris-medio); }
+.wide, .middle, .narrow { height: 1rem; }
+.middle { width: 78%; }
+.narrow { width: 46%; }
+.shapes > .row, .shapes > .button, .pair > .answer { border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control); }
+.row { height: 76px; }
+.button { height: 60px; }
+.answer { height: 96px; }
+.shapes > .card { height: 176px; margin-bottom: 12px; border-radius: var(--radio-tarjeta); }
+.shapes > .onPurple { background: var(--color-morado-oscuro); }
+.featured { margin-top: auto; }
