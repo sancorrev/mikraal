@@ -7,7 +7,6 @@ import { StateMessage } from "../states/StateMessage";
 import { StatusChip, type Status } from "../StatusChip";
 import { useTexts } from "../Texts";
 import { Button } from "../ui/button";
-import { Card } from "../ui/card";
 
 /** A row of the tray. Fixed on purpose: names and dates only, never anything about anybody's health. */
 export interface TrayItem {
@@ -66,9 +65,12 @@ export function ReviewTray({ label, groups, openId, onOpen, children }: ReviewTr
   }, [openId]);
 
   return (
-    <div data-slot="review-tray" className="grid gap-6 desktop:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <nav aria-label={label} className={cn("min-w-0", isOpen && "hidden desktop:block")}>
-        <div ref={list} className="flex flex-col gap-6">
+    <div
+      data-slot="review-tray"
+      className="grid gap-6 desktop:grid-cols-[minmax(16rem,1fr)_minmax(0,3fr)] desktop:gap-0 desktop:rounded-card desktop:border desktop:border-line desktop:bg-surface desktop:shadow-panel"
+    >
+      <nav aria-label={label} className={cn("min-w-0 desktop:overflow-hidden desktop:rounded-l-card desktop:border-r desktop:border-line", isOpen && "hidden desktop:block")}>
+        <div ref={list} className="flex flex-col gap-6 desktop:gap-0">
           {groups.map((group) => (
             <Group key={group.id} group={group} openId={openId} onOpen={onOpen} />
           ))}
@@ -78,7 +80,7 @@ export function ReviewTray({ label, groups, openId, onOpen, children }: ReviewTr
         ref={detail}
         tabIndex={-1}
         aria-label={open ? `${t("tray.detail")}: ${open.title}` : t("tray.detail")}
-        className={cn("min-w-0 rounded-card", !isOpen && "hidden desktop:block")}
+        className={cn("min-w-0 rounded-card border border-line bg-surface p-4 shadow-panel desktop:border-0 desktop:p-5 desktop:shadow-none", !isOpen && "hidden desktop:block")}
       >
         {isOpen ? (
           <>
@@ -90,9 +92,7 @@ export function ReviewTray({ label, groups, openId, onOpen, children }: ReviewTr
             <Fragment key={openId}>{children}</Fragment>
           </>
         ) : (
-          <Card>
-            <StateMessage icon={ListChecks} title={t("tray.choose.title")} text={t("tray.choose.text")} />
-          </Card>
+          <StateMessage icon={ListChecks} title={t("tray.choose.title")} text={t("tray.choose.text")} />
         )}
       </section>
     </div>
@@ -102,16 +102,19 @@ export function ReviewTray({ label, groups, openId, onOpen, children }: ReviewTr
 function Group({ group, openId, onOpen }: { group: TrayGroup } & Pick<ReviewTrayProps, "openId" | "onOpen">) {
   const titleId = useId();
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 desktop:gap-0 desktop:border-b desktop:border-line desktop:last:border-b-0">
       {group.title && (
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-1">
-          <h2 id={titleId} className="text-strong">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-1 desktop:border-b desktop:border-line desktop:border-l-2 desktop:border-l-transparent desktop:bg-canvas desktop:py-2 desktop:pr-4 desktop:pl-3">
+          <h2 id={titleId} className="text-small-strong">
             {group.title}
           </h2>
-          {group.note && <p className="text-small text-ink-soft tabular-nums">{group.note}</p>}
+          {group.note && <p className="text-label text-ink-soft tabular-nums">{group.note}</p>}
         </div>
       )}
-      <ul aria-labelledby={group.title && titleId} className="flex flex-col gap-2">
+      <ul
+        aria-labelledby={group.title && titleId}
+        className="flex flex-col divide-y divide-line overflow-hidden rounded-card border border-line bg-surface desktop:rounded-none desktop:border-0"
+      >
         {group.items.map((item) => (
           <li key={item.id}>
             <button
@@ -119,14 +122,16 @@ function Group({ group, openId, onOpen }: { group: TrayGroup } & Pick<ReviewTray
               data-item={item.id}
               aria-current={item.id === openId ? "true" : undefined}
               onClick={() => onOpen(item.id)}
-              className="pressable flex w-full flex-col items-start gap-1 corner bg-muted p-5 text-left wrap-anywhere transition-state hover:bg-muted-strong aria-[current=true]:bg-brand-soft aria-[current=true]:[--ink-soft:var(--ink)]"
+              className="flex w-full flex-col items-start gap-1 border-l-2 border-transparent p-4 text-left wrap-anywhere transition-state hover:bg-canvas focus-visible:-outline-offset-2 aria-[current=true]:border-brand-ink aria-[current=true]:bg-brand-soft desktop:gap-0 desktop:py-2 desktop:pr-4 desktop:pl-3"
             >
               <span className="flex w-full flex-wrap items-baseline justify-between gap-x-3">
                 <span className="text-strong">{item.title}</span>
-                <span className="text-small text-ink-soft tabular-nums">{item.when}</span>
+                <span className="text-label text-ink-soft tabular-nums">{item.when}</span>
               </span>
-              <span className="text-small text-ink-soft">{item.subtitle}</span>
-              {item.marks?.map((mark) => <StatusChip key={mark.label} {...mark} />)}
+              <span className="flex flex-wrap items-center gap-x-2 text-small text-ink-soft">
+                {item.subtitle}
+                {item.marks?.map((mark) => <StatusChip key={mark.label} {...mark} />)}
+              </span>
             </button>
           </li>
         ))}

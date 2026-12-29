@@ -29,8 +29,7 @@ export function GroupChooser({ groups, activeId }: GroupChooserProps) {
           return (
             <li key={id}>
               <Button
-                variant={activeId === undefined ? "secondary" : "plain"}
-                className="w-full justify-start text-left aria-[current=true]:bg-brand aria-[current=true]:text-on-brand"
+                className="w-full justify-start text-left aria-[current=true]:border-brand-ink aria-[current=true]:bg-brand-soft"
                 aria-current={isActive ? "true" : undefined}
                 aria-disabled={isBusy}
                 onClick={() => !isActive && void run(id)}

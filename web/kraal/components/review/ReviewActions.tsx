@@ -23,7 +23,7 @@ export function ReviewActions({ onApprove, onAdjust, onReject, approveLabel, isB
         {isBusy ? t("common.busy") : (approveLabel ?? t("change.approve"))}
       </Button>
       {onAdjust && (
-        <Button variant="secondary" size="lg" aria-disabled={isBusy} onClick={unlessBusy(onAdjust)}>
+        <Button size="lg" aria-disabled={isBusy} onClick={unlessBusy(onAdjust)}>
           {t("change.adjust")}
         </Button>
       )}

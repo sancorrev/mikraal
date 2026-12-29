@@ -6,28 +6,26 @@
 :root {
   --font-display: var(--font-bricolage), system-ui, sans-serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
-  /* The navigation grows with bigger text (15.5rem is its 248 px), up to a quarter of the screen. */
-  --frame-sidebar: clamp(var(--sidebar-width), 15.5rem, 25%);
+  /* The navigation grows with bigger text (14.5rem is its 232 px), up to a quarter of the screen. */
+  --frame-sidebar: clamp(var(--sidebar-width), 14.5rem, 25%);
 }
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body {
-    background: var(--surface);
+    background: var(--canvas);
     color: var(--ink);
     -webkit-font-smoothing: antialiased;
     @apply text-body;
   }
   button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 }
 
-/* Movement, as in the app: 120 ms for changes of state, a press shrinks to 97 %, 200 ms for what appears. */
-@utility transition-state { transition: background-color 120ms, color 120ms, transform 120ms; }
-@utility pressable { &:active:not([aria-disabled="true"]) { transform: scale(.97); } }
-@utility animate-appear { animation: appear 200ms ease-out; }
+/* Movement: 120 ms for changes of state and for what appears. Nothing grows, shrinks or slides. */
+@utility transition-state { transition: background-color 120ms, border-color 120ms, color 120ms; }
+@utility animate-appear { animation: appear 120ms ease-out; }
 @keyframes appear { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; }
-  .pressable:active { transform: none !important; }
 }

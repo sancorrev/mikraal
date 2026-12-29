@@ -1,8 +1,8 @@
 "use client";
 
-import { Info } from "lucide-react";
 import { Overtaken } from "@/lib/requests/overtaken";
 import { useAction } from "@/lib/use-action";
+import { Notice } from "../Notice";
 import { ProblemText } from "../ProblemText";
 import { useTexts } from "../Texts";
 import { Button } from "../ui/button";
@@ -47,10 +47,9 @@ export function DecisionForm({ title, description, confirmLabel, onConfirm, onDo
       {overtaken === undefined ? (
         <ProblemText problem={problem} />
       ) : (
-        <p role="alert" className="flex items-start gap-3 rounded-card bg-brand-soft p-4">
-          <Info aria-hidden="true" strokeWidth={1.75} className="size-icon-md shrink-0" />
-          {overtaken}
-        </p>
+        <Notice role="alert" tone="attention">
+          <p>{overtaken}</p>
+        </Notice>
       )}
       <DialogFooter>
         <DialogClose asChild>

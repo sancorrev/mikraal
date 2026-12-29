@@ -19,7 +19,7 @@ export function SheetContent({ className, ...props }: ComponentProps<typeof Shee
         data-slot="sheet-content"
         aria-describedby={undefined}
         className={cn(
-          "animate-appear fixed inset-y-0 left-0 z-50 w-5/6 max-w-reading-max overflow-y-auto bg-muted tablet:w-2/5",
+          "animate-appear fixed inset-y-0 left-0 z-50 w-5/6 max-w-reading-max overflow-y-auto bg-canvas shadow-float tablet:w-2/5",
           className,
         )}
         {...props}

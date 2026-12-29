@@ -70,7 +70,7 @@ function PartForm({ fields, onConfirm, ...form }: PartFormProps) {
               onChange={(isApproved) => change(withDecision(rejections, field, isApproved))}
             />
             {isRejected(rejections, field) && (
-              <div className="px-2 pb-2 [--muted:var(--surface)]">
+              <div className="px-2 pb-2">
                 <MessageField
                   fieldRef={(element) => void (reasons.current[field] = element)}
                   label={t("dataChanges.part.reason", { field: name })}

@@ -108,7 +108,7 @@ function Match({ memberId, done, onInvited }: MatchProps) {
               }}
               onOvertaken={reload}
             />
-            <Button asChild variant="plain" className="self-start">
+            <Button asChild className="self-start">
               <Link href={`${ROUTES.roster}/${member.id}`}>{t("links.match.open", { name: member.name })}</Link>
             </Button>
           </>
@@ -145,7 +145,7 @@ function NoMatch() {
   return (
     <Section title={t("links.noMatch")}>
       <p>{t("links.noMatch.text")}</p>
-      <Button asChild variant="plain" className="self-start">
+      <Button asChild className="self-start">
         <Link href={ROUTES.families}>{t("links.noMatch.open")}</Link>
       </Button>
     </Section>

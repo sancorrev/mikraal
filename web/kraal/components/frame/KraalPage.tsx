@@ -26,53 +26,52 @@ interface KraalPageProps {
   children: React.ReactNode;
 }
 
-/** The top bar, the title and the content. Every page of the kraal is drawn with it, inside `KraalFrame`. */
+/**
+ * One bar with where the page is, its title, the bell and its main action, so that the content starts right under it.
+ * Every page of the kraal is drawn with it, inside `KraalFrame`. With no room, the title goes in a line of its own.
+ */
 export function KraalPage({ title, trail = [], overline, action, children }: KraalPageProps) {
   const { summary } = useFrame();
   return (
     <>
-      <header className="px-4 pt-4 tablet:px-6 desktop:px-8">
-        <div className="flex max-w-content-max flex-wrap items-center gap-2">
-          <NavigationMenu className="desktop:hidden" />
-          <Trail steps={trail} current={title} />
-          <div className="ml-auto flex min-w-0 items-center gap-2">
-            <PendingBell summary={summary} />
-            {action && <MainActionButton action={action} />}
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-2 px-4 pt-4 tablet:gap-x-4 tablet:px-6 desktop:min-h-bar desktop:border-b desktop:border-line desktop:py-2">
+        <NavigationMenu className="desktop:hidden" />
+        <div className="order-last flex w-full min-w-0 flex-col pt-2 desktop:order-none desktop:w-auto desktop:flex-1 desktop:pt-0">
+          {overline && <p className="text-small text-ink-soft">{overline}</p>}
+          <div className="flex min-w-0 flex-col desktop:flex-row desktop:flex-wrap desktop:items-baseline desktop:gap-x-2">
+            {trail.length > 0 && <Trail steps={trail} current={title} />}
+            <h1 className="min-w-0 text-title wrap-anywhere">{title}</h1>
           </div>
+        </div>
+        <div className="ml-auto flex min-w-0 items-center gap-2">
+          <PendingBell summary={summary} />
+          {action && <MainActionButton action={action} />}
         </div>
       </header>
-      <main
-        id="content"
-        tabIndex={-1}
-        className="grow px-4 pt-6 pb-12 tablet:px-6 desktop:px-8"
-      >
-        <div className="flex max-w-content-max flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            {overline && <p className="text-small-strong text-ink-soft">{overline}</p>}
-            <h1 className="text-title wrap-anywhere">{title}</h1>
-          </div>
-          {children}
-        </div>
+      <main id="content" tabIndex={-1} className="grow px-4 pt-6 pb-12 focus-visible:-outline-offset-2 tablet:px-6 desktop:pt-4">
+        <div className="flex max-w-content-max flex-col gap-6 desktop:gap-4">{children}</div>
       </main>
     </>
   );
 }
 
-/** On a narrow screen it goes in its own line, under the buttons. */
+/** The way back. Where it shares the line with the title, the page itself is only said to screen readers. */
 function Trail({ steps, current }: { steps: readonly TrailStep[]; current: string }) {
   const t = useTexts();
   return (
-    <nav aria-label={t("nav.trail")} className="order-last w-full min-w-0 desktop:order-none desktop:w-auto desktop:shrink">
-      <ol className="flex flex-wrap items-center gap-2 text-small wrap-anywhere">
+    <nav aria-label={t("nav.trail")} className="min-w-0">
+      <ol className="flex flex-wrap items-center gap-x-2 text-small text-ink-soft wrap-anywhere">
         {steps.map((step) => (
-          <li key={step.href} className="flex items-center gap-2 text-ink-soft">
-            <Link href={step.href} className="inline-flex min-h-control min-w-control items-center underline underline-offset-4">
+          <li key={step.href} className="flex items-center gap-2">
+            <Link href={step.href} className="inline-flex min-h-control-sm min-w-control-sm items-center underline-offset-4 hover:text-ink hover:underline">
               {step.label}
             </Link>
             <span aria-hidden="true">/</span>
           </li>
         ))}
-        <li aria-current="page">{current}</li>
+        <li aria-current="page" className="text-ink desktop:sr-only">
+          {current}
+        </li>
       </ol>
     </nav>
   );
@@ -82,7 +81,7 @@ function MainActionButton({ action }: { action: MainAction }) {
   const { label, icon: Icon } = action;
   const content = (
     <>
-      {Icon && <Icon aria-hidden="true" strokeWidth={1.75} className="size-icon-md" />}
+      {Icon && <Icon aria-hidden="true" strokeWidth={1.75} className="size-icon-md compact:size-icon-sm" />}
       {label}
     </>
   );

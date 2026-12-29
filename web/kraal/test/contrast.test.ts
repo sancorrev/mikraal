@@ -18,27 +18,24 @@ function contrast(a: KraalColor, b: KraalColor, theme: Theme): number {
 
 /** Every pair the components use. WCAG 2.2 AA: text 4.5:1. */
 const TEXT: [KraalColor, KraalColor][] = [
-  ["ink", "surface"],
-  ["ink", "muted"],
-  ["ink", "muted-strong"],
-  // `ink-soft` does not reach it on `brand-soft`: there, all the text is `ink`.
-  ["ink", "brand-soft"],
-  ["ink-soft", "surface"],
-  ["ink-soft", "muted"],
-  ["ink-soft", "muted-strong"],
+  ...(["canvas", "surface", "muted", "muted-strong", "brand-soft", "attention", "settled"] as const).map((back): [KraalColor, KraalColor] => ["ink", back]),
+  ...(["canvas", "surface", "muted", "muted-strong", "brand-soft"] as const).map((back): [KraalColor, KraalColor] => ["ink-soft", back]),
+  ["attention-ink", "attention"],
+  ["attention-ink", "canvas"],
+  ["attention-ink", "surface"],
+  ["settled-ink", "settled"],
   ["on-brand", "brand"],
+  ["on-brand", "brand-strong"],
 ];
 
 /** Boxes with nothing inside, marks with a meaning, focus and the logo: 3:1. */
 const GRAPHICS: [KraalColor, KraalColor][] = [
-  ["control", "surface"],
-  ["control", "muted"],
-  ["brand", "surface"],
-  ["brand", "muted"],
-  ["focus", "surface"],
-  ["focus", "muted"],
-  ["focus", "brand"],
-  ["focus", "brand-soft"],
+  ...(["canvas", "surface", "muted", "brand-soft", "attention"] as const).map((back): [KraalColor, KraalColor] => ["control", back]),
+  ...(["canvas", "surface"] as const).map((back): [KraalColor, KraalColor] => ["brand", back]),
+  // The current section, the current row and the current tab.
+  ...(["canvas", "surface", "brand-soft"] as const).map((back): [KraalColor, KraalColor] => ["brand-ink", back]),
+  ["attention-mark", "canvas"],
+  ...(["canvas", "surface", "muted", "brand", "brand-soft", "attention", "settled"] as const).map((back): [KraalColor, KraalColor] => ["focus", back]),
 ];
 
 describe.each<Theme>(["light", "dark"])("contrast of the token pairs, %s", (theme) => {

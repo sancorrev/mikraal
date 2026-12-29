@@ -12,6 +12,7 @@ import { relationshipText } from "@/lib/relationship";
 import { Facts, type Fact } from "../Facts";
 import { useFrame } from "../frame/FrameContext";
 import { Resolved } from "../requests/Resolved";
+import { DetailLayout } from "../review/DetailLayout";
 import { ReviewHeader } from "../review/ReviewHeader";
 import { Section } from "../Section";
 import { ResourceView } from "../states/ResourceView";
@@ -90,44 +91,57 @@ function Loaded({ enrollment, occupancy, inList, onOpen, onSectionFull, onOverta
   });
 
   return (
-    <div className="flex flex-col gap-5">
-      <ReviewHeader title={name}>
-        {enrollment.submittedAt &&
-          t(enrollment.forWhom === "self" ? "enrollments.sent.self" : "enrollments.sent.child", {
-            date: moment(enrollment.submittedAt, timeZone, locale),
-          })}
-      </ReviewHeader>
-      {enrollment.status === "waitlisted" && <p>{describe(enrollment)}</p>}
-      <Notices enrollment={enrollment} inList={inList} onOpen={onOpen} />
-      <Section title={t("enrollments.data")}>
-        <MemberFacts enrollment={enrollment} />
-      </Section>
-      <GuardiansSection enrollment={enrollment} />
-      {isWaiting ? (
-        <div className="flex flex-col gap-2 tablet:flex-row tablet:flex-wrap">
-          <Button variant="primary" size="lg" onClick={() => setAsking("admit")}>
-            {t("enrollments.admit")}
-          </Button>
-          {enrollment.status === "submitted" && (
-            <Button variant="secondary" size="lg" onClick={() => setAsking("waitlist")}>
-              {t("enrollments.waitlist")}
-            </Button>
-          )}
-          <Button size="lg" onClick={() => setAsking("reject")}>
-            {t("change.reject")}
-          </Button>
-        </div>
-      ) : (
-        <>
-          {enrollment.familyMessage && <FamilyBlock><p className="whitespace-pre-line">{enrollment.familyMessage}</p></FamilyBlock>}
-          {enrollment.internalNote && <KraalOnlyBlock><p className="whitespace-pre-line">{enrollment.internalNote}</p></KraalOnlyBlock>}
-          <Resolved what={describe(enrollment)} onContinue={() => onSettled(describe(enrollment))} />
-        </>
-      )}
+    <>
+      <DetailLayout
+        header={
+          <ReviewHeader title={name}>
+            {enrollment.submittedAt &&
+              t(enrollment.forWhom === "self" ? "enrollments.sent.self" : "enrollments.sent.child", {
+                date: moment(enrollment.submittedAt, timeZone, locale),
+              })}
+          </ReviewHeader>
+        }
+        state={
+          (enrollment.status === "waitlisted" || enrollment.notices.length > 0) && (
+            <div className="flex flex-col gap-3">
+              {enrollment.status === "waitlisted" && <p>{describe(enrollment)}</p>}
+              <Notices enrollment={enrollment} inList={inList} onOpen={onOpen} />
+            </div>
+          )
+        }
+        actions={
+          isWaiting ? (
+            <div className="flex flex-col gap-2">
+              <Button variant="primary" size="lg" onClick={() => setAsking("admit")}>
+                {t("enrollments.admit")}
+              </Button>
+              {enrollment.status === "submitted" && (
+                <Button size="lg" onClick={() => setAsking("waitlist")}>
+                  {t("enrollments.waitlist")}
+                </Button>
+              )}
+              <Button size="lg" onClick={() => setAsking("reject")}>
+                {t("change.reject")}
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {enrollment.familyMessage && <FamilyBlock><p className="whitespace-pre-line">{enrollment.familyMessage}</p></FamilyBlock>}
+              {enrollment.internalNote && <KraalOnlyBlock><p className="whitespace-pre-line">{enrollment.internalNote}</p></KraalOnlyBlock>}
+              <Resolved what={describe(enrollment)} onContinue={() => onSettled(describe(enrollment))} />
+            </div>
+          )
+        }
+      >
+        <Section title={t("enrollments.data")}>
+          <MemberFacts enrollment={enrollment} />
+        </Section>
+        <GuardiansSection enrollment={enrollment} />
+      </DetailLayout>
       <AdmitDialog occupancy={occupancy} {...answer("admit")} />
       <WaitlistDialog {...answer("waitlist")} />
       <RejectDialog {...answer("reject")} />
-    </div>
+    </>
   );
 }
 
@@ -138,12 +152,12 @@ function Notices({ enrollment, inList, onOpen }: Pick<LoadedProps, "enrollment" 
   const isDuplicate = enrollment.notices.includes("possible-duplicate");
   if (marks.length === 0) return null;
   return (
-    <div className="flex flex-col items-start gap-3">
-      <div className="flex flex-wrap gap-x-5 gap-y-2">
+    <div className="flex flex-col items-start gap-2">
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
         {marks.map((mark) => <StatusChip key={mark.label} {...mark} />)}
       </div>
-      {isDuplicate && <p>{t("enrollments.duplicate.text")}</p>}
-      {twin && <Button onClick={() => onOpen(twin.id)}>{t("enrollments.duplicate.open")}</Button>}
+      {isDuplicate && <p className="text-small">{t("enrollments.duplicate.text")}</p>}
+      {twin && <Button size="sm" onClick={() => onOpen(twin.id)}>{t("enrollments.duplicate.open")}</Button>}
     </div>
   );
 }
@@ -172,9 +186,9 @@ function GuardiansSection({ enrollment: { forWhom, guardians } }: { enrollment: 
       {guardians.length === 0 ? (
         <p>{t("enrollments.relatives.none")}</p>
       ) : (
-        <ul className="flex flex-col gap-4">
+        <ul className="flex flex-col gap-4 compact:gap-3">
           {guardians.map((guardian) => (
-            <li key={guardian.index} className="flex flex-col gap-1 wrap-anywhere">
+            <li key={guardian.index} className="flex flex-col gap-1 wrap-anywhere compact:gap-0">
               <span className="text-strong">{`${guardian.name} ${guardian.surnames}`}</span>
               <span className="text-small text-ink-soft">
                 {[

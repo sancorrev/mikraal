@@ -4,24 +4,25 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
 const buttonVariants = cva(
-  "pressable inline-flex max-w-full items-center justify-center gap-2 corner text-center transition-state aria-disabled:cursor-default aria-disabled:bg-muted-strong aria-disabled:text-ink-soft [&_svg]:shrink-0",
+  "inline-flex max-w-full items-center justify-center gap-2 rounded-control border border-transparent text-center transition-state aria-disabled:cursor-default aria-disabled:border-transparent aria-disabled:bg-muted-strong aria-disabled:text-ink-soft [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        /** The main action: one per screen or decision. */
-        primary: "bg-brand text-on-brand",
-        secondary: "bg-brand-soft text-ink",
-        quiet: "bg-muted text-ink hover:bg-muted-strong",
-        ghost: "text-ink hover:bg-muted-strong",
-        /** On `muted` or `brand`, where the quiet one would not be seen. */
-        plain: "bg-surface text-ink",
+        /** The main action: one per screen or decision, and the only one in purple. */
+        primary: "bg-brand text-on-brand hover:bg-brand-strong",
+        /** Everything else. */
+        quiet: "border-line-strong bg-surface text-ink hover:bg-muted",
+        /** What is repeated in every row or in the frame: it is only noticed when it is looked for. */
+        ghost: "text-ink hover:bg-muted",
       },
       size: {
-        md: "min-h-control px-5 py-3 text-strong",
+        md: "min-h-control px-5 py-3 text-strong compact:px-3 compact:py-1",
+        /** Inside a row, a notice or the bar of a selection. */
+        sm: "min-h-control-sm px-4 py-2 text-small-strong compact:px-2 compact:py-1",
         /** The answers of a decision or a dialog. */
-        lg: "min-h-main px-6 py-4 text-action",
-        /** Square, with its four corners alike. */
-        icon: "size-control shrink-0 rounded-control p-0",
+        lg: "min-h-main px-6 py-4 text-action compact:px-4 compact:py-1",
+        icon: "size-control shrink-0 p-0",
+        "icon-sm": "size-control-sm shrink-0 p-0",
       },
     },
     defaultVariants: { variant: "quiet", size: "md" },

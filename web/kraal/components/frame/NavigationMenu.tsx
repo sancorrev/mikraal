@@ -15,7 +15,7 @@ export function NavigationMenu({ className }: { className?: string }) {
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetTrigger asChild>
-        <Button className={cn("min-w-control px-3 tablet:px-4", className)}>
+        <Button className={cn("min-w-control px-3", className)}>
           <Menu aria-hidden="true" strokeWidth={1.75} className="size-icon-md" />
           {/* On a phone, only the icon: there the bell and the main action also have to fit. */}
           <span className="sr-only tablet:not-sr-only">{t("nav.menu")}</span>
@@ -23,10 +23,10 @@ export function NavigationMenu({ className }: { className?: string }) {
       </SheetTrigger>
       <SheetContent>
         <div className="flex min-h-full flex-col">
-          <div className="flex items-center justify-between gap-3 p-4 pb-0 pl-5">
+          <div className="flex items-center justify-between gap-3 p-3 pl-4">
             <SheetTitle className="text-heading">{t("nav.menu")}</SheetTitle>
             <SheetClose asChild>
-              <Button variant="plain" size="icon" aria-label={t("common.close")}>
+              <Button size="icon" aria-label={t("common.close")}>
                 <X aria-hidden="true" strokeWidth={1.75} className="size-icon-md" />
               </Button>
             </SheetClose>

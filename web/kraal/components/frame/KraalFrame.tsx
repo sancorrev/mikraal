@@ -74,12 +74,12 @@ function WorkingFrame({ workspace, source, routes, children }: KraalFrameProps &
     <FrameProvider value={frame}>
       <a
         href="#content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:corner focus:bg-brand focus:p-4 focus:text-on-brand"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-control focus:bg-brand focus:p-4 focus:text-on-brand"
       >
         {t("common.skip")}
       </a>
       <div className="desktop:grid desktop:grid-cols-[var(--frame-sidebar)_minmax(0,1fr)]">
-        <aside className="sticky top-0 hidden h-dvh overflow-y-auto bg-muted desktop:block">
+        <aside className="sticky top-0 hidden h-dvh overflow-y-auto border-r border-line desktop:block">
           <Navigation />
         </aside>
         <div className="flex min-h-dvh min-w-0 flex-col">

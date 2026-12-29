@@ -1,16 +1,50 @@
 # Guía de diseño de la web del kraal (gestión de familias)
 
-> **El aspecto es el de la app de familias (28 dic 2026).** Colores, letras, esquinas y botones salen de [tokens-kraal.json](tokens-kraal.json), que apunta a los de la app, y valen las «Reglas del estilo» de [app/guia-app.md](app/guia-app.md): solo morado, sin bordes ni sombras, esquina recta abajo a la derecha y todo lo pulsable de 48 o más. De esta guía siguen valiendo el marco, la navegación y los patrones. **Ya no valen** el botón y la barra en negro, los bordes, las alturas de 40 y 32, la cabecera `overline`, `radius-lg` ni el aspecto de las imágenes de abajo.
+> **Aspecto propio desde el 29 dic 2026 (S389): herramienta de gestión, sobria y densa.** Sustituye, solo en esta web, al aspecto de la app de familias (S205) y rehace el tema oscuro (S206). Todo sale de [tokens-kraal.json](tokens-kraal.json). La app de familias no cambia: sus reglas están en [app/guia-app.md](app/guia-app.md). **Pendiente de que el usuario lo apruebe** en Censo, Inscripciones y la ficha de un educando, antes de rematar el resto de pantallas.
 
 Aquí trabajan la coordinación, la secretaría y la tesorería con lo que envían las familias. Solo se construye lo relacionado con familias.
 
-Referencias: [censo](pantallas/kraal-censo.png), [ficha de educando](pantallas/kraal-ficha-educando.png), [actividad](pantallas/kraal-actividad.png) y [tesorería](pantallas/kraal-tesoreria.png). Valen las reglas de color, estados, textos e iconos de [guia-familias.md](guia-familias.md); esto es lo que cambia en escritorio.
+Quien trabaja en secretaría necesita ver muchos datos, compararlos y decidir rápido. Las imágenes de `pantallas/kraal-*.png` son anteriores: valen para saber qué contiene cada pantalla, no para su aspecto. De [guia-familias.md](guia-familias.md) siguen valiendo los textos y los iconos.
+
+## Principios
+
+1. **Los datos mandan.** Menú, barra y filtros se quedan en segundo plano.
+2. **El morado es escaso:** acción principal, sección actual y lo elegido. Filtros y botones secundarios, neutros. Una sola acción principal por pantalla.
+3. **Densidad de escritorio.** Títulos contenidos, controles compactos y filas bajas. Con el dedo, todo sigue midiendo 48 o más.
+4. **Capas ligeras.** Fondo casi blanco, paneles blancos, líneas finas y una sombra que casi no se ve. Nada de bloques grises grandes.
+5. **Jerarquía por peso y tono del texto,** antes que por tamaño o color de fondo.
+6. **Los avisos son una franja** con su acción dentro.
+7. **Las esquinas de cada control, todas iguales.** Movimiento breve (120 ms) y solo de color.
+
+## Color de estado
+
+Un significado, un color, siempre con icono y palabra:
+
+| Color | Significa | Ejemplos |
+|---|---|---|
+| Cálido suave (`attention`) | Pide algo a quien mira | Faltan 2, Puede estar repetida, un aviso con algo por hacer |
+| Verde suave (`settled`) | Resuelto | Al día, Autoriza, lo que se acaba de guardar |
+| Neutro (`muted`) | Espera, o está en manos de otra persona | En revisión, Sin entregar |
+| Sin fondo | Un dato que conviene saber, sin nada que hacer | Mayor de edad, Con hermanos en el grupo |
+
+El morado no avisa de nada. El naranja vivo solo aparece en el punto de la campana. El verde es el único color que no está en la paleta de mikraal.
+
+## Dos tamaños
+
+| | Escritorio (768 px o más y ratón) | Con el dedo, a cualquier ancho |
+|---|---|---|
+| Botón y campo | 36 | 48 |
+| Filtro y acción dentro de una fila o de un aviso | 28 | 48 |
+| Respuesta de una decisión | 36 | 60 |
+| Fila de tabla | 44 | 56 |
+
+La letra baja desde 768 px: título 22, texto 14, ayudas 13 y estados 12. Por debajo, el móvil conserva sus tamaños. Lo que se escribe con el dedo no baja de 16.
 
 ## Marco
 
-- Navegación lateral de `sidebar-width` sobre fondo gris, con el grupo y la ronda arriba y la persona con su cargo abajo. Contenido en un panel claro con esquinas `radius-lg`.
-- Barra superior con la ruta («Censo / Tropa / Lucía Herrero Campos») y, a la derecha, la campana y **una** acción principal en negro («Pedir documento»).
-- Contenido hasta `content-max`; formularios y textos, hasta `reading-max`.
+- Navegación lateral de `sidebar-width`, del color del fondo y separada por una línea, con el grupo y la ronda arriba y la persona con su cargo abajo.
+- **Una sola barra arriba** con la ruta, el título, la campana y, si la hay, la acción principal. Los datos empiezan justo debajo. En el móvil, la ruta y el título van en sus propias líneas.
+- El contenido usa todo el ancho, hasta `content-max`; formularios y textos largos, hasta `reading-max`.
 - Por debajo de 1200 px la navegación pasa a un menú. Debe poder usarse desde un móvil: muchos scouters aprobarán solicitudes desde ahí.
 
 ## Navegación de esta fase
@@ -32,10 +66,12 @@ Cada persona ve los destinos que su cargo permite.
 
 ## Patrones
 
-- **Bandeja de revisión:** lista a la izquierda (lo más antiguo primero) y detalle a la derecha. Al resolver una, se abre la siguiente. Filtros por tipo y sección.
+- **Bandeja de revisión:** una superficie partida por una línea, con la lista a la izquierda (lo más antiguo primero) y el detalle a la derecha. Al resolver una, se abre la siguiente. Filtros por tipo y sección.
+- **Detalle y ficha:** lo principal a la izquierda; el resumen, el estado y las acciones, en una columna a la derecha. Sin sitio para las dos (ventana estrecha o letra al 200 %), una debajo de otra.
 - **Comparar un cambio:** valor actual y valor propuesto, uno al lado del otro, con lo que cambia marcado con palabra y no solo con color. Acciones: «Aprobar cambio», «Ajustar y aprobar», «Rechazar». Rechazar exige un motivo, que lee la familia: se avisa de ello junto al campo.
-- **Tabla:** cabecera `overline`, filas de 56 px, chips de estado que no se solapan con la columna siguiente (en la imagen del censo sí lo hacen: corregirlo truncando el detalle y mostrándolo completo en la ficha). Selección múltiple con barra de acciones negra.
-- **Alturas:** `control-md` (40 px); filtros, `control-sm` (32 px). En pantalla táctil, 44 px.
+- **Tabla:** una superficie continua con líneas entre filas, no una tarjeta por fila. La acción de cada fila, discreta. Los estados no se salen de su columna: se corta el detalle, que se ve entero en la ficha. Al elegir filas, la barra de la selección ocupa el sitio de la cabecera, y nada se mueve. En el móvil, cada fila es la lista de sus datos.
+- **Búsqueda y filtros:** juntos, en una sola línea sobre la tabla. El nombre del buscador se lee dentro del campo y lo dicen los lectores de pantalla.
+- **Aviso:** una franja con su icono, su texto y, al final, un botón pequeño.
 - **Datos de salud:** nunca en tablas, bandejas ni buscadores. Solo en la ficha, tras abrir el bloque, con el aviso de que la consulta queda registrada.
 
 Base técnica: shadcn/ui con los tokens de mikraal. No se usa su tema por defecto.

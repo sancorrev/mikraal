@@ -61,7 +61,7 @@ function Record({ memberId }: { memberId: string }) {
         <>
           <p className="text-small text-ink-soft">{t("health.recorded")}</p>
           <OpenRecord record={opening.data} />
-          <Button variant="plain" className="self-start" onClick={close}>
+          <Button className="self-start" onClick={close}>
             {t("member.health.close")}
           </Button>
         </>
@@ -87,14 +87,16 @@ function OpenRecord({ record: { approved, pendingChange, form, unreadable } }: {
   return (
     <>
       {pendingChange && (
-        <div className="flex flex-col items-start gap-3">
-          <Notice>
-            {t(approved ? "member.health.pending" : "member.health.pendingFirst", { date: moment(pendingChange.submittedAt, timeZone, locale) })}
-          </Notice>
-          <Button asChild variant="plain">
-            <Link href={`${REQUEST_AREAS.health}/${pendingChange.id}`} prefetch={false}>{t("member.health.pending.open")}</Link>
-          </Button>
-        </div>
+        <Notice
+          tone="attention"
+          action={
+            <Button asChild size="sm">
+              <Link href={`${REQUEST_AREAS.health}/${pendingChange.id}`} prefetch={false}>{t("member.health.pending.open")}</Link>
+            </Button>
+          }
+        >
+          <p>{t(approved ? "member.health.pending" : "member.health.pendingFirst", { date: moment(pendingChange.submittedAt, timeZone, locale) })}</p>
+        </Notice>
       )}
       {unreadable ? (
         <p>{t("errors.health-record-unreadable")}</p>

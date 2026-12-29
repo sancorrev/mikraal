@@ -19,7 +19,7 @@ export function ChoiceField<Id extends string>({ label, help, ...choice }: Choic
   return (
     <div className="flex flex-col gap-3">
       <p className="text-strong">{label}</p>
-      <FilterChips label={label} {...choice} />
+      <FilterChips look="answer" label={label} {...choice} />
       {help && <p className="text-small">{help}</p>}
     </div>
   );

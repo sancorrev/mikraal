@@ -33,7 +33,7 @@
 
 ## Detalles que importan
 
-- Los colores de estado salen de `estado-*`, nunca de `violeta` directamente. El naranja no se usa.
+- Los colores de estado salen de `estado-*`, nunca de `violeta` directamente. El naranja no se usa en la app; en la web del kraal, solo para lo que pide atención (S389).
 - El oscuro sigue al sistema en la web. La app va solo en claro: su oscuro no está diseñado.
 - Nada de datos de salud en la caché ni en el almacenamiento del navegador. Las pantallas sensibles van con `Cache-Control: no-store` y se ocultan al pasar a segundo plano, hasta donde el navegador lo permite.
 

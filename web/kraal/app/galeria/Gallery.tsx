@@ -39,7 +39,7 @@ export function Gallery() {
       <Block title="Botones">
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="primary"><Plus aria-hidden="true" className="size-icon-md" />Añadir persona</Button>
-          <Button variant="secondary">Ajustar y aprobar</Button>
+          <Button>Ajustar y aprobar</Button>
           <Button>Rechazar</Button>
           <Button variant="ghost">Volver a la lista</Button>
           <Button variant="primary" size="lg">Aprobar cambio</Button>

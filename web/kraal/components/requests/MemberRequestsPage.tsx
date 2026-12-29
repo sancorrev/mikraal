@@ -73,7 +73,7 @@ export function MemberRequestsPage<T extends MemberRequest>({ area, load, listLa
         empty={{ when: () => queue.waiting.length === 0 && !openId, show: <NothingWaiting text={emptyText} /> }}
       >
         {() => (
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-6 desktop:gap-4">
             <ChoiceFilter
               label={t("requests.section")}
               every={t("requests.everySection")}

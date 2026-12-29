@@ -1,13 +1,7 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
-/** Told apart by its colour, never by a border or a shadow. */
+/** A panel: white on the page, told apart by a thin line. Never one inside another. */
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="card"
-      className={cn("rounded-card bg-muted p-4 tablet:p-6", className)}
-      {...props}
-    />
-  );
+  return <div data-slot="card" className={cn("rounded-card border border-line bg-surface p-4 shadow-panel", className)} {...props} />;
 }

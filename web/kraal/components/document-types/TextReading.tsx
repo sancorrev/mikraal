@@ -24,7 +24,7 @@ export function TextReading({ type, text, language, wording }: TextReadingProps)
   const served = servedLanguage(text, language, wording);
   const parts = paragraphs(written(text, served, wording));
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-4 rounded-card bg-brand-soft p-5 [--ink-soft:var(--ink)]">
+    <section aria-labelledby={id} className="flex flex-col gap-4 rounded-card bg-brand-soft p-5">
       <h2 id={id} className="flex items-center gap-3 text-strong">
         <Smartphone aria-hidden="true" strokeWidth={1.75} className="size-icon-md shrink-0" />
         {t("texts.preview")}

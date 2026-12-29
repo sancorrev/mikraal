@@ -60,33 +60,65 @@ function Loaded({ member, onChanged }: { member: MemberRecord; onChanged: () => 
     );
   };
   return (
-    <div className="flex max-w-reading-max flex-col gap-5">
-      {member.outsideSectionAge && <Notice>{t("member.outsideAge")}</Notice>}
+    <div className="flex flex-col gap-5 desktop:gap-4">
+      {member.outsideSectionAge && (
+        <Notice tone="attention">
+          <p>{t("member.outsideAge")}</p>
+        </Notice>
+      )}
       <PendingData id={member.pendingDataChangeId} />
-      <MemberDocuments memberId={member.id} />
-      <Data member={member} />
-      <Section level={2} title={t(member.adult ? "member.actors" : "member.guardians")}>
-        <DoneNotice text={done} />
-        {member.holder && (
-          <div className="flex flex-col gap-3">
-            <p>{t(member.holder.confirmed ? "member.holder.confirmed" : "member.holder.unconfirmed")}</p>
-            <Facts facts={[{ label: t("member.holder.app"), value: t(`member.app.${member.holder.appState}`) }]} />
-            {invitationOf(member.id)}
-          </div>
-        )}
-        {member.guardians.length === 0 ? (
-          <p>{t("roster.nobody")}</p>
-        ) : (
-          <ul className="flex flex-col gap-6">
-            {member.guardians.map((guardian) => (
-              <Guardian key={guardian.personId} guardian={guardian}>
-                {invitationOf(guardian.personId)}
-              </Guardian>
-            ))}
-          </ul>
-        )}
-      </Section>
-      <MemberHealth member={member} />
+      <RecordLayout
+        documents={<MemberDocuments memberId={member.id} />}
+        summary={<Data member={member} />}
+        people={
+          <Section level={2} title={t(member.adult ? "member.actors" : "member.guardians")}>
+            <DoneNotice text={done} />
+            {member.holder && (
+              <div className="flex flex-col gap-3">
+                <p>{t(member.holder.confirmed ? "member.holder.confirmed" : "member.holder.unconfirmed")}</p>
+                <Facts facts={[{ label: t("member.holder.app"), value: t(`member.app.${member.holder.appState}`) }]} />
+                {invitationOf(member.id)}
+              </div>
+            )}
+            {member.guardians.length === 0 ? (
+              <p>{t("roster.nobody")}</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-line">
+                {member.guardians.map((guardian) => (
+                  <Guardian key={guardian.personId} guardian={guardian}>
+                    {invitationOf(guardian.personId)}
+                  </Guardian>
+                ))}
+              </ul>
+            )}
+          </Section>
+        }
+        health={<MemberHealth member={member} />}
+      />
+    </div>
+  );
+}
+
+interface RecordLayoutProps {
+  documents: React.ReactNode;
+  summary: React.ReactNode;
+  people: React.ReactNode;
+  health: React.ReactNode;
+}
+
+/**
+ * What is worked with on the left and, in a column on the right, the summary of who it is. Without room for both, one
+ * under another, in the order it is read.
+ */
+function RecordLayout({ documents, summary, people, health }: RecordLayoutProps) {
+  return (
+    <div className="@container">
+      <div className="flex flex-col gap-5 desktop:gap-4 @min-[54rem]:grid @min-[54rem]:grid-cols-[minmax(0,1fr)_18rem] @min-[54rem]:grid-rows-[auto_auto_1fr] @min-[54rem]:items-start">
+        <div className="flex min-w-0 flex-col gap-5 desktop:gap-4">{documents}</div>
+        <div className="min-w-0 @min-[54rem]:col-start-2 @min-[54rem]:row-span-3 @min-[54rem]:row-start-1">{summary}</div>
+        <div className="min-w-0 @min-[54rem]:col-start-1">{people}</div>
+        <div className="min-w-0 @min-[54rem]:col-start-1">{health}</div>
+      </div>
     </div>
   );
 }
@@ -98,14 +130,18 @@ function PendingData({ id }: { id: string | undefined }) {
   if (!id) return null;
   const isTheirs = summary.status === "ready" && openAreas(summary.data).some(({ key }) => key === "data-changes");
   return (
-    <div className="flex flex-col items-start gap-3">
-      <Notice>{t("member.pendingData")}</Notice>
-      {isTheirs && (
-        <Button asChild>
-          <Link href={`${REQUEST_AREAS["data-changes"]}/${id}`} prefetch={false}>{t("member.pendingData.open")}</Link>
-        </Button>
-      )}
-    </div>
+    <Notice
+      tone="attention"
+      action={
+        isTheirs && (
+          <Button asChild size="sm">
+            <Link href={`${REQUEST_AREAS["data-changes"]}/${id}`} prefetch={false}>{t("member.pendingData.open")}</Link>
+          </Button>
+        )
+      }
+    >
+      <p>{t("member.pendingData")}</p>
+    </Notice>
   );
 }
 
@@ -136,7 +172,7 @@ function Guardian({ guardian: { name, surnames, relationship, rights, appState }
   const t = useTexts();
   const kinship = relationshipText(t, relationship);
   return (
-    <li className="flex flex-col gap-3">
+    <li className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 compact:gap-2 compact:py-3">
       <p className="text-strong">
         {name} {surnames}
         {kinship && <span className="text-body text-ink-soft"> · {kinship}</span>}

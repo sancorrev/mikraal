@@ -1,12 +1,12 @@
 "use client";
 
-import { CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { openAreas, type RequestArea } from "@/lib/requests/areas";
 import { isInside } from "@/lib/navigation/destinations";
 import { ROUTES } from "@/lib/navigation/routes";
 import type { Outcome } from "@/lib/requests/use-queue";
+import { DoneNotice } from "../DoneNotice";
 import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
 import { useTexts } from "../Texts";
@@ -23,18 +23,8 @@ export function RequestsPage({ area, outcome, children }: RequestsPageProps) {
   const t = useTexts();
   return (
     <KraalPage title={t(`area.${area}`)} trail={[{ label: t("nav.applications"), href: ROUTES.applications }]}>
-      <div>
-        <AreaTabs />
-        {/* Always there, so that screen readers notice when it is filled. */}
-        <div role="status">
-          {outcome && (
-            <p className="mt-6 flex items-start gap-3 rounded-card bg-brand-soft p-4">
-              <CircleCheck aria-hidden="true" strokeWidth={1.75} className="size-icon-md shrink-0" />
-              {outcome.text}
-            </p>
-          )}
-        </div>
-      </div>
+      <AreaTabs />
+      <DoneNotice text={outcome?.text} />
       {children}
     </KraalPage>
   );
@@ -49,18 +39,18 @@ function AreaTabs() {
   if (areas.length < 2) return null;
   return (
     <nav aria-label={t("requests.areas")}>
-      <ul className="flex flex-wrap gap-2">
+      <ul className="flex flex-wrap gap-2 tablet:gap-x-1 tablet:gap-y-0 tablet:border-b tablet:border-line">
         {areas.map(({ key, href, count }) => (
           <li key={key}>
             <Link
               href={href}
               prefetch={false}
               aria-current={isInside(path, href) ? "page" : undefined}
-              className="group/tab pressable inline-flex min-h-control items-center gap-2 corner bg-muted px-4 py-2 text-small-strong transition-state hover:bg-muted-strong aria-[current=page]:bg-brand aria-[current=page]:text-on-brand"
+              className="inline-flex min-h-control items-center gap-2 rounded-control border border-line-strong bg-surface px-4 py-2 text-small-strong text-ink-soft transition-state hover:text-ink aria-[current=page]:border-brand-ink aria-[current=page]:bg-brand-soft aria-[current=page]:text-ink tablet:-mb-px tablet:rounded-none tablet:border-0 tablet:border-b-2 tablet:border-transparent tablet:bg-transparent tablet:px-2 tablet:py-1 tablet:aria-[current=page]:bg-transparent"
             >
               {t(`area.${key}`)}
               {count !== undefined && (
-                <span className="text-ink-soft tabular-nums group-aria-[current=page]/tab:text-on-brand">{count}</span>
+                <span className="rounded-control bg-muted-strong px-1 text-label text-ink tabular-nums">{count}</span>
               )}
             </Link>
           </li>

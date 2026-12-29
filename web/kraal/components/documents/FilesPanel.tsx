@@ -106,7 +106,6 @@ function FileButton({ file, isOpen, isBusy, onOpen }: FileButtonProps) {
   const Icon = file.mimeType === "application/pdf" ? FileText : ImageIcon;
   return (
     <Button
-      variant="plain"
       className="w-full justify-start text-left aria-[current=true]:bg-brand-soft"
       aria-current={isOpen ? "true" : undefined}
       aria-disabled={isBusy}

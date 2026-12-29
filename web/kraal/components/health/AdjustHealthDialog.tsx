@@ -99,14 +99,13 @@ function EditableBlock({ block, content, fields, gap, onChange }: EditableBlockP
     <li aria-labelledby={id} className="flex flex-col gap-3 rounded-card bg-muted p-4">
       <p id={id} className="text-strong">{label}</p>
       {isEditing ? (
-        <div ref={editor} className="flex flex-col gap-3 [--muted:var(--surface)]">
+        <div ref={editor} className="flex flex-col gap-3">
           <BlockEditor block={block} label={label} content={content} fields={fields} gapId={gap && `${id}-gap`} onChange={onChange} />
         </div>
       ) : (
         <div className="flex flex-col items-start gap-3">
           <BlockValue block={readBlock(t, content, block, fields)} />
           <Button
-            variant="plain"
             onClick={() => {
               setIsEditing(true);
               // The button goes away: the keyboard stays in what it has opened.

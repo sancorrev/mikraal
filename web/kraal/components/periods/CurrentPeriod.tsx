@@ -16,20 +16,21 @@ export function CurrentPeriod({ all }: { all: readonly Period[] }) {
   const { timeZone } = useFrame().workspace.group;
   if (all.length === 0) return null;
   const current = all.find(({ open }) => open);
+  const see = (
+    <Button asChild size="sm">
+      <Link href={PERIODS}>{t("periods.see")}</Link>
+    </Button>
+  );
+  if (!current) return <div>{see}</div>;
   return (
-    <div className="flex flex-col items-start gap-3">
-      {current && (
-        <Notice>
-          {t("periods.current", {
-            date: fullDate(current.deadline, timeZone, locale),
-            responded: current.responded,
-            total: current.responded + current.pending,
-          })}
-        </Notice>
-      )}
-      <Button asChild>
-        <Link href={PERIODS}>{t("periods.see")}</Link>
-      </Button>
-    </div>
+    <Notice action={see}>
+      <p>
+        {t("periods.current", {
+          date: fullDate(current.deadline, timeZone, locale),
+          responded: current.responded,
+          total: current.responded + current.pending,
+        })}
+      </p>
+    </Notice>
   );
 }

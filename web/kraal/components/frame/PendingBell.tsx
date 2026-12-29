@@ -24,15 +24,15 @@ export function PendingBell({ summary }: { summary: Resource<Summary> }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button size="icon" aria-label={name} className="relative">
-          <Bell aria-hidden="true" strokeWidth={1.75} className="size-icon-md" />
-          {bell.state === "some" && (
-            <span aria-hidden="true" className="absolute top-2 right-2 size-2 rounded-full bg-brand" />
-          )}
+        <Button variant="ghost" size="icon" aria-label={name}>
+          <span aria-hidden="true" className="relative">
+            <Bell strokeWidth={1.75} className="size-icon-md" />
+            {bell.state === "some" && <span className="absolute top-0 right-0 size-2 rounded-full bg-attention-mark" />}
+          </span>
         </Button>
       </PopoverTrigger>
       <PopoverContent aria-labelledby={titleId}>
-        <h2 id={titleId} className="mb-4 text-heading">
+        <h2 id={titleId} className="mb-3 text-strong">
           {t("bell.title")}
         </h2>
         <PendingAreas summary={summary} />
@@ -51,7 +51,7 @@ function PendingAreas({ summary }: { summary: Resource<Summary> }) {
   return (
     <>
       {waiting.length > 0 && (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col divide-y divide-line border-t border-line">
           {waiting.map((area) => (
             <li key={area.key}>
               <PendingArea
@@ -83,18 +83,18 @@ function PendingArea({ href, name, since, count }: PendingAreaProps) {
   const content = (
     <>
       <span className="flex flex-col">
-        <span className="text-strong">{name}</span>
+        <span>{name}</span>
         {since && <span className="text-small text-ink-soft">{since}</span>}
         {!href && <span className="text-small text-ink-soft">{t("bell.elsewhere")}</span>}
       </span>
       <span className="text-strong tabular-nums">{count}</span>
     </>
   );
-  const look = "flex min-h-control items-center justify-between gap-4";
+  const look = "flex min-h-control items-center justify-between gap-4 px-2 py-2";
   if (!href) return <div className={look}>{content}</div>;
   return (
     <PopoverClose asChild>
-      <Link href={href} prefetch={false} className={cn(look, "pressable -mx-3 corner bg-surface px-3 py-2")}>
+      <Link href={href} prefetch={false} className={cn(look, "transition-state hover:bg-muted focus-visible:-outline-offset-2")}>
         {content}
       </Link>
     </PopoverClose>

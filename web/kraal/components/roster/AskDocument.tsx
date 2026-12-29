@@ -34,7 +34,7 @@ export function AskDocument({ members, onAsked, onOvertaken }: AskDocumentProps)
   const [isOpen, setIsOpen] = useState(false);
   return (
     <>
-      <Button variant="plain" onClick={() => setIsOpen(true)}>
+      <Button size="sm" onClick={() => setIsOpen(true)}>
         {t("ask.open")}
       </Button>
       <ReviewDialog isOpen={isOpen} onOpenChange={setIsOpen}>

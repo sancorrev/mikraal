@@ -69,7 +69,7 @@ function PeriodCard({ period }: { period: Period }) {
           </p>
         </div>
         <PeriodStatus period={period} />
-        <Button asChild variant="plain">
+        <Button asChild>
           <Link href={periodHref(period.id)} aria-label={t("periods.seeOne", { period: `${name}, ${date}` })}>
             {t("periods.seeWho")}
           </Link>

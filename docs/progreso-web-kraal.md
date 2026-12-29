@@ -136,16 +136,20 @@ decide los destinos; la web solo los enseña, y solo los que tienen pantalla.
 
 El fallo del contrato (S203) está corregido y el generador de tipos ya no lo compensa.
 
-## Aspecto: el de la app de familias
+## Aspecto: herramienta de gestión (S389, 29 de diciembre de 2026)
 
-Pedido por el usuario el 28 de diciembre de 2026 (S205). Mismos colores, letras, esquina recta, titulares grandes y logotipo
-morado, sin bordes ni sombras. Lo que la app no tiene y aquí hace falta se resolvió con sus mismas reglas:
+Sustituye al aspecto de la app (S205). Las reglas están en [guia-web-kraal.md](diseno/guia-web-kraal.md) y los valores en
+[tokens-kraal.json](diseno/tokens-kraal.json). **Pendiente de aprobar.**
 
-- **Menú** sobre gris, con el destino elegido en lila. **Tabla:** cada fila es una tarjeta gris, y en lila si está elegida.
-- **Estados:** solo lleva fondo morado lo que pide algo; lo hecho lleva marca y lo que está en otras manos, reloj.
-- **Detalle de la bandeja:** cabecera morada con la pluma, como la tarjeta de la persona en 13.
-- **Panel de la campana:** en lila, para que se distinga de lo que tapa sin usar sombra.
-- **Oscuro (S206):** la app no lo tiene. Aquí sale de sus mismos colores, sin ninguno nuevo. Aprobado el 28 de diciembre de 2026.
+- **Hecho:** los tokens, claro y oscuro, los componentes base, y tres pantallas compuestas de nuevo: Censo, Inscripciones y la
+  ficha de un educando.
+- **Las demás** ya usan los componentes nuevos y funcionan, pero no se han compuesto de nuevo. Falta, al menos: las respuestas
+  en la columna lateral de documentos, salud, datos y vínculos; los filtros de documentos en una línea; el ancho del buscador
+  de Familias; las vistas previas en morado de Ajustes y de «Pedir que revisen sus datos»; y la marca «Cambia», que no pide
+  nada y sale en cálido.
+- **Capturas de referencia:** son las del aspecto anterior. Hasta renovarlas, las pruebas de pantalla solo valen con
+  `--ignore-snapshots`.
+- **Portada:** propuesta en `/galeria/inicio`, solo en local (S390).
 
 ## Decisiones tomadas por mi cuenta (revisables)
 

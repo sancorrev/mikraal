@@ -1,6 +1,6 @@
 "use client";
 
-import { Info } from "lucide-react";
+import { Notice } from "../Notice";
 import { useTexts } from "../Texts";
 import { Button } from "../ui/button";
 
@@ -8,14 +8,14 @@ import { Button } from "../ui/button";
 export function Resolved({ what, onContinue }: { what: string; onContinue: () => void }) {
   const t = useTexts();
   return (
-    <div className="flex flex-col items-start gap-4 rounded-card bg-brand-soft p-5">
-      <p className="flex items-start gap-3">
-        <Info aria-hidden="true" strokeWidth={1.75} className="size-icon-md shrink-0" />
-        {what}
-      </p>
-      <Button variant="plain" onClick={onContinue}>
-        {t("review.continue")}
-      </Button>
-    </div>
+    <Notice
+      action={
+        <Button size="sm" onClick={onContinue}>
+          {t("review.continue")}
+        </Button>
+      }
+    >
+      <p>{what}</p>
+    </Notice>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { Search, UsersRound } from "lucide-react";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { choicesOf, EVERY, inUse } from "@/lib/choices";
 import type { MessageKey } from "@/lib/i18n";
 import { ROUTES } from "@/lib/navigation/routes";
@@ -21,14 +21,14 @@ import { FilterChips } from "../FilterChips";
 import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
 import { CurrentPeriod } from "../periods/CurrentPeriod";
+import { SearchField } from "../SearchField";
 import { ResourceView } from "../states/ResourceView";
 import { StateMessage } from "../states/StateMessage";
 import { StatusChip, type StatusKind } from "../StatusChip";
 import { useTexts } from "../Texts";
+import { Toolbar, ToolbarDivider } from "../Toolbar";
 import { Avatar } from "../ui/avatar";
 import { Card } from "../ui/card";
-import { Field, FieldLabel } from "../ui/field";
-import { Input } from "../ui/input";
 import { AskDocument } from "./AskDocument";
 
 /** Everybody this person can see, to find somebody and open their record. */
@@ -67,7 +67,6 @@ function Members({ all, onChanged }: { all: readonly RosterMember[]; onChanged: 
   const [papers, setPapers] = useState<Papers>("every");
   const [selected, setSelected] = useState<Selection>(new Set());
   const [done, setDone] = useState<string>();
-  const searchId = useId();
   const [written, setWritten] = useState("");
   const [section, setSection] = useState(EVERY);
   const sections = choicesOf(all.map((member) => member.section));
@@ -76,25 +75,21 @@ function Members({ all, onChanged }: { all: readonly RosterMember[]; onChanged: 
   const count = shown.length === 1 ? t("roster.one") : t("roster.count", { count: shown.length });
 
   return (
-    <div className="flex flex-col gap-4">
-      <Field className="tablet:max-w-reading-max">
-        <FieldLabel htmlFor={searchId}>{t("roster.search")}</FieldLabel>
-        <span className="flex items-center gap-3">
-          <Search aria-hidden="true" strokeWidth={1.75} className="size-icon-md shrink-0" />
-          {/* The browser does not suggest the names that were looked for before. */}
-          <Input id={searchId} type="search" autoComplete="off" value={written} onChange={(event) => setWritten(event.target.value)} />
-        </span>
-      </Field>
-      <ChoiceFilter label={t("requests.section")} every={t("requests.everySection")} choices={sections} value={chosen} onChange={setSection} />
-      <FilterChips
-        label={t("roster.pending")}
-        options={[
-          { id: "every", label: t("roster.pending.every") },
-          { id: "pending", label: t("roster.pending.only"), count: all.filter(isPending).length },
-        ]}
-        value={papers}
-        onChange={setPapers}
-      />
+    <div className="flex flex-col gap-4 compact:gap-3">
+      <Toolbar>
+        <SearchField label={t("roster.search")} value={written} onChange={setWritten} className="compact:w-sidebar-width" />
+        <ChoiceFilter label={t("requests.section")} every={t("requests.everySection")} choices={sections} value={chosen} onChange={setSection} />
+        <ToolbarDivider />
+        <FilterChips
+          label={t("roster.pending")}
+          options={[
+            { id: "every", label: t("roster.pending.every") },
+            { id: "pending", label: t("roster.pending.only"), count: all.filter(isPending).length },
+          ]}
+          value={papers}
+          onChange={setPapers}
+        />
+      </Toolbar>
       <DoneNotice text={done} />
       <p role="status" className="sr-only">{count}</p>
       {shown.length === 0 ? (
@@ -158,7 +153,7 @@ const columns = (t: ReturnType<typeof useTexts>): Column<RosterMember>[] => [
     header: t("roster.member"),
     width: 12,
     cell: (member) => (
-      <span className="flex items-center gap-3">
+      <span className="flex items-center gap-3 compact:gap-2">
         <Avatar name={fullName(member)} />
         <span className="flex min-w-0 flex-col">
           <span className="text-strong">{fullName(member)}</span>

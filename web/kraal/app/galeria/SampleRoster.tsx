@@ -60,8 +60,8 @@ export function SampleRoster({ initial = [] }: { initial?: readonly string[] }) 
           countLabel: (count) => (count === 1 ? "1 educando seleccionado" : `${count} educandos seleccionados`),
           actions: () => (
             <>
-              <Button variant="plain">Pedir documento</Button>
-              <Button variant="plain">Enviar aviso a sus familias</Button>
+              <Button>Pedir documento</Button>
+              <Button>Enviar aviso a sus familias</Button>
             </>
           ),
         }}

@@ -66,15 +66,15 @@ export function GroupLink({ link, onRenewed, onOvertaken }: GroupLinkProps) {
       <p className="text-small text-ink-soft">{t("link.since", { date: moment(link.createdAt, timeZone, locale) })}</p>
       <canvas ref={draw} role="img" aria-label={t("link.qr")} className="w-full rounded-card tablet:w-1/2" />
       <div className="flex flex-wrap gap-2">
-        <Button variant="plain" onClick={() => void copy()}>
+        <Button onClick={() => void copy()}>
           <Copy aria-hidden="true" strokeWidth={1.75} className="size-icon-md" />
           {t("link.copy")}
         </Button>
-        <Button variant="plain" aria-disabled={download.isBusy} onClick={() => void download.run()}>
+        <Button aria-disabled={download.isBusy} onClick={() => void download.run()}>
           <Download aria-hidden="true" strokeWidth={1.75} className="size-icon-md" />
           {t("link.download")}
         </Button>
-        <Button variant="plain" onClick={() => setIsRenewing(true)}>{t("link.renew")}</Button>
+        <Button onClick={() => setIsRenewing(true)}>{t("link.renew")}</Button>
       </div>
       {/* What was copied before renewing is no longer the link. */}
       <DoneNotice text={copied?.url === link.url ? copied.text : undefined} />

@@ -26,7 +26,7 @@ export function DialogContent({ className, ...props }: ComponentProps<typeof Dia
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "animate-appear fixed inset-x-0 bottom-0 z-50 flex max-h-dvh flex-col gap-4 overflow-y-auto rounded-t-panel bg-surface p-6",
+          "animate-appear fixed inset-x-0 bottom-0 z-50 flex max-h-dvh flex-col gap-4 overflow-y-auto rounded-t-panel bg-surface p-6 shadow-float",
           "tablet:inset-x-4 tablet:top-1/2 tablet:bottom-auto tablet:mx-auto tablet:max-w-reading-max tablet:-translate-y-1/2 tablet:rounded-panel",
           className,
         )}

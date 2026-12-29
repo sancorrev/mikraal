@@ -3,6 +3,7 @@
 import type { ApiError } from "@/lib/api/errors";
 import { errorKey } from "@/lib/i18n";
 import type { Resource } from "@/lib/resource";
+import { Notice } from "../Notice";
 import { useTexts } from "../Texts";
 import { Button } from "../ui/button";
 import { LoadingState } from "./LoadingState";
@@ -32,16 +33,20 @@ export function ResourceView<T>({ resource, onRetry, empty, children }: Resource
 function StaleNotice({ problem, onRetry }: { problem: ApiError; onRetry: () => void }) {
   const t = useTexts();
   return (
-    <div
-      role="status"
-      className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-card bg-brand-soft p-3 pl-5"
-    >
-      <p>
-        {t(errorKey(problem))} {t("problem.stale")}
-      </p>
-      <Button variant="plain" onClick={onRetry}>
-        {t("common.retry")}
-      </Button>
+    <div className="mb-4">
+      <Notice
+        role="status"
+        tone="attention"
+        action={
+          <Button size="sm" onClick={onRetry}>
+            {t("common.retry")}
+          </Button>
+        }
+      >
+        <p>
+          {t(errorKey(problem))} {t("problem.stale")}
+        </p>
+      </Notice>
     </div>
   );
 }

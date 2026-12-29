@@ -47,11 +47,11 @@ export function PersonInvitation({ person, sees, invitations, onDone, onOvertake
         />
       )}
       <div className="flex flex-wrap gap-2">
-        <Button variant="plain" aria-label={t(open ? "invitation.againFor" : "invitation.for", { name })} onClick={() => setAsking("invite")}>
+        <Button size="sm" aria-label={t(open ? "invitation.againFor" : "invitation.for", { name })} onClick={() => setAsking("invite")}>
           {t(open ? "invite.again" : "invite.open")}
         </Button>
         {open && (
-          <Button variant="plain" aria-label={t("uninvite.openOf", { name })} onClick={() => setAsking("cancel")}>
+          <Button size="sm" aria-label={t("uninvite.openOf", { name })} onClick={() => setAsking("cancel")}>
             {t("uninvite.open")}
           </Button>
         )}

@@ -1,34 +1,67 @@
 {
-  "nota": "Aspecto de la web del kraal: el de la app de familias (28 dic 2026). Aqui no hay ningun color: cada papel apunta a un color de app/tokens-app.json, o a la mezcla de dos. El tema oscuro sale de esos mismos colores y esta aprobado (S206). Los espacios, los anchos y los cortes de pantalla siguen en tokens.json.",
+  "nota": "Aspecto de la web del kraal desde el 29 dic 2026 (S389): herramienta de gestion, sobria y densa. Sustituye, solo aqui, al aspecto de la app (S205). Cada papel apunta a un color de app/tokens-app.json, al naranja de tokens.json o a `propio`, o a la mezcla de dos. La app de familias no lee este archivo.",
+  "propio": {
+    "verde": { "valor": "#1F9D68", "uso": "El unico color que no esta en la paleta de mikraal: hacia falta para lo resuelto. Solo se usa mezclado, nunca tal cual en texto." }
+  },
   "color": {
-    "surface": { "claro": "blanco", "oscuro": "tinta", "uso": "Fondo de la pagina, de los dialogos y de lo que va sobre `muted`." },
-    "muted": { "claro": "gris", "oscuro": { "de": "tinta", "con": "gris-control", "parte": 16 }, "uso": "Menu, tarjetas, filas, campos y botones discretos. Se separa del fondo por el color, sin borde." },
-    "muted-strong": { "claro": "gris-medio", "oscuro": { "de": "tinta", "con": "gris-control", "parte": 34 }, "uso": "Boton que aun no se puede usar, huecos mientras carga e iniciales." },
-    "ink": { "claro": "tinta", "oscuro": "blanco", "uso": "Texto. Tambien sobre `brand-soft`." },
-    "ink-soft": { "claro": "tinta-suave", "oscuro": "gris-punto", "uso": "Texto secundario. No sobre `brand-soft`, donde no llega a 4,5." },
-    "brand": { "claro": "morado", "oscuro": "morado", "uso": "Accion principal, lo que pide accion, casilla marcada y cabecera del detalle." },
-    "brand-soft": { "claro": "lila", "oscuro": "morado-oscuro", "uso": "Lo elegido (destino, fila, solicitud abierta) y la accion secundaria." },
+    "canvas": { "claro": { "de": "blanco", "con": "gris", "parte": 45 }, "oscuro": "tinta", "uso": "Fondo de la pagina y del menu. Casi blanco." },
+    "surface": { "claro": "blanco", "oscuro": { "de": "tinta", "con": "gris-control", "parte": 8 }, "uso": "Paneles, tablas, campos, dialogos y lo que se abre encima. Se separa del fondo con `line`." },
+    "muted": { "claro": "gris", "oscuro": { "de": "tinta", "con": "gris-control", "parte": 17 }, "uso": "Lo que esta bajo el puntero, el filtro elegido, los estados neutros y los bloques pequenos dentro de un panel. Nunca un bloque grande." },
+    "muted-strong": { "claro": "gris-medio", "oscuro": { "de": "tinta", "con": "gris-control", "parte": 32 }, "uso": "Iniciales, numeros del menu, huecos mientras carga y boton que aun no se puede usar." },
+    "line": { "claro": { "de": "gris", "con": "gris-medio", "parte": 50 }, "oscuro": { "de": "tinta", "con": "gris-control", "parte": 24 }, "uso": "Linea entre filas y borde de un panel. Solo ordena: no lleva ningun significado." },
+    "line-strong": { "claro": "gris-punto", "oscuro": { "de": "tinta", "con": "gris-control", "parte": 45 }, "uso": "Borde de un boton discreto." },
+    "control": { "claro": "gris-control", "oscuro": "gris-control", "uso": "Borde de lo que se rellena o se marca: campo, casilla y filtro elegido. Llega a 3:1." },
+    "ink": { "claro": "tinta", "oscuro": "gris", "uso": "Texto." },
+    "ink-soft": { "claro": "tinta-suave", "oscuro": { "de": "gris-control", "con": "gris-punto", "parte": 65 }, "uso": "Texto secundario. Llega a 4,5 sobre todos los fondos." },
+    "brand": { "claro": "morado", "oscuro": "morado", "uso": "Accion principal, seccion actual y lo elegido. Nada mas." },
+    "brand-strong": { "claro": { "de": "morado", "con": "morado-oscuro", "parte": 35 }, "oscuro": { "de": "morado", "con": "morado-oscuro", "parte": 25 }, "uso": "La accion principal bajo el puntero." },
+    "brand-soft": { "claro": { "de": "blanco", "con": "lila", "parte": 32 }, "oscuro": { "de": "tinta", "con": "morado", "parte": 24 }, "uso": "Fondo de la seccion actual, de la fila y de la solicitud elegidas." },
+    "brand-ink": { "claro": { "de": "morado", "con": "morado-oscuro", "parte": 35 }, "oscuro": "morado-suave", "uso": "Marca o icono morado sobre un fondo: la raya de la pestana actual y la de lo elegido." },
     "on-brand": { "claro": "blanco", "oscuro": "blanco", "uso": "Texto e iconos sobre `brand`." },
-    "control": { "claro": "gris-control", "oscuro": "gris-control", "uso": "Casilla sin marcar." },
-    "focus": { "claro": "tinta", "oscuro": "blanco", "uso": "Foco del teclado y anillo de un campo con error." },
-    "overlay": { "claro": "tinta", "oscuro": "tinta", "opacidad": { "claro": 48, "oscuro": 72 }, "uso": "Velo detras de dialogos y menu." }
+    "attention": { "claro": "naranja-claro", "oscuro": "naranja-claro", "uso": "Fondo de lo que pide atencion." },
+    "attention-ink": { "claro": { "de": "naranja", "con": "tinta", "parte": 45 }, "oscuro": { "de": "naranja", "con": "blanco", "parte": 55 }, "uso": "Texto e iconos de lo que pide atencion, y borde de un campo con error." },
+    "attention-mark": { "claro": "naranja", "oscuro": "naranja", "uso": "El punto de la campana. Nunca con texto encima." },
+    "settled": { "claro": { "de": "blanco", "con": "verde", "parte": 12 }, "oscuro": { "de": "tinta", "con": "verde", "parte": 24 }, "uso": "Fondo de lo resuelto." },
+    "settled-ink": { "claro": { "de": "verde", "con": "tinta", "parte": 42 }, "oscuro": { "de": "verde", "con": "blanco", "parte": 50 }, "uso": "Texto e iconos de lo resuelto." },
+    "focus": { "claro": "tinta", "oscuro": "blanco", "uso": "Foco del teclado." },
+    "overlay": { "claro": "tinta", "oscuro": "tinta", "opacidad": { "claro": 40, "oscuro": 72 }, "uso": "Velo detras de dialogos y menu." }
+  },
+  "sombra": {
+    "panel": { "de": "tinta", "forma": "0 1px 2px", "opacidad": { "claro": 4, "oscuro": 0 }, "uso": "Paneles y tablas. Casi no se ve." },
+    "float": { "de": "tinta", "forma": "0 8px 24px", "opacidad": { "claro": 14, "oscuro": 80 }, "uso": "Lo que se abre encima: menus y dialogos." }
+  },
+  "radio": {
+    "control": { "px": 6, "uso": "Botones, campos, filtros, casillas y estados: las cuatro esquinas, iguales." },
+    "card": { "px": 10, "uso": "Paneles, tablas y avisos." },
+    "panel": { "px": 14, "uso": "Dialogos." }
+  },
+  "ancho": {
+    "sidebar-width": { "px": 232, "uso": "Menu lateral." },
+    "content-max": { "px": 1680, "uso": "Una pantalla de 1920 se usa entera; en una mas ancha, el contenido para aqui." }
   },
   "alto": {
-    "control": 48,
-    "main": 60
+    "nota": "`tactil` vale para el dedo y para el movil; `escritorio`, desde 768 con un puntero preciso.",
+    "control": { "tactil": 48, "escritorio": 36, "uso": "Botones y campos." },
+    "control-sm": { "tactil": 48, "escritorio": 28, "uso": "Filtros y acciones dentro de una fila o de un aviso." },
+    "main": { "tactil": 60, "escritorio": 36, "uso": "Respuestas de una decision." },
+    "bar": { "tactil": 64, "escritorio": 56, "uso": "Barra de arriba y cabecera del menu, a la misma altura." },
+    "row": { "tactil": 56, "escritorio": 44, "uso": "Fila de una tabla." }
   },
   "tamano": {
-    "avatar": 40
+    "avatar": { "tactil": 40, "escritorio": 28, "uso": "Iniciales de una persona." }
   },
   "texto": {
-    "title": { "de": "titular", "uso": "Titulo de la pantalla. Uno." },
-    "heading": { "fuente": "Bricolage Grotesque", "peso": 700, "tamano": 27, "linea": 30, "interletrado-em": -0.035, "uso": "Titulo de un bloque, de un detalle y de un dialogo, como «Secciones» en 07." },
-    "initials": { "fuente": "Bricolage Grotesque", "peso": 700, "tamano": 15, "linea": 20, "interletrado-em": -0.035, "uso": "Iniciales de una persona." },
-    "action": { "de": "boton", "uso": "Boton principal de un dialogo o de una decision." },
-    "strong": { "fuente": "Inter", "peso": 600, "tamano": 16, "linea": 22, "uso": "Nombres, destinos, botones y valores que cambian." },
-    "body": { "fuente": "Inter", "peso": 400, "tamano": 16, "linea": 24, "uso": "Texto de lectura y campos." },
-    "small": { "de": "ayuda", "uso": "Fechas, seccion y ayudas." },
-    "small-strong": { "fuente": "Inter", "peso": 600, "tamano": 15, "linea": 21, "uso": "Chips y filtros." },
-    "label": { "de": "campo-etiqueta", "uso": "Cabecera de tabla y etiqueta de un campo." }
+    "nota": "`movil`, por debajo de 768: el de siempre. `escritorio`, desde ahi. La letra crece con la del navegador.",
+    "title": { "fuente": "Bricolage Grotesque", "peso": 700, "movil": [44, 43], "escritorio": [22, 28], "interletrado-em": -0.035, "uso": "Titulo de la pantalla. Uno." },
+    "heading": { "fuente": "Bricolage Grotesque", "peso": 700, "movil": [27, 30], "escritorio": [18, 24], "interletrado-em": -0.02, "uso": "Quien o que se revisa, y titulo de un dialogo." },
+    "initials": { "fuente": "Inter", "peso": 600, "movil": [15, 20], "escritorio": [11, 16], "uso": "Iniciales de una persona." },
+    "action": { "fuente": "Inter", "peso": 600, "movil": [17, 24], "escritorio": [14, 20], "uso": "Respuestas de una decision." },
+    "strong": { "fuente": "Inter", "peso": 600, "movil": [16, 22], "escritorio": [14, 20], "uso": "Nombres, titulos de un panel, botones y valores que cambian." },
+    "body": { "fuente": "Inter", "peso": 400, "movil": [16, 24], "escritorio": [14, 20], "uso": "Texto de lectura y valores." },
+    "field": { "fuente": "Inter", "peso": 400, "movil": [16, 24], "tactil": [16, 24], "escritorio": [14, 20], "uso": "Lo que se escribe. Con el dedo no baja de 16, para que el navegador no amplie la pagina." },
+    "small": { "fuente": "Inter", "peso": 400, "movil": [15, 21], "escritorio": [13, 18], "uso": "Fechas, seccion y ayudas." },
+    "small-strong": { "fuente": "Inter", "peso": 600, "movil": [15, 21], "escritorio": [13, 18], "uso": "Filtros y pestanas." },
+    "chip": { "fuente": "Inter", "peso": 500, "movil": [15, 21], "escritorio": [12, 16], "uso": "Estados." },
+    "label": { "fuente": "Inter", "peso": 500, "movil": [14, 20], "escritorio": [12, 16], "uso": "Cabecera de tabla y nombre de un dato o de un campo." }
   }
 }

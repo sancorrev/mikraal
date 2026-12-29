@@ -1,30 +1,15 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
-/**
- * The field of the app: grey with its label inside, lilac while writing, and a ring of 2 when something is wrong.
- * The control goes inside, without a look of its own; the lilac and the caret show the focus, and with the keyboard
- * also the same ring as everything else.
- */
+/** What is filled in and its name, over it. */
 export function Field({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="field"
-      className={cn(
-        "group/field flex flex-col gap-1 corner bg-muted px-5 py-3 transition-state focus-within:bg-brand-soft has-aria-invalid:outline-2 has-aria-invalid:outline-focus has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-focus",
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <div data-slot="field" className={cn("flex min-w-0 flex-col gap-1", className)} {...props} />;
 }
 
 export function FieldLabel({ className, ...props }: ComponentProps<"label">) {
-  return (
-    <label
-      data-slot="field-label"
-      className={cn("text-label text-ink-soft group-focus-within/field:text-ink", className)}
-      {...props}
-    />
-  );
+  return <label data-slot="field-label" className={cn("text-label text-ink", className)} {...props} />;
 }
+
+/** The look of everything that is written or chosen. Its border can be told from the page; with an error, it is warm. */
+export const fieldLook =
+  "block w-full rounded-control border border-control bg-surface px-3 text-field text-ink transition-state placeholder:text-ink-soft hover:border-ink focus-visible:outline-offset-0 aria-invalid:border-attention-ink aria-invalid:ring-1 aria-invalid:ring-attention-ink";

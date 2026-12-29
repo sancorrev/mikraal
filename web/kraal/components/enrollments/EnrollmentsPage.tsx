@@ -49,7 +49,7 @@ export function EnrollmentsPage({ status }: { status: WaitingStatus }) {
         empty={{ when: () => sections.length === 0 && !queue.openId, show: <NothingWaiting text={t(`enrollments.empty.${status}`)} /> }}
       >
         {({ sections: occupancy }) => (
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-6 desktop:gap-4">
             {sections.length > 1 && (
               <FilterChips
                 label={t("requests.section")}

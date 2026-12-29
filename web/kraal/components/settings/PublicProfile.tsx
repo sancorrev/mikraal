@@ -17,7 +17,7 @@ export function PublicProfile({ profile, visibility, isVerified }: PublicProfile
   const t = useTexts();
   const id = useId();
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-4 rounded-card bg-brand-soft p-5 [--ink-soft:var(--ink)]">
+    <section aria-labelledby={id} className="flex flex-col gap-4 rounded-card bg-brand-soft p-5">
       <h2 id={id} className="flex items-center gap-3 text-strong">
         <Smartphone aria-hidden="true" strokeWidth={1.75} className="size-icon-md shrink-0" />
         {t("profile.title")}

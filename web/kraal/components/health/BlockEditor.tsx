@@ -180,7 +180,7 @@ function ItemsEditor<T>({ items, empty, most, nameOf, addLabel, onChange, childr
         {items.map((item, at) => (
           <li key={at} className="flex flex-col items-start gap-2">
             <div className="flex w-full flex-col gap-2">{children(item, (part) => onChange(items.map((one, i) => (i === at ? { ...one, ...part } : one))))}</div>
-            <Button variant="plain" onClick={() => onChange(items.filter((_, i) => i !== at))}>
+            <Button onClick={() => onChange(items.filter((_, i) => i !== at))}>
               <Trash2 aria-hidden="true" strokeWidth={1.75} className="size-icon-md" />
               {nameOf(item).trim() ? t("health.remove", { name: nameOf(item) }) : t("health.removeEmpty")}
             </Button>
@@ -188,7 +188,7 @@ function ItemsEditor<T>({ items, empty, most, nameOf, addLabel, onChange, childr
         ))}
       </ul>
       {items.length < most && (
-        <Button variant="plain" onClick={() => onChange([...items, empty])}>
+        <Button onClick={() => onChange([...items, empty])}>
           <Plus aria-hidden="true" strokeWidth={1.75} className="size-icon-md" />
           {addLabel}
         </Button>

@@ -28,7 +28,7 @@ export function TypeText({ type, versions, reach, canWrite }: TypeTextProps) {
   const titleId = useId();
   const [current, ...before] = versions;
   const write = canWrite && (
-    <Button asChild variant="secondary" size="lg" className="tablet:self-start">
+    <Button asChild size="lg" className="tablet:self-start">
       <Link href={writeTextHref(type.id)}>{t(current ? "texts.writeNew" : "texts.writeFirst")}</Link>
     </Button>
   );
@@ -61,7 +61,7 @@ export function TypeText({ type, versions, reach, canWrite }: TypeTextProps) {
                   <span className="text-strong">{t("texts.version", { version: version.version })}</span>
                   <span className="text-small text-ink-soft"><PublishedOn version={version} /></span>
                 </span>
-                <Button asChild variant="plain">
+                <Button asChild>
                   <Link href={versionHref(type.id, version.version)}>{t("texts.readVersion", { version: version.version })}</Link>
                 </Button>
               </li>

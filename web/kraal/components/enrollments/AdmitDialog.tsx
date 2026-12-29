@@ -82,7 +82,7 @@ function AdmitForm({ enrollment, occupancy, onDecide, onDone, onOvertaken }: Adm
         }}
       />
       {over && place && (
-        <div className="flex flex-col gap-2 rounded-card bg-brand-soft p-4">
+        <div className="flex flex-col gap-2 rounded-card bg-attention p-4 compact:gap-0 compact:p-3">
           <p className="text-strong">{t("enrollments.over.title", { section: place.section.name, ...over })}</p>
           <CheckboxRow
             inputRef={capacity}
@@ -167,7 +167,7 @@ function GuardianRights({ guardian, given, onChange }: GuardianRightsProps) {
   const t = useTexts();
   const relationship = relationshipText(t, guardian.relationship);
   return (
-    <fieldset className="min-w-0 rounded-card bg-muted p-4">
+    <fieldset className="min-w-0 rounded-card border border-line p-4 compact:p-3">
       <legend className="float-left mb-1 w-full wrap-anywhere">
         <span className="block text-strong">{`${guardian.name} ${guardian.surnames}`}</span>
         <span className="block text-small text-ink-soft">

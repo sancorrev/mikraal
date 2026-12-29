@@ -8,7 +8,7 @@ export const Popover = PopoverPrimitive.Root;
 export const PopoverTrigger = PopoverPrimitive.Trigger;
 export const PopoverClose = PopoverPrimitive.Close;
 
-/** Lilac: with no shadow, on grey or white it would be lost among what is under it. There, all the text is `ink`. */
+/** Over the page: with a line and the shadow of what floats. */
 export function PopoverContent({ className, ...props }: ComponentProps<typeof PopoverPrimitive.Content>) {
   return (
     <PopoverPrimitive.Portal>
@@ -18,7 +18,7 @@ export function PopoverContent({ className, ...props }: ComponentProps<typeof Po
         sideOffset={8}
         collisionPadding={16}
         className={cn(
-          "animate-appear z-50 max-h-(--radix-popover-content-available-height) w-max min-w-sidebar-width max-w-(--radix-popover-content-available-width) overflow-y-auto rounded-panel bg-brand-soft p-6 text-ink [--ink-soft:var(--ink)]",
+          "animate-appear z-50 max-h-(--radix-popover-content-available-height) w-max min-w-sidebar-width max-w-(--radix-popover-content-available-width) overflow-y-auto rounded-card border border-line bg-surface p-4 text-ink shadow-float",
           className,
         )}
         {...props}

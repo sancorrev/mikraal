@@ -59,6 +59,7 @@ function Waiting({ request, onSettled }: { request: HealthChangeSummary; onSettl
       {opening.status !== "open" && resolved === undefined && (
         <Card>
           <ClosedHealth
+            isMain
             openLabel={t("healthChanges.open")}
             isOpening={opening.status === "opening"}
             problem={opening.status === "failed" ? opening.problem : undefined}

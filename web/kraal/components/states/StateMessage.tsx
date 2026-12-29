@@ -20,12 +20,12 @@ export function StateMessage({ icon: Icon, title, text, action, role, className 
       role={role}
       className={cn("flex flex-col items-center gap-4 px-4 py-12 text-center", className)}
     >
-      <span className="flex size-main items-center justify-center rounded-control bg-brand-soft text-ink">
+      <span className="flex size-12 items-center justify-center rounded-full bg-muted text-ink-soft">
         <Icon aria-hidden="true" strokeWidth={1.75} className="size-icon-lg" />
       </span>
-      <div className="flex max-w-reading-max flex-col gap-2">
+      <div className="flex max-w-reading-max flex-col gap-1">
         <p className="text-heading">{title}</p>
-        <p className="text-body text-ink-soft">{text}</p>
+        <p className="text-ink-soft">{text}</p>
       </div>
       {action}
     </div>

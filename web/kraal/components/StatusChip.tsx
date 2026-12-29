@@ -13,24 +13,19 @@ import { useTexts } from "./Texts";
  */
 export type StatusKind = "done" | "action" | "neutral" | "note";
 
-/** Only what asks for something has a background. The others are told apart by their icon, and always by their word. */
-const chip = cva("inline-flex max-w-full items-center gap-2 overflow-hidden py-1 text-small-strong", {
+/** One meaning, one colour: warm asks for something, green is settled and grey waits. Always with its icon and word. */
+const chip = cva("inline-flex max-w-full items-center gap-2 overflow-hidden rounded-control py-1 text-chip compact:gap-1", {
   variants: {
     kind: {
-      done: "text-ink",
-      action: "rounded-control bg-brand px-3 text-on-brand",
-      neutral: "text-ink",
-      note: "text-ink",
+      done: "bg-settled px-2 text-settled-ink",
+      action: "bg-attention px-2 text-attention-ink",
+      neutral: "bg-muted px-2 text-ink",
+      note: "text-ink-soft",
     },
   },
 });
 
-const MARKS: Readonly<Record<StatusKind, { icon: LucideIcon; className?: string }>> = {
-  done: { icon: Check, className: "rounded-full bg-brand p-1 text-on-brand" },
-  action: { icon: CircleAlert },
-  neutral: { icon: Clock },
-  note: { icon: Info },
-};
+const ICONS: Readonly<Record<StatusKind, LucideIcon>> = { done: Check, action: CircleAlert, neutral: Clock, note: Info };
 
 export interface Status {
   kind: StatusKind;
@@ -44,10 +39,10 @@ export interface Status {
 export function StatusChip({ kind, label, detail, className }: Status & { className?: string }) {
   const t = useTexts();
   const text = detail ? `${label} · ${detail}` : label;
-  const { icon: Mark, className: mark } = MARKS[kind];
+  const Icon = ICONS[kind];
   return (
     <span data-slot="status-chip" className={cn(chip({ kind }), className)}>
-      <Mark aria-hidden="true" strokeWidth={kind === "done" ? 3 : 2} className={cn("size-icon-md shrink-0", mark)} />
+      <Icon aria-hidden="true" strokeWidth={2.25} className="size-icon-md shrink-0 compact:size-3" />
       <span aria-hidden="true" className={cn("min-w-0", detail && "truncate")}>
         {text}
       </span>

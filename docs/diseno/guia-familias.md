@@ -12,7 +12,7 @@ Las imágenes son una referencia visual, no una especificación: los nombres, la
 
 ## Carácter
 
-Seria y fiable (hay datos de menores y dinero), pero cercana. Plana: negro y blanco hacen casi todo, el violeta lleva la marca y también los avisos. El naranja no se usa en la interfaz. Sin degradados, emojis, ilustración infantil ni motivos de naturaleza. Las teselas de marca no se usan dentro de la app.
+Seria y fiable (hay datos de menores y dinero), pero cercana. Plana: negro y blanco hacen casi todo, el violeta lleva la marca y también los avisos. El naranja no se usa en la interfaz de la app; en la web del kraal, solo para lo que pide atención (S389). Sin degradados, emojis, ilustración infantil ni motivos de naturaleza. Las teselas de marca no se usan dentro de la app.
 
 ## Estructura de pantalla
 

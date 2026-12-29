@@ -2,7 +2,7 @@
 
 import { Mail, Search } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useId, useState } from "react";
+import { useCallback, useState } from "react";
 import { invitationsIn, INVITE_AT_MOST, openInvitation, lastInvitation } from "@/lib/families/inviting";
 import { peopleOf, type AppPerson } from "@/lib/families/people";
 import type { Invitation } from "@/lib/families/types";
@@ -22,16 +22,16 @@ import { OnlyManagers } from "../frame/OnlyManagers";
 import { Notice } from "../Notice";
 import { CannotDo } from "../review/CannotDo";
 import { ReviewDialog } from "../review/ReviewDialog";
+import { SearchField } from "../SearchField";
 import { ResourceView } from "../states/ResourceView";
 import { StateMessage } from "../states/StateMessage";
 import { StatusChip, type StatusKind } from "../StatusChip";
 import { useTexts } from "../Texts";
+import { Toolbar } from "../Toolbar";
 import { Avatar } from "../ui/avatar";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
 import { DialogTitle } from "../ui/dialog";
-import { Field, FieldLabel } from "../ui/field";
-import { Input } from "../ui/input";
 import { CancelForm } from "./CancelForm";
 import { InviteForm } from "./InviteForm";
 
@@ -79,12 +79,16 @@ function WaitingRequests() {
   const count = summary.status === "ready" ? openAreas(summary.data).find(({ key }) => key === "link-requests")?.count : undefined;
   if (!count) return null;
   return (
-    <div className="flex flex-col items-start gap-3">
-      <Notice>{t(count === 1 ? "families.requests.one" : "families.requests.many", { count })}</Notice>
-      <Button asChild>
-        <Link href={REQUEST_AREAS["link-requests"]}>{t("families.requests.open")}</Link>
-      </Button>
-    </div>
+    <Notice
+      tone="attention"
+      action={
+        <Button asChild size="sm">
+          <Link href={REQUEST_AREAS["link-requests"]}>{t("families.requests.open")}</Link>
+        </Button>
+      }
+    >
+      <p>{t(count === 1 ? "families.requests.one" : "families.requests.many", { count })}</p>
+    </Notice>
   );
 }
 
@@ -103,7 +107,6 @@ const seenBy = (person: AppPerson) => person.members.filter(({ id }) => id !== p
 
 function People({ members, onChanged }: { members: readonly RosterMember[]; onChanged: () => void }) {
   const t = useTexts();
-  const searchId = useId();
   const [written, setWritten] = useState("");
   const [state, setState] = useState<StateFilter>("every");
   const [selected, setSelected] = useState<Selection>(new Set());
@@ -121,22 +124,18 @@ function People({ members, onChanged }: { members: readonly RosterMember[]; onCh
 
   return (
     <div className="flex flex-col gap-4">
-      <Field className="tablet:max-w-reading-max">
-        <FieldLabel htmlFor={searchId}>{t("families.search")}</FieldLabel>
-        <span className="flex items-center gap-3">
-          <Search aria-hidden="true" strokeWidth={1.75} className="size-icon-md shrink-0" />
-          <Input id={searchId} type="search" autoComplete="off" value={written} onChange={(event) => setWritten(event.target.value)} />
-        </span>
-      </Field>
-      <FilterChips
-        label={t("families.state")}
-        options={[
-          { id: "every", label: t("families.state.every") },
-          ...STATES.map((id) => ({ id, label: t(`member.app.${id}`), count: people.filter(({ appState }) => appState === id).length })),
-        ]}
-        value={state}
-        onChange={setState}
-      />
+      <Toolbar>
+        <SearchField label={t("families.search")} value={written} onChange={setWritten} className="compact:w-sidebar-width" />
+        <FilterChips
+          label={t("families.state")}
+          options={[
+            { id: "every", label: t("families.state.every") },
+            ...STATES.map((id) => ({ id, label: t(`member.app.${id}`), count: people.filter(({ appState }) => appState === id).length })),
+          ]}
+          value={state}
+          onChange={setState}
+        />
+      </Toolbar>
       <DoneNotice text={done} />
       <p role="status" className="sr-only">{count}</p>
       {shown.length === 0 ? (
@@ -186,8 +185,8 @@ function BulkActions({ people, onDone }: BulkActionsProps) {
   };
   return (
     <>
-      <Button variant="plain" onClick={() => setAsking("invite")}>{t("invite.open")}</Button>
-      {pending.length > 0 && <Button variant="plain" onClick={() => setAsking("cancel")}>{t("uninvite.selected")}</Button>}
+      <Button size="sm" onClick={() => setAsking("invite")}>{t("invite.open")}</Button>
+      {pending.length > 0 && <Button size="sm" onClick={() => setAsking("cancel")}>{t("uninvite.selected")}</Button>}
       <ReviewDialog isOpen={asking !== undefined} onOpenChange={() => setAsking(undefined)}>
         {asking === "cancel" ? (
           <WithInvitations title={t("uninvite.selected")} people={pending}>
