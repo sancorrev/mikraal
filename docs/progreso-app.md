@@ -10,8 +10,8 @@ Lo lleva quien ejecuta [docs/prompts/app-entrada.md](prompts/app-entrada.md). Si
 | 4 | Grupo: 06 y 07 | Hecho |
 | 5 | Solicitud: 08 a 14 | Hecho, con visto bueno |
 | 6 | Dentro, parte 1: 15 a 19 y 24 a 26 | Hecho, pendiente de visto bueno |
-| 7 | Dentro, parte 2: 20 a 23 y la ficha propia | Hecho, pendiente de visto bueno |
-| 8 | Dentro, parte 3: 27 a 31 (salud, cambios de datos y revisar los datos) | Hecho, pendiente de visto bueno |
+| 7 | Dentro, parte 2: 20 a 23 y la ficha propia | Hecho y aprobado el 29 dic 2026, menos un estado sin ver en captura (S291) |
+| 8 | Dentro, parte 3: 27 a 31 (salud, cambios de datos y revisar los datos) | Hecho y aprobado el 29 dic 2026 (S314) |
 | 9 | Renovación (32), avisos, tablón y notificaciones (33 y 34) | Pendiente. Diseño aprobado |
 
 ## Cómo se arranca
