@@ -96,6 +96,28 @@ test("approving goes to the next one, says it, and a double press sends it once"
   await expect(page.getByRole("link", { name: /^Documentos/ })).toContainText("2");
 });
 
+test("an answer that arrives late does not take away the one opened meanwhile, nor what is being written", async ({ page }) => {
+  let arrive = () => {};
+  const late = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route("**/approve", async (route) => {
+    await late;
+    await route.continue();
+  });
+  await open(page, "documentos");
+  await review(page);
+  await page.getByRole("button", { name: "Aprobar documento" }).click();
+  await waiting(page, "Leo Castillo").click();
+  await expect(page.getByRole("heading", { level: 2, name: /Leo Castillo/ })).toBeVisible();
+  await page.getByRole("button", { name: "Rechazar" }).click();
+  const reason = page.getByRole("textbox", { name: "Motivo" });
+  await reason.fill("Falta la otra cara.");
+  arrive();
+  await expect(page.getByText(`Aprobado: ${CARD}.`)).toBeAttached();
+  await expect(reason).toHaveValue("Falta la otra cara.");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { level: 2, name: /Leo Castillo/ })).toBeVisible();
+});
+
 test("resolving all of them ends with nothing to answer", async ({ page }) => {
   await open(page, "documentos");
   await review(page);

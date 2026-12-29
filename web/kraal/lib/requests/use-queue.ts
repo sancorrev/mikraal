@@ -16,8 +16,8 @@ export interface Queue<T> {
   open: (id: string | undefined) => void;
   outcome: Outcome | undefined;
   /**
-   * `id` is resolved, here or by somebody else: it leaves the list and the next one opens. `inView` are the ones on
-   * screen, as they are seen; if none is left there, it goes on with the rest.
+   * `id` is resolved, here or by somebody else: it leaves the list and, if it is still the open one, the next one opens.
+   * `inView` are the ones on screen, as they are seen; if none is left there, it goes on with the rest.
    */
   settle: (id: string, text: string, inView: readonly string[]) => void;
 }
@@ -55,7 +55,8 @@ export function useQueue<T extends { id: string }>(base: string, items: readonly
       const next = nextAfter(inView, id) ?? nextAfter(waiting.map((item) => item.id), id);
       setSettled((before) => new Set(before).add(id));
       setOutcome({ text });
-      window.history.replaceState(null, "", address(next));
+      // The answer can arrive late: if another one has been opened meanwhile, it stays, with what is written in it.
+      if (window.location.pathname === address(id)) window.history.replaceState(null, "", address(next));
       onSettled();
     },
   };
