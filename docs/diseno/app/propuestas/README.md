@@ -111,3 +111,47 @@ A 360 y 390 de ancho, con letra normal y al 200 %: sin cortes y todo lo pulsable
 **Sin comprobar:** lector de pantalla, móviles reales, otros idiomas, y los estados de carga y sin conexión, que no están dibujados. Los de «Reglas» que solo llevan texto tampoco tienen imagen.
 
 Para repetir solo estas capturas: `node fuente/capturar.cjs pantallas 390 16 2 "^2|titular"`.
+
+---
+
+# Tanda 3 (27 a 34)
+
+**Pendiente de aprobar por Santiago. Hasta entonces, nadie debe programarla.** Va en cuatro bloques: salud, cambios de datos, renovación y avisos.
+
+## Salud (27 a 29)
+
+De un vistazo: [conjunto-3-salud.png](conjunto-3-salud.png).
+
+| # | Pantalla | Imágenes, en [pantallas/](pantallas/) |
+|---|---|---|
+| 27 | Ficha de salud | `27-salud`, `-nunca`, `-en-revision`, `-cambio`, `-ajustada`, `-solo-ver`, `-sin-derecho`, `-titular` |
+| 28 | Formulario, común a los dos caminos | `28-pregunta`, `-no`, `-detalle`, `-medicacion`, `-contactos`, `-resumen`, `-enviado`, `-error`, `-salir` |
+| 28 A | Para cambiar algo: las 7 preguntas, una a una | `28a-camino` |
+| 28 B | **Recomendada.** Para cambiar algo: elegir qué cambia | `28b-elegir`, `28b-paso` |
+| 29 | Quién la ve y quién la ha abierto | `29-quien-la-ve`, `-nadie` |
+
+**Tres respuestas, tres formas.** «Sí» es una tarjeta gris con lo que escribió la familia. «No» es una frase entera sin fondo: «No tiene alergias». «Sin contestar» es una tarjeta lila con icono y esas dos palabras. Se distinguen también sin color.
+
+**28, A o B.** La primera vez se contestan todas en los dos casos. La duda es al cambiar algo: A obliga a repasarlo todo y puede descubrir otro dato viejo, pero cambiar una dosis son unos 10 toques. B son 5, además de escribir. Recomiendo B: un cambio fácil de enviar se envía, y el repaso completo ya lo piden los periodos y la renovación.
+
+Reglas que propone:
+
+- Ninguna pregunta viene marcada, tampoco «¿La lleva encima?»: un interruptor apagado se guardaría como un «no» que nadie ha dicho.
+- Se puede «Dejar sin contestar». Obligar a elegir produciría «No» falsos.
+- Con un cambio sin revisar, arriba va el aviso y debajo «Lo aprobado».
+- «Firmar y enviar» va después del texto de la declaración, como en 19.
+- Un cambio rechazado usa la tarjeta de rechazo de 17, con el mensaje del grupo. Sin imagen.
+- Si la clave de la ronda se destruyó, se usa `27-salud-nunca`, diciendo que lo anterior ya no se puede leer. Sin imagen.
+- Titular: los mismos pasos con «tú» («¿Tienes alergias?») y su propia declaración.
+- La pantalla se tapa al pasar a segundo plano, hasta donde deje el navegador (07).
+
+**Decide el usuario:** 28 A o B · si se puede dejar una pregunta sin contestar.
+
+**Componentes nuevos:** bloque de respuesta (sí, no, sin contestar) · antes y ahora · pasos con el nombre encima · campo de texto largo · par de respuestas en una línea · contacto con orden, con botones de subir y bajar en vez de arrastrar.
+
+**Datos que faltan en el contrato:**
+
+- **Quién envió el cambio de salud:** `FamilyHealthChange` no lo dice. Por eso pone «Se envió» y no «Enviaste».
+- **Teléfono de los tutores:** `suggestedContacts` trae nombre y parentesco, sin teléfono. La primera vez hay que escribirlo.
+- **De qué sección es la coordinación que abrió la ficha:** solo llega el tipo de cargo. Por eso pone «Coordinación de sección».
+- **Quién puede cambiarla** (`27-salud-solo-ver`): no viene con la ficha de salud; sale de la ficha del hijo, que es otra llamada.

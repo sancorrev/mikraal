@@ -134,3 +134,38 @@ svg { flex: none; }
 .fondo ~ .pie { position: relative; background: none; }
 .suceso { display: flex; flex-direction: column; gap: 2px; }
 @media (max-width: 17em) { .grupo > .i:last-child { display: none; } .grupo, .conmutador, .cambia { flex-wrap: wrap; } .cambia .crece { flex-basis: 60%; } }
+
+/* Tanda 3 (27 a 34), pendiente de aprobar. Solo clases nuevas: 15 a 26 no las usan */
+.tramos.finos span { height: 5px; }
+.bloque { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 12px; background: var(--gris); }
+.bloque.lila { background: var(--lila); }
+.bloque.nada { background: none; padding: 0; gap: 4px; }
+.bloque dl { display: flex; flex-direction: column; gap: 12px; }
+.bloque dt { font-size: .9375rem; line-height: 1.3125rem; color: var(--tinta-suave); }
+.bloque.lila dt, .bloque.lila .suave { color: var(--tinta); }
+.bloque dd { font-weight: 600; overflow-wrap: anywhere; }
+.campo.texto { align-items: flex-start; min-height: 104px; }
+.campo.texto b { font-size: 1.0625rem; line-height: 1.5rem; }
+.campo.activo { background: var(--lila); }
+.campo.activo small { color: var(--tinta); }
+.respuestas.bajas button { min-height: 60px; flex-direction: row; align-items: center; justify-content: flex-start; padding: 12px 16px; }
+.respuestas.blancas button:not([aria-checked=true]) { background: var(--blanco); }
+.cambio { display: flex; flex-direction: column; gap: 8px; }
+.cambio dl { display: flex; flex-direction: column; gap: 4px; }
+.cambio dl > div { padding: 12px 20px; border-radius: 8px; background: var(--gris); }
+.cambio dl > .ahora { background: var(--lila); }
+.cambio dt { font-size: .875rem; line-height: 1.25rem; font-weight: 500; color: var(--tinta-suave); }
+.cambio .ahora dt { color: var(--tinta); }
+.cambio dd { overflow-wrap: anywhere; }
+.cambio .ahora dd { font-weight: 600; }
+.botonera { display: flex; gap: 8px; }
+.barra.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.barra.tres a { gap: 2px 6px; padding-inline: 2px; }
+.barra .icono { position: relative; display: flex; }
+.barra .icono b { position: absolute; right: -8px; top: -9px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--morado-oscuro); color: var(--blanco); font: 600 12px/20px Inter, sans-serif; text-align: center; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 17em) { .barra.tres { grid-template-columns: 1fr; } .orden { flex-wrap: wrap; } }
+.par2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: 12px; }
+.campo.claro { background: var(--blanco); }
+.campo.parte b { overflow-wrap: anywhere; }
+.fila[aria-checked] { padding-left: 16px; }
