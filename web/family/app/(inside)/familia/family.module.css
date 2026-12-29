@@ -45,9 +45,33 @@
 /* Withdrawing a delivery, with the form of 22 «no son mis hijos». */
 .consequences { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
 .consequence { display: flex; align-items: flex-start; gap: 10px; }
-.withdrawFeather { position: absolute; width: 170px; height: 484px; right: -34px; bottom: -150px; transform: rotate(24deg); }
 .blockedLink { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; font-weight: 600; }
 
 /* 18 */
 .topLine { min-height: 52px; display: flex; align-items: center; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
 .pagesBlock { display: flex; flex-direction: column; gap: 12px; }
+
+/* 16, one's own */
+.unconfirmed { background: var(--color-lila); }
+.unconfirmed .guardianWho span { color: var(--color-tinta); }
+.switches { display: flex; flex-direction: column; }
+.switches > * { min-height: 60px; }
+
+/* 20, the details of the account */
+.fields { display: flex; flex-direction: column; gap: 10px; }
+.language { display: flex; flex-direction: column; gap: 12px; }
+.language > h2 { font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.email { display: flex; flex-direction: column; gap: 2px; }
+.address { font-weight: 600; overflow-wrap: anywhere; }
+
+/* 21 */
+.apart { gap: 32px; }
+.bigOptions { display: flex; flex-direction: column; gap: 12px; }
+.bigOption {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 28px; width: 100%; min-height: 150px; padding: 20px 24px; text-align: left; border: 0;
+  border-radius: var(--radio-tarjeta) var(--radio-tarjeta) 0 var(--radio-tarjeta); background: var(--color-gris); color: var(--color-tinta); cursor: pointer;
+}
+.bigOption[aria-checked="true"] { background: var(--color-morado); color: var(--color-blanco); }
+.dot { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--color-gris-control); }
+.bigOption[aria-checked="true"] .dot { background: var(--color-blanco); color: var(--color-morado); }
+.optionHelp { display: block; margin-top: 4px; font: 500 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }

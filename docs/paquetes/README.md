@@ -12,10 +12,10 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 | 00 | [Monorepo y backend](00-monorepo-y-backend.md) | — | Terminado | — | — |
 | 01 | [App base y sistema de diseño](01-app-base-y-diseno.md) | 00 | Terminado | En curso ¹ | En curso ⁴ |
 | **Prioridad: entrar, inscribirse y documentar** | | | | | |
-| 02 | [Registro y acceso](02-registro-y-acceso.md) | 00, 01 | Terminado | En curso ² | Pendiente |
+| 02 | [Registro y acceso](02-registro-y-acceso.md) | 00, 01 | Terminado | En curso ² | En curso ⁶ |
 | 03 | [Familia, hijos y derechos](03-familia-hijos-y-derechos.md) | 02 | Terminado | En curso ⁵ | Pendiente |
-| 04 | [Inscripción nueva en el grupo](04-inscripcion-nueva.md) | 03 | Terminado | En curso ³ | Pendiente |
-| 05 | [Entrega y revisión de documentos](05-entrega-de-documentos.md) | 03 | Terminado | En curso ⁵ | Pendiente |
+| 04 | [Inscripción nueva en el grupo](04-inscripcion-nueva.md) | 03 | Terminado | En curso ³ | En curso ⁶ |
+| 05 | [Entrega y revisión de documentos](05-entrega-de-documentos.md) | 03 | Terminado | En curso ⁵ | En curso ⁶ |
 | 06 | [Firma y consentimientos](06-firma-y-consentimientos.md) | 05 | Terminado | En curso ⁵ | Pendiente |
 | 07 | [Ficha de salud](07-ficha-de-salud.md) | 05, 06 | Terminado | Pendiente | Pendiente |
 | 08 | [Cambios de datos y periodo de actualización](08-cambios-de-datos.md) | 05, 07 | Terminado | Pendiente | Pendiente |
@@ -27,18 +27,23 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 | 13 | [Pagos por transferencia](13-pagos.md) | 04, 09, 11, 12 | Pendiente | Pendiente | Pendiente |
 | 14 | [Derechos sobre los datos y baja](14-derechos-rgpd.md) | 02–13 | Pendiente | Pendiente | Pendiente |
 
-Lo que falta en la app (28 dic 2026), con el detalle en [progreso-app.md](../progreso-app.md):
+Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../progreso-app.md):
 
 - ¹ **01:** aviso de versión nueva, decir que no hay conexión en la bienvenida, pantalla de arranque del iPhone, y los componentes de dentro que aún no hacen falta (importe). Probar en móviles reales.
-- ² **02:** entrar con el proveedor y la sesión en cookie ya funcionan en local. Las páginas del proveedor llevan el diseño de mikraal. Faltan elegir el proveedor de producción (D4), condiciones, privacidad, invitaciones y la pantalla 23 de elegir grupo (hay una provisional).
+- ² **02:** entrar con el proveedor y la sesión en cookie ya funcionan en local. Las páginas del proveedor llevan el diseño de mikraal.
+  Hechas también 20 a 23: tus datos, sesiones, invitaciones y elegir grupo. Faltan elegir el proveedor de producción (D4), condiciones,
+  privacidad y cambiar la contraseña desde la app (necesita backend, S251).
 - ³ **04:** ya funciona con la API real, desde buscar grupo hasta enviar la solicitud. «Para mí», «Ya estoy dentro», escanear el QR, y seguir o retirar una solicitud enviada.
-- ⁵ **03, 05, 06 y 09:** hechas las pantallas 15 a 19 y 24 a 26: inicio, ficha de un hijo, documentos, entregar, retirar y firmar por uno o
-  varios. Faltan las 20 a 23 (Familia con el estado de sus documentos, invitar, elegir grupo) y lo que dice la parte 2 en
-  [progreso-app.md](../progreso-app.md).
+- ⁵ **03, 05, 06 y 09:** hechas las pantallas 15 a 26, con la ficha propia de un titular. Faltan el visto bueno de los estados sin
+  dibujar (S230 y S291) y probar en móviles reales. El enlace del correo de invitación aún no abre la app (S185).
 
 Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../progreso-web-kraal.md):
 
-- ⁴ **01:** la base está hecha (marco, componentes y galería) y el servidor ya dice qué destinos ve cada persona (S200). Falta la pantalla de entrada (su cliente y su sesión ya están en el backend), y probar en WebKit, con lectores de pantalla y en móviles reales.
+- ⁴ **01:** la base está hecha y el servidor dice qué destinos ve cada persona (S200). Falta probar en WebKit, con lectores
+  de pantalla y en móviles reales.
+- ⁶ **02, 04 y 05:** se entra con el proveedor y segundo paso, y se responde a inscripciones, lista de espera y documentos.
+  Pendiente el visto bueno del aspecto. Faltan activar el segundo paso por primera vez (02), los ajustes de inscripción (04),
+  y los tipos de documento y pedir documentos (05).
 
 Primera versión que se puede enseñar a una familia: **00 a 06**. Se registra, inscribe a su hija, la admiten, entrega un documento y firma los consentimientos.
 

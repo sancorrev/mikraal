@@ -1,7 +1,9 @@
-import type { Child, ChildRecord } from "../../children/types";
+import type { Child, ChildRecord, MyChildren } from "../../children/types";
 import type { MyContexts } from "../../contexts/types";
+import type { MyRecord } from "../../me/types";
 import { Problem } from "../server";
-import { activeChildren, childWith, myName, worldOf } from "./state";
+import { countOf } from "./documents";
+import { activeChildren, childWith, holderOf, myName, worldOf } from "./state";
 import { ALL, SERGIO_RIGHTS, type FakeChild } from "./worlds";
 
 /** viewMyContexts */
@@ -22,16 +24,33 @@ export function activate(sessionId: string | undefined, body: Record<string, unk
   return contexts(sessionId);
 }
 
-/** listMyInvitations */
-export const invitations = (sessionId: string | undefined) => ({ invitations: worldOf(sessionId).invitations });
-
 const asChild = ({ id, name, surnames, section, myRights }: FakeChild): Child => ({ id, name, surnames, section, myRights });
 
 /** listMyChildren */
-export function children(sessionId: string | undefined) {
+export function children(sessionId: string | undefined): MyChildren {
   const w = worldOf(sessionId);
   if (!w.activeGroupId) throw new Problem(409, "no-active-group");
-  return { children: activeChildren(w).map(asChild) };
+  const failed = w.failing.includes("documents");
+  return {
+    children: activeChildren(w).map((c) => (failed || !c.myRights.includes("view") ? asChild(c) : { ...asChild(c), documents: countOf(w, c) })),
+    ...(failed ? { unavailable: ["documents"] } : {}),
+  };
+}
+
+/** viewMyRecord */
+export function myRecord(sessionId: string | undefined): MyRecord {
+  const { id, name, surnames, birthDate, section, inGroupSince, authorizations, address } = holderOf(worldOf(sessionId));
+  return { id, name, surnames, birthDate, section, inGroupSince, authorizations, address, version: 1 };
+}
+
+/** changeAuthorization: exactly these rights, and confirmed now. */
+export function authorize(sessionId: string | undefined, personId: string, body: Record<string, unknown>): MyRecord {
+  const found = holderOf(worldOf(sessionId)).authorizations.find((a) => a.personId === personId);
+  if (!found) throw new Problem(404, "not-found");
+  const { rights } = body;
+  if (!Array.isArray(rights) || !rights.every((r) => ALL.includes(r))) throw new Problem(400, "invalid-request");
+  Object.assign(found, { rights: ALL.filter((r) => rights.includes(r)), confirmedAt: new Date().toISOString() });
+  return myRecord(sessionId);
 }
 
 const PEOPLE = {

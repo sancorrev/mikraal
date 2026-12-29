@@ -66,7 +66,7 @@ function Trail({ steps, current }: { steps: readonly TrailStep[]; current: strin
       <ol className="flex flex-wrap items-center gap-2 text-small wrap-anywhere">
         {steps.map((step) => (
           <li key={step.href} className="flex items-center gap-2 text-ink-soft">
-            <Link href={step.href} className="underline underline-offset-4">
+            <Link href={step.href} className="inline-flex min-h-control items-center underline underline-offset-4">
               {step.label}
             </Link>
             <span aria-hidden="true">/</span>

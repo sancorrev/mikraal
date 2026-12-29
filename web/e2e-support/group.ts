@@ -1,28 +1,32 @@
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { totp } from "./totp";
 
 /**
- * What the group does, through its API: the kraal has no screens yet. And a made-up family ready to use, as the Bruno
+ * What the group does, through its API: And a made-up family ready to use, as the Bruno
  * journeys 04 and 05 make it, so each test has its own and the seed stays as it is. Everything here is local.
  * It is outside both applications on purpose: neither of them, tests included, calls the other's API.
  */
-const BACKEND = process.env.MIKRAAL_API_URL ?? "http://localhost:8080";
+export const BACKEND = process.env.MIKRAAL_API_URL ?? "http://localhost:8080";
 const REALM = "http://localhost:8180/realms/mikraal";
-const BREZO = "019af232-b201-75ae-ba82-4d79846cb045";
-const MARTA = "marta.gil@example.com";
+/** The two groups of the seed, each one's coordination, and the section where the made-up members go. */
+const BREZO = { id: "019af232-b201-75ae-ba82-4d79846cb045", coordinator: "marta.gil@example.com", troop: "019af232-b205-7355-8064-6c220aedf656", rovers: "019af232-b207-7ad8-962d-759febd4e6c9" };
+const DRAGO = { id: "019af232-b225-70da-92cb-9038314e15ad", coordinator: "tomas.rivero@example.com", troop: "019af232-b229-7d33-8c38-275d90ee4d7f", rovers: "019af232-b22b-7228-b636-03c6cf2e88db" };
+const GROUPS = { "Brezo 214": BREZO, "Drago 77": DRAGO };
+export type GroupName = keyof typeof GROUPS;
 const IRENE = "irene.molina@example.com";
 
 const env = readFileSync(join(__dirname, "../../.env"), "utf8");
-const setting = (name: string) => {
+export const setting = (name: string) => {
   const value = env.match(new RegExp(`^${name}=(.+)$`, "m"))?.[1]?.trim();
   if (!value) throw new Error(`Missing ${name} in .env: run make up`);
   return value;
 };
 
-const SEED_PASSWORD = setting("SEED_PASSWORD");
+export const SEED_PASSWORD = setting("SEED_PASSWORD");
 
-async function call<T>(method: string, url: string, token: string, body?: unknown): Promise<T> {
+export async function call<T>(method: string, url: string, token: string, body?: unknown): Promise<T> {
   const response = await fetch(url, {
     method,
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "Mikraal-App": "0.1.0" },
@@ -39,21 +43,13 @@ async function token(form: Record<string, string>) {
   return ((await response.json()) as { access_token: string }).access_token;
 }
 
-/** The second factor of the seed's staff (RFC 6238). */
-function totp(secret: string) {
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
-  const mac = createHmac("sha1", secret).update(counter).digest();
-  return String((mac.readUInt32BE(mac.at(-1)! & 15) & 0x7fffffff) % 1_000_000).padStart(6, "0");
-}
-
 const signedIn = new Map<string, { token: string; at: number }>();
 /** The provider takes each code once, so whoever has just signed in is reused. */
-async function staff(username: string) {
+async function staff(username: string, group = BREZO) {
   const known = signedIn.get(username);
   if (known && Date.now() - known.at < 120_000) return known.token;
   const fresh = await token({ grant_type: "password", client_id: "bruno", username, password: SEED_PASSWORD, totp: totp(setting("SEED_TOTP")), scope: "openid" });
-  await call("PUT", `${BACKEND}/v1/session/context`, fresh, { groupId: BREZO });
+  await call("PUT", `${BACKEND}/v1/session/context`, fresh, { groupId: group.id });
   signedIn.set(username, { token: fresh, at: Date.now() });
   return fresh;
 }
@@ -66,12 +62,20 @@ export interface Family {
   email: string;
   surnames: string;
   children: Child[];
+  session: string;
   /** Asks the backend as the app of this person would. */
   ask: <T>(path: string) => Promise<T>;
 }
 
-/** A mother with her children already admitted in Brezo. Troop, all of them: its coordination is Irene. */
-export async function newFamily(...names: string[]): Promise<Family> {
+export interface Account {
+  email: string;
+  surnames: string;
+  /** What it asks the backend with. */
+  session: string;
+}
+
+/** Somebody signed up, without a group yet. */
+async function newAccount(name: string): Promise<Account> {
   const suffix = randomUUID().slice(0, 8);
   const email = `inside-${suffix}@example.com`;
   const surnames = `Prueba ${suffix}`;
@@ -81,31 +85,90 @@ export async function newFamily(...names: string[]): Promise<Family> {
     email,
     emailVerified: true,
     enabled: true,
-    firstName: "Madre",
+    firstName: name,
     lastName: surnames,
     credentials: [{ type: "password", value: SEED_PASSWORD, temporary: false }],
   });
-  const mother = await token({ grant_type: "password", client_id: "bruno", username: email, password: SEED_PASSWORD, scope: "openid" });
-  const terms = await call<{ version: string }>("GET", `${BACKEND}/v1/terms/current`, mother);
-  await call("POST", `${BACKEND}/v1/accounts`, mother, { id: uuidv7(), adult: true, termsVersion: terms.version });
-  await call("PATCH", `${BACKEND}/v1/accounts/me`, mother, { name: "Madre", surnames });
+  const session = await token({ grant_type: "password", client_id: "bruno", username: email, password: SEED_PASSWORD, scope: "openid" });
+  const terms = await call<{ version: string }>("GET", `${BACKEND}/v1/terms/current`, session);
+  await call("POST", `${BACKEND}/v1/accounts`, session, { id: uuidv7(), adult: true, termsVersion: terms.version });
+  await call("PATCH", `${BACKEND}/v1/accounts/me`, session, { name, surnames });
+  return { email, surnames, session };
+}
+
+export const newMother = () => newAccount("Madre");
+
+/** She asks for a place in Brezo for a child: in the troop, unless another birth date says otherwise. */
+export async function apply({ surnames, session }: Account, name: string, birthDate = "2014-04-04"): Promise<string> {
+  const id = uuidv7();
+  await call("POST", `${BACKEND}/v1/family/enrollments`, session, {
+    id,
+    groupId: BREZO.id,
+    forWhom: "child",
+    member: { name, surnames, birthDate },
+    guardians: [{ name: "Madre", surnames, relationship: "mother", isMe: true }],
+    emergencyContact: { name: `Abuela ${surnames}`, phone: "+34 600 000 000" },
+  });
+  await call("POST", `${BACKEND}/v1/family/enrollments/${id}/submit`, session);
+  return id;
+}
+
+/** A mother with her children already admitted in Brezo. Troop, all of them: its coordination is Irene. */
+export async function newFamily(...names: string[]): Promise<Family> {
+  const applicant = await newMother();
+  const { email, surnames, session: mother } = applicant;
   const children: Child[] = [];
   for (const name of names) {
-    const id = uuidv7();
-    await call("POST", `${BACKEND}/v1/family/enrollments`, mother, {
-      id,
-      groupId: BREZO,
-      forWhom: "child",
-      member: { name, surnames, birthDate: "2014-04-04" },
-      guardians: [{ name: "Madre", surnames, relationship: "mother", isMe: true }],
-      emergencyContact: { name: `Abuela ${surnames}`, phone: "+34 600 000 000" },
-    });
-    await call("POST", `${BACKEND}/v1/family/enrollments/${id}/submit`, mother);
-    const admitted = await call<{ memberId: string }>("POST", `${BACKEND}/v1/kraal/enrollments/${id}/admit`, await staff(MARTA), { confirmOverCapacity: true });
+    const id = await apply(applicant, name);
+    const admitted = await call<{ memberId: string }>("POST", `${BACKEND}/v1/kraal/enrollments/${id}/admit`, await staff(BREZO.coordinator), { confirmOverCapacity: true });
     children.push({ id: admitted.memberId, name });
   }
-  await call("PUT", `${BACKEND}/v1/session/context`, mother, { groupId: BREZO });
-  return { email, surnames, children, ask: (path) => call("GET", `${BACKEND}${path}`, mother) };
+  await call("PUT", `${BACKEND}/v1/session/context`, mother, { groupId: BREZO.id });
+  return { email, surnames, children, session: mother, ask: (path) => call("GET", `${BACKEND}${path}`, mother) };
+}
+
+const EVERY_RIGHT = ["view", "documents", "sign", "pay", "notices", "pickup"];
+
+/** The group registers a girl with her guardians, or an adult who can have her own record. */
+async function register(group: GroupName, member: { name: string; surnames: string; adult?: boolean }, guardians: { name: string; surnames: string }[]) {
+  const { coordinator, troop, rovers } = GROUPS[group];
+  const people = guardians.map((g) => ({ id: uuidv7(), ...g, relationship: "mother", rights: EVERY_RIGHT }));
+  const id = uuidv7();
+  const birthDate = member.adult ? "2007-03-08" : "2014-04-04";
+  await call("POST", `${BACKEND}/v1/kraal/members`, await staff(coordinator, GROUPS[group]), {
+    id, name: member.name, surnames: member.surnames, birthDate, sectionId: member.adult ? rovers : troop, guardians: people,
+  });
+  return { member: id, guardians: people.map((p) => p.id) };
+}
+
+async function invite(group: GroupName, personId: string, email: string) {
+  const id = uuidv7();
+  await call("POST", `${BACKEND}/v1/kraal/invitations`, await staff(GROUPS[group].coordinator, GROUPS[group]), { invitations: [{ id, personId, email }] });
+  return id;
+}
+
+export interface Invited {
+  email: string;
+  surnames: string;
+  child: string;
+  /** The id in the invitation's link. */
+  invitation: string;
+}
+
+/** Somebody signed up whom a group invites as the mother of a girl it has registered; `family`, somebody who is already in one. */
+export async function invitedMother(group: GroupName, child: string, family?: Family): Promise<Invited> {
+  const { email, surnames } = family ?? (await newAccount("Madre"));
+  const { guardians } = await register(group, { name: child, surnames }, [{ name: "Madre", surnames }]);
+  return { email, surnames, child, invitation: await invite(group, guardians[0]!, email) };
+}
+
+/** An adult member whom Brezo invites to manage her own record, with a mother it registered who can do everything. */
+export async function invitedHolder(name: string) {
+  const { email, surnames, session } = await newAccount(name);
+  const { member } = await register("Brezo 214", { name, surnames, adult: true }, [{ name: "Madre", surnames }]);
+  const record = () => call<{ authorizations: { rights: string[]; confirmedAt?: string }[] }>("GET", `${BACKEND}/v1/family/me/record`, session);
+  const open = () => call("PUT", `${BACKEND}/v1/session/context`, session, { groupId: BREZO.id });
+  return { email, surnames, invitation: await invite("Brezo 214", member, email), authorizations: async () => (await open(), (await record()).authorizations) };
 }
 
 export interface Overview {
@@ -119,12 +182,12 @@ export const approveRequest = async (id: string) => call("POST", `${BACKEND}/v1/
 
 /** The group's coordination changes what a guardian can do. */
 export async function changeRights(child: Child, rights: string[]) {
-  const marta = await staff(MARTA);
+  const marta = await staff(BREZO.coordinator);
   const record = await call<{ guardians: { personId: string }[] }>("GET", `${BACKEND}/v1/kraal/members/${child.id}`, marta);
   await call("PUT", `${BACKEND}/v1/kraal/members/${child.id}/guardians/${record.guardians[0]!.personId}/rights`, marta, { rights, reason: "Made-up custody ruling" });
 }
 
-function uuidv7() {
+export function uuidv7() {
   const time = Date.now().toString(16).padStart(12, "0");
   const random = randomUUID().replaceAll("-", "");
   return `${time.slice(0, 8)}-${time.slice(8)}-7${random.slice(13, 16)}-${random.slice(16, 20)}-${random.slice(20)}`;

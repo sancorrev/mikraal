@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ListChecks } from "lucide-react";
-import { Fragment, useEffect, useRef } from "react";
+import { Fragment, useEffect, useId, useRef } from "react";
 import { cn } from "@/lib/cn";
 import { StateMessage } from "../states/StateMessage";
 import { StatusChip, type Status } from "../StatusChip";
@@ -17,17 +17,25 @@ export interface TrayItem {
   subtitle: string;
   /** When it was sent, «lun 2 nov». */
   when: string;
-  status?: Status;
+  marks?: readonly Status[];
+}
+
+/** Some of the rows, under their own heading: «Tropa · 24 de 24 plazas». */
+export interface TrayGroup {
+  id: string;
+  title?: string;
+  note?: string;
+  items: readonly TrayItem[];
 }
 
 interface ReviewTrayProps {
   /** What the tray lists: «Solicitudes por revisar». */
   label: string;
-  /** In the order they are attended: the oldest first. */
-  items: readonly TrayItem[];
+  /** In the order they are attended: inside each group, the oldest first. */
+  groups: readonly TrayGroup[];
   openId: string | undefined;
   onOpen: (id: string | undefined) => void;
-  /** The detail of the one that is open. */
+  /** The detail of the one that is open. It may not be in the list: somebody else has just resolved it. */
   children: React.ReactNode;
 }
 
@@ -35,12 +43,13 @@ interface ReviewTrayProps {
  * List on the left and detail on the right. On a narrow screen only one of them is in view, and going back returns
  * to the row that was open.
  */
-export function ReviewTray({ label, items, openId, onOpen, children }: ReviewTrayProps) {
+export function ReviewTray({ label, groups, openId, onOpen, children }: ReviewTrayProps) {
   const t = useTexts();
-  const list = useRef<HTMLUListElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const detail = useRef<HTMLElement>(null);
   const before = useRef(openId);
-  const open = items.find((item) => item.id === openId);
+  const isOpen = openId !== undefined;
+  const open = groups.flatMap((group) => group.items).find((item) => item.id === openId);
 
   useEffect(() => {
     const previous = before.current;
@@ -58,35 +67,20 @@ export function ReviewTray({ label, items, openId, onOpen, children }: ReviewTra
 
   return (
     <div data-slot="review-tray" className="grid gap-6 desktop:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <nav aria-label={label} className={cn(open && "hidden desktop:block")}>
-        <ul ref={list} className="flex flex-col gap-2">
-          {items.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                data-item={item.id}
-                aria-current={item.id === openId ? "true" : undefined}
-                onClick={() => onOpen(item.id)}
-                className="pressable flex w-full flex-col items-start gap-1 corner bg-muted p-5 text-left wrap-anywhere transition-state hover:bg-muted-strong aria-[current=true]:bg-brand-soft aria-[current=true]:[--ink-soft:var(--ink)]"
-              >
-                <span className="flex w-full flex-wrap items-baseline justify-between gap-x-3">
-                  <span className="text-strong">{item.title}</span>
-                  <span className="text-small text-ink-soft tabular-nums">{item.when}</span>
-                </span>
-                <span className="text-small text-ink-soft">{item.subtitle}</span>
-                {item.status && <StatusChip {...item.status} />}
-              </button>
-            </li>
+      <nav aria-label={label} className={cn("min-w-0", isOpen && "hidden desktop:block")}>
+        <div ref={list} className="flex flex-col gap-6">
+          {groups.map((group) => (
+            <Group key={group.id} group={group} openId={openId} onOpen={onOpen} />
           ))}
-        </ul>
+        </div>
       </nav>
       <section
         ref={detail}
         tabIndex={-1}
         aria-label={open ? `${t("tray.detail")}: ${open.title}` : t("tray.detail")}
-        className={cn("min-w-0 rounded-card", !open && "hidden desktop:block")}
+        className={cn("min-w-0 rounded-card", !isOpen && "hidden desktop:block")}
       >
-        {open ? (
+        {isOpen ? (
           <>
             <Button className="mb-4 desktop:hidden" onClick={() => onOpen(undefined)}>
               <ArrowLeft aria-hidden="true" strokeWidth={1.75} className="size-icon-md" />
@@ -101,6 +95,42 @@ export function ReviewTray({ label, items, openId, onOpen, children }: ReviewTra
           </Card>
         )}
       </section>
+    </div>
+  );
+}
+
+function Group({ group, openId, onOpen }: { group: TrayGroup } & Pick<ReviewTrayProps, "openId" | "onOpen">) {
+  const titleId = useId();
+  return (
+    <div className="flex flex-col gap-3">
+      {group.title && (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-1">
+          <h2 id={titleId} className="text-strong">
+            {group.title}
+          </h2>
+          {group.note && <p className="text-small text-ink-soft tabular-nums">{group.note}</p>}
+        </div>
+      )}
+      <ul aria-labelledby={group.title && titleId} className="flex flex-col gap-2">
+        {group.items.map((item) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              data-item={item.id}
+              aria-current={item.id === openId ? "true" : undefined}
+              onClick={() => onOpen(item.id)}
+              className="pressable flex w-full flex-col items-start gap-1 corner bg-muted p-5 text-left wrap-anywhere transition-state hover:bg-muted-strong aria-[current=true]:bg-brand-soft aria-[current=true]:[--ink-soft:var(--ink)]"
+            >
+              <span className="flex w-full flex-wrap items-baseline justify-between gap-x-3">
+                <span className="text-strong">{item.title}</span>
+                <span className="text-small text-ink-soft tabular-nums">{item.when}</span>
+              </span>
+              <span className="text-small text-ink-soft">{item.subtitle}</span>
+              {item.marks?.map((mark) => <StatusChip key={mark.label} {...mark} />)}
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

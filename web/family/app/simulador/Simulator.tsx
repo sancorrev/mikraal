@@ -21,6 +21,7 @@ const FAMILY_LABELS: Record<FamilyName, string> = {
   "al-dia": "Todo al día",
   "muchos-pendientes": "Muchos pendientes",
   "area-caida": "Un área sin cargar",
+  "documentos-sin-cargar": "Documentos sin cargar",
   "sin-permiso": "Sin permiso para firmar",
   "firmar-varios": "Firmar por los dos",
   "documento-al-dia": "Documento al día",
@@ -28,7 +29,11 @@ const FAMILY_LABELS: Record<FamilyName, string> = {
   caducado: "Tarjeta caducada",
   "caducado-en-revision": "Caducada y otra en revisión",
   invitacion: "Con una invitación",
+  "invitacion-titular": "Invitación a llevar su ficha",
+  "invitacion-otro-grupo": "Con grupo e invitación a otro",
   "varios-grupos": "En dos grupos",
+  titular: "Lleva su propia ficha",
+  "titular-con-hijos": "Su ficha y la de sus hijos",
 };
 
 /** A tool for trying the screens, in Spanish because only the team sees it. Not a designed screen. */

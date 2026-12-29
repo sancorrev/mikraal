@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { PersonaId, Scenario } from "../lib/fake/simulation";
-import { open, SAMPLES, simulate } from "./helpers";
+import { open, recordRequests, SAMPLES, simulate, waiting } from "./helpers";
 
 const SEEN: Record<PersonaId, string[]> = {
   "group-coordinator": ["Solicitudes", "Censo", "Familias", "Documentos", "Comunicación", "Ajustes del grupo"],
@@ -15,18 +15,27 @@ for (const [persona, destinations] of Object.entries(SEEN) as [PersonaId, string
     await simulate(page, { persona });
     await page.goto(`${SAMPLES}/censo`);
     const links = page.getByRole("navigation", { name: "Principal" }).getByRole("link");
-    await expect(links).toHaveText(destinations);
+    // Next to the name there may be how many wait.
+    await expect(links).toHaveText(destinations.map((name) => new RegExp(`^${name}`)));
     for (const link of await links.all()) {
       expect((await page.request.get((await link.getAttribute("href"))!)).status()).toBe(200);
     }
   });
 }
 
-test("the application offers no destination until one has a screen", async ({ page }) => {
-  await open(page, "inicio");
+test("the application only offers what has a screen", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/solicitudes\/inscripciones$/);
   await expect(page.getByText("Brezo 214")).toBeVisible();
   await expect(page.getByText("Ronda 2026–27")).toBeVisible();
   await expect(page.getByText("Marta Ibáñez")).toBeVisible();
+  const links = page.getByRole("navigation", { name: "Principal" }).getByRole("link");
+  await expect(links).toHaveText([/^Solicitudes/]);
+  await expect(links).toHaveAccessibleName(/10 por decidir/);
+});
+
+test("whoever has nothing to do here yet is told so, with no menu", async ({ page }) => {
+  await open(page, "inicio");
   await expect(page.getByRole("navigation", { name: "Principal" })).toHaveCount(0);
 });
 
@@ -71,20 +80,34 @@ test("the first stop of the keyboard skips to the content", async ({ page }) => 
   await expect(trail.getByRole("listitem")).toHaveText([/Documentos/, "Documento de identidad"]);
 });
 
-test("the bell says how many there are, and what they are", async ({ page }) => {
+test("the bell says how many there are, what they are, and leads to what can be answered here", async ({ page }) => {
   await open(page, "censo");
-  await page.getByRole("button", { name: "Pendiente de tu decisión: 9" }).press("Enter");
+  await page.getByRole("button", { name: "Pendiente de tu decisión: 11" }).press("Enter");
   const panel = page.getByRole("dialog", { name: "Pendiente de tu decisión" });
-  await expect(panel.getByRole("listitem")).toHaveText([/Inscripciones.*mié 28 oct.*5/, /Documentos.*3/, /Cambios de datos.*1/]);
+  await expect(panel.getByRole("listitem")).toHaveText([/Inscripciones.*5/, /Lista de espera.*2/, /Documentos.*3/, /Cambios de datos.*1/]);
+  await expect(panel.getByRole("link")).toHaveCount(3);
+  await expect(panel.getByRole("listitem").last()).toContainText("Aún no se puede responder desde aquí");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /Pendiente/ })).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await panel.getByRole("link", { name: /Documentos/ }).press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Documentos" })).toBeVisible();
+  await expect(panel).toBeHidden();
+});
+
+test("the menu and the bell ask for what is pending only once", async ({ page }) => {
+  const count = recordRequests(page);
+  await open(page, "inscripciones");
+  await page.getByRole("link", { name: /^Documentos/ }).click();
+  await expect(waiting(page, "Lucía Herrero")).toBeVisible();
+  expect(count(/kraal\/summary/)).toBe(1);
+  expect(count(/kraal\/workspace/)).toBe(1);
 });
 
 const PROBLEMS: [Scenario, string, boolean][] = [
   ["error", "Algo ha fallado por nuestra parte.", true],
   ["offline", "No hay conexión.", true],
-  ["no-group", "Con esta cuenta no gestionas ningún grupo.", true],
-  ["signed-out", "Tu sesión ha terminado.", false],
 ];
 for (const [scenario, text, canRetry] of PROBLEMS) {
   test(`${scenario}: it says what happens, and shows neither navigation nor content`, async ({ page }) => {
@@ -111,12 +134,12 @@ test("without a connection it says so, and loads by itself when it comes back", 
   await page.goto("/simulador");
   await page.getByRole("link", { name: "Abrir la web" }).waitFor();
   await page.route("**/fake/v1/**", (route) => route.abort("internetdisconnected"));
-  await page.goto("/");
+  await page.goto("/solicitudes/documentos");
   await expect(page.getByText("Sin conexión", { exact: true })).toBeVisible({ timeout: 10_000 });
   await page.unroute("**/fake/v1/**");
   await context.setOffline(true);
   await context.setOffline(false);
-  await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible();
+  await expect(waiting(page, "Lucía Herrero")).toBeVisible();
 });
 
 test("while it loads it says so", async ({ page }) => {

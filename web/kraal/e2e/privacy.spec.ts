@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open, SCREEN_NAMES, SCREENS } from "./helpers";
+import { open, SCREEN_NAMES, SCREENS, waiting } from "./helpers";
 
 test("no page or answer can be kept in a cache", async ({ request }) => {
   for (const path of [...SCREEN_NAMES.map((n) => SCREENS[n].path), "/fake/v1/accounts/me", "/fake/v1/kraal/summary"]) {
@@ -28,5 +28,31 @@ test("nothing personal stays in the browser or in the addresses, and nothing goe
   for (const url of [...urls, page.url()]) {
     expect(new URL(url).origin).toBe(new URL(baseURL!).origin);
     expect(decodeURIComponent(url)).not.toMatch(/Lucía|Herrero|Marta|Ibáñez|example\.com|Motivo/i);
+  }
+});
+
+test("reviewing for real keeps nothing either: not in the browser, the addresses or the title of the tab", async ({ page, baseURL }) => {
+  const urls: string[] = [];
+  page.on("request", (r) => urls.push(r.url()));
+  await open(page, "documentos");
+  await waiting(page, "Lucía Herrero").click();
+  await page.getByRole("button", { name: "Ver tarjeta.pdf" }).click();
+  await expect(page.getByRole("img", { name: "Página 1 de tarjeta.pdf" })).toBeVisible();
+  await page.getByRole("button", { name: "Rechazar" }).click();
+  await page.getByRole("textbox", { name: "Motivo" }).fill("Motivo de prueba");
+  await page.getByRole("button", { name: "Rechazar documento" }).click();
+  await expect(page.getByText(/^Rechazado/)).toBeVisible();
+
+  const kept = await page.evaluate(async () => ({
+    local: localStorage.length,
+    session: sessionStorage.length,
+    databases: (await indexedDB.databases()).length,
+    caches: (await caches.keys()).length,
+  }));
+  expect(kept).toEqual({ local: 0, session: 0, databases: 0, caches: 0 });
+  expect(await page.title()).not.toMatch(/Lucía|Herrero|Tarjeta/);
+  for (const url of [...urls.filter((one) => !one.startsWith("blob:")), page.url()]) {
+    expect(new URL(url).origin).toBe(new URL(baseURL!).origin);
+    expect(decodeURIComponent(url)).not.toMatch(/Lucía|Herrero|Marta|tarjeta|Motivo/i);
   }
 });

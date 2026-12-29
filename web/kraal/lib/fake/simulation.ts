@@ -1,5 +1,17 @@
 /** How the fake data behaves, chosen at /simulador and kept in cookies with no personal data. */
-export const SCENARIOS = ["normal", "slow", "error", "offline", "signed-out", "no-second-factor", "no-group"] as const;
+export const SCENARIOS = [
+  "normal",
+  "slow",
+  "error",
+  "offline",
+  "signed-out",
+  "session-ended",
+  "no-second-factor",
+  "family-account",
+  "several-groups",
+  /** Another person decides everything just before. */
+  "overtaken",
+] as const;
 export type Scenario = (typeof SCENARIOS)[number];
 export const SCENARIO_COOKIE = "mikraal-kraal-scenario";
 

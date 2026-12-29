@@ -1,12 +1,11 @@
 import type { AccessNeed } from "@/lib/api/access-need";
+import { SignInButton } from "./SignInButton";
+import { SignOutButton } from "./SignOutButton";
 
 /**
- * Where getting in will be plugged in: the way to the identity provider, for a new session or for the second
- * factor. Every screen that finds the session over ends up here, so nothing else has to change.
- *
- * It draws nothing yet on purpose: the access of the kraal (session in a cookie, second factor) is built apart,
- * and a button that goes nowhere would be worse than none.
+ * What to do when the server says something is missing to get in. A session without its second factor has to be
+ * opened again: it is closed first, and the way in is what comes next.
  */
-export function AccessAction(_: { need: AccessNeed }): React.ReactNode {
-  return null;
+export function AccessAction({ need }: { need: AccessNeed }) {
+  return need === "sign-in" ? <SignInButton /> : <SignOutButton scope="here" variant="primary" size="lg" />;
 }

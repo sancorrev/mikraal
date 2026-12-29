@@ -135,6 +135,16 @@ export function saveDetails(s: Session, body: Record<string, unknown>): Locale {
   return language;
 }
 
+/** changeMyData: only the fields sent. */
+export function changeAccount(id: string | undefined, body: Record<string, unknown>) {
+  const s = requireVerified(id);
+  const account = memory.accounts.get(s.email ?? "");
+  if (!account) throw new Problem(401, "unauthenticated");
+  const { name, surnames, phone, language } = account;
+  saveDetails(s, { name, surnames, phone, language, ...body });
+  return { ...account, dataComplete: complete(account), version: 1 };
+}
+
 /** Searching and enrolling need an account with the email verified, as in the contract. */
 export function requireVerified(id: string | undefined): Session {
   const s = id ? memory.sessions.get(id) : undefined;

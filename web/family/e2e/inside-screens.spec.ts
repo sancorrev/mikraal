@@ -1,17 +1,16 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
-import type { FamilyName } from "../lib/fake/family/names";
+import { expect, test, type Page } from "@playwright/test";
 import { sentApplication, SERGIO } from "./application-helpers";
 import { setScenario } from "./account-helpers";
 import {
-  addPages, documentPlace, documents, GROUP_RULES, HEALTH_CARD, IDENTITY, IMAGE_RIGHTS, inside, MARIO, noViolations, NORA, photo, smallTargets,
+  addPages, documentPlace, documents, GROUP_RULES, HEALTH_CARD, IDENTITY, IMAGE_RIGHTS, inside, MARIO, noViolations, NORA, photo,
 } from "./inside-helpers";
-import { cutTexts, settle } from "./screen-checks";
+import { settle } from "./screen-checks";
+import { heading, shoot, type Shown } from "./shown";
 
-// 15 to 19 and 24 to 26 with the example data of docs/diseno/app/propuestas, as regression references. Each one also has
+// 15 to 19 and 24 to 26 (20 to 23 are in family-screens.spec.ts) with the example data of docs/diseno/app/propuestas, as regression references. Each one also has
 // to pass axe, have targets of 48, and hold with text at 200 %.
 test.use({ timezoneId: "Europe/Madrid" });
 
-const heading = (page: Page, name: string | RegExp) => expect(page.getByRole("heading", { name }).first()).toBeVisible();
 const chooseBoth = async (page: Page) => {
   const nora = page.getByRole("radiogroup", { name: "Respuesta para Nora" });
   const mario = page.getByRole("radiogroup", { name: "Respuesta para Mario" });
@@ -24,17 +23,6 @@ const cardPages = async (page: Page) => {
   await page.getByLabel("Caduca el").fill("2028-06-30");
 };
 
-interface Shown {
-  family: FamilyName;
-  at: string;
-  ready: string | RegExp;
-  then?: (page: Page) => Promise<void>;
-  /** The screenshot is of something still on its way. */
-  halfway?: boolean;
-  /** What says the present time, which no reference can hold. */
-  now?: (page: Page) => Locator[];
-  as?: { name: string; surnames: string };
-}
 const screens: Record<string, Shown> = {
   "15a-inicio": { family: "familia", at: "/inicio", ready: "Hola, Carla" },
   "15a-al-dia": { family: "al-dia", at: "/inicio", ready: "Hola, Carla" },
@@ -42,8 +30,6 @@ const screens: Record<string, Shown> = {
   "15a-muchos": { family: "muchos-pendientes", at: "/inicio", ready: "Hola, Carla" },
   "26-sin-grupo": { family: "sin-grupo", at: "/inicio", ready: "Hola, Carla" },
   "26-invitacion": { family: "invitacion", at: "/inicio", ready: "Hola, Sergio", as: SERGIO },
-  "20-familia": { family: "familia", at: "/familia", ready: "Tu familia", then: (page) => expect(page.getByText("Mario")).toBeVisible() },
-  "20-sin-permiso": { family: "sin-permiso", at: "/familia", ready: "Mario", as: SERGIO },
   "16-ficha": { family: "familia", at: `/familia/${NORA}`, ready: "Quién cuida de Nora", then: (page) => expect(page.getByText("3 de 4 al día")).toBeVisible() },
   "17-documentos": { family: "familia", at: documents(NORA), ready: "Documentos de Nora" },
   "17-documentos-mario": { family: "familia", at: documents(MARIO), ready: "Documentos de Mario" },
@@ -99,41 +85,11 @@ const screens: Record<string, Shown> = {
     },
   },
   "25-normas": { family: "firmar-varios", at: `/firmar/${GROUP_RULES}/${NORA}/${MARIO}`, ready: "¿Por quién firmas?" },
-  "23-elegir-grupo": { family: "varios-grupos", at: "/inicio", ready: "¿Qué grupo abrimos?" },
   "entregar-de-quien": { family: "firmar-varios", at: `/entregar/${IDENTITY}/${NORA}/${MARIO}`, ready: "¿De quién?" },
   "pronto-salud": { family: "familia", at: "/pronto/salud", ready: "Pronto, aquí" },
 };
 
-async function open(page: Page, { family, at, ready, then, halfway, as }: Shown) {
-  await inside(page, family, as);
-  await page.goto(at);
-  await heading(page, ready);
-  await then?.(page);
-  await settle(page, { halfway });
-}
-
-for (const [name, shown] of Object.entries(screens)) {
-  for (const [size, viewport] of [["390", { width: 390, height: 844 }], ["360", { width: 360, height: 740 }]] as const) {
-    test(`${name} at ${size}`, async ({ page }) => {
-      await page.setViewportSize(viewport);
-      await open(page, shown);
-      await expect(page).toHaveScreenshot(`${name}-${size}.png`, { mask: shown.now?.(page) });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
-      expect(await smallTargets(page)).toEqual([]);
-      expect(await cutTexts(page)).toEqual([]);
-      if (size === "390") await noViolations(page);
-    });
-  }
-
-  test(`${name} with text at 200 %`, async ({ page }) => {
-    await open(page, shown);
-    await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
-    await settle(page, shown);
-    await expect(page).toHaveScreenshot(`${name}-letra-200.png`, { mask: shown.now?.(page) });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-    expect(await cutTexts(page)).toEqual([]);
-  });
-}
+for (const [name, shown] of Object.entries(screens)) shoot(name, shown);
 
 test("26 · with an application sent", async ({ page }) => {
   await inside(page, "sin-grupo");

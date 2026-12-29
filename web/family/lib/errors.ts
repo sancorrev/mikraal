@@ -22,3 +22,6 @@ export function errorMessage(error: unknown): MessageKey {
 }
 
 export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+
+/** As the phone of DataChange in the contract. */
+export const isPhone = (v: string) => /^\+?[0-9 ]{9,20}$/.test(v);

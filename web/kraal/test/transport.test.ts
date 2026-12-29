@@ -69,6 +69,11 @@ describe("transport", () => {
     expect((await failure(transport(send)(new Request(URL_, { method: "POST" })))).code).toBe("timeout");
   });
 
+  it("gives up by itself, although whoever sends pays no attention to the signal", async () => {
+    const send: Send = () => new Promise(() => {});
+    expect((await failure(transport(send)(new Request(URL_, { method: "POST" })))).code).toBe("timeout");
+  });
+
   it("lets a cancellation through, and does not repeat it", async () => {
     const controller = new AbortController();
     const send = vi.fn<Send>(async () => {

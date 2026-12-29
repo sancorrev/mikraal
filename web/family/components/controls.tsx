@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type InputHTMLAttributes, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { Icon } from "./ui";
 import s from "./ui.module.css";
 
@@ -73,7 +73,7 @@ export function PasswordField(
   );
 }
 
-export function Option(props: { label: string; checked: boolean; onSelect: () => void; tabIndex?: number; lang?: string; className?: string }) {
+export function Option(props: { label: ReactNode; checked: boolean; onSelect: () => void; tabIndex?: number; lang?: string; className?: string }) {
   return (
     <button
       type="button"
@@ -100,7 +100,7 @@ export function OptionGroup<T extends string>(props: {
   /** Another look for the group and its options, as the person selector of the home. */
   className?: string;
   optionClassName?: string;
-  options: readonly { value: T; label: string; lang?: string }[];
+  options: readonly { value: T; label: ReactNode; lang?: string }[];
   value?: T;
   onChange: (value: T) => void;
 }) {

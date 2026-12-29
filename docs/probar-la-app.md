@@ -58,7 +58,7 @@ Abre <http://localhost:3000>.
 - **Crear cuenta:** el código del correo es siempre `482913`.
 - <http://localhost:3000/simulador>: que el servidor vaya lento, falle o se quede sin conexión.
 - **Dentro de la app:** entra con Carla y verás el inicio con lo pendiente de Nora y Mario. En `/simulador`, «Familia» elige otra
-  situación (al día, un documento caducado, sin permiso, varios grupos, una invitación…) y te lleva al inicio.
+  situación (al día, un documento caducado, sin permiso, varios grupos, una invitación, tu propia ficha…) y te lleva al inicio.
 - <http://localhost:3000/galeria>: todos los componentes.
 
 Para parar, `Ctrl + C`.
@@ -118,7 +118,7 @@ Para comprobar que ha llegado al grupo, desde la raíz:
 docker compose -f infra/local/compose.yml --env-file .env exec postgres psql -U postgres -d mikraal -c "select name, status, submitted_at from groups.enrollment_application order by submitted_at desc nulls last limit 5"
 ```
 
-La tuya sale con `submitted`. Todavía no hay pantalla para que el grupo la admita.
+La tuya sale con `submitted`. Para admitirla, entra en la [web del kraal](#web-del-kraal-responder-a-las-familias).
 
 ### 4. Entrar con una familia que ya está en un grupo
 
@@ -134,8 +134,9 @@ Pulsa **Ya tengo cuenta**. La contraseña de todas es la que pone en `SEED_PASSW
 Con Ana puedes ver el inicio y las fichas de Lucía y Mario, entregar un documento, retirar el envío, y leer y firmar. Si al
 enviar un documento sale siempre «Falta por subir una foto», actualiza el proyecto y repite `make up`.
 
-Las cuentas del kraal (Marta, Pablo, Irene…) piden además un código de un solo uso, y su web aún no tiene pantalla de
-entrada: no las necesitas para probar la app.
+Con Sofía ves «Mi ficha»: sus documentos y quién puede actuar por ella.
+
+Las cuentas del kraal (Marta, Pablo, Irene…) son para la [web del kraal](#web-del-kraal-responder-a-las-familias).
 
 Una vez dentro, la sesión dura **30 días**, uses la app o no. Puedes cerrarla antes, aquí o en todos los dispositivos.
 
@@ -145,22 +146,75 @@ Una vez dentro, la sesión dura **30 días**, uses la app o no. Puedes cerrarla 
 |---|---|
 | Crear cuenta, entrar y cerrar sesión, aquí o en todos los dispositivos | Cambios de datos, ficha de salud, renovación y avisos: el inicio lleva a una pantalla que lo dice |
 | Buscar grupo y pedir plaza para un hijo | «Para mí», «Ya estoy dentro» y escanear el QR |
-| Cerrar la app a mitad y seguir donde estabas | Aceptar una invitación |
-| Inicio con lo pendiente, ficha de cada hijo y sus documentos | Que el grupo responda desde su web |
+| Cerrar la app a mitad y seguir donde estabas | Cambiar la contraseña desde la app |
+| Inicio con lo pendiente, ficha de cada hijo y sus documentos | |
 | Entregar un documento, verlo en revisión y retirarlo | |
 | Leer y firmar por uno o varios hijos, y descargar la copia | |
+| Cambiar tus datos y el idioma | |
+| Aceptar o rechazar una invitación, y cambiar de grupo | Abrir la invitación desde el enlace del correo |
+| Llevar tu propia ficha y decidir quién actúa por ti | |
+| **Kraal:** entrar, admitir, poner en espera o rechazar inscripciones, y revisar documentos | **Kraal:** todo lo demás (censo, familias, salud, cambios de datos, avisos…) |
 
-## Ver la web del kraal
+## Web del kraal: responder a las familias
 
-Solo su base, con datos inventados. Desde `web/`:
+Es otra web, para el equipo del grupo. Funciona a la vez que la app.
+
+### Entrar, con el backend de verdad
+
+Con los servicios arrancados (`make up` y `make seed`, como arriba), abre una terminal nueva en la raíz del proyecto:
+
+```bash
+cd web
+```
+
+```bash
+MIKRAAL_DATA=api MIKRAAL_API_URL=http://localhost:8080 pnpm dev:kraal
+```
+
+1. Abre <http://localhost:3001> y pulsa **Entrar**. Mejor en otro navegador, o en una ventana de incógnito, si tienes abierta
+   la app de familias: las dos comparten la entrada, y cerrar una sesión cierra la otra.
+2. Escribe un correo de la tabla y la contraseña, que es la que pone en `SEED_PASSWORD`, en el archivo `.env`.
+3. Te pide un **código de 6 cifras**. En la vida real lo da una aplicación del móvil. Aquí lo da esta orden, en otra terminal,
+   desde la carpeta `web`:
+
+```bash
+pnpm -s code:kraal
+```
+
+Sale solo el número. Cambia cada 30 segundos: si no lo acepta, repite la orden y escribe el nuevo.
+
+| Correo | Quién es | Qué puede responder |
+|---|---|---|
+| `marta.gil@example.com` | Coordina el grupo Brezo 214 | Todo |
+| `irene.molina@example.com` | Coordina la Tropa | Inscripciones y tarjetas sanitarias de la Tropa |
+| `pablo.ruiz@example.com` | Secretaría | Documentos administrativos, no inscripciones |
+| `elena.soto@example.com` | Tesorería | Nada todavía |
+| `tomas.rivero@example.com` | Coordina el grupo Drago 77, en Canarias | Todo lo de su grupo |
+
+Con la cuenta de una familia (`ana.campos@example.com`) verás que esta web no es para ella.
+
+La sesión se cierra sola tras **2 horas** sin usarla, o **10** desde que entraste.
+
+### Un recorrido completo
+
+1. En la **app** (<http://localhost:3000>), pide plaza en Brezo para un hijo, como en el paso 3 de arriba.
+2. En la **web del kraal**, entra con Marta. En **Solicitudes**, abre la inscripción y pulsa **Admitir**. Elige qué puede hacer
+   cada tutor.
+3. En la app, vuelve al inicio: ya sale tu hijo. Entrega su tarjeta sanitaria.
+4. En la web del kraal, **Documentos**: ábrelo, mira el archivo y recházalo con un motivo. En la app verás el motivo y podrás
+   enviarlo otra vez.
+
+### Solo las pantallas, con datos inventados
+
+Desde `web/`, sin Docker:
 
 ```bash
 pnpm dev:kraal
 ```
 
-- <http://localhost:3001/galeria/marco/censo>: el menú y una tabla de ejemplo.
+- <http://localhost:3001>: entra directamente, con solicitudes inventadas que puedes responder.
+- <http://localhost:3001/simulador>: cambiar de cargo, o que el servidor falle, cierre la sesión o alguien se adelante.
 - <http://localhost:3001/galeria>: los componentes.
-- <http://localhost:3001/simulador>: cambiar de cargo y ver qué cambia.
 
 ## Si ya lo tenías montado
 
@@ -222,7 +276,7 @@ de acceso, y ya no podrás entrar con ellas. Las de la tabla de arriba sí vuelv
 | Qué pasa | Qué hacer |
 |---|---|
 | `KEYCLOAK_APP_SECRET` o `KEYCLOAK_KRAAL_SECRET`, `is missing a value` | Tu `.env` es de antes de que hicieran falta. Copia de `.env.example` a tu `.env` la línea que nombra el mensaje y repite `make up` |
-| `port is already allocated` o `EADDRINUSE` | Otro programa usa ese puerto. Hacen falta libres 3000, 5432, 8080, 8082, 8180, 8025, 1025, 9000 y 9001 |
+| `port is already allocated` o `EADDRINUSE` | Otro programa usa ese puerto. Hacen falta libres 3000, 3001 (la web del kraal), 5432, 8080, 8082, 8180, 8025, 1025, 9000 y 9001 |
 | `Cannot connect to the Docker daemon` | Docker no está abierto |
 | La app dice «Ahora mismo no podemos hacerlo» o «Algo ha fallado por nuestra parte» | Mira si <http://localhost:8080/health> responde. Si no, `make up` |
 | «Crear cuenta» no lleva a la página de acceso, sino a una de la app | Está con datos inventados: arráncala con las dos variables `MIKRAAL_…` |
@@ -232,6 +286,8 @@ de acceso, y ya no podrás entrar con ellas. Las de la tabla de arriba sí vuelv
 | No llega ningún correo | Hay un límite de cinco por hora para cada dirección. Usa otra, o vuelve a crear Keycloak con la orden de debajo de esta tabla |
 | Te pide entrar otra vez antes de 30 días | La sesión dura 30 días desde que entras. Si acaba antes, tu Keycloak es de antes de fijar esa duración o se ha vuelto a crear desde que entraste. Lo primero se arregla volviéndolo a crear, con la orden de debajo de esta tabla |
 | Un documento no se sube desde la app | Tu almacén es de antes de admitirlo: repite `make up`. La dirección tiene que ser `http://localhost:3000` |
+| La web del kraal no acepta el código | Caduca en segundos: repite `pnpm -s code:kraal`. Si falla siempre, mira que el reloj de tu ordenador esté en hora |
+| La web del kraal entra sin pedir nada | Está con datos inventados: arráncala con las dos variables `MIKRAAL_…` |
 | No sabes qué le pasa al backend | `make logs` enseña lo que va diciendo |
 
 Para volver a crear Keycloak, desde la raíz. Se pierden las cuentas que hayas creado a mano; las de la tabla vuelven:
@@ -244,3 +300,4 @@ docker compose -f infra/local/compose.yml --env-file .env up -d --force-recreate
 
 No hace falta para probar la app. Desde la raíz, con los servicios arrancados: `make test` (backend) y `make bruno` (la API
 entera). Desde `web/`: `pnpm test` y `pnpm e2e:real`, que necesita el puerto 3000 libre.
+De la web del kraal: `pnpm e2e:kraal` y `pnpm e2e:kraal:real`, que necesita libre el 3001. No pases los dos `:real` a la vez.

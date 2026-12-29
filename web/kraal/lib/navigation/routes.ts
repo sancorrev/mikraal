@@ -1,4 +1,4 @@
 import type { Routes } from "./destinations";
 
 /** The destinations with a screen. Each package adds here the ones it builds, and nothing else has to change. */
-export const ROUTES: Routes = {};
+export const ROUTES: Routes = { applications: "/solicitudes" };

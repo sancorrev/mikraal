@@ -2,28 +2,18 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LANGUAGE_NAMES } from "@mikraal/common/i18n/es-ES";
-import { LOCALES, type Locale, type MessageKey } from "@mikraal/common/i18n";
+import type { Locale, MessageKey } from "@mikraal/common/i18n";
 import { Checkbox, Field, OptionGroup } from "@/components/controls";
 import { LegalLinks } from "@/components/LegalLinks";
 import { useLocale, useT } from "@/components/Locale";
 import { Screen } from "@/components/Screen";
 import { Button, Headline, Notice, SquareLink, StepBar, Subtitle } from "@/components/ui";
 import { access, type CurrentTerms } from "@/lib/access";
-import { errorMessage } from "@/lib/errors";
+import { errorMessage, isPhone } from "@/lib/errors";
 import { ApiError } from "@/lib/http";
-import { LOCALE_COOKIE } from "@/lib/locale";
+import { applyLanguage, LANGUAGE_OPTIONS } from "@/lib/language";
 import { useAccessState } from "@/lib/useAccessState";
 import s from "../../account.module.css";
-
-const LANG_ATTR: Record<Locale, string> = { "es-ES": "es", "ca-ES": "ca", "ca-ES-valencia": "ca-valencia", "eu-ES": "eu" };
-const OPTIONS = LOCALES.map((l) => ({ value: l, label: LANGUAGE_NAMES[l], lang: LANG_ATTR[l] }));
-
-/** Sets the app language at once: the next render already uses it. */
-function applyLanguage(locale: Locale) {
-  const secure = location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `${LOCALE_COOKIE}=${locale}; Path=/; Max-Age=${60 * 60 * 24 * 400}; SameSite=Lax${secure}`;
-}
 
 type Errors = Partial<Record<"name" | "surnames" | "phone", MessageKey>>;
 
@@ -72,7 +62,7 @@ export function Details() {
     const next: Errors = {
       name: name.trim() ? undefined : "errors.required",
       surnames: surnames.trim() ? undefined : "errors.required",
-      phone: cleanPhone && !/^\+?[0-9 ]{9,20}$/.test(cleanPhone) ? "details.phoneInvalid" : undefined,
+      phone: cleanPhone && !isPhone(cleanPhone) ? "details.phoneInvalid" : undefined,
     };
     setErrors(next);
     setError(undefined);
@@ -133,7 +123,7 @@ export function Details() {
       </div>
       <div>
         <span id="language-label" className={s.label}>{t("details.language")}</span>
-        <OptionGroup labelledBy="language-label" options={OPTIONS} value={language} onChange={chooseLanguage} />
+        <OptionGroup labelledBy="language-label" options={LANGUAGE_OPTIONS} value={language} onChange={chooseLanguage} />
       </div>
       {signup && (
         <>

@@ -11,6 +11,7 @@ family/public/icons/
 family/test-results/
 family/playwright-report/
 kraal/public/brand/
+kraal/public/pdf/
 kraal/lib/api/generated/
 kraal/test-results/
 kraal/playwright-report/

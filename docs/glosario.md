@@ -146,6 +146,11 @@ aquí antes de usarlo.
 | destino (del menú de la web del kraal) | destination | `applications`, `roster`, `families`, `documents`, `communication`, `activities`, `payments`, `settings` |
 | ruta (de la barra superior) | trail | |
 | bandeja de revisión (componente) | review tray | `ReviewTray` |
+| cola que se atiende una a una (web) | queue | `useQueue`: la abierta, lo que queda y lo que se acaba de resolver |
+| se ha adelantado otra persona | overtaken | `Overtaken`: ya estaba resuelto al enviar la decisión |
+| plazas ocupadas de una sección | occupancy | `SectionOccupancy` en el contrato, `Occupancy` en la web |
+| visor de archivos | file viewer | `FileViewer` |
+| puerta (lo que se ve sin sesión) | door / session gate | `Door`, `SessionGate` |
 | resumen (web del kraal) | summary | `/v1/kraal/summary` (parte 2 del paquete 09) |
 | área del resumen / lista de espera / peticiones de vínculo | summary area / waitlist / link requests | `areas[].key`: `enrollments`, `waitlist`, `link-requests`, `documents`, `health`, `data-changes` |
 | cola de revisión (lo que espera una decisión) | review queue | Interfaz `ReviewQueueProvider` en `platform/pending`; `count`, `oldestSince`, `inbox` (bandeja y filtro) |

@@ -16,7 +16,9 @@
     "typecheck": "pnpm generate && pnpm -r typecheck",
     "dev:kraal": "pnpm generate && MIKRAAL_DEPLOYMENT=local pnpm --filter @mikraal/kraal dev",
     "build:kraal": "pnpm generate && MIKRAAL_DEPLOYMENT=local pnpm --filter @mikraal/kraal build",
+    "code:kraal": "node --env-file=../.env --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --input-type=module -e \"import { totp } from './e2e-support/totp.ts'; console.log(totp(process.env.SEED_TOTP))\"",
     "start:kraal": "pnpm --filter @mikraal/kraal start",
-    "e2e:kraal": "pnpm generate && pnpm --filter @mikraal/kraal e2e"
+    "e2e:kraal": "pnpm generate && pnpm --filter @mikraal/kraal e2e",
+    "e2e:kraal:real": "pnpm generate && pnpm --filter @mikraal/kraal e2e:real"
   }
 }

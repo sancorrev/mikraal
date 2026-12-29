@@ -20,6 +20,28 @@ const pause = (ms: number, signal: AbortSignal) =>
 const browserIsOnline = () => typeof navigator === "undefined" || navigator.onLine !== false;
 
 /**
+ * A signal for one attempt, that stops when the person cancels or the time runs out, also while the answer is being
+ * read. `stopped` fails then. By hand, and not with `AbortSignal.any`: Node can lose those signals when it frees memory,
+ * and the request would never give up.
+ */
+function limited(cancellation: AbortSignal, timeoutMs: number) {
+  const controller = new AbortController();
+  const { signal } = controller;
+  let hasRunOut = false;
+  const cancel = () => controller.abort(cancellation.reason);
+  const stopped = new Promise<never>((_, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason as Error), { once: true });
+  });
+  if (cancellation.aborted) cancel();
+  else cancellation.addEventListener("abort", cancel, { once: true });
+  setTimeout(() => {
+    hasRunOut = !signal.aborted;
+    controller.abort(new DOMException("The time ran out", "TimeoutError"));
+  }, timeoutMs);
+  return { signal, stopped, hasRunOut: () => hasRunOut };
+}
+
+/**
  * Sends a request with a time limit, repeats it only where that is safe, and turns every failure into an
  * `ApiError`. If whoever asked cancels, the cancellation goes through as it is: it is not a failure.
  */
@@ -31,12 +53,12 @@ export function createTransport({
 }: TransportOptions): Send {
   async function attempt(request: Request): Promise<Response> {
     if (!isOnline()) throw new ApiError("offline");
-    const limit = AbortSignal.timeout(timeoutMs);
+    const { signal, hasRunOut, stopped } = limited(request.signal, timeoutMs);
     try {
-      return await send(new Request(request, { signal: AbortSignal.any([request.signal, limit]) }));
+      return await Promise.race([send(new Request(request, { signal })), stopped]);
     } catch (error) {
       if (request.signal.aborted) throw error;
-      throw new ApiError(limit.aborted ? "timeout" : "offline");
+      throw new ApiError(hasRunOut() ? "timeout" : "offline");
     }
   }
 
