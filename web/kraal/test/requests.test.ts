@@ -26,14 +26,14 @@ describe("the parts of the applications", () => {
     generatedAt: "2026-11-02T10:00:00Z",
   });
   it("are those the server says this person decides, also with nothing waiting", () => {
-    const open = openAreas(summary([area("documents", 3), area("enrollments", 0), area("health", 2)]));
+    const open = openAreas(summary([area("documents", 3), area("enrollments", 0), area("link-requests", 2)]));
     expect(open.map(({ key, count }) => [key, count])).toEqual([["enrollments", 0], ["documents", 3]]);
   });
   it("include the ones it could not count, without a number", () => {
     expect(openAreas(summary([], ["documents"]))).toEqual([{ key: "documents", href: "/solicitudes/documentos", count: undefined }]);
   });
   it("count only what has a screen, and nothing is made up before the answer", () => {
-    expect(waitingRequests({ status: "ready", data: summary([area("documents", 3), area("health", 2)]) })).toBe(3);
+    expect(waitingRequests({ status: "ready", data: summary([area("documents", 3), area("link-requests", 2)]) })).toBe(3);
     expect(waitingRequests({ status: "loading" })).toBeUndefined();
   });
 });

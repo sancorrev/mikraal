@@ -6,6 +6,7 @@ export const REQUEST_AREAS = {
   enrollments: "/solicitudes/inscripciones",
   waitlist: "/solicitudes/lista-de-espera",
   documents: "/solicitudes/documentos",
+  health: "/solicitudes/salud",
   "data-changes": "/solicitudes/datos",
 } as const;
 export type RequestArea = keyof typeof REQUEST_AREAS;

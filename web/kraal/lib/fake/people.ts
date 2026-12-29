@@ -7,6 +7,8 @@ interface Reach {
   enrollments?: "all" | readonly string[];
   medical?: "all" | readonly string[];
   administrative?: "all";
+  /** Whose health records they see and review. */
+  health?: "all" | readonly string[];
   /** Whose changes of data they answer. */
   dataChanges?: "all";
   /** Areas with no screen yet: only their number. */
@@ -49,6 +51,7 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
       enrollments: "all",
       medical: "all",
       administrative: "all",
+      health: "all",
       dataChanges: "all",
       others: [
         { key: "link-requests", count: 1, oldestSince: "2026-11-02T20:41:00Z", inbox: { name: "link-requests", filter: {} } },
@@ -61,7 +64,7 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
     email: "nuria.pardo@example.com",
     roles: [{ role: "section_coordinator", section: TROOP }],
     destinations: ["applications", "roster", "documents", "communication"],
-    reach: { enrollments: [TROOP.id], medical: [TROOP.id], others: [] },
+    reach: { enrollments: [TROOP.id], medical: [TROOP.id], health: [TROOP.id], others: [] },
   },
   secretary: {
     name: "Irene",

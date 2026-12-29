@@ -2,6 +2,7 @@ import type { Schemas } from "../api/client";
 import { fakeDataChanges, type FakeDataChange } from "./data-changes";
 import { fakeReviews } from "./documents";
 import { fakeEnrollments, fakeOccupancy } from "./enrollments";
+import { fakeHealthChanges, fakeHealthRecords, type FakeHealthChange, type FakeHealthRecord } from "./health";
 import { fakeMembers, type FakeMember } from "./members";
 import { FAKE_GROUP } from "./people";
 
@@ -12,6 +13,8 @@ export interface World {
   reviews: Schemas["ChangeRequestReview"][];
   members: FakeMember[];
   dataChanges: FakeDataChange[];
+  healthRecords: FakeHealthRecord[];
+  healthChanges: FakeHealthChange[];
   activeGroupId?: string;
   returnTo?: string;
 }
@@ -28,6 +31,8 @@ export function worldOf(id: string): World {
     reviews: fakeReviews(),
     members: fakeMembers(),
     dataChanges: fakeDataChanges(),
+    healthRecords: fakeHealthRecords(),
+    healthChanges: fakeHealthChanges(),
     activeGroupId: FAKE_GROUP.id,
   };
   // The oldest one goes: this is a server for trying things, and it never stops being asked for new ones by the tests.

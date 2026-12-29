@@ -29,7 +29,7 @@ export function FilterChips<Id extends string>({ label, options, value, onChange
             aria-pressed={isChosen}
             onClick={() => onChange(option.id)}
             className={cn(
-              "pressable inline-flex min-h-control items-center gap-2 corner px-4 py-2 text-small-strong transition-state",
+              "pressable inline-flex min-h-control min-w-control items-center justify-center gap-2 corner px-4 py-2 text-small-strong transition-state",
               isChosen ? "bg-brand text-on-brand" : "bg-muted hover:bg-muted-strong",
             )}
           >

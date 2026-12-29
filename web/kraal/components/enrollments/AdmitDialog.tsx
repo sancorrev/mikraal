@@ -5,6 +5,7 @@ import { useId, useRef, useState } from "react";
 import { enrollments } from "@/lib/enrollments";
 import { admissionOf, adultCase, overCapacity, RIGHTS, startingRights, withRight, type RightsByGuardian } from "@/lib/enrollments/admission";
 import type { ApplicantGuardian, Enrollment, Occupancy, Right } from "@/lib/enrollments/types";
+import { relationshipText } from "@/lib/relationship";
 import { CheckboxRow } from "../CheckboxRow";
 import { DecisionForm } from "../review/DecisionForm";
 import { ReviewDialog } from "../review/ReviewDialog";
@@ -12,7 +13,7 @@ import { useTexts } from "../Texts";
 import { Field, FieldLabel } from "../ui/field";
 import { Select } from "../ui/select";
 import type { EnrollmentDecisionProps } from "./decision-props";
-import { placesText, relationshipText } from "./texts";
+import { placesText } from "./texts";
 
 interface AdmitDialogProps extends EnrollmentDecisionProps {
   /** The sections this person may admit into, with their places. */

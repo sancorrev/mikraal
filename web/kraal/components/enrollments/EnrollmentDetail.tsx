@@ -8,6 +8,7 @@ import type { Enrollment, InboxEnrollment, Occupancy } from "@/lib/enrollments/t
 import type { MessageKey } from "@/lib/i18n";
 import { decide } from "@/lib/requests/overtaken";
 import { useResource } from "@/lib/use-resource";
+import { relationshipText } from "@/lib/relationship";
 import { Facts, type Fact } from "../Facts";
 import { useFrame } from "../frame/FrameContext";
 import { Resolved } from "../requests/Resolved";
@@ -20,7 +21,7 @@ import { Button } from "../ui/button";
 import { AdmitDialog } from "./AdmitDialog";
 import { FamilyBlock, KraalOnlyBlock } from "../Audience";
 import { RejectDialog } from "./RejectDialog";
-import { noticeMarks, relationshipText, stateText } from "./texts";
+import { noticeMarks, stateText } from "./texts";
 import { WaitlistDialog } from "./WaitlistDialog";
 
 interface EnrollmentDetailProps {

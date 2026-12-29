@@ -19,12 +19,6 @@ export const noticeMarks = (t: Translate, notices: InboxEnrollment["notices"]): 
 export const placesText = (t: Translate, { taken, capacity }: Occupancy) =>
   capacity === undefined ? t("enrollments.taken", { taken }) : t("enrollments.places", { taken, capacity });
 
-/** The relationship comes as a code; one without words here is not shown as a code. */
-export function relationshipText(t: Translate, relationship: string | undefined): string | undefined {
-  const key = `relationship.${relationship}`;
-  return catalogue.has(key) ? t(key) : undefined;
-}
-
 /** How it is now. The contract does not say who decided it. */
 export function stateText(t: Translate, { status, decidedAt, waitlistedSince }: Enrollment, when: (moment: string) => string): string {
   const at = status === "waitlisted" ? waitlistedSince : decidedAt;

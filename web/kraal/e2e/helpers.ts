@@ -18,6 +18,7 @@ const ALL_SCREENS = {
   inscripciones: { path: "/solicitudes/inscripciones", ready: "Nora Quintana Gil" },
   "lista-de-espera": { path: "/solicitudes/lista-de-espera", ready: "Bruno Vidal Sanz" },
   documentos: { path: "/solicitudes/documentos", ready: "Lucía Herrero" },
+  salud: { path: "/solicitudes/salud", ready: "Lucía Herrero" },
   datos: { path: "/solicitudes/datos", ready: "Lucía Herrero" },
   censo: { path: `${SAMPLES}/censo`, ready: "8 educandos" },
   solicitudes: { path: `${SAMPLES}/solicitudes`, ready: "Carmen Vega" },
@@ -75,3 +76,36 @@ export function recordRequests(page: Page) {
 
 /** One of the people or documents that wait, in the list. */
 export const waiting = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(name) });
+
+/** Words that are only in the invented health records: they are looked for where they must never be. */
+export const HEALTH_WORDS = /Macadamias|Ronchas|Respirolina|Calmazul|Se marea en autobús|celiaquía|Esguince/;
+
+/** Listens from the start to what the page leaves behind, and says where any of the words has been found. */
+export function watchForLeaks(page: Page, words: RegExp) {
+  const said: string[] = [];
+  page.on("console", (message) => said.push(`console: ${message.text()}`));
+  page.on("pageerror", (error) => said.push(`error: ${error.message}`));
+  page.on("request", (request) => said.push(`request: ${decodeURIComponent(request.url())}`));
+  page.on("framenavigated", (frame) => said.push(`address: ${decodeURIComponent(frame.url())}`));
+  return async () => {
+    const kept = await page.evaluate(async () => {
+      const caches_ = await Promise.all(
+        (await caches.keys()).map(async (name) => {
+          const cache = await caches.open(name);
+          return Promise.all((await cache.keys()).map(async (key) => key.url + (await (await cache.match(key))!.text())));
+        }),
+      );
+      return {
+        storage: JSON.stringify([{ ...localStorage }, { ...sessionStorage }]),
+        databases: JSON.stringify(await indexedDB.databases()),
+        caches: caches_.flat().join(),
+        cookies: document.cookie,
+        title: document.title,
+        address: decodeURIComponent(location.href),
+        history: JSON.stringify(history.state),
+        performance: performance.getEntries().map(({ name }) => decodeURIComponent(name)).join(),
+      };
+    });
+    return [...said, ...Object.entries(kept).map(([where, what]) => `${where}: ${what}`)].filter((one) => words.test(one));
+  };
+}
