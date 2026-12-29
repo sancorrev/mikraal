@@ -86,7 +86,6 @@ const screens: Record<string, Shown> = {
   },
   "25-normas": { family: "firmar-varios", at: `/firmar/${GROUP_RULES}/${NORA}/${MARIO}`, ready: "¿Por quién firmas?" },
   "entregar-de-quien": { family: "firmar-varios", at: `/entregar/${IDENTITY}/${NORA}/${MARIO}`, ready: "¿De quién?" },
-  "pronto-renovacion": { family: "familia", at: "/pronto/renovacion", ready: "Pronto, aquí" },
 };
 
 for (const [name, shown] of Object.entries(screens)) shoot(name, shown);

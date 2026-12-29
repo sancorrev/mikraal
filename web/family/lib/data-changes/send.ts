@@ -17,12 +17,19 @@ export interface Target {
 /** Why somebody's change did not arrive. The last two are the server's answer: only it can change them. */
 export type Reason = "offline" | "server" | "not-able" | "wrong";
 
+/** Somebody whose change reached the group, and the request that carries it. */
+export interface Arrived {
+  place: string;
+  name: string;
+  requestId: string;
+}
+
 export type Outcome =
-  | { kind: "sent" }
+  | { kind: "sent"; arrived: Arrived[] }
   /** Somebody else asked for something, or the group answered: nothing of theirs was sent. */
   | { kind: "moved"; now: Record<string, DataChanges> }
-  /** `arrived` and `left` are names. Trying again only sends those left. */
-  | { kind: "failed"; why: Reason; arrived: string[]; left: string[] };
+  /** `left` are names. Trying again only sends those. */
+  | { kind: "failed"; why: Reason; arrived: Arrived[]; left: string[] };
 
 function reasonOf(e: unknown): Reason {
   const { code, status } = e instanceof ApiError ? e : { code: "", status: 500 };
@@ -70,7 +77,7 @@ export async function sendChanges(targets: readonly Target[], api: DataChangesAp
     }
   }
   const left = wanted.filter((w) => !w.there);
-  if (left.length === 0) return { kind: "sent" };
-  const names = (of: readonly Attempt[]) => of.map((w) => w.name);
-  return { kind: "failed", why: stopped ?? left[0]!.why ?? "server", arrived: names(wanted.filter((w) => w.there)), left: names(left) };
+  const arrived = wanted.filter((w) => w.there).map(({ place, name, request }): Arrived => ({ place, name, requestId: request.id }));
+  if (left.length === 0) return { kind: "sent", arrived };
+  return { kind: "failed", why: stopped ?? left[0]!.why ?? "server", arrived, left: left.map((w) => w.name) };
 }

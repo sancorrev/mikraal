@@ -12,7 +12,7 @@ import { Screen, useOnline } from "@/components/Screen";
 import { Button, Icon, Notice, SquareButton, uiStyles } from "@/components/ui";
 import { addressLines, FIELD_TITLE, valueOf, valueText } from "@/lib/data-changes/describe";
 import { FIELDS, inFront, MAX, openRequest, rebased, saysMore, wrongIn } from "@/lib/data-changes/request";
-import type { Reason, Target } from "@/lib/data-changes/send";
+import type { Arrived, Reason, Target } from "@/lib/data-changes/send";
 import type { Address, DataChanges, DataField, MemberData } from "@/lib/data-changes/types";
 import { dayMonth } from "@/lib/dates";
 import { joinNames } from "@/lib/people";
@@ -39,7 +39,7 @@ interface Move {
 }
 
 /** 30 · «¿Qué ha cambiado?»: every datum with what it says now, to write over it. */
-export function DataForm(props: { whose: Whose; loaded: DataChanges; fix?: { field: DataField; value: MemberData }; out: WayOut; onSent: (people: { id: string; name: string }[], isMe: boolean) => void }) {
+export function DataForm(props: { whose: Whose; loaded: DataChanges; fix?: { field: DataField; value: MemberData }; out: WayOut; onArrived: (people: readonly Arrived[]) => void; onSent: () => void }) {
   const { whose, fix, out } = props;
   const t = useT();
   const locale = useLocale();
@@ -99,7 +99,8 @@ export function DataForm(props: { whose: Whose; loaded: DataChanges; fix?: { fie
     const outcome = await send(targets);
     switch (outcome?.kind) {
       case "sent":
-        return props.onSent(targets.filter((x) => x !== targets[0] || saysMore(changes, mine)).map((x) => ({ id: x === targets[0] ? whose.id : x.place, name: x.name })), whose.isMe);
+        props.onArrived(outcome.arrived);
+        return props.onSent();
       case "moved": {
         const { now } = outcome;
         const mineNow = now[whose.place];
@@ -115,7 +116,8 @@ export function DataForm(props: { whose: Whose; loaded: DataChanges; fix?: { fie
       }
       case "failed": {
         const { arrived, left, why } = outcome;
-        if (arrived.length > 0) return setNotices([t(SOME_FAILED[why], { arrived: joinNames(locale, arrived), left: joinNames(locale, left) })]);
+        props.onArrived(arrived);
+        if (arrived.length > 0) return setNotices([t(SOME_FAILED[why], { arrived: joinNames(locale, arrived.map((x) => x.name)), left: joinNames(locale, left) })]);
         return why === "not-able" ? out.leave() : setNotices([t(FAILED[why])]);
       }
     }

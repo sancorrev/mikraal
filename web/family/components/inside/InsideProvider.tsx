@@ -10,6 +10,7 @@ import { ownRecordApi } from "@/lib/me/client";
 import { useAccessState } from "@/lib/useAccessState";
 import { ChooseGroup } from "./ChooseGroup";
 import { HomeLoading } from "./loading";
+import { RenewalMemory } from "./RenewalMemory";
 import { ReviewProvider } from "./ReviewProvider";
 import { Loading, LoadFailed } from "./states";
 
@@ -127,7 +128,7 @@ export function InsideProvider({ children }: { children: ReactNode }) {
   // Another group is another set of data: nothing of the previous one stays on screen.
   return (
     <InsideContext.Provider value={inside}>
-      <div key={inside.group?.id} style={{ display: "contents" }}><ReviewProvider>{children}</ReviewProvider></div>
+      <div key={inside.group?.id} style={{ display: "contents" }}><ReviewProvider><RenewalMemory>{children}</RenewalMemory></ReviewProvider></div>
     </InsideContext.Provider>
   );
 }

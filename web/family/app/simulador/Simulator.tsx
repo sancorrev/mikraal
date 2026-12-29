@@ -50,6 +50,18 @@ const FAMILY_LABELS: Record<FamilyName, string> = {
   "revision-sin-permiso": "Revisión: sin permiso",
   "revision-titular": "Revisión: titular",
   "revision-sin-ficha": "Revisión: salud sin rellenar",
+  "renovacion": "Renovación: por empezar",
+  "renovacion-a-medias": "Renovación: a medias",
+  "renovacion-otro": "Renovación: la empezó el otro tutor",
+  "renovacion-firmas": "Renovación: faltan las firmas",
+  "renovacion-resumen": "Renovación: solo falta terminar",
+  "renovacion-sin-firma": "Renovación: no puede firmar",
+  "renovacion-terminada": "Renovación: terminada",
+  "renovacion-no-continua": "Renovación: no continúan",
+  "renovacion-sin-permiso": "Renovación: sin permiso",
+  "renovacion-cerrada": "Renovación: fuera de plazo",
+  "renovacion-titular": "Renovación: titular",
+  "renovacion-titular-a-medias": "Renovación: titular, a medias",
 };
 
 /** A tool for trying the screens, in Spanish because only the team sees it. Not a designed screen. */

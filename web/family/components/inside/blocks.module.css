@@ -1,4 +1,5 @@
 /* Cards of data, and before and after (27 to 31). Measures from docs/diseno/app/propuestas/fuente/propuestas.css. */
+@layer blocks {
 /* The size of what is read, also on the screens without a bar, which start from a smaller one. */
 .block, .change, .line, .sentText, .plain { font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
 .blocks { display: flex; flex-direction: column; gap: 20px; }
@@ -17,6 +18,8 @@
 .semibold { font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; white-space: pre-line; }
 .close { display: flex; flex-direction: column; gap: 6px; }
 .closer { display: flex; flex-direction: column; gap: 2px; }
+/* A card that asks about what it says (31 and 32). */
+.said { font: 400 0.9375rem/1.4375rem var(--font-inter), system-ui, sans-serif; white-space: pre-line; overflow-wrap: anywhere; }
 .withIcon { display: flex; align-items: center; gap: 10px; }
 .line { display: flex; align-items: flex-start; gap: 10px; }
 .lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
@@ -65,3 +68,4 @@
 /* 30 · What the group approved, with its value under the title and not under the tick. */
 .approved { display: flex; flex-direction: column; gap: 8px; }
 .approvedText { padding-left: 42px; font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; white-space: pre-line; overflow-wrap: anywhere; }
+}

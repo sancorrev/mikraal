@@ -1,4 +1,8 @@
 /* Base of the families app. Colours, spaces and text come from the generated tokens; light only. */
+/* What a screen says wins over the shared pieces, these over the controls and all over the base, whatever order the sheets load in: a route's
+   sheets are merged by the bundler and that order is not guaranteed. A screen's own sheet goes without a layer. */
+@layer base, controls, shared, blocks;
+@layer base {
 *, *::before, *::after { box-sizing: border-box; }
 html { color-scheme: light; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
@@ -13,6 +17,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--color-tinta); outline-offset: 3px; }
 h1, h2, p { margin: 0; }
+}
 
 /* The app is a phone column. From 600 wide it is centred at 430 on grey: there is no desktop design. */
 .app-column {

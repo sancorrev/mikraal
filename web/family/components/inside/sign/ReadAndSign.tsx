@@ -1,43 +1,43 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { MessageKey } from "@mikraal/common/i18n";
 import { LANGUAGE_NAMES } from "@mikraal/common/i18n/es-ES";
 import { AnswerPair } from "@/components/inside/AnswerPair";
-import { CloseLink } from "@/components/inside/CloseLink";
 import { Title } from "@/components/inside/pieces";
 import { Checkbox } from "@/components/controls";
 import { useLocale, useT } from "@/components/Locale";
 import { useOnline } from "@/components/Screen";
 import { Button, Notice } from "@/components/ui";
-import { errorMessage } from "@/lib/errors";
-import { ApiError } from "@/lib/http";
 import { joinNames } from "@/lib/people";
 import { SignatureIds, type Choice } from "@/lib/signatures/attempt";
-import { signaturesApi } from "@/lib/signatures/client";
 import { paragraphs } from "@/lib/signatures/same-text";
-import type { FamilySignature, SignableText } from "@/lib/signatures/types";
+import type { NewSignature, SignableText } from "@/lib/signatures/types";
 import u from "@/components/inside/inside.module.css";
 import s from "./sign.module.css";
 
-/** What was on screen no longer counts: the group published another text, or changed who can sign. */
-const STALE: Partial<Record<string, MessageKey>> = {
-  "text-version-outdated": "sign.changed",
-  "text-mismatch": "sign.changed",
-  "missing-right": "sign.rightLost",
-};
+/** What is shown of a text and of whom it is for: the same for a signature on its own (19 and 25) and in the renewal (32). */
+export type ReadableText = Pick<SignableText, "name" | "answerKind" | "versionId" | "language" | "wording" | "text" | "sha256" | "member" | "canSign" | "whoCanSign">;
+
+/** Why nothing was signed. `again`: the text or the right changed, so what was chosen no longer counts. */
+export type NotSigned = { again: boolean; why?: MessageKey };
 
 /**
  * The text and what is answered to it. Everybody in `texts` has the same text. Nothing comes chosen, the answers look the
  * same, and signing takes two presses: choosing and «Firmar», which comes after the text and is not fixed below.
  */
 export function ReadAndSign(props: {
-  texts: SignableText[];
+  /** The top of the screen: how to leave it and whose text it is. */
+  header: ReactNode;
+  texts: ReadableText[];
   /** What the person has to know before reading it. */
   notice?: MessageKey;
-  /** Asks the server for the text again, saying why: what was chosen no longer counts. */
-  askAgain: (why: MessageKey) => Promise<void>;
-  onSigned: (signatures: FamilySignature[]) => void;
+  /** What went wrong the last time, said by whoever sends it. */
+  problem?: string;
+  /** Nothing comes back once signed: whoever opened it shows what follows. */
+  onSign: (items: NewSignature[]) => Promise<NotSigned | undefined>;
+  /** For a text that may be left without an answer. */
+  onSkip?: () => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -51,7 +51,7 @@ export function ReadAndSign(props: {
   const [sending, setSending] = useState(false);
   const busy = useRef(false);
   const ids = useRef(new SignatureIds());
-  const names = (of: readonly SignableText[]) => joinNames(locale, of.map((x) => x.member.name));
+  const names = (of: readonly ReadableText[]) => joinNames(locale, of.map((x) => x.member.name));
   const answers = [{ value: "yes", label: t("sign.yes") }, { value: "no", label: t("sign.no") }] as const;
   const chosen = texts.filter((x) => choices[x.member.personId]);
 
@@ -66,20 +66,11 @@ export function ReadAndSign(props: {
     busy.current = true;
     setSending(true);
     setError(undefined);
-    try {
-      const signatures = await signaturesApi.sign(first, ids.current.items(texts, choices));
-      ids.current.clear();
-      props.onSigned(signatures);
-      return;
-    } catch (e) {
-      const code = e instanceof ApiError ? e.code : "";
-      const stale = STALE[code];
-      if (stale) {
-        // It is another text, or another right: it has to be read and answered again.
-        setChoices({});
-        await props.askAgain(stale).catch((failure: unknown) => setError(errorMessage(failure)));
-      } else setError(code === "answer-decided-by-holder" ? "sign.decidedByHolder" : errorMessage(e));
-    }
+    const problem = await props.onSign(ids.current.items(texts, choices));
+    if (!problem) return ids.current.clear();
+    // It is another text, or another right: it has to be read and answered again.
+    if (problem.again) setChoices({});
+    setError(problem.why);
     setSending(false);
     busy.current = false;
   };
@@ -90,10 +81,7 @@ export function ReadAndSign(props: {
   return (
     <main className={u.page}>
       <div className={s.reading}>
-        <div className={s.top}>
-          <CloseLink href="/inicio" />
-          <p className={s.who}>{t("sign.heading", { names: names(texts), round: first.roundName })}</p>
-        </div>
+        <div className={s.top}>{props.header}</div>
         {props.notice && <Notice>{t(props.notice)}</Notice>}
         <Title as="h1" size={44}>{first.name}</Title>
         {first.language !== locale && first.language in LANGUAGE_NAMES && (
@@ -129,12 +117,13 @@ export function ReadAndSign(props: {
       {first.canSign && (
         <div className={s.action}>
           {!online && <Notice>{t("sign.offline")}</Notice>}
-          {error && <Notice>{t(error)}</Notice>}
+          {(error || props.problem) && <Notice>{error ? t(error) : props.problem}</Notice>}
           {chosen.length === 0 ? (
             <Button kind="disabled">{t(isConsent ? "sign.choose" : "sign.markWhom")}</Button>
           ) : (
             <Button kind={online ? "primary" : "disabled"} trailing="pencil" aria-busy={sending} onClick={() => void sign()}>{sending ? t("common.busy") : label}</Button>
           )}
+          {props.onSkip && <Button kind="quiet" onClick={props.onSkip}>{t("sign.leave")}</Button>}
         </div>
       )}
     </main>
@@ -142,7 +131,7 @@ export function ReadAndSign(props: {
 }
 
 /** The text is served to them too, with who can sign it. Never why they cannot. */
-function NotAllowed({ text }: { text: SignableText }) {
+function NotAllowed({ text }: { text: ReadableText }) {
   const t = useT();
   const locale = useLocale();
   const { whoCanSign } = text;

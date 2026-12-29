@@ -1,4 +1,5 @@
 /* Base components with the look of docs/diseno/app/guia-app.md. No borders, no shadows, no gradients. */
+@layer controls {
 
 /* The pill: 60 high, 8 on three corners and 0 at the bottom right. That corner is on purpose. */
 .button {
@@ -178,4 +179,5 @@
 @media (prefers-reduced-motion: reduce) {
   .button, .square, .field, .option, .checkRow, .checkBox, .track, .thumb { transition: none; }
   .button:active, .square:active { transform: none; }
+}
 }

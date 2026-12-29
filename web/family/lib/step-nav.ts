@@ -22,7 +22,7 @@ export function routeChanged(pathname: string) {
 }
 
 /** Whether the previous page of this tab is one of the app's places, and not signing in or an address opened from outside. */
-const cameFromInside = () => /^\/(inicio|familia|firmar|entregar|revisar|invitaciones)(\/|$)/.test(visited[visited.length - 2] ?? "");
+const cameFromInside = () => /^\/(inicio|familia|firmar|entregar|revisar|renovar|invitaciones)(\/|$)/.test(visited[visited.length - 2] ?? "");
 
 type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => Promise<void>) => { finished: Promise<void> };

@@ -4,11 +4,12 @@ import { Problem } from "../server";
 import { openChangeOf } from "./data-changes";
 import { documentOf } from "./documents";
 import { pendingOf } from "./health";
+import { renewal } from "./renewal";
 import { updatePeriods } from "./update-periods";
 import { activeChildren, myName, personWith, worldOf } from "./state";
 
 /** What each kind weighs in the queue of the example. The real order is the backend's. */
-const ORDER = ["update-confirmation", "document-rejected", "document-expired", "signature-pending", "document-missing", "enrollment-draft"];
+const ORDER = ["renewal", "update-confirmation", "document-rejected", "document-expired", "signature-pending", "document-missing", "enrollment-draft"];
 
 /** viewFamilyHome: from the real state each time, joining the same document of several children in one row. */
 export function home(sessionId: string | undefined, memberId?: string): FamilyHome {
@@ -58,6 +59,13 @@ export function home(sessionId: string | undefined, memberId?: string): FamilyHo
     const members = left.map((m) => ({ id: m.member.id, name: m.member.name, isMe: m.isMe }));
     const target = { screen: "update-period", memberIds: left.map((m) => m.member.id), referenceId: period.id, forMe: left.every((m) => m.isMe) };
     rows.set(period.id, { kind: "update-confirmation", members, reference: null, deadline: period.deadline, overdue: false, mandatory: false, since: period.openedAt, target });
+  }
+  const renewing = renewal(sessionId).renewal;
+  const unfinished = renewing?.open ? renewing.members.filter((m) => m.canAct && (m.status === "pending" || m.status === "in_progress") && (!memberId || m.member.id === memberId)) : [];
+  if (renewing && unfinished.length > 0) {
+    const members = unfinished.map((m) => ({ id: m.member.id, name: m.member.name, isMe: m.isMe }));
+    const target = { screen: "renewal", memberIds: unfinished.map((m) => m.member.id), referenceId: renewing.roundId, forMe: unfinished.every((m) => m.isMe) };
+    rows.set(renewing.roundId, { kind: "renewal", members, reference: null, deadline: renewing.deadline, overdue: false, mandatory: true, since: null, target });
   }
   if (!w.failing.includes("enrollments") && !memberId) {
     for (const e of enrollments(sessionId).enrollments) {

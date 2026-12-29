@@ -30,7 +30,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
  * The steps. With nothing written before, every question one by one; otherwise the person chooses what changes (28 B) and
  * only goes through that. Then what is going to be sent, with the signature.
  */
-export function Flow(props: { whose: Whose; loaded: HealthRecord; out: WayOut; onSent: () => void }) {
+export function Flow(props: { whose: Whose; loaded: HealthRecord; out: WayOut; onSent: (requestId: string) => void }) {
   const t = useT();
   const locale = useLocale();
   const nav = useStepNav();
@@ -73,7 +73,7 @@ export function Flow(props: { whose: Whose; loaded: HealthRecord; out: WayOut; o
     const outcome = await send(record, content);
     switch (outcome?.kind) {
       case "sent":
-        return props.onSent();
+        return props.onSent(outcome.requestId);
       case "moved": {
         const now = startingContent(outcome.now);
         const { draft: joined, both } = rebased(draft, { content: start, fields }, { content: now, record: outcome.now });

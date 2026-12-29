@@ -1,4 +1,5 @@
 /* Inside the app (15 to 19 and 24 to 26). Measures from docs/diseno/app/propuestas/fuente/propuestas.css. */
+@layer shared {
 .page { position: relative; min-height: 100dvh; display: flex; flex-direction: column; background: var(--color-blanco); overflow-x: clip; }
 .main { flex: 1 0 auto; display: flex; flex-direction: column; font: var(--texto-subtitulo-peso) var(--texto-subtitulo-tamano) / var(--texto-subtitulo-linea) var(--texto-subtitulo-fuente); }
 .margin { padding-inline: var(--espacio-margen); }
@@ -164,4 +165,5 @@
 @media (prefers-reduced-motion: reduce) {
   .row, .childCard, .otherGroup { transition: none; }
   .row:active, .childCard:active, .otherGroup:active { transform: none; }
+}
 }

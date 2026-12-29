@@ -137,11 +137,11 @@ export async function readableStorage(page: Page) {
 }
 
 /** Signed in through the provider, in the home of the group. */
-export async function enter(page: Page, family: Family) {
+export async function enter(page: Page, family: Family, name = "Madre") {
   await page.goto("/entrar");
   await page.getByRole("button", { name: "Entrar" }).click();
   await signInAtProvider(page, family.email);
-  await expect(page.getByRole("heading", { name: "Hola, Madre" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `Hola, ${name}` })).toBeVisible();
 }
 
 /** Nothing of theirs is left where the page can read it, nor in the address. */

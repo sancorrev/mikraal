@@ -12,7 +12,7 @@ import { joinNames } from "@/lib/people";
 import { saveCopy } from "@/lib/signatures/save-copy";
 import type { FamilySignature, SignableText } from "@/lib/signatures/types";
 import u from "@/components/inside/inside.module.css";
-import s from "./sign.module.css";
+import s from "@/components/inside/sign/sign.module.css";
 
 const ANSWER: Record<FamilySignature["answer"], MessageKey> = { yes: "sign.yes", no: "sign.no", signed: "sign.read" };
 

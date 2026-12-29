@@ -24,6 +24,9 @@ function setup(...places: string[]) {
   return { records, problems, api, sentTo: () => api.send.mock.calls.map(([p]) => p), run: () => sendChanges(targets, api, (p) => (ids[p] ??= new SendId())) };
 }
 
+/** By name, as the person is told. */
+const arrived = (...names: string[]) => names.map((n) => expect.objectContaining({ place: n, name: n }));
+
 describe("sending the changes of several people", () => {
   it.each([
     [403, "missing-right", "not-able"],
@@ -32,22 +35,28 @@ describe("sending the changes of several people", () => {
   ])("a refusal %i of the second says that the first arrived, and only the second goes again", async (status, code, why) => {
     const t = setup("Nora", "Mario");
     t.problems.set("Mario", new ApiError(code, status));
-    expect(await t.run()).toEqual({ kind: "failed", why, arrived: ["Nora"], left: ["Mario"] });
+    expect(await t.run()).toEqual({ kind: "failed", why, arrived: arrived("Nora"), left: ["Mario"] });
     t.problems.clear();
-    expect(await t.run()).toEqual({ kind: "sent" });
+    expect(await t.run()).toEqual({ kind: "sent", arrived: arrived("Nora", "Mario") });
     expect(t.sentTo()).toEqual(["Nora", "Mario", "Mario"]);
+  });
+
+  it("says which request carries each one", async () => {
+    const t = setup("Nora", "Mario");
+    const outcome = await t.run();
+    expect(outcome).toEqual({ kind: "sent", arrived: ["Nora", "Mario"].map((p) => ({ place: p, name: p, requestId: t.records[p]!.changeRequests[0]!.id })) });
   });
 
   it("a refusal does not hold back those who come after", async () => {
     const t = setup("Nora", "Mario", "Leo");
     t.problems.set("Mario", new ApiError("missing-right", 403));
-    expect(await t.run()).toEqual({ kind: "failed", why: "not-able", arrived: ["Nora", "Leo"], left: ["Mario"] });
+    expect(await t.run()).toEqual({ kind: "failed", why: "not-able", arrived: arrived("Nora", "Leo"), left: ["Mario"] });
   });
 
   it("without an answer it stops, and says who is left", async () => {
     const t = setup("Nora", "Mario", "Leo");
     t.problems.set("Mario", new ApiError("offline", 0));
-    expect(await t.run()).toEqual({ kind: "failed", why: "offline", arrived: ["Nora"], left: ["Mario", "Leo"] });
+    expect(await t.run()).toEqual({ kind: "failed", why: "offline", arrived: arrived("Nora"), left: ["Mario", "Leo"] });
     expect(t.sentTo()).toEqual(["Nora", "Mario"]);
   });
 
@@ -59,7 +68,7 @@ describe("sending the changes of several people", () => {
       if (p === "Mario") throw new ApiError("not-found", 404);
       return t.records[p]!;
     });
-    expect(await t.run()).toEqual({ kind: "failed", why: "not-able", arrived: ["Nora"], left: ["Mario"] });
+    expect(await t.run()).toEqual({ kind: "failed", why: "not-able", arrived: arrived("Nora"), left: ["Mario"] });
   });
 
   it("what arrived and the group has already answered is not sent again", async () => {
@@ -69,7 +78,7 @@ describe("sending the changes of several people", () => {
     const [asked] = t.records.Nora!.changeRequests;
     t.records.Nora = { ...t.records.Nora!, changeRequests: [{ ...asked!, status: "approved", resolvedAt: "2026-11-06T12:00:00Z" }] };
     t.problems.clear();
-    expect(await t.run()).toEqual({ kind: "sent" });
+    expect(await t.run()).toEqual({ kind: "sent", arrived: arrived("Nora", "Mario") });
     expect(t.sentTo()).toEqual(["Nora", "Mario", "Mario"]);
   });
 

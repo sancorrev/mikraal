@@ -1,6 +1,5 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import type { Answers } from "@/lib/update-periods/review";
 import type { Block, HealthBlockAnswer } from "@/lib/update-periods/types";
@@ -10,6 +9,8 @@ interface Reviews {
   reviews: Record<string, Answers>;
   answer: (periodId: string, memberIds: readonly string[], block: Block, value: HealthBlockAnswer | undefined) => void;
 }
+/** How a review is told what was sent from another screen. */
+export const useReviewAnswer = () => useContext(ReviewContext).answer;
 const ReviewContext = createContext<Reviews>({ reviews: {}, answer: () => undefined });
 
 /**
@@ -41,11 +42,3 @@ export function useReview(periodId: string) {
 export const reviewPlace = (periodId: string) => `/revisar/${encodeURIComponent(periodId)}`;
 /** The address of a screen that changes something, opened from a review: it only carries which one. */
 export const fromReview = (href: string, periodId: string) => `${href}?revision=${encodeURIComponent(periodId)}`;
-
-/** In a screen that changes something (18, 28 and 30): the review it was opened from, to tell it what was sent and go back. */
-export function useOpenedReview() {
-  const { answer } = useContext(ReviewContext);
-  const periodId = useSearchParams().get("revision");
-  if (!periodId) return undefined;
-  return { href: reviewPlace(periodId), changed: (block: Block, memberIds: readonly string[]) => answer(periodId, memberIds, block, "changed") };
-}

@@ -11,7 +11,7 @@ export type Choice = Answer | "read";
 export class SignatureIds {
   private readonly ids = new Map<string, string>();
 
-  items(texts: readonly SignableText[], choices: Readonly<Record<string, Choice>>): NewSignature[] {
+  items(texts: readonly Pick<SignableText, "member" | "versionId" | "sha256">[], choices: Readonly<Record<string, Choice>>): NewSignature[] {
     return texts.flatMap((text) => {
       const memberId = text.member.personId;
       const choice = choices[memberId];

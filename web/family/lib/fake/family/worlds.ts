@@ -4,6 +4,7 @@ import type { Authorization } from "../../me/types";
 import type { ChangeRequest, DocumentFile, FamilyDocumentType } from "../../documents/types";
 import type { SectionSummary } from "../../enrollment/types";
 import type { PendingInvitation } from "../../invitations/types";
+import type { ConsentAnswer, FamilyRenewal, RenewalActor, RenewalAnswer, RenewalStep, SavedStep } from "../../renewal/types";
 import type { Confirmation, UpdatePeriod } from "../../update-periods/types";
 import type { FamilySignature } from "../../signatures/types";
 import { FAKE_GROUPS } from "../groups";
@@ -43,6 +44,27 @@ export interface FakeText {
   text: string;
 }
 
+/** The renewal of somebody, as it is kept. The rest is worked out. */
+export interface FakeRenewing {
+  version: number;
+  steps: Partial<Record<SavedStep, RenewalStep>>;
+  /** By document type. */
+  consents: Record<string, { answer: ConsentAnswer; by: RenewalActor }>;
+  signatureIds: string[];
+  /** Another section in the new round. */
+  to?: SectionSummary;
+  completedBy?: RenewalActor;
+  withdrawn?: boolean;
+}
+
+export interface FakeRenewal extends Omit<FamilyRenewal, "members" | "texts"> {
+  members: Record<string, FakeRenewing>;
+  /** The version of each text in the new round. */
+  versions: Record<string, string>;
+  /** Texts that may be left without an answer. */
+  optional?: string[];
+}
+
 export interface World {
   groups: { id: string; name: string }[];
   activeGroupId?: string;
@@ -60,6 +82,8 @@ export interface World {
   healthOpened: Set<string>;
   /** Those open now, with what was answered of each one. */
   updatePeriods: (Omit<UpdatePeriod, "members"> & { answers: Record<string, Confirmation> })[];
+  /** The one open in the active group. */
+  renewal?: FakeRenewal;
   invitations: FakeInvitation[];
   /** Those that cannot be accepted any more, with the code the server answers. */
   closedInvitations: Record<string, string>;
@@ -231,6 +255,47 @@ const reviewing = (...answered: string[]) =>
     ...underReview(...answered),
   });
 
+/** The examples of 32: Mario's card expires soon and he goes up to another section or not, and Sergio may have done a part. */
+type By = readonly [name: string, day: string, capacity?: RenewalActor["capacity"]];
+const by = ([name, day, capacity = "guardian"]: By, me: string): RenewalActor => ({ name, isMe: name === me, capacity, at: `2027-09-${day}T17:00:00Z` });
+const ANSWER_OF: Record<SavedStep, RenewalAnswer> = { decision: "continues", data: "unchanged", health: "unchanged", documents: "reviewed" };
+function renewingOf(done: Partial<Record<SavedStep | "consents", By>>, me: string): FakeRenewing {
+  const { consents, ...steps } = done;
+  const saved = Object.entries(steps).map(([step, who]): [string, RenewalStep] => [step, { answer: ANSWER_OF[step as SavedStep], by: by(who, me) }]);
+  const signedBy = consents && by(consents, me);
+  return {
+    version: Object.keys(done).length,
+    steps: Object.fromEntries(saved),
+    consents: signedBy ? { [TYPES.groupRules]: { answer: "signed", by: signedBy }, [TYPES.imageRights]: { answer: "yes", by: signedBy } } : {},
+    signatureIds: [],
+  };
+}
+const openRenewal = (members: Record<string, FakeRenewing>): FakeRenewal => ({
+  roundId: id(701), roundName: "2027–28", validFrom: "2027-10-01", validTo: "2028-09-30", deadline: "2027-09-30", open: true, members, versions: { [TYPES.imageRights]: id(213), [TYPES.groupRules]: id(214) },
+});
+type Done = Parameters<typeof renewingOf>[0];
+const renewing = (nora: Done = {}, mario: Done = nora, me = "Carla") => {
+  const world = reviewing();
+  world.updatePeriods = [];
+  // Only so that the card is about to expire: nothing else is compared with this day.
+  world.today = "2027-11-05";
+  world.requests = [approvedCard(NORA), identityOf(NORA), { ...oldCard(), memberId: MARIO, submitted: { files: [], expiresOn: "2027-11-30" }, result: { files: [], expiresOn: "2027-11-30" } }, identityOf(MARIO)];
+  world.renewal = openRenewal({ [NORA]: renewingOf(nora, me), [MARIO]: renewingOf(mario, me) });
+  return world;
+};
+const ALL_DONE: Done = { decision: ["Carla", "05"], data: ["Sergio", "06"], health: ["Sergio", "06"], documents: ["Carla", "07"], consents: ["Carla", "07"] };
+/** Everything said, and Mario has a new address under review. */
+const toFinish = () => {
+  const world = renewing(ALL_DONE);
+  const moved = answered([], "submitted");
+  delete moved.resolvedAt;
+  Object.assign(moved, { fields: ["address"], before: { address: ADDRESS }, value: { address: NEW_ADDRESS }, submittedBy: { name: "Sergio", isMe: false } });
+  world.dataChanges = { [MARIO]: [moved] };
+  world.renewal!.members[MARIO]!.steps.data = { answer: "changed", changeRequestId: moved.id, by: by(["Sergio", "06"], "Carla") };
+  world.renewal!.members[MARIO]!.steps.documents!.answer = "later";
+  return world;
+};
+
 const WORLDS: Record<FamilyName, () => World> = {
   "sin-grupo": empty,
   familia: usual,
@@ -272,6 +337,37 @@ const WORLDS: Record<FamilyName, () => World> = {
     delete world.health[NORA];
     return world;
   },
+  renovacion: () => renewing(),
+  "renovacion-a-medias": () => renewing({ decision: ["Carla", "05"], data: ["Sergio", "06"], health: ["Sergio", "06"] }, { decision: ["Carla", "05"], data: ["Sergio", "06"] }),
+  "renovacion-otro": () => renewing({ decision: ["Sergio", "05"], data: ["Sergio", "06"] }),
+  "renovacion-firmas": () => renewing({ ...ALL_DONE, consents: undefined }),
+  "renovacion-resumen": toFinish,
+  // As Sergio sees it: he does everything but signing.
+  "renovacion-sin-firma": () => {
+    const mine: Done = { decision: ["Sergio", "05"], data: ["Sergio", "06"], health: ["Sergio", "06"], documents: ["Sergio", "06"] };
+    const world = renewing(mine, mine, "Sergio");
+    return { ...world, children: CHILDREN.map((c) => ({ ...c, myRights: SERGIO_RIGHTS })) };
+  },
+  "renovacion-terminada": () => {
+    const world = toFinish();
+    for (const m of Object.values(world.renewal!.members)) m.completedBy = by(["Sergio", "08"], "Carla");
+    return world;
+  },
+  "renovacion-no-continua": () => {
+    const world = renewing({ decision: ["Carla", "05"] });
+    for (const m of Object.values(world.renewal!.members)) m.steps.decision!.answer = "not-continuing";
+    return world;
+  },
+  "renovacion-sin-permiso": () => ({ ...renewing(), children: CHILDREN.map((c) => ({ ...c, myRights: ["view", "notices"] })) }),
+  "renovacion-cerrada": () => {
+    const world = renewing({ decision: ["Carla", "05"] });
+    world.renewal!.open = false;
+    return world;
+  },
+  "renovacion-titular": () => ({ ...WORLDS.titular(), renewal: openRenewal({ [SOFIA]: renewingOf({}, "Sofía") }) }),
+  "renovacion-titular-a-medias": () => ({
+    ...WORLDS.titular(), renewal: openRenewal({ [SOFIA]: renewingOf({ decision: ["Ana", "06", "on-behalf"], data: ["Ana", "06", "on-behalf"] }, "Sofía") }),
+  }),
   invitacion: () => ({ ...empty(), invitations: [invitation(901, BREZO, CHILDREN)] }),
   "invitacion-titular": () => ({
     ...empty(),

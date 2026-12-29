@@ -31,7 +31,7 @@ function usePendingWords(item: HomePendingItem) {
   return {
     who: isPlace ? group : names,
     title: isPlace ? (names ? t("home.placeFor", { name: names }) : t(words.title)) : (item.reference?.name ?? t(words.title)),
-    detail: [t(words.detail), deadline].filter(Boolean).join(" · "),
+    detail: [words.detail && t(words.detail), deadline].filter(Boolean).join(" · "),
     button: t(words.button),
   };
 }

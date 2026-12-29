@@ -1,6 +1,7 @@
 import type { MessageKey } from "@mikraal/common/i18n";
 import { STEPS } from "../enrollment/steps";
 import { ME } from "../me/types";
+import { RENEWAL } from "../renewal/places";
 import type { HomeInReview, HomePendingItem, HomeTarget } from "./types";
 
 /**
@@ -10,8 +11,8 @@ import type { HomeInReview, HomePendingItem, HomeTarget } from "./types";
 export interface RowText {
   /** Used when the server gives no reference with a name. */
   title: MessageKey;
-  /** What has to be done, under the title. */
-  detail: MessageKey;
+  /** What has to be done, under the title, if the title does not say it all. */
+  detail?: MessageKey;
   /** The button, when it is the first one. */
   button: MessageKey;
 }
@@ -22,7 +23,7 @@ const PENDING: Record<string, RowText> = {
   "document-rejected": { title: "home.kind.document", detail: "home.rejected", button: "documents.sendAgain" },
   "signature-pending": { title: "home.kind.document", detail: "home.signature", button: "home.readAndSign" },
   "update-confirmation": { title: "home.kind.update", detail: "home.update", button: "home.open" },
-  renewal: { title: "home.kind.renewal", detail: "home.renewal", button: "home.open" },
+  renewal: { title: "home.kind.renewal", button: "home.renew" },
   "reading-confirmation": { title: "home.kind.announcement", detail: "home.reading", button: "home.open" },
   "enrollment-draft": { title: "home.kind.enrollment", detail: "home.halfDone", button: "application.resume" },
 };
@@ -54,7 +55,6 @@ export const areaName = (key: string): MessageKey => AREAS[key] ?? "home.area.ot
 
 /** The part of the app each screen of the contract is in, while it is not built (see app/pronto). */
 const LATER: Record<string, string> = {
-  renewal: "renovacion",
   announcement: "avisos",
 };
 
@@ -72,6 +72,7 @@ function placeOf(target: HomeTarget, document: (memberId: string, typeId: string
   }
   if (screen === "data-change" && first && referenceId) return `/familia/${target.forMe ? ME : first}/datos/${referenceId}`;
   if (screen === "update-period" && referenceId) return `/revisar/${referenceId}`;
+  if (screen === "renewal") return RENEWAL;
   if (screen === "health" && first) return `/familia/${target.forMe ? ME : first}/salud`;
   return LATER[screen] ? `/pronto/${LATER[screen]}` : "/inicio";
 }

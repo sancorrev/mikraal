@@ -12,8 +12,8 @@ import type { Block, HealthBlockAnswer, PeriodMember } from "./types";
 type T = (key: MessageKey, values?: Record<string, string | number>) => string;
 
 /** The account's own record and nobody else's: it is spoken to, without names. */
-export const isOnlyMe = (members: readonly PeriodMember[]) => members.every((m) => m.isMe);
-export const namesOf = (locale: Locale, members: readonly PeriodMember[]) => joinNames(locale, members.map((m) => m.member.name));
+export const isOnlyMe = (members: readonly Pick<PeriodMember, "isMe">[]) => members.every((m) => m.isMe);
+export const namesOf = (locale: Locale, members: readonly { member: { name: string } }[]) => joinNames(locale, members.map((m) => m.member.name));
 
 export function blockTitle(t: T, locale: Locale, block: TogetherBlock, members: readonly PeriodMember[]) {
   if (block === "guardians") return isOnlyMe(members) ? t("review.guardiansMe") : t("child.guardians", { name: namesOf(locale, members) });

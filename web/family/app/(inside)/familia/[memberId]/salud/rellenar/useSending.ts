@@ -12,7 +12,7 @@ import { SendId } from "@/lib/send-id";
 const stampOf = (r: HealthRecord) => [r.pendingChange?.id, r.approved?.reviewedAt, r.lastResolution?.id].join("/");
 
 export type Outcome =
-  | { kind: "sent" }
+  | { kind: "sent"; requestId: string }
   /** Somebody else changed the record, and nothing was sent. */
   | { kind: "moved"; now: HealthRecord }
   /** The group published another declaration, and nothing was sent. */
@@ -39,11 +39,11 @@ export function useSending(whose: string) {
     try {
       const now = await healthApi.record(whose, locale);
       // The answer was lost, but it had arrived.
-      if (now.pendingChange?.id === id || now.lastResolution?.id === id) return { kind: "sent" };
+      if (now.pendingChange?.id === id || now.lastResolution?.id === id) return { kind: "sent", requestId: id };
       if (stampOf(now) !== stampOf(record)) return { kind: "moved", now };
       if (now.declaration.sha256 !== declaration.sha256) return { kind: "other-text", now };
       await healthApi.send(whose, { id, content, declaration });
-      return { kind: "sent" };
+      return { kind: "sent", requestId: id };
     } catch (e) {
       const { code, status } = e instanceof ApiError ? e : { code: "", status: 500 };
       if (code === "text-version-outdated" || code === "text-mismatch") {

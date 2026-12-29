@@ -4,11 +4,11 @@ import { Problem } from "../server";
 import type { FakeText, World } from "./worlds";
 import { personWith, myName, worldOf } from "./state";
 
-const digest = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
+export const digest = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
 const ANSWERS = ["yes", "no"];
 
 /** An adult who signs for themselves has another wording (package 06). */
-function wordingFor(w: World, memberId: string, current: FakeText): Pick<SignableText, "wording" | "text"> {
+export function wordingFor(w: World, memberId: string, current: FakeText): Pick<SignableText, "wording" | "text"> {
   if (w.holder?.id !== memberId) return { wording: "guardian", text: current.text };
   return {
     wording: "adult",

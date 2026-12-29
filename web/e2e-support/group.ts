@@ -133,9 +133,9 @@ export async function newFamilyOf(...members: { name: string; birthDate?: string
 const EVERY_RIGHT = ["view", "documents", "sign", "pay", "notices", "pickup"];
 
 /** The group registers a girl with her guardians, or an adult who can have her own record. */
-async function register(group: GroupName, member: { name: string; surnames: string; adult?: boolean }, guardians: { name: string; surnames: string }[]) {
+async function register(group: GroupName, member: { name: string; surnames: string; adult?: boolean }, guardians: { id?: string; name: string; surnames: string; rights?: string[] }[]) {
   const { coordinator, troop, rovers } = GROUPS[group];
-  const people = guardians.map((g) => ({ id: uuidv7(), ...g, relationship: "mother", rights: EVERY_RIGHT }));
+  const people = guardians.map((g) => ({ id: uuidv7(), relationship: "mother", rights: EVERY_RIGHT, ...g }));
   const id = uuidv7();
   const birthDate = member.adult ? "2007-03-08" : "2014-04-04";
   await call("POST", `${BACKEND}/v1/kraal/members`, await staff(coordinator, GROUPS[group]), {
@@ -163,6 +163,26 @@ export async function invitedMother(group: GroupName, child: string, family?: Fa
   const { email, surnames } = family ?? (await newAccount("Madre"));
   const { guardians } = await register(group, { name: child, surnames }, [{ name: "Madre", surnames }]);
   return { email, surnames, child, invitation: await invite(group, guardians[0]!, email) };
+}
+
+/**
+ * Siblings a group has registered, with a mother and a father already inside; he, with the rights he is given. For the
+ * group that only takes in whoever has its link, and for what two guardians do between them.
+ */
+export async function newParents(group: GroupName, names: string[], hisRights: string[] = EVERY_RIGHT): Promise<[mother: Family, father: Family]> {
+  const accounts = [await newAccount("Madre"), await newAccount("Padre")] as const;
+  const people = [
+    { id: uuidv7(), name: "Madre", surnames: accounts[0].surnames },
+    { id: uuidv7(), name: "Padre", surnames: accounts[1].surnames, relationship: "father", rights: hisRights },
+  ] as const;
+  const children: Child[] = [];
+  for (const name of names) children.push({ id: (await register(group, { name, surnames: accounts[0].surnames }, [...people])).member, name });
+  const inside = async ({ email, surnames, session }: Account, person: string): Promise<Family> => {
+    await call("POST", `${BACKEND}/v1/invitations/accept`, session, { invitationId: await invite(group, person, email) });
+    await call("PUT", `${BACKEND}/v1/session/context`, session, { groupId: GROUPS[group].id });
+    return { email, surnames, session, children, ask: (path) => call("GET", `${BACKEND}${path}`, session) };
+  };
+  return [await inside(accounts[0], people[0].id), await inside(accounts[1], people[1].id)];
 }
 
 /** The link a group gives, as the kraal shows it and its QR carries it. */

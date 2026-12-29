@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { HealthGate, HealthMissing, useHealthRecord } from "@/components/inside/health/HealthGate";
-import { useOpenedReview } from "@/components/inside/ReviewProvider";
+import { useOpener } from "@/components/inside/useOpener";
 import { useWayOut, type WayOut } from "@/components/inside/useSteps";
 import type { Whose } from "@/lib/whose";
 import { Flow } from "./Flow";
@@ -16,17 +16,17 @@ export function FillInScreen({ place }: { place: string }) {
 
 function Filling({ whose, back }: { whose: Whose; back: string }) {
   const out = useWayOut(back);
-  const review = useOpenedReview();
+  const opener = useOpener();
   const [sent, setSent] = useState(false);
-  if (sent) return <Sent whose={whose} toReview={review !== undefined} onSee={() => out.go(review?.href ?? `/familia/${whose.place}/salud`)} />;
-  const onSent = () => {
-    review?.changed("health", [whose.id]);
+  if (sent) return <Sent whose={whose} button={opener?.back ?? "health.sent.see"} onSee={() => out.go(opener?.href ?? `/familia/${whose.place}/salud`)} />;
+  const onSent = (requestId: string) => {
+    opener?.sent("health", [{ memberId: whose.id, requestId }]);
     setSent(true);
   };
   return <Loaded whose={whose} back={back} out={out} onSent={onSent} />;
 }
 
-function Loaded({ whose, back, out, onSent }: { whose: Whose; back: string; out: WayOut; onSent: () => void }) {
+function Loaded({ whose, back, out, onSent }: { whose: Whose; back: string; out: WayOut; onSent: (requestId: string) => void }) {
   // It does not change by itself under somebody who is writing: it is compared just before sending.
   const loaded = useHealthRecord(whose, false);
   const notAble = loaded.data?.canSubmit === false;
