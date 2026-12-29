@@ -20,9 +20,9 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 | 07 | [Ficha de salud](07-ficha-de-salud.md) | 05, 06 | Terminado | En curso ⁵ | En curso ⁶ |
 | 08 | [Cambios de datos y periodo de actualización](08-cambios-de-datos.md) | 05, 07 | Terminado | En curso ⁵ | En curso ⁶ |
 | 09 | [Inicio y pendientes](09-inicio-y-pendientes.md) | 04, 05, 06 | Terminado | En curso ⁵ | Pendiente |
-| 10 | [Renovación de ronda](10-renovacion-de-ronda.md) | 06, 07, 08, 09 | Terminado | Pendiente | Pendiente |
+| 10 | [Renovación de ronda](10-renovacion-de-ronda.md) | 06, 07, 08, 09 | Terminado | En curso ⁷ | Pendiente |
 | **Después** | | | | | |
-| 11 | [Avisos, tablón y notificaciones](11-avisos-y-notificaciones.md) | 03, 09 | Terminado | Pendiente | Pendiente |
+| 11 | [Avisos, tablón y notificaciones](11-avisos-y-notificaciones.md) | 03, 09 | Terminado | En curso ⁷ | Pendiente |
 | 12 | [Calendario y actividades](12-calendario-y-actividades.md) | 06, 09, 11 | Pendiente | Pendiente | Pendiente |
 | 13 | [Pagos por transferencia](13-pagos.md) | 04, 09, 11, 12 | Pendiente | Pendiente | Pendiente |
 | 14 | [Derechos sobre los datos y baja](14-derechos-rgpd.md) | 02–13 | Pendiente | Pendiente | Pendiente |
@@ -36,6 +36,9 @@ Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../pro
 - ³ **04:** ya funciona con la API real, desde buscar grupo hasta enviar la solicitud. «Para mí», «Ya estoy dentro», escanear el QR, y seguir o retirar una solicitud enviada.
 - ⁵ **03 y 05 a 09:** hechas las pantallas 15 a 31, con la ficha propia de un titular, la de salud, los cambios de datos y la revisión en un
   periodo. Falta probar en móviles reales.
+- ⁷ **10 y 11:** hechas la renovación (32), los avisos y el tablón (33) y las notificaciones (34). Falta el visto bueno a los estados sin
+  dibujar (S347, S361 a S363), probar en móviles reales y una notificación de verdad, con las claves de producción. Mientras la web del
+  kraal no abra renovaciones ni envíe avisos, no se pueden publicar.
 
 Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../progreso-web-kraal.md):
 

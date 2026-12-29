@@ -60,7 +60,8 @@ Abre <http://localhost:3000>.
 - <http://localhost:3000/simulador>: que el servidor vaya lento, falle o se quede sin conexión.
 - **Dentro de la app:** entra con Carla y verás el inicio con lo pendiente de Nora y Mario. En `/simulador`, «Familia» elige otra
   situación (al día, un documento caducado, sin permiso, varios grupos, una invitación, tu propia ficha…) y te lleva al inicio.
-  Las que empiezan por «Salud», «Datos» y «Revisión» enseñan las respuestas del grupo.
+  Las que empiezan por «Salud», «Datos» y «Revisión» enseñan las respuestas del grupo; «Renovación», cada paso de la próxima
+  ronda; «Avisos», el tablón; y «Móvil», las notificaciones: activarlas, un iPhone, un móvil que las tiene bloqueadas…
 - <http://localhost:3000/galeria>: todos los componentes.
 
 Para parar, `Ctrl + C`.
@@ -146,7 +147,7 @@ Una vez dentro, la sesión dura **30 días**, uses la app o no. Puedes cerrarla 
 
 | Sí | Aún no |
 |---|---|
-| Crear cuenta, entrar y cerrar sesión, aquí o en todos los dispositivos | Renovación y avisos: el inicio lleva a una pantalla que lo dice |
+| Crear cuenta, entrar y cerrar sesión, aquí o en todos los dispositivos | Notificaciones en el móvil: las pantallas están, pero en local no se envía ninguna |
 | Buscar grupo y pedir plaza para un hijo | «Para mí» y «Ya estoy dentro» |
 | Cerrar la app a mitad y seguir donde estabas | Cambiar la contraseña desde la app |
 | Inicio con lo pendiente, ficha de cada hijo y sus documentos | |
@@ -159,8 +160,63 @@ Una vez dentro, la sesión dura **30 días**, uses la app o no. Puedes cerrarla 
 | Rellenar la ficha de salud, cambiarla y ver quién la ha abierto | |
 | Pedir un cambio de datos, también de domicilio para varios hijos | |
 | Revisar los datos cuando el grupo lo pide | |
-| **Kraal:** entrar, admitir, poner en espera o rechazar inscripciones, y revisar documentos | **Kraal:** todo lo demás (altas y bajas, familias, avisos, ajustes…) |
+| Renovar la próxima ronda, de una vez para todos los hijos | |
+| Leer los avisos y el tablón, confirmar que se ha leído y elegir cómo te avisamos | Calendario, actividades y pagos |
+| **Kraal:** entrar, admitir, poner en espera o rechazar inscripciones, y revisar documentos | **Kraal:** todo lo demás (altas y bajas, familias, abrir la renovación, enviar avisos, ajustes…) |
 | **Kraal:** responder a los cambios de salud y de datos, consultar el censo y pedir que revisen sus datos | |
+
+## Renovar la próxima ronda
+
+La web del kraal todavía no puede abrir una renovación. No hace falta: el grupo **Drago 77** ya la tiene abierta en los datos
+inventados, y con ella se prueba. En Brezo 214 aún no.
+
+1. En la **app**, entra con `ivan.hernandez@example.com`, el padre de Noa.
+2. En el inicio, donde pone «Renovar la próxima ronda», pulsa **Renovar**. Iván ya había empezado: contestó que Noa continúa y revisó sus datos. La
+   app lo resume y sigue donde lo dejó: **Seguir con salud**.
+3. Abre la ficha de salud de Noa, di si sigue igual y pulsa **Seguir**. Sin abrirla no se puede confirmar.
+4. Si hay documentos que entregar, entrégalos o pulsa **Dejarlo para después**.
+5. Lee cada texto y fírmalo. Ningún consentimiento viene marcado: se contestan de nuevo cada ronda.
+6. En el resumen, mira que todo esté bien y pulsa **Terminar renovación**.
+
+- **Dejarla a medias:** ciérrala en cualquier paso, cierra la sesión y vuelve a entrar. Sigue en el mismo paso.
+- **Decir que no continúa:** hazlo antes de terminar. Vuelve con la flecha de arriba hasta «¿Quién continúa?» y elige **No
+  continúa**. La app cuenta qué pasa, y puedes cambiar de idea.
+- **Los demás casos** (dos tutores a la vez, quien no puede firmar, fuera de plazo) están en la
+  [forma rápida](#rápida-solo-las-pantallas): `/simulador`, «Familia», las que empiezan por «Renovación».
+
+## Avisos y tablón
+
+La web del kraal todavía no los envía. Mientras, hay dos órdenes que lo hacen por ella. Escríbelas en otra terminal, desde la
+carpeta `web` y con los servicios arrancados. Llegan a las familias de la Tropa de Brezo 214, así que Ana los recibe.
+
+Un aviso de la sección, que envía Raúl, de la Tropa:
+
+```bash
+pnpm -s notice:kraal "Mañana quedamos a las 17:00 en el local."
+```
+
+Un anuncio en el tablón, que publica Marta y pide confirmar que se ha leído. Primero el título y después el texto:
+
+```bash
+pnpm -s announcement:kraal "Reunión de familias" "Será en el local. Os contaremos el calendario."
+```
+
+1. En la **app**, entra con Ana o recarga el inicio. En la barra de abajo, **Avisos** lleva un número: lo que no has leído.
+2. Abre **Avisos** y pulsa el de la Tropa. Al volver, el número ha bajado.
+3. Abre la reunión. **Añadir al calendario** descarga un archivo para tu calendario, y **Confirmar que lo he leído** se lo dice
+   al grupo.
+4. Arriba puedes elegir a uno de los hijos: con Mario, que está en la Manada, no sale lo de la Tropa.
+
+### Cómo te avisamos
+
+Está al final de **Avisos** y en **Familia**, «Tu cuenta». Se guarda al tocar cada casilla. Todo, menos los recordatorios, tiene
+que quedarse con una de las dos: móvil o correo.
+
+Los correos salen en el buzón de pruebas, <http://localhost:8025>. Entre las 22:00 y las 8:00 algunos esperan a la mañana.
+
+**Las notificaciones en el móvil no se pueden probar en local.** Hace falta un par de claves que aún no existe, y la app lo dice:
+«Por ahora avisamos por correo». Las pantallas se ven en la [forma rápida](#rápida-solo-las-pantallas): `/simulador`, «Familia»,
+las que empiezan por «Móvil».
 
 ## Web del kraal: responder a las familias
 

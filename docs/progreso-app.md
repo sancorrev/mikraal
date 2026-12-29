@@ -12,7 +12,7 @@ Lo lleva quien ejecuta [docs/prompts/app-entrada.md](prompts/app-entrada.md). Si
 | 6 | Dentro, parte 1: 15 a 19 y 24 a 26 | Hecho y aprobado el 29 dic 2026 |
 | 7 | Dentro, parte 2: 20 a 23 y la ficha propia | Hecho y aprobado el 29 dic 2026 |
 | 8 | Dentro, parte 3: 27 a 31 (salud, cambios de datos y revisar los datos) | Hecho y aprobado el 29 dic 2026 (S314) |
-| 9 | Renovación (32), avisos, tablón y notificaciones (33 y 34) | Pendiente. Diseño aprobado |
+| 9 | Renovación (32), avisos, tablón y notificaciones (33 y 34) | Hecho. Falta el visto bueno a los estados sin dibujar y probar una notificación de verdad |
 
 ## Cómo se arranca
 
@@ -303,7 +303,7 @@ del backend. Lo decidido por el camino está en [decisiones-abiertas.md](decisio
 
 - La zona horaria del grupo (S221) y el nombre de la ronda en la lista de documentos (S226).
 
-**Lo que aún no está hecho:** renovación, avisos, tablón y notificaciones. Mientras, el inicio lleva a `/pronto/…`, que dice qué irá ahí.
+**Lo que no estaba hecho aquí** (renovación, avisos, tablón y notificaciones) llegó en la parte 4. `/pronto/…` ya no existe.
 
 **Resultados (28 dic 2026, Chromium):** 418 pruebas con datos de mentira y 15 contra el backend real, con subida al almacén
 incluida, todas en verde. Las capturas de 01 a 14 no han cambiado.
@@ -396,12 +396,49 @@ nuevas, todas en verde. Además, 243 pruebas de funciones sueltas entre las dos 
 app, 746 pruebas en Chromium con datos de mentira y 49 contra el backend real; web del kraal, 166 y 12. Sin probar en Safari ni en
 móviles: en local los enlaces llevan `localhost`, que solo abre en el mismo ordenador.
 
-## Notificaciones push: lo que falta en la app
+## Dentro de la app, parte 4 (29 dic 2026)
 
-El backend ya acepta la suscripción (`PUT /v1/family/devices/{id}`). Falta pedir el permiso cuando aporte algo, nunca al
-entrar; suscribirse con la clave pública VAPID, que llega por configuración; registrarla en cada apertura; y los
-manejadores `push` y `notificationclick` en `sw.js`. El mensaje trae `id`, `title`, `body` y `data` (con `screen` y
-`referenceId`); `id` sirve de `tag` para no enseñarlo dos veces. En el iPhone solo funciona con la app instalada.
+Pantallas 32 a 34, con datos del backend. Lo decidido está en [decisiones-abiertas.md](decisiones-abiertas.md), de S340 a S364.
+
+**Dónde está cada cosa**
+
+- `app/(inside)/renovar`: la renovación, una carpeta por paso.
+- `app/(inside)/avisos`: la lista, el aviso, el anuncio (`tablon`), `activar` y `como-te-avisamos`.
+- `app/(inside)/abrir`: a dónde lleva una notificación.
+- `lib/{renewal,notices,notifications}`: un cliente y la lógica de cada módulo. `lib/notifications/phone.ts` es lo que sabe este móvil.
+- `public/sw.js`: recibe la notificación y la abre. Su versión pasa a `shell-v2`.
+- En `/simulador`, «Familia» tiene situaciones nuevas: las que empiezan por «Renovación», «Avisos» y «Móvil».
+
+**Cómo se comporta**
+
+- **Renovar a dos hijos sin cambios son 19 toques**, contados contra el backend real, con sus dos fichas de salud y sus dos textos.
+- Al volver a una renovación se sigue donde diga el servidor. De la salud solo se dice «Revisada».
+- El texto de un aviso se pinta como texto, no se guarda y no va en la dirección ni en el título.
+- Activar las notificaciones se ofrece tras el primer envío. El navegador solo pregunta al tocar «Activar en este móvil».
+- La barra inferior tiene tres destinos, y Avisos lleva el número de los que no se han leído.
+- Enviar un cambio para varios hijos dice ahora cuál llegó y cuál no, también si se rechaza (S306).
+
+**En qué se aparta del diseño**
+
+- En 34 con permiso, la cabecera dice «Avisos» si se llega desde Avisos, y «Ya está enviado» solo tras un envío.
+- En 32, los titulares salen un 4 % más anchos, como en las partes 1 a 3.
+
+**Falta en el contrato o en el backend**
+
+- Renovación: el pendiente del inicio no dice el nombre de la ronda, si está empezada ni si solo falta la firma de otra persona. Tampoco
+  quién puede revisar la salud o los datos de cada uno. Los documentos se piden aparte.
+- Avisos: la zona horaria del grupo en los de sección, y quién publica un anuncio.
+- Notificaciones: la de un documento o una firma no dice de quién es. No hay forma de ver tus otros móviles ni de quitarlos.
+
+**Sin comprobar**
+
+- **Ninguna notificación ha pasado por Google ni por Apple.** Se ha probado el *service worker* con una simulada por el propio Chromium.
+- Safari, un iPhone con la app instalada, lectores de pantalla y móviles reales. Tampoco abrir el archivo de calendario en un móvil.
+- Contra el backend real no se ha probado el fin del plazo de una renovación, solo con datos inventados (S346).
+
+**Resultados (29 dic 2026, Chromium):** 973 pruebas con datos de mentira y 57 contra el backend real, 8 de ellas nuevas, todas en verde.
+La web del kraal, 279 y 21. Además, 362 pruebas de funciones sueltas entre las dos webs y lo común. Han cambiado 110 capturas de referencia
+que ya existían: 109 por la barra de tres y la fila «Cómo te avisamos», y una, `24-retirar-letra-200`, por S348.
 
 ## Pendiente o sin comprobar
 

@@ -45,7 +45,7 @@ test("an invitation, from the link of its email and without a session: signing i
   await expect(page.getByText(`${child} ${surnames}`)).toBeVisible();
   await page.getByRole("button", { name: "Unirme a Brezo 214" }).dblclick();
   await expect(page).toHaveURL(/\/inicio$/);
-  await page.getByRole("link", { name: "Familia" }).click();
+  await page.getByRole("link", { name: "Familia", exact: true }).click();
   await expect(page.getByRole("link", { name: /^Abril Tropa \d de \d documentos al día/ })).toBeVisible();
   await nothingKept(page, [email, surnames, child]);
   // Opened again, it no longer works.
@@ -100,13 +100,13 @@ test("in two groups: changing leaves nothing of the previous one", async ({ page
   const family = await newFamily("Elna");
   const { invitation } = await invitedMother("Drago 77", "Fiona", family);
   await enter(page, family.email);
-  await page.getByRole("link", { name: "Familia" }).click();
+  await page.getByRole("link", { name: "Familia", exact: true }).click();
   await page.getByRole("link", { name: /Drago 77 Para unirte como familia de Fiona/ }).click();
   await expect(page).toHaveURL(new RegExp(`/invitaciones/${invitation}$`));
   await page.getByRole("button", { name: "Unirme a Drago 77" }).click();
   // Joining opens the new one.
   await expect(page).toHaveURL(/\/inicio$/);
-  await page.getByRole("link", { name: "Familia" }).click();
+  await page.getByRole("link", { name: "Familia", exact: true }).click();
   await expect(page.getByRole("link", { name: /^Fiona/ })).toBeVisible();
   await expect(page.getByText("Elna")).toHaveCount(0);
 
@@ -114,7 +114,7 @@ test("in two groups: changing leaves nothing of the previous one", async ({ page
   await page.getByRole("button", { name: /Brezo 214/ }).click();
   await expect(page.getByRole("link", { name: /^Elna/ })).toBeVisible();
   await expect(page.getByText(/Fiona|Drago/)).toHaveCount(0);
-  await page.getByRole("link", { name: "Inicio" }).click();
+  await page.getByRole("link", { name: "Inicio", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Hola, Madre" })).toBeVisible();
   await expect(page.getByText(/Fiona|Drago/)).toHaveCount(0);
   // The session's, not the screen's.
@@ -130,7 +130,7 @@ test("signing out: here, the other device goes on; everywhere, neither does", as
   await enter(page, family.email);
   await enter(tablet, family.email);
 
-  await page.getByRole("link", { name: "Familia" }).click();
+  await page.getByRole("link", { name: "Familia", exact: true }).click();
   await page.getByRole("link", { name: /Cerrar sesión/ }).click();
   await expect(page.getByRole("radio", { name: /Solo aquí/ })).toHaveAttribute("aria-checked", "true");
   await page.getByRole("button", { name: "Cerrar sesión" }).dblclick();
@@ -155,7 +155,7 @@ test("signing out: here, the other device goes on; everywhere, neither does", as
 test("my details: the language at once, the rest with «Guardar», and all of it is there on another device", async ({ page, browser }) => {
   const family = await newFamily("Helia");
   await enter(page, family.email);
-  await page.getByRole("link", { name: "Familia" }).click();
+  await page.getByRole("link", { name: "Familia", exact: true }).click();
   await page.getByRole("link", { name: /Tus datos e idioma/ }).click();
   await expect(page.getByText(family.email)).toBeVisible();
   const saved = page.waitForResponse((r) => r.request().method() === "PATCH" && r.url().endsWith("/v1/accounts/me"));

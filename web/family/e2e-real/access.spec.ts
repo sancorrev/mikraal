@@ -121,7 +121,7 @@ test("a new person: account, closing the app halfway, their details, group, appl
   await nothingPersonal(page, [email, "Carla", CHILD.name, CHILD.surnames], { draft: false });
 
   await page.getByRole("link", { name: "Ir al inicio" }).click();
-  await page.getByRole("link", { name: "Familia" }).click();
+  await page.getByRole("link", { name: "Familia", exact: true }).click();
   await page.getByRole("link", { name: /Cerrar sesión/ }).click();
   await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
   await expect(page.getByRole("button", { name: "Crear cuenta" })).toBeVisible();
@@ -201,7 +201,7 @@ test("signing in and out: out means the provider asks for the password again", a
   await expect(page.getByRole("heading", { name: "Hola, Ana" })).toBeVisible();
   await nothingPersonal(page, [ANA, "Ana", "Campos", "Lucía", "Mario"], { draft: false });
 
-  await page.getByRole("link", { name: "Familia" }).click();
+  await page.getByRole("link", { name: "Familia", exact: true }).click();
   await page.getByRole("link", { name: /Cerrar sesión/ }).click();
   await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
   await expect(page.getByRole("button", { name: "Ya tengo cuenta" })).toBeVisible();
@@ -250,7 +250,7 @@ test("closed from another device: it says so, and whoever signs in next on this 
   await tablet.getByRole("button", { name: "Entrar" }).click();
   await signInAtProvider(tablet, email, password);
   await expect(tablet).toHaveURL(/\/inicio$/);
-  await tablet.getByRole("link", { name: "Familia" }).click();
+  await tablet.getByRole("link", { name: "Familia", exact: true }).click();
   await tablet.getByRole("link", { name: /Cerrar sesión/ }).click();
   await tablet.getByRole("radio", { name: /En todos/ }).click();
   await tablet.getByRole("button", { name: "Cerrar todas las sesiones" }).click();
