@@ -5,6 +5,7 @@ import { samplePdf, samplePicture } from "./files";
 import { FAKE_ACCOUNT_ID, FAKE_COLLEAGUE_ID, FAKE_GROUP, FAKE_OTHER_GROUP, FAKE_PEOPLE } from "./people";
 import { memberOperations } from "./members";
 import { FakeProblem, isReached, now, ok, type FakeAnswer, type FakeRequest, type Operation, type Operations } from "./operation";
+import { periodOperations } from "./periods";
 import type { Scenario } from "./simulation";
 
 /** What the fake server answers. Typed with the contract, so a field that is not in it does not compile. */
@@ -265,6 +266,7 @@ const OPERATIONS: Operations = {
   ...memberOperations,
   ...healthOperations,
   ...dataChangeOperations,
+  ...periodOperations,
 };
 
 const UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/;

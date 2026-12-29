@@ -5,6 +5,8 @@ import { useId, useState } from "react";
 import { choicesOf, EVERY, inUse } from "@/lib/choices";
 import type { MessageKey } from "@/lib/i18n";
 import { ROUTES } from "@/lib/navigation/routes";
+import { periods } from "@/lib/periods";
+import { NEW_PERIOD } from "@/lib/periods/routes";
 import { roster } from "@/lib/roster";
 import { appAccess, type AppAccess } from "@/lib/roster/app-access";
 import { isNamed } from "@/lib/roster/search";
@@ -13,6 +15,7 @@ import { useResource } from "@/lib/use-resource";
 import { ChoiceFilter } from "../ChoiceFilter";
 import { DataTable, type Column } from "../DataTable";
 import { KraalPage } from "../frame/KraalPage";
+import { CurrentPeriod } from "../periods/CurrentPeriod";
 import { ResourceView } from "../states/ResourceView";
 import { StateMessage } from "../states/StateMessage";
 import { StatusChip, type StatusKind } from "../StatusChip";
@@ -26,8 +29,12 @@ import { Input } from "../ui/input";
 export function RosterPage() {
   const t = useTexts();
   const [members, reload] = useResource(roster.members);
+  // Whoever is refused the list does not manage the reviews: nothing is said of them.
+  const [reviews] = useResource(periods.list);
+  const canReview = reviews.status === "ready";
   return (
-    <KraalPage title={t("nav.roster")}>
+    <KraalPage title={t("nav.roster")} action={canReview ? { label: t("periods.new"), href: NEW_PERIOD } : undefined}>
+      {canReview && <CurrentPeriod all={reviews.data} />}
       <ResourceView
         resource={members}
         onRetry={reload}
