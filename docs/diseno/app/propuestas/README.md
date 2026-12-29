@@ -116,7 +116,17 @@ Para repetir solo estas capturas: `node fuente/capturar.cjs pantallas 390 16 2 "
 
 # Tanda 3 (27 a 34)
 
-**Pendiente de aprobar por Santiago. Hasta entonces, nadie debe programarla.** Va en cuatro bloques: salud, cambios de datos, renovación y avisos.
+**Aprobada por Santiago el 29 dic 2026.** Va en cuatro bloques: salud, cambios de datos, renovación y avisos.
+
+Decidido:
+
+1. **28: la B.** Para cambiar algo se elige qué cambia. La 28 A está descartada: no la programes.
+2. **28:** se puede dejar una pregunta sin contestar.
+3. **31:** una tarjeta responde por todos los hijos a la vez, menos en salud, que se abre una a una.
+4. **31, salud:** los botones van al final de la ficha, no fijos abajo.
+5. **32:** cada paso se responde por todos los hijos.
+6. **Barra inferior:** Inicio, Avisos y Familia, con el número de avisos sin leer. Sustituye a la campana del paquete 09.
+7. **31, documentos:** «Visto» y «Enviar uno nuevo», en vez de «Sigue igual» y «Cambiar», que no encajaban con algo a punto de caducar.
 
 ## Salud (27 a 29)
 
@@ -126,8 +136,8 @@ De un vistazo: [conjunto-3-salud.png](conjunto-3-salud.png).
 |---|---|---|
 | 27 | Ficha de salud | `27-salud`, `-nunca`, `-en-revision`, `-cambio`, `-ajustada`, `-solo-ver`, `-sin-derecho`, `-titular` |
 | 28 | Formulario, común a los dos caminos | `28-pregunta`, `-no`, `-detalle`, `-medicacion`, `-contactos`, `-resumen`, `-enviado`, `-error`, `-salir` |
-| 28 A | Para cambiar algo: las 7 preguntas, una a una | `28a-camino` |
-| 28 B | **Recomendada.** Para cambiar algo: elegir qué cambia | `28b-elegir`, `28b-paso` |
+| 28 A | *Descartada.* Para cambiar algo: las 7 preguntas, una a una | `28a-camino` |
+| 28 B | **Elegida.** Para cambiar algo: elegir qué cambia | `28b-elegir`, `28b-paso` |
 | 29 | Quién la ve y quién la ha abierto | `29-quien-la-ve`, `-nadie` |
 
 **Tres respuestas, tres formas.** «Sí» es una tarjeta gris con lo que escribió la familia. «No» es una frase entera sin fondo: «No tiene alergias». «Sin contestar» es una tarjeta lila con icono y esas dos palabras. Se distinguen también sin color.
@@ -144,8 +154,6 @@ Reglas que propone:
 - Si la clave de la ronda se destruyó, se usa `27-salud-nunca`, diciendo que lo anterior ya no se puede leer. Sin imagen.
 - Titular: los mismos pasos con «tú» («¿Tienes alergias?») y su propia declaración.
 - La pantalla se tapa al pasar a segundo plano, hasta donde deje el navegador (07).
-
-**Decide el usuario:** 28 A o B · si se puede dejar una pregunta sin contestar.
 
 **Componentes nuevos:** bloque de respuesta (sí, no, sin contestar) · antes y ahora · pasos con el nombre encima · campo de texto largo · par de respuestas en una línea · contacto con orden, con botones de subir y bajar en vez de arrastrar.
 
@@ -178,8 +186,6 @@ Reglas que propone:
 - **31.** Si el otro tutor respondió solo por uno, esa parte sale hecha con su nombre y queda la del otro.
 - La confirmación de 30 usa la forma de `28-enviado`: «Lo confirmará la secretaría».
 - Titular: una sola persona, sin nombres en las tarjetas. «¿Tu salud sigue igual?».
-
-**Decide el usuario:** si una tarjeta puede responder por varios hijos a la vez · si los botones de salud van al final (más seguro) o fijos (más rápido).
 
 **Componentes nuevos:** tarjeta de revisión con su par de respuestas · fila de resumen, con marca o lápiz.
 
@@ -217,8 +223,6 @@ Reglas que propone:
 - Quien no puede firmar llega hasta ahí y ve el nombre de quien puede, sin motivos de familia.
 - Fuera de plazo: la entrada desaparece del inicio y, si se llega por un enlace, dice «El plazo terminó el jue 30 sep» y que lo lleva la coordinación. Sin imagen.
 
-**Decide el usuario:** si se responde por todos los hijos en cada paso, como está, o se hace cada hijo entero por separado.
-
 **Componente nuevo:** índice de pasos: hecho, con marca; el que toca, con flecha; sin hacer, con un punto y la palabra.
 
 **Datos que faltan en el contrato:**
@@ -253,13 +257,18 @@ Reglas que propone:
 - **34.** «Cómo te avisamos» se abre desde Avisos y desde «Tu cuenta», en Familia. La fila de Familia no está dibujada.
 - Titular: «Cambios en tu ficha» y «tu sección», y en la barra «Mi ficha».
 
-**Decide el usuario:** la barra de tres con el número, en lugar de la campana.
-
 **Componentes nuevos:** tarjeta de aviso · barra de tres con número · muestra de notificación · par de casillas por canal · pasos numerados.
 
 **Datos que faltan en el contrato:**
 
 - **Quién publica un anuncio:** `FamilyAnnouncement` no lo trae. Solo se enseña quién envía en los avisos de sección.
+
+## Repaso con la skill `frontend-design` (pendiente de visto bueno)
+
+Pedido por Santiago el 29 dic 2026. El estilo no cambia: manda la guía. Dos pantallas caían en tarjetas idénticas apiladas y tienen alternativa. Mientras no se apruebe, vale la original.
+
+- **`34-preferencias-b` y `34-preferencias-minimo-b`:** una sola tabla, con los tipos en filas y «Móvil» y «Correo» en columnas. Mide 926 de alto en vez de unos 1.300. Con la letra al 200 % cada casilla recupera su palabra al lado; con lector de pantalla la lleva siempre.
+- **`31-revisar-a-medias-b`:** lo contestado se pliega en una línea, como ya hace la salud, y el fondo queda solo para lo que falta. Tocar la línea la vuelve a abrir. La misma regla valdría para la tarjeta de datos de 32.
 
 ## Comprobado en la tanda 3
 

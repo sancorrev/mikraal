@@ -8,7 +8,7 @@ Referencia: [familias-inicio.png](../diseno/pantallas/familias-inicio.png).
 
 ## Pantalla de familias
 
-1. Cabecera: símbolo, nombre del grupo y campana (cuando exista 11).
+1. Cabecera: símbolo, nombre del grupo. Los avisos (11) van en la barra inferior, con el número sin leer, y no en una campana (decidido el 29 dic 2026).
 2. `h1` «Hola, Ana».
 3. Selector de hijo. **La imagen mezcla a los dos hijos con una seleccionada**, así que hay que fijar el comportamiento: se añade «Todos», que es el valor inicial, y elegir a un hijo filtra la pantalla. Con un solo hijo, o si solo se gestiona a sí misma, no hay selector.
 4. **Pendiente**, con el número total. El primero lleva botón; los demás son filas. A partir de cuatro, «Ver los 6 pendientes».

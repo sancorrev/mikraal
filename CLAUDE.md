@@ -66,7 +66,7 @@ docs/               Paquetes, diseño y decisiones
 - Las reglas de negocio las decide el servidor. El cliente solo valida para ayudar a quien escribe.
 - La app de familias abre sin conexión y lo dice, pero consultar, enviar, firmar y pagar requieren conexión. Los borradores se guardan en el dispositivo, salvo los campos de salud, y se borran al enviar y al cerrar sesión. El *service worker* guarda el armazón de la app, **nunca respuestas con datos personales**.
 - Sesión en cookie `HttpOnly`, `Secure` y `SameSite`. Ningún token en `localStorage`, `IndexedDB` ni al alcance de JavaScript.
-- Diseño: lee `docs/diseno/app/guia-app.md` (app, manda sobre todo lo demás; para lo que aún no está diseñado, `docs/diseno/guia-familias.md`) o `docs/diseno/guia-web-kraal.md` (web) antes de tocar una pantalla. Los colores, espacios y textos salen de los tokens y catálogos, nunca a mano.
+- Diseño: lee `docs/diseno/app/guia-app.md` (app, manda sobre todo lo demás; para lo que aún no está diseñado, `docs/diseno/guia-familias.md`) o `docs/diseno/guia-web-kraal.md` (web) antes de tocar una pantalla. Los colores, espacios y textos salen de los tokens y catálogos, nunca a mano. Para diseñar o programar una pantalla usa además la skill `frontend-design` (`.claude/skills/`): donde choque con la guía o con una pantalla aprobada, mandan estas.
 - Todos los textos en catálogos: `es-ES`, `ca-ES`, `ca-ES-valencia`, `eu-ES`. Valenciano cae a catalán y cualquiera a castellano. Si falta traducción, deja solo el castellano: no la inventes.
 
 ## Nombres

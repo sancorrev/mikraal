@@ -135,7 +135,7 @@ svg { flex: none; }
 .suceso { display: flex; flex-direction: column; gap: 2px; }
 @media (max-width: 17em) { .grupo > .i:last-child { display: none; } .grupo, .conmutador, .cambia { flex-wrap: wrap; } .cambia .crece { flex-basis: 60%; } }
 
-/* Tanda 3 (27 a 34), pendiente de aprobar. Solo clases nuevas: 15 a 26 no las usan */
+/* Tanda 3 (27 a 34), aprobada. Solo clases nuevas: 15 a 26 no las usan */
 .tramos.finos span { height: 5px; }
 .bloque { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 12px; background: var(--gris); }
 .bloque.lila { background: var(--lila); }
@@ -181,3 +181,14 @@ svg { flex: none; }
 .canales { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: 8px; }
 .canal { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 14px; border-radius: var(--recta); background: var(--blanco); font-weight: 600; }
 .ico { display: inline-flex; vertical-align: -4px; }
+
+/* Alternativas hechas con la skill frontend-design: 34-preferencias-b y 31-revisar-a-medias-b */
+.matriz { display: grid; grid-template-columns: minmax(0, 1fr) 56px 56px; column-gap: 8px; row-gap: 22px; align-items: center; }
+.matriz .canal-titulo { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .875rem; line-height: 1.25rem; font-weight: 600; }
+.matriz h2 { font: 600 1.0625rem/1.5rem Inter, system-ui, sans-serif; }
+.toque { width: 56px; min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: var(--recta); font-weight: 600; }
+.toque .casilla { width: 32px; height: 32px; }
+.toque em { font-style: normal; }
+.matriz .nota { grid-column: 1 / -1; margin-top: -10px; }
+@media (min-width: 17.01em) { .toque em { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 17em) { .matriz { grid-template-columns: 1fr; row-gap: 8px; } .matriz .canal-titulo, .matriz .esquina { display: none; } .toque { width: 100%; justify-content: flex-start; } .matriz > div:not(.esquina) { margin-top: 20px; } }
