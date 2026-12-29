@@ -9,7 +9,7 @@ Estilo aprobado por Santiago en diciembre de 2026. **Manda sobre cualquier otra 
 - [animacion/animacion-bienvenida.md](animacion/animacion-bienvenida.md): el movimiento de la bienvenida.
 - [propuestas/](propuestas/README.md): pantallas de dentro de la app (15 a 19), **aprobadas el 28 de diciembre de 2026**, con la alternativa A para el inicio. Ahí están también sus reglas y componentes.
 - **Tanda 2 (20 a 26, y las variantes de titular): aprobada el 28 de diciembre de 2026.** Está en la misma carpeta, con sus reglas y los datos que faltan en el contrato.
-- **Tanda 3 (27 a 34: salud, cambios de datos, renovación y avisos): pendiente de aprobar.** No la programes todavía.
+- **Tanda 3 (27 a 34: salud, cambios de datos, renovación y avisos): aprobada el 29 dic 2026**, con la 28 B. Lo decidido, en su README.
 
 Los nombres, correos y grupos de las imágenes son ejemplos.
 
