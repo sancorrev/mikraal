@@ -60,6 +60,8 @@ Abre <http://localhost:3000>.
 - <http://localhost:3000/simulador>: que el servidor vaya lento, falle o se quede sin conexión.
 - **Dentro de la app:** entra con Carla y verás el inicio con lo pendiente de Nora y Mario. En `/simulador`, «Familia» elige otra
   situación (al día, un documento caducado, sin permiso, varios grupos, una invitación, tu propia ficha…) y te lleva al inicio.
+  Las que empiezan por «Salud», «Datos» y «Revisión» enseñan las respuestas del grupo, que en la forma completa aún no se pueden dar
+  desde la web del kraal.
 - <http://localhost:3000/galeria>: todos los componentes.
 
 Para parar, `Ctrl + C`.
@@ -145,7 +147,7 @@ Una vez dentro, la sesión dura **30 días**, uses la app o no. Puedes cerrarla 
 
 | Sí | Aún no |
 |---|---|
-| Crear cuenta, entrar y cerrar sesión, aquí o en todos los dispositivos | Cambios de datos, ficha de salud, renovación y avisos: el inicio lleva a una pantalla que lo dice |
+| Crear cuenta, entrar y cerrar sesión, aquí o en todos los dispositivos | Renovación y avisos: el inicio lleva a una pantalla que lo dice |
 | Buscar grupo y pedir plaza para un hijo | «Para mí», «Ya estoy dentro» y escanear el QR |
 | Cerrar la app a mitad y seguir donde estabas | Cambiar la contraseña desde la app |
 | Inicio con lo pendiente, ficha de cada hijo y sus documentos | |
@@ -154,6 +156,9 @@ Una vez dentro, la sesión dura **30 días**, uses la app o no. Puedes cerrarla 
 | Cambiar tus datos y el idioma | |
 | Aceptar o rechazar una invitación, y cambiar de grupo | Abrir la invitación desde el enlace del correo |
 | Llevar tu propia ficha y decidir quién actúa por ti | |
+| Rellenar la ficha de salud, cambiarla y ver quién la ha abierto | Que el kraal responda desde su web: de momento, solo por la API |
+| Pedir un cambio de datos, también de domicilio para varios hijos | Lo mismo |
+| Revisar los datos cuando el grupo lo pide | Que el grupo lo pida desde su web: de momento, solo por la API |
 | **Kraal:** entrar, admitir, poner en espera o rechazar inscripciones, y revisar documentos | **Kraal:** todo lo demás (censo, familias, salud, cambios de datos, avisos…) |
 
 ## Web del kraal: responder a las familias

@@ -17,8 +17,8 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 | 04 | [Inscripción nueva en el grupo](04-inscripcion-nueva.md) | 03 | Terminado | En curso ³ | En curso ⁶ |
 | 05 | [Entrega y revisión de documentos](05-entrega-de-documentos.md) | 03 | Terminado | En curso ⁵ | En curso ⁶ |
 | 06 | [Firma y consentimientos](06-firma-y-consentimientos.md) | 05 | Terminado | En curso ⁵ | Pendiente |
-| 07 | [Ficha de salud](07-ficha-de-salud.md) | 05, 06 | Terminado | Pendiente | Pendiente |
-| 08 | [Cambios de datos y periodo de actualización](08-cambios-de-datos.md) | 05, 07 | Terminado | Pendiente | Pendiente |
+| 07 | [Ficha de salud](07-ficha-de-salud.md) | 05, 06 | Terminado | En curso ⁵ | Pendiente |
+| 08 | [Cambios de datos y periodo de actualización](08-cambios-de-datos.md) | 05, 07 | Terminado | En curso ⁵ | Pendiente |
 | 09 | [Inicio y pendientes](09-inicio-y-pendientes.md) | 04, 05, 06 | Terminado | En curso ⁵ | Pendiente |
 | 10 | [Renovación de ronda](10-renovacion-de-ronda.md) | 06, 07, 08, 09 | Terminado | Pendiente | Pendiente |
 | **Después** | | | | | |
@@ -34,8 +34,9 @@ Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../pro
   Hechas también 20 a 23: tus datos, sesiones, invitaciones y elegir grupo. Faltan elegir el proveedor de producción (D4), condiciones,
   privacidad y cambiar la contraseña desde la app (necesita backend, S251).
 - ³ **04:** ya funciona con la API real, desde buscar grupo hasta enviar la solicitud. «Para mí», «Ya estoy dentro», escanear el QR, y seguir o retirar una solicitud enviada.
-- ⁵ **03, 05, 06 y 09:** hechas las pantallas 15 a 26, con la ficha propia de un titular. Faltan el visto bueno de los estados sin
-  dibujar (S230 y S291) y probar en móviles reales. El enlace del correo de invitación aún no abre la app (S185).
+- ⁵ **03 y 05 a 09:** hechas las pantallas 15 a 31, con la ficha propia de un titular, la de salud, los cambios de datos y la revisión en un
+  periodo. Faltan el visto bueno de los estados sin dibujar (S230, S291 y S314) y probar en móviles reales. En la web del kraal aún no se
+  puede responder a la salud ni a los cambios de datos. El enlace del correo de invitación aún no abre la app (S185).
 
 Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../progreso-web-kraal.md):
 

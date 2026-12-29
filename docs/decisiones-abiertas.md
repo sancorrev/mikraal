@@ -309,6 +309,12 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | S306 | Domicilio de varios hijos | Una solicitud por hijo, porque el contrato es por persona. Si una llega y otra no, se dice cuál falta y solo se repite esa | Pantallas de dentro, 29 dic |
 | S307 | Respuesta a un cambio de datos | Tiene su propia pantalla. Se llega desde el inicio mientras está en revisión y, después, desde la fila «Respuesta al último cambio» de la ficha, que no está dibujada | Pantallas de dentro, 29 dic |
 | S308 | Vaciar un dato | Borrar el teléfono, el colegio o el domicilio pide quitarlo, si el servidor lo admite. El nombre, los apellidos y el nacimiento no se pueden vaciar | Pantallas de dentro, 29 dic |
+| S309 | Revisar los datos: dónde vive lo contestado | Solo en memoria hasta enviarlo, y solo «sigue igual» o «ha cambiado». Aguanta al ir a otra pantalla y volver. Se pierde al recargar, al cambiar de grupo y al cerrar sesión | Pantallas de dentro, 29 dic |
+| S310 | Revisar los datos: cuándo cuenta como cambiado | «Cambiar» y «Enviar uno nuevo» no contestan nada por sí solos: cuenta cuando el cambio se envía, y solo para ese hijo. La tarjeta sigue preguntando por los demás. Quién cuida de alguien sí se marca al tocarlo, porque aquí no se puede cambiar | Pantallas de dentro, 29 dic |
+| S311 | Revisar los datos con la ficha de salud sin rellenar | Se propone rellenarla, y también se puede «Dejarla sin rellenar». Se envía como «sigue igual», que es lo único que admite el contrato. Así no se queda sin responder todo lo demás | Pantallas de dentro, 29 dic |
+| S312 | Revisar los datos: qué documentos salen | Los que se entregan y están rechazados, sin entregar, caducados o a punto de caducar. Lo que se firma no sale: tiene su camino en el inicio | Pantallas de dentro, 29 dic |
+| S313 | Dos tutores responden a la vez | Vale la primera respuesta, como en el backend. A la otra persona se le enseña quién respondió y qué dijo | Pantallas de dentro, 29 dic |
+| S314 | Estados sin dibujar de la parte 3 | 27 y 28: ficha ilegible, sin permiso y fallos al enviar. 30: sin nada en revisión, teléfono mal escrito, salir sin enviar, en revisión, aprobado, no aprobado y sin permiso. 31: de quién, qué documento, un hijo ya respondido, titular, salud nunca rellenada, cerrada y sin permiso. Hechos con los componentes que hay. **Pendientes de visto bueno** | Pantallas de dentro, 29 dic |
 
 ## Diferencias entre documentos ya resueltas
 

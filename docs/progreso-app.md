@@ -11,7 +11,8 @@ Lo lleva quien ejecuta [docs/prompts/app-entrada.md](prompts/app-entrada.md). Si
 | 5 | Solicitud: 08 a 14 | Hecho, con visto bueno |
 | 6 | Dentro, parte 1: 15 a 19 y 24 a 26 | Hecho, pendiente de visto bueno |
 | 7 | Dentro, parte 2: 20 a 23 y la ficha propia | Hecho, pendiente de visto bueno |
-| 8 | Salud, cambios de datos, renovación, avisos y tablón | Pendiente, sin diseño |
+| 8 | Dentro, parte 3: 27 a 31 (salud, cambios de datos y revisar los datos) | Hecho, pendiente de visto bueno |
+| 9 | Renovación (32), avisos, tablón y notificaciones (33 y 34) | Pendiente. Diseño aprobado |
 
 ## Cómo se arranca
 
@@ -302,7 +303,7 @@ del backend. Lo decidido por el camino está en [decisiones-abiertas.md](decisio
 
 - La zona horaria del grupo (S221) y el nombre de la ronda en la lista de documentos (S226).
 
-**Lo que aún no tiene diseño:** ficha de salud, cambios de datos, renovación, avisos, tablón y notificaciones. Mientras, el inicio lleva a `/pronto/…`, que dice qué irá ahí.
+**Lo que aún no está hecho:** renovación, avisos, tablón y notificaciones. Mientras, el inicio lleva a `/pronto/…`, que dice qué irá ahí.
 
 **Resultados (28 dic 2026, Chromium):** 418 pruebas con datos de mentira y 15 contra el backend real, con subida al almacén
 incluida, todas en verde. Las capturas de 01 a 14 no han cambiado.
@@ -342,6 +343,43 @@ Pantallas 20 a 23 y las variantes de titular de 16 y 20, con datos del backend. 
 
 **Resultados (29 dic 2026, Chromium):** 531 pruebas con datos de mentira y 42 contra el backend real, 8 de ellas nuevas, todas en verde.
 En la web del kraal falla una prueba suelta, «gives up when the answer takes too long»; ya fallaba antes de estos cambios.
+
+## Dentro de la app, parte 3 (29 dic 2026)
+
+Pantallas 27 a 31, con datos del backend. Lo decidido está en [decisiones-abiertas.md](decisiones-abiertas.md), de S300 a S314.
+
+**Dónde está cada cosa**
+
+- `app/(inside)/familia/[memberId]/salud`: la ficha, rellenarla o cambiarla, el cambio enviado y quién la ha abierto.
+- `app/(inside)/familia/[memberId]/datos`: pedir un cambio y ver la respuesta.
+- `app/(inside)/revisar/[periodId]`: la revisión, de quién o qué documento cambia, la salud de cada uno y el resumen.
+- `lib/{health,data-changes,update-periods}`: un cliente y la lógica de cada módulo. El kraal responde en las pruebas con `web/e2e-support/group.ts`.
+- `components/inside`: lo que comparten (enviado, salir sin enviar, sin permiso, antes y ahora, par de respuestas).
+- En `/simulador`, «Familia» tiene quince situaciones nuevas: seis de salud, cuatro de datos y cinco de revisión.
+
+**Datos de salud**
+
+- Se piden al abrir la pantalla y se quitan al salir, al cambiar de grupo y al cerrar sesión. Lo escrito vive solo en memoria, y la pantalla avisa antes de perderlo.
+- No salen en el inicio, que dice «Un cambio de Nora», ni en las direcciones, que solo llevan identificadores.
+- Una prueba recorre el flujo con valores reconocibles y los busca en el almacenamiento, las cachés, la dirección, el título, el historial y la consola. Otra lo repite contra el backend real.
+
+**En qué se aparta del diseño**
+
+- La barra inferior sigue con dos destinos, hasta que haya avisos.
+- «¿Sigue todo igual?» ocupa dos líneas a 390: los titulares salen un 4 % más anchos, como en las partes 1 y 2.
+- En 30 y 31 el botón principal queda fijo abajo, como en el resto de la app. En la salud va al final de la ficha, como se aprobó.
+
+**Falta en el contrato o en el backend**
+
+- Salud: quién envió el cambio, quién puede cambiarla, el teléfono de los tutores y de qué sección es quien abrió la ficha.
+- Una versión en salud y en cambios de datos, para que el servidor rechace lo que pisaría a otra persona (S301).
+- Cambiar quién cuida de alguien, y un contacto de la coordinación.
+- Los documentos de cada hijo dentro del periodo: hoy se piden aparte.
+- La zona horaria del grupo (S221).
+
+**Sin comprobar:** Safari, lectores de pantalla y móviles reales. Tampoco se ha cronometrado a nadie respondiendo a una revisión.
+
+**Resultados (29 dic 2026, Chromium):** pendientes de la última pasada completa
 
 ## Notificaciones push: lo que falta en la app
 
