@@ -15,7 +15,7 @@ import { DecisionForm } from "../review/DecisionForm";
 import { ReviewDialog } from "../review/ReviewDialog";
 import { ResourceView } from "../states/ResourceView";
 import { useTexts } from "../Texts";
-import { OnlyManagers } from "./OnlyManagers";
+import { OnlyManagers } from "../frame/OnlyManagers";
 import { TypeForm } from "./TypeForm";
 import { useType } from "./use-types";
 

@@ -24,6 +24,7 @@ const ANSWERS: readonly FilterOption<Scenario>[] = [
   { id: "family-account", label: "Cuenta de familia" },
   { id: "several-groups", label: "Varios grupos" },
   { id: "overtaken", label: "Otra persona se adelanta" },
+  { id: "unverified-group", label: "Grupo sin verificar" },
 ];
 
 const remember = (cookie: string, value: string) => {

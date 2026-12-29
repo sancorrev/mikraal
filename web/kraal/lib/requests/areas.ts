@@ -8,6 +8,7 @@ export const REQUEST_AREAS = {
   documents: "/solicitudes/documentos",
   health: "/solicitudes/salud",
   "data-changes": "/solicitudes/datos",
+  "link-requests": "/solicitudes/vinculos",
 } as const;
 export type RequestArea = keyof typeof REQUEST_AREAS;
 

@@ -1,16 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { fieldText } from "@/lib/data-changes/describe";
 import { fullDate } from "@/lib/dates";
+import { peopleOfRecord } from "@/lib/families/people";
 import { ROUTES } from "@/lib/navigation/routes";
 import { relationshipText } from "@/lib/relationship";
 import { openAreas, REQUEST_AREAS } from "@/lib/requests/areas";
 import { roster } from "@/lib/roster";
 import type { MemberRecord, RecordGuardian } from "@/lib/roster/types";
 import { useResource } from "@/lib/use-resource";
+import { managesFamilies } from "@/lib/workspace/offers";
+import { DoneNotice } from "../DoneNotice";
 import { Facts, type Fact } from "../Facts";
+import { PersonInvitation } from "../families/PersonInvitation";
 import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
 import { MemberHealth } from "../health/MemberHealth";
@@ -29,14 +33,34 @@ export function MemberPage({ id }: { id: string }) {
   return (
     <KraalPage title={title} trail={[{ label: t("nav.roster"), href: ROUTES.roster }]}>
       <ResourceView resource={member} onRetry={reload}>
-        {(record) => <Loaded member={record} />}
+        {(record) => <Loaded member={record} onChanged={reload} />}
       </ResourceView>
     </KraalPage>
   );
 }
 
-function Loaded({ member }: { member: MemberRecord }) {
+function Loaded({ member, onChanged }: { member: MemberRecord; onChanged: () => void }) {
   const t = useTexts();
+  const { workspace } = useFrame();
+  const [done, setDone] = useState<string>();
+  const people = managesFamilies(workspace) ? peopleOfRecord(member) : [];
+  /** What whoever manages families can do for somebody to have an account. */
+  const invitationOf = (personId: string) => {
+    const person = people.find(({ id }) => id === personId);
+    if (!person) return null;
+    return (
+      <PersonInvitation
+        person={person}
+        sees={personId === member.id ? [] : [`${member.name} ${member.surnames}`]}
+        invitations={member.invitations}
+        onDone={(text) => {
+          setDone(text);
+          onChanged();
+        }}
+        onOvertaken={onChanged}
+      />
+    );
+  };
   return (
     <div className="flex max-w-reading-max flex-col gap-5">
       {member.outsideSectionAge && <Notice>{t("member.outsideAge")}</Notice>}
@@ -44,13 +68,22 @@ function Loaded({ member }: { member: MemberRecord }) {
       <MemberDocuments memberId={member.id} />
       <Data member={member} />
       <Section level={2} title={t(member.adult ? "member.actors" : "member.guardians")}>
-        {member.holder && <p>{t(member.holder.confirmed ? "member.holder.confirmed" : "member.holder.unconfirmed")}</p>}
+        <DoneNotice text={done} />
+        {member.holder && (
+          <div className="flex flex-col gap-3">
+            <p>{t(member.holder.confirmed ? "member.holder.confirmed" : "member.holder.unconfirmed")}</p>
+            <Facts facts={[{ label: t("member.holder.app"), value: t(`member.app.${member.holder.appState}`) }]} />
+            {invitationOf(member.id)}
+          </div>
+        )}
         {member.guardians.length === 0 ? (
           <p>{t("roster.nobody")}</p>
         ) : (
           <ul className="flex flex-col gap-6">
             {member.guardians.map((guardian) => (
-              <Guardian key={guardian.personId} guardian={guardian} />
+              <Guardian key={guardian.personId} guardian={guardian}>
+                {invitationOf(guardian.personId)}
+              </Guardian>
             ))}
           </ul>
         )}
@@ -101,7 +134,7 @@ function Data({ member }: { member: MemberRecord }) {
   );
 }
 
-function Guardian({ guardian: { name, surnames, relationship, rights, appState } }: { guardian: RecordGuardian }) {
+function Guardian({ guardian: { name, surnames, relationship, rights, appState }, children }: { guardian: RecordGuardian; children: React.ReactNode }) {
   const t = useTexts();
   const kinship = relationshipText(t, relationship);
   return (
@@ -116,6 +149,7 @@ function Guardian({ guardian: { name, surnames, relationship, rights, appState }
           { label: t("member.rights"), value: rights.map((right) => t(`right.${right}`)).join(", ") || t("member.rights.none") },
         ]}
       />
+      {children}
     </li>
   );
 }

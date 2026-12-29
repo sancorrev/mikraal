@@ -2,12 +2,14 @@ import type { Schemas } from "../api/client";
 import { dataChangeOperations, dataChangesOf } from "./data-changes";
 import { documentTypeOperations } from "./document-types";
 import { healthChangesOf, healthOperations } from "./health";
+import { familyOperations, linkRequestsOf } from "./families";
 import { samplePdf, samplePicture } from "./files";
 import { FAKE_ACCOUNT_ID, FAKE_COLLEAGUE_ID, FAKE_GROUP, FAKE_OTHER_GROUP, FAKE_PEOPLE } from "./people";
 import { memberDocumentOperations } from "./member-documents";
 import { memberOperations } from "./members";
 import { FakeProblem, isReached, now, ok, type FakeAnswer, type FakeRequest, type Operation, type Operations } from "./operation";
 import { periodOperations } from "./periods";
+import { settingsOperations } from "./settings";
 import type { Scenario } from "./simulation";
 
 /** What the fake server answers. Typed with the contract, so a field that is not in it does not compile. */
@@ -107,6 +109,7 @@ const summary: Operation = (request) => {
       ...(reach.dataChanges
         ? [area("data-changes", dataChangesOf(request).filter((one) => one.status === "submitted").map((one) => one.submittedAt))]
         : []),
+      ...(reach.families ? [area("link-requests", linkRequestsOf(request).map((one) => one.createdAt))] : []),
       ...reach.others,
     ],
     complete: true,
@@ -271,6 +274,8 @@ const OPERATIONS: Operations = {
   ...healthOperations,
   ...dataChangeOperations,
   ...periodOperations,
+  ...familyOperations,
+  ...settingsOperations,
 };
 
 const UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/;

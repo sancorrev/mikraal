@@ -114,3 +114,14 @@ export async function sign(family: Family, child: Child, typeName: string, answe
   const { versionId, language, wording, sha256 } = await textSeenBy(family, child, typeName);
   await call("POST", `${BACKEND}/v1/family/signatures`, family.session, { versionId, language, wording, sha256, items: [{ id: uuidv7(), memberId: child.id, answer }] });
 }
+
+interface PublicGroup {
+  name: string;
+  enrollmentOpen: boolean;
+}
+/** She opens the link of a group. It fails if it is no longer the one that works. */
+export const groupBehind = ({ session }: Account, url: string) => call<PublicGroup>("GET", `${BACKEND}/v1/family/links/${url.split("/").at(-1)}`, session);
+
+/** The groups she finds in the app. */
+export const groupsFound = async ({ session }: Account, text: string) =>
+  (await call<{ groups: PublicGroup[] }>("GET", `${BACKEND}/v1/family/groups?text=${encodeURIComponent(text)}`, session)).groups;

@@ -15,6 +15,8 @@ interface Reach {
   dataChanges?: "all";
   /** Whether they ask the families to review their data. */
   periods?: true;
+  /** Whether they invite the families and see who asks to be linked. */
+  families?: true;
   /** Areas with no screen yet: only their number. */
   others: readonly Schemas["SummaryArea"][];
 }
@@ -59,8 +61,9 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
       health: "all",
       dataChanges: "all",
       periods: true,
+      families: true,
       others: [
-        { key: "link-requests", count: 1, oldestSince: "2026-11-02T20:41:00Z", inbox: { name: "link-requests", filter: {} } },
+        { key: "renewal-not-continuing", count: 1, oldestSince: "2026-11-04T18:20:00Z", inbox: { name: "renewal-not-continuing", filter: {} } },
       ],
     },
   },
@@ -78,7 +81,7 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
     email: "irene.soto@example.com",
     roles: [{ role: "secretary" }],
     destinations: ["applications", "roster", "families", "documents", "communication"],
-    reach: { roster: "all", administrative: "all", dataChanges: "all", periods: true, others: [] },
+    reach: { roster: "all", administrative: "all", dataChanges: "all", periods: true, families: true, others: [] },
   },
   treasurer: {
     name: "Óscar",

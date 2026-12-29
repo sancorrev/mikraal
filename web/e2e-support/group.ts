@@ -98,6 +98,17 @@ async function newAccount(name: string): Promise<Account> {
 
 export const newMother = () => newAccount("Madre");
 
+/** «Ya estoy en este grupo», said to Brezo by anybody with an account. */
+export async function askToBeLinked({ session }: Account, who: { name: string; surnames: string; birthDate: string }) {
+  const id = uuidv7();
+  await call("POST", `${BACKEND}/v1/family/link-requests`, session, { id, groupId: BREZO.id, ...who });
+  return id;
+}
+
+/** She opens the link of an invitation. It fails with what the backend answers. */
+export const acceptInvitation = async ({ session }: Account, invitationId: string) =>
+  call("POST", `${BACKEND}/v1/invitations/accept`, session, { invitationId });
+
 /** She asks for a place in Brezo for a child: in the troop, unless another birth date says otherwise. */
 export async function apply({ surnames, session }: Account, name: string, birthDate = "2014-04-04"): Promise<string> {
   const id = uuidv7();
@@ -130,6 +141,7 @@ export async function newFamilyOf(...members: { name: string; birthDate?: string
   return { email, surnames, children, session: mother, ask: (path) => call("GET", `${BACKEND}${path}`, mother) };
 }
 
+const CHILD_BIRTH_DATE = "2014-04-04";
 const EVERY_RIGHT = ["view", "documents", "sign", "pay", "notices", "pickup"];
 
 /** The group registers a girl with her guardians, or an adult who can have her own record. */
@@ -137,7 +149,7 @@ async function register(group: GroupName, member: { name: string; surnames: stri
   const { coordinator, troop, rovers } = GROUPS[group];
   const people = guardians.map((g) => ({ id: uuidv7(), relationship: "mother", rights: EVERY_RIGHT, ...g }));
   const id = uuidv7();
-  const birthDate = member.adult ? "2007-03-08" : "2014-04-04";
+  const birthDate = member.adult ? "2007-03-08" : CHILD_BIRTH_DATE;
   await call("POST", `${BACKEND}/v1/kraal/members`, await staff(coordinator, GROUPS[group]), {
     id, name: member.name, surnames: member.surnames, birthDate, sectionId: member.adult ? rovers : troop, guardians: people,
   });
@@ -148,6 +160,13 @@ async function invite(group: GroupName, personId: string, email: string) {
   const id = uuidv7();
   await call("POST", `${BACKEND}/v1/kraal/invitations`, await staff(GROUPS[group].coordinator, GROUPS[group]), { invitations: [{ id, personId, email }] });
   return id;
+}
+
+/** A girl the group has registered with her mother, whom nobody has invited yet. */
+export async function uninvitedMother(group: GroupName, child: string) {
+  const surnames = `Prueba ${randomUUID().slice(0, 8)}`;
+  const { member } = await register(group, { name: child, surnames }, [{ name: "Madre", surnames }]);
+  return { member, child, surnames, birthDate: CHILD_BIRTH_DATE };
 }
 
 export interface Invited {
@@ -183,6 +202,20 @@ export async function newParents(group: GroupName, names: string[], hisRights: s
     return { email, surnames, session, children, ask: (path) => call("GET", `${BACKEND}${path}`, session) };
   };
   return [await inside(accounts[0], people[0].id), await inside(accounts[1], people[1].id)];
+}
+
+interface Settings {
+  visibility: string;
+  enrollmentOpen: boolean;
+  askSchool: boolean;
+  sections: { section: { id: string }; capacity?: number }[];
+}
+/** How a group is now, and a way to leave it like that: for the tests that change what everybody shares. */
+export async function rememberSettings(group: GroupName) {
+  const [coordination, url] = [() => staff(GROUPS[group].coordinator, GROUPS[group]), `${BACKEND}/v1/kraal/settings`];
+  const { visibility, enrollmentOpen, askSchool, sections } = await call<Settings>("GET", url, await coordination());
+  const capacities = sections.map(({ section, capacity }) => ({ sectionId: section.id, capacity }));
+  return async () => call("PUT", url, await coordination(), { visibility, enrollmentOpen, askSchool, capacities });
 }
 
 /** The link a group gives, as the kraal shows it and its QR carries it. */

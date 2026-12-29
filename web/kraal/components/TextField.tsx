@@ -16,11 +16,13 @@ interface TextFieldProps {
   isRequired?: boolean;
   isInvalid?: boolean;
   describedBy?: string;
-  type?: "text" | "tel";
+  type?: "text" | "tel" | "email";
+  /** The keyboard a phone offers. */
+  inputMode?: "numeric";
 }
 
 /** A text with its name inside, as in the app. The browser does not remember what was written in it. */
-export function TextField({ label, value, onChange, maxLength, isLong, isRequired, isInvalid, describedBy, type = "text" }: TextFieldProps) {
+export function TextField({ label, value, onChange, maxLength, isLong, isRequired, isInvalid, describedBy, type = "text", inputMode }: TextFieldProps) {
   const id = useId();
   const field = {
     id,
@@ -37,7 +39,7 @@ export function TextField({ label, value, onChange, maxLength, isLong, isRequire
       {isLong ? (
         <Textarea {...field} rows={3} onChange={(event) => onChange(event.target.value)} />
       ) : (
-        <Input {...field} type={type} onChange={(event) => onChange(event.target.value)} />
+        <Input {...field} type={type} inputMode={inputMode} onChange={(event) => onChange(event.target.value)} />
       )}
     </Field>
   );

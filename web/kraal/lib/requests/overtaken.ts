@@ -17,12 +17,15 @@ export class Overtaken extends Error {
   }
 }
 
-/** Decides something. If somebody got there first, it asks how it has ended up, to say that and not a general error. */
-export async function decide(act: () => Promise<unknown>, whatHappened: () => Promise<string>): Promise<void> {
+/**
+ * Decides something. If somebody got there first, it asks how it has ended up, to say that and not a general error.
+ * `codes` are the ones that mean it here, for the actions that the server refuses with a general one.
+ */
+export async function decide(act: () => Promise<unknown>, whatHappened: () => Promise<string>, codes = CODES): Promise<void> {
   try {
     await act();
   } catch (error) {
-    if (!CODES.has(asApiError(error).code)) throw error;
+    if (!codes.has(asApiError(error).code)) throw error;
     throw new Overtaken(await whatHappened());
   }
 }

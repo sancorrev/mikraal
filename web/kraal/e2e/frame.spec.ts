@@ -30,8 +30,8 @@ test("the application only offers what has a screen", async ({ page }) => {
   await expect(page.getByText("Ronda 2026–27")).toBeVisible();
   await expect(page.getByText("Marta Ibáñez")).toBeVisible();
   const links = page.getByRole("navigation", { name: "Principal" }).getByRole("link");
-  await expect(links).toHaveText([/^Solicitudes/, "Censo", "Documentos"]);
-  await expect(links.first()).toHaveAccessibleName(/16 por decidir/);
+  await expect(links).toHaveText([/^Solicitudes/, "Censo", "Familias", "Documentos"]);
+  await expect(links.first()).toHaveAccessibleName(/18 por decidir/);
 });
 
 for (const start of ["/", "/solicitudes"]) {
@@ -107,10 +107,10 @@ test("the first stop of the keyboard skips to the content", async ({ page }) => 
 
 test("the bell says how many there are, what they are, and leads to what can be answered here", async ({ page }) => {
   await open(page, "censo");
-  await page.getByRole("button", { name: "Pendiente de tu decisión: 17" }).press("Enter");
+  await page.getByRole("button", { name: "Pendiente de tu decisión: 19" }).press("Enter");
   const panel = page.getByRole("dialog", { name: "Pendiente de tu decisión" });
-  await expect(panel.getByRole("listitem")).toHaveText([/Inscripciones.*5/, /Lista de espera.*2/, /Documentos.*3/, /Cambios de salud.*3/, /Cambios de datos.*3/, /Peticiones de vínculo.*1/]);
-  await expect(panel.getByRole("link")).toHaveCount(5);
+  await expect(panel.getByRole("listitem")).toHaveText([/Inscripciones.*5/, /Lista de espera.*2/, /Documentos.*3/, /Cambios de salud.*3/, /Cambios de datos.*3/, /Peticiones de vínculo.*2/, /No continúan la próxima ronda.*1/]);
+  await expect(panel.getByRole("link")).toHaveCount(6);
   await expect(panel.getByRole("listitem").last()).toContainText("Aún no se puede responder desde aquí");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /Pendiente/ })).toBeFocused();

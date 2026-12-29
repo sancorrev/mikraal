@@ -69,3 +69,24 @@ test("a text that is being written is nowhere in the browser but on the screen",
   await expect(page.locator("main").getByRole("textbox")).toHaveValue("Palabrejas sin publicar");
   expect(await leaks()).toEqual([]);
 });
+
+test("the addresses of the families, and whoever asks to be linked, are nowhere but on the screen", async ({ page }) => {
+  const leaks = watchForLeaks(page, /zarzamora|rosa\.rey|javier\.herrero|Vega|Montes|Rosa|Campos|2019-04-18|Derechos de imagen/i);
+  await open(page, "tutores");
+  await page.getByLabel(/Buscar por nombre/).fill("montes");
+  await page.getByRole("checkbox", { name: /Rosa Rey/ }).click();
+  await page.getByRole("button", { name: "Invitar", exact: true }).click();
+  await page.getByRole("dialog").getByLabel("Correo de Rosa Rey").fill("zarzamora@example.com");
+  await page.getByRole("dialog").getByRole("checkbox").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Enviar invitación" }).click();
+  await expect(page.getByText("Invitación enviada a Rosa Rey.")).toBeVisible();
+  await open(page, "vinculos");
+  await waiting(page, "Vega Montes Rey").click();
+  await expect(page.getByText(/zarzamora@example\.com/)).toBeVisible();
+  await page.getByRole("link", { name: "Abrir la ficha de Vega" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Vega Montes Rey" })).toBeVisible();
+  // Nor who answered what about the photos.
+  await page.goto("/censo/0193f1a0-0000-7000-8000-0000000d0064");
+  await expect(page.getByText("No autoriza: Derechos de imagen")).toBeVisible();
+  expect(await leaks()).toEqual([]);
+});

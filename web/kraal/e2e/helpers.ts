@@ -31,6 +31,8 @@ const ALL_SCREENS = {
   revisiones: { path: "/censo/revisiones", ready: "Ver quién ha respondido" },
   "pedir-revision": { path: "/censo/revisiones/nueva", ready: "Lo que recibirá la familia" },
   revision: { path: "/censo/revisiones/0193f1a0-0000-7000-8000-0000000eb001", ready: "Sofía Navarro Gil" },
+  tutores: { path: "/familias", ready: "Rosa Rey" },
+  vinculos: { path: "/solicitudes/vinculos", ready: "Vega Montes Rey" },
   tipos: { path: "/documentos", ready: "Normas del grupo" },
   tipo: { path: `/documentos/${TYPES.imageRights}`, ready: "Versiones anteriores" },
   "tipo-sin-texto": { path: `/documentos/${TYPES.groupRules}`, ready: "Sin texto: no se ve" },

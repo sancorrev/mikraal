@@ -11,6 +11,8 @@ export const SCENARIOS = [
   "several-groups",
   /** Another person decides everything just before. */
   "overtaken",
+  /** mikraal has not checked the group. */
+  "unverified-group",
 ] as const;
 export type Scenario = (typeof SCENARIOS)[number];
 export const SCENARIO_COOKIE = "mikraal-kraal-scenario";

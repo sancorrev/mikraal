@@ -18,8 +18,10 @@ interface GuardianSample {
   rights?: Schemas["Right"][];
 }
 
+const guardianId = (n: number) => `0193f1a0-0000-7000-8000-0000000e0${String(n).padStart(3, "0")}`;
+
 const guardian = (n: number, { rights = EVERY_RIGHT, appState = "active", ...person }: GuardianSample): Schemas["RecordGuardian"] => ({
-  personId: `0193f1a0-0000-7000-8000-0000000e0${String(n).padStart(3, "0")}`,
+  personId: guardianId(n),
   ...person,
   contactOrder: (n % 10) + 1,
   rights,
@@ -97,13 +99,19 @@ const SAMPLES: readonly Sample[] = [
   },
 ];
 
+/** Javier has one that nobody has answered; Rosa had one and it ran out. */
+const INVITATIONS: readonly Schemas["KraalInvitation"][] = [
+  { id: "0193f1a0-0000-7000-8000-0000000f3001", personId: guardianId(1), email: "javier.herrero@example.com", status: "submitted", createdAt: "2026-12-20T17:05:00Z", expiresIn: "2099-01-03T17:05:00Z" },
+  { id: "0193f1a0-0000-7000-8000-0000000f3002", personId: guardianId(30), email: "rosa.rey@example.com", status: "expired", createdAt: "2026-10-01T17:05:00Z", expiresIn: "2026-10-15T17:05:00Z" },
+];
+
 export const fakeMembers = (): FakeMember[] =>
   structuredClone(SAMPLES).map(({ guardians, adult = false, ...sample }, at) => ({
     id: id(60 + at),
     adult,
     ...sample,
     guardians: guardians.map((one, order) => guardian(at * 10 + order, one)),
-    invitations: [],
+    invitations: structuredClone(INVITATIONS.filter(({ personId }) => guardians.some((_, order) => guardianId(at * 10 + order) === personId))),
     rightsHistory: [],
     version: 1,
   }));

@@ -3,11 +3,13 @@ import { fakeDataChanges, type FakeDataChange } from "./data-changes";
 import { fakeDocumentTypes, type FakeDocumentType } from "./document-types";
 import { fakeReviews } from "./documents";
 import { fakeEnrollments, fakeOccupancy } from "./enrollments";
+import { fakeLinkRequests, type FakeLinkRequest } from "./families";
 import { fakeHealthChanges, fakeHealthRecords, type FakeHealthChange, type FakeHealthRecord } from "./health";
 import { fakeMemberDocuments, type FakeMemberDocument } from "./member-documents";
 import { fakeMembers, type FakeMember } from "./members";
 import { fakePeriods, type FakePeriod } from "./periods";
 import { FAKE_GROUP } from "./people";
+import { fakeSettings, type FakeSettings } from "./settings";
 
 /** What the fake server remembers of one browser: what has been decided in it, and nothing of any other. */
 export interface World {
@@ -21,6 +23,10 @@ export interface World {
   healthRecords: FakeHealthRecord[];
   healthChanges: FakeHealthChange[];
   periods: FakePeriod[];
+  linkRequests: FakeLinkRequest[];
+  settings: FakeSettings;
+  /** In `overtaken`, whether a colleague has already changed the settings. */
+  wasOvertaken?: boolean;
   activeGroupId?: string;
   returnTo?: string;
 }
@@ -42,6 +48,8 @@ export function worldOf(id: string): World {
     healthRecords: fakeHealthRecords(),
     healthChanges: fakeHealthChanges(),
     periods: fakePeriods(),
+    linkRequests: fakeLinkRequests(),
+    settings: fakeSettings(),
     activeGroupId: FAKE_GROUP.id,
   };
   // The oldest one goes: this is a server for trying things, and it never stops being asked for new ones by the tests.

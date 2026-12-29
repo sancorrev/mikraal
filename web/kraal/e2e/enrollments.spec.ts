@@ -67,7 +67,7 @@ test("over the cap, admitting asks for an express confirmation; then it goes to 
   expect(count(/admit/)).toBe(1);
   await expect(waiting(page, HUGO)).toHaveCount(0);
   await expect(page.getByText("25 de 24 plazas")).toBeVisible();
-  await expect(page.getByRole("link", { name: /Solicitudes/ }).first()).toHaveAccessibleName(/15 por decidir/);
+  await expect(page.getByRole("link", { name: /Solicitudes/ }).first()).toHaveAccessibleName(/17 por decidir/);
   // The next one is open, and the keyboard is there.
   await expect(page.getByRole("heading", { level: 2, name: "Olivia Marín Soler" })).toBeVisible();
   await expect(page.locator(":focus")).toContainText("Olivia Marín Soler");

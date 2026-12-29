@@ -25,7 +25,7 @@ import { ReviewDialog } from "../review/ReviewDialog";
 import { ResourceView } from "../states/ResourceView";
 import { useTexts, useTextsLocale } from "../Texts";
 import { Button } from "../ui/button";
-import { OnlyManagers } from "./OnlyManagers";
+import { OnlyManagers } from "../frame/OnlyManagers";
 import { isSigned } from "./texts";
 import { TextChoice } from "./TextChoice";
 import { TextReading } from "./TextReading";

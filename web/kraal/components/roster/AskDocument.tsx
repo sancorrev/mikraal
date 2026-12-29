@@ -13,12 +13,13 @@ import { uuidv7 } from "@/lib/uuid";
 import { SelectField } from "../ChoiceField";
 import { useFrame } from "../frame/FrameContext";
 import { Notice } from "../Notice";
+import { CannotDo } from "../review/CannotDo";
 import { DecisionForm } from "../review/DecisionForm";
 import { ReviewDialog } from "../review/ReviewDialog";
 import { ResourceView } from "../states/ResourceView";
 import { useTexts } from "../Texts";
 import { Button } from "../ui/button";
-import { DialogClose, DialogFooter, DialogTitle } from "../ui/dialog";
+import { DialogTitle } from "../ui/dialog";
 
 interface AskDocumentProps {
   members: readonly RosterMember[];
@@ -57,7 +58,7 @@ function Asking(props: AskDocumentProps) {
   const t = useTexts();
   const { roles } = useFrame().workspace.person;
   const [types, reload] = useResource(useCallback((signal: AbortSignal) => documentTypes.list(signal), []));
-  if (props.members.length > ASK_AT_MOST) return <CannotAsk text={t("ask.tooMany", { max: ASK_AT_MOST })} />;
+  if (props.members.length > ASK_AT_MOST) return <CannotDo title={t("ask.title")} text={t("ask.tooMany", { max: ASK_AT_MOST })} />;
   if (types.status !== "ready") {
     return (
       <>
@@ -67,22 +68,7 @@ function Asking(props: AskDocumentProps) {
     );
   }
   const options = askable(types.data, roles, props.members);
-  return options[0] ? <AskForm {...props} options={options} first={options[0]} /> : <CannotAsk text={t("ask.none")} />;
-}
-
-function CannotAsk({ text }: { text: string }) {
-  const t = useTexts();
-  return (
-    <>
-      <DialogTitle>{t("ask.title")}</DialogTitle>
-      <p>{text}</p>
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button size="lg">{t("common.close")}</Button>
-        </DialogClose>
-      </DialogFooter>
-    </>
-  );
+  return options[0] ? <AskForm {...props} options={options} first={options[0]} /> : <CannotDo title={t("ask.title")} text={t("ask.none")} />;
 }
 
 function AskForm({ members, options, first, onAsked, onOvertaken }: AskDocumentProps & { options: readonly DocumentType[]; first: DocumentType }) {
