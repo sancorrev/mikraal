@@ -47,7 +47,7 @@ Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../p
 - ⁶ **02 a 08:** se entra con el proveedor y segundo paso, y se responde a inscripciones, lista de espera, documentos, cambios de
   salud y de datos, y peticiones de vínculo. Se consulta el censo y la ficha, con lo que firmó cada familia, y se pide a las
   familias que revisen sus datos. También se crean los documentos y los textos para firmar, se piden, se invita a las familias y se
-  cambian los ajustes del grupo. Aprobado el aspecto de la parte 2; el de la parte 3 (documentos, familias y ajustes) está pendiente.
+  cambian los ajustes del grupo. Aprobado el aspecto de las partes 2 y 3 (documentos, familias y ajustes).
   Faltan alta, baja, derechos y documento de custodia (03), bloquear y desbloquear una cuenta (04), el formulario de salud del grupo (07) y
   activar el segundo paso por primera vez (02).
 

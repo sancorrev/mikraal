@@ -4,8 +4,8 @@ La base del [paquete 01](paquetes/01-app-base-y-diseno.md) y las primeras pantal
 y documentos; la parte 2: salud, cambios de datos, censo y revisión de datos; y la parte 3: documentos y textos para firmar,
 pedirlos, familias e invitaciones, peticiones de vínculo y ajustes del grupo. **El aspecto de la parte 2 está
 aprobado por el usuario (29 de diciembre de 2026).** El de las primeras pantallas (entrar, inscripciones y documentos) no se le
-ha preguntado por separado. **El de la parte 3 está pendiente
-de su visto bueno.** No había imagen de ninguna y se han hecho con la guía y los componentes ya aprobados.
+ha preguntado por separado. **El de la parte 3, también
+(29 de diciembre de 2026).** No había imagen de ninguna y se han hecho con la guía y los componentes ya aprobados.
 
 ## Pantallas hechas (29 de diciembre de 2026)
 
