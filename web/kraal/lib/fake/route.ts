@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { FAKE_DATA } from "../config";
-import { answer, FakeProblem, type FakeAnswer } from "./server";
+import { FakeProblem, type FakeAnswer } from "./operation";
+import { answer } from "./server";
 import { parsePersona, parseScenario, PERSONA_COOKIE, SCENARIO_COOKIE } from "./simulation";
 import { FAKE_SERVER } from "./send";
 import { worldOf } from "./world";

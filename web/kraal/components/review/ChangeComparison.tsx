@@ -10,6 +10,10 @@ export interface ComparedField {
   id: string;
   /** «Domicilio». */
   label: string;
+  /** What whoever proposes it had in front, when it is known. */
+  before?: string;
+  /** The record changed after that: there are three values to look at. */
+  isOvertaken?: boolean;
   current?: string;
   proposed?: string;
 }
@@ -21,20 +25,25 @@ const WORDS: Readonly<Record<ChangeKind, MessageKey>> = {
   removed: "change.removed",
 };
 
-/** The current value and the proposed one, side by side. What changes is marked with a word, not only with colour. */
+/**
+ * The current value and the proposed one, side by side. What changes is marked with a word, not only with colour.
+ * If something changed meanwhile, what the family saw goes first, in a column of its own.
+ */
 export function ChangeComparison({ label, fields }: { label: string; fields: readonly ComparedField[] }) {
   const t = useTexts();
+  const hasThree = fields.some(({ isOvertaken }) => isOvertaken);
   return (
     <Table aria-label={label}>
       <TableHeader>
         <TableRow>
           <TableHead>{t("change.field")}</TableHead>
+          {hasThree && <TableHead>{t("change.before")}</TableHead>}
           <TableHead>{t("change.current")}</TableHead>
           <TableHead>{t("change.proposed")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody className="flex flex-col gap-2">
-        {fields.map(({ id, label: name, current, proposed }) => {
+        {fields.map(({ id, label: name, before, isOvertaken, current, proposed }) => {
           const kind = changeKind(current, proposed);
           const word = t(WORDS[kind]);
           return (
@@ -47,8 +56,14 @@ export function ChangeComparison({ label, fields }: { label: string; fields: rea
                   ) : (
                     <StatusChip kind="action" label={word} />
                   )}
+                  {isOvertaken && <StatusChip kind="note" label={t("change.meanwhile")} />}
                 </span>
               </TableCell>
+              {hasThree && (
+                <TableCell label={t("change.before")} className="tablet:py-3 tablet:align-top">
+                  <Value text={before} />
+                </TableCell>
+              )}
               <TableCell label={t("change.current")} className="tablet:py-3 tablet:align-top">
                 <Value text={current} />
               </TableCell>

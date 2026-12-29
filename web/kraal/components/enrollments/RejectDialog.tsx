@@ -6,7 +6,7 @@ import { DecisionForm } from "../review/DecisionForm";
 import { MessageField } from "../review/MessageField";
 import { ReviewDialog } from "../review/ReviewDialog";
 import { useTexts } from "../Texts";
-import { FamilyBlock, KraalOnlyBlock } from "./Audience";
+import { FamilyBlock, KraalOnlyBlock } from "../Audience";
 import type { EnrollmentDecisionProps } from "./decision-props";
 
 /** Limits of the contract. */

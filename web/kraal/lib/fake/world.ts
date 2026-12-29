@@ -1,6 +1,8 @@
 import type { Schemas } from "../api/client";
+import { fakeDataChanges, type FakeDataChange } from "./data-changes";
 import { fakeReviews } from "./documents";
 import { fakeEnrollments, fakeOccupancy } from "./enrollments";
+import { fakeMembers, type FakeMember } from "./members";
 import { FAKE_GROUP } from "./people";
 
 /** What the fake server remembers of one browser: what has been decided in it, and nothing of any other. */
@@ -8,6 +10,8 @@ export interface World {
   enrollments: Schemas["KraalEnrollment"][];
   occupancy: Schemas["SectionOccupancy"][];
   reviews: Schemas["ChangeRequestReview"][];
+  members: FakeMember[];
+  dataChanges: FakeDataChange[];
   activeGroupId?: string;
   returnTo?: string;
 }
@@ -22,6 +26,8 @@ export function worldOf(id: string): World {
     enrollments: fakeEnrollments(),
     occupancy: fakeOccupancy(),
     reviews: fakeReviews(),
+    members: fakeMembers(),
+    dataChanges: fakeDataChanges(),
     activeGroupId: FAKE_GROUP.id,
   };
   // The oldest one goes: this is a server for trying things, and it never stops being asked for new ones by the tests.

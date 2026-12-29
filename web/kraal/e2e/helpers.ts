@@ -18,6 +18,7 @@ const ALL_SCREENS = {
   inscripciones: { path: "/solicitudes/inscripciones", ready: "Nora Quintana Gil" },
   "lista-de-espera": { path: "/solicitudes/lista-de-espera", ready: "Bruno Vidal Sanz" },
   documentos: { path: "/solicitudes/documentos", ready: "Lucía Herrero" },
+  datos: { path: "/solicitudes/datos", ready: "Lucía Herrero" },
   censo: { path: `${SAMPLES}/censo`, ready: "8 educandos" },
   solicitudes: { path: `${SAMPLES}/solicitudes`, ready: "Carmen Vega" },
   familias: { path: `${SAMPLES}/familias`, ready: "Aún no hay familias" },

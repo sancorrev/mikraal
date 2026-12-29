@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { fullDate, moment } from "@/lib/dates";
 import { documents } from "@/lib/documents";
 import type { Adjustment, Review } from "@/lib/documents/types";
-import type { MessageKey, Translate } from "@/lib/i18n";
-import { decide, Overtaken } from "@/lib/requests/overtaken";
+import type { Translate } from "@/lib/i18n";
+import { Overtaken } from "@/lib/requests/overtaken";
 import { useAction } from "@/lib/use-action";
 import { useResource } from "@/lib/use-resource";
 import { useFrame } from "../frame/FrameContext";
@@ -15,6 +15,7 @@ import { ChangeComparison, type ComparedField } from "../review/ChangeComparison
 import { ReasonDialog } from "../review/ReasonDialog";
 import { ReviewActions } from "../review/ReviewActions";
 import { ReviewHeader } from "../review/ReviewHeader";
+import { useAnswers } from "../review/use-answers";
 import { ResourceView } from "../states/ResourceView";
 import { useTexts, useTextsLocale } from "../Texts";
 import { AdjustDialog } from "./AdjustDialog";
@@ -41,38 +42,25 @@ interface LoadedProps {
   onSettled: (text: string) => void;
 }
 
-type Answer = "approve" | "adjust" | "reject";
-const DONE: Readonly<Record<Answer, MessageKey>> = {
-  approve: "documents.done.approve",
-  adjust: "documents.done.adjust",
-  reject: "documents.done.reject",
-};
-
 /** What was in force and what has arrived, the files of both, and the answers. */
 function Loaded({ review, onOvertaken, onSettled }: LoadedProps) {
   const t = useTexts();
   const locale = useTextsLocale();
   const { group, person } = useFrame().workspace;
-  const [asking, setAsking] = useState<Exclude<Answer, "approve">>();
   const { summary, request, current } = review;
   const names = { document: summary.documentType.name, name: `${summary.member.name} ${summary.member.surnames}` };
   const at = (value: string) => moment(value, group.timeZone, locale);
   const describe = (one: Review) => outcomeText(t, one, person.accountId, at);
 
-  const send = async (answer: Answer, act: () => Promise<unknown>) => {
-    await decide(act, async () => {
+  const answers = useAnswers({
+    onSettled,
+    whatHappened: async () => {
       const now = describe(await documents.one(summary.id));
       onOvertaken();
       return now;
-    });
-    onSettled(t(DONE[answer], names));
-  };
-  const approval = useAction(() => send("approve", () => documents.approve(summary.id)));
-  const dialog = (answer: Exclude<Answer, "approve">) => ({
-    isOpen: asking === answer,
-    onOpenChange: (isOpen: boolean) => setAsking(isOpen ? answer : undefined),
-    onOvertaken: onSettled,
+    },
   });
+  const approval = useAction(() => answers.send(() => documents.approve(summary.id), t("documents.done.approve", names)));
 
   return (
     <div className="flex flex-col gap-5">
@@ -95,8 +83,8 @@ function Loaded({ review, onOvertaken, onSettled }: LoadedProps) {
             approveLabel={t("documents.approve")}
             isBusy={approval.isBusy}
             onApprove={() => void approval.run()}
-            onAdjust={() => setAsking("adjust")}
-            onReject={() => setAsking("reject")}
+            onAdjust={() => answers.ask("adjust")}
+            onReject={() => answers.ask("reject")}
           />
         </>
       ) : (
@@ -105,18 +93,18 @@ function Loaded({ review, onOvertaken, onSettled }: LoadedProps) {
         </div>
       )}
       <AdjustDialog
-        {...dialog("adjust")}
+        {...answers.dialog("adjust")}
         title={t("documents.adjust.title", names)}
         submitted={request.submitted}
-        onConfirm={(adjustment: Adjustment) => send("adjust", () => documents.adjust(summary.id, adjustment))}
+        onConfirm={(adjustment: Adjustment) => answers.send(() => documents.adjust(summary.id, adjustment), t("documents.done.adjust", names))}
       />
       <ReasonDialog
-        {...dialog("reject")}
+        {...answers.dialog("reject")}
         title={t("documents.reject.title", names)}
         description={t(current ? "documents.reject.textCurrent" : "documents.reject.text")}
         confirmLabel={t("documents.reject")}
         isReadByFamily
-        onConfirm={(reason) => send("reject", () => documents.reject(summary.id, reason))}
+        onConfirm={(reason) => answers.send(() => documents.reject(summary.id, reason), t("documents.done.reject", names))}
       />
     </div>
   );

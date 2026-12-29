@@ -1,38 +1,11 @@
 import type { Schemas } from "../api/client";
+import { dataChangeOperations, dataChangesOf } from "./data-changes";
 import { samplePdf, samplePicture } from "./files";
 import { FAKE_ACCOUNT_ID, FAKE_COLLEAGUE_ID, FAKE_GROUP, FAKE_OTHER_GROUP, FAKE_PEOPLE } from "./people";
-import type { PersonaId, Scenario } from "./simulation";
-import type { World } from "./world";
+import { FakeProblem, isReached, now, ok, type FakeAnswer, type FakeRequest, type Operation, type Operations } from "./operation";
+import type { Scenario } from "./simulation";
 
 /** What the fake server answers. Typed with the contract, so a field that is not in it does not compile. */
-
-export interface FakeRequest {
-  persona: PersonaId;
-  scenario: Scenario;
-  world: World;
-  /** The `{id}` of the path. */
-  id: string;
-  query: URLSearchParams;
-  body: unknown;
-  origin: string;
-}
-
-/** What an operation answers with. `scenario` changes how the server goes on from here: a session opens or closes. */
-export type FakeAnswer = { status?: number; body?: unknown; bytes?: Uint8Array<ArrayBuffer>; type?: string; scenario?: Scenario };
-
-export class FakeProblem extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    readonly details: Readonly<Record<string, unknown>> = {},
-  ) {
-    super(code);
-  }
-}
-
-type Operation = (request: FakeRequest) => FakeAnswer;
-const ok = <T>(body: T): FakeAnswer => ({ body });
-const now = () => new Date().toISOString();
 
 // ---- Session and account
 
@@ -86,9 +59,6 @@ const chooseGroup: Operation = (request) => {
 
 // ---- What a position reaches
 
-const isReached = (reach: "all" | readonly string[] | undefined, section: Schemas["SectionSummary"] | undefined) =>
-  reach === "all" || (section !== undefined && (reach?.includes(section.id) ?? false));
-
 const enrollmentsOf = ({ persona, world }: FakeRequest) =>
   world.enrollments.filter((one) => isReached(FAKE_PEOPLE[persona].reach.enrollments, one.section));
 
@@ -125,6 +95,9 @@ const summary: Operation = (request) => {
         : []),
       ...(reach.medical || reach.administrative
         ? [area("documents", reviewsOf(request).filter((r) => r.summary.status === "submitted").map((r) => r.summary.submittedAt))]
+        : []),
+      ...(reach.dataChanges
+        ? [area("data-changes", dataChangesOf(request).filter((one) => one.status === "submitted").map((one) => one.submittedAt))]
         : []),
       ...reach.others,
     ],
@@ -262,7 +235,7 @@ const fileContent: Operation = (request) => {
 
 // ---- The table
 
-const OPERATIONS: Readonly<Record<string, Operation>> = {
+const OPERATIONS: Operations = {
   "GET /v1/session": session,
   "POST /v1/session/sign-in": signIn,
   "DELETE /v1/session": signOut,
@@ -284,6 +257,7 @@ const OPERATIONS: Readonly<Record<string, Operation>> = {
   "POST /v1/kraal/change-requests/{id}/reject": reject,
   "GET /v1/kraal/files/{id}/link": fileLink,
   "GET /v1/files/content": fileContent,
+  ...dataChangeOperations,
 };
 
 const UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/;

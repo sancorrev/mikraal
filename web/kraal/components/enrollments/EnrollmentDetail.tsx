@@ -18,7 +18,7 @@ import { StatusChip } from "../StatusChip";
 import { useTexts, useTextsLocale } from "../Texts";
 import { Button } from "../ui/button";
 import { AdmitDialog } from "./AdmitDialog";
-import { FamilyBlock, KraalOnlyBlock } from "./Audience";
+import { FamilyBlock, KraalOnlyBlock } from "../Audience";
 import { RejectDialog } from "./RejectDialog";
 import { noticeMarks, relationshipText, stateText } from "./texts";
 import { WaitlistDialog } from "./WaitlistDialog";

@@ -2,12 +2,13 @@
 
 import { shortDate } from "@mikraal/common/formats";
 import { useState } from "react";
+import { choicesOf, EVERY, inUse } from "@/lib/choices";
 import { documents } from "@/lib/documents";
 import type { ReviewSummary } from "@/lib/documents/types";
 import { REQUEST_AREAS } from "@/lib/requests/areas";
 import { useQueue } from "@/lib/requests/use-queue";
 import { useResource } from "@/lib/use-resource";
-import { FilterChips } from "../FilterChips";
+import { ChoiceFilter } from "../ChoiceFilter";
 import { useFrame } from "../frame/FrameContext";
 import { NothingWaiting } from "../requests/NothingWaiting";
 import { RequestsPage } from "../requests/RequestsPage";
@@ -15,15 +16,6 @@ import { ReviewTray, type TrayItem } from "../review/ReviewTray";
 import { ResourceView } from "../states/ResourceView";
 import { useTexts, useTextsLocale } from "../Texts";
 import { DocumentDetail } from "./DocumentDetail";
-
-const EVERY = "all";
-interface Choice {
-  id: string;
-  name: string;
-}
-/** Each one once, in the order they appear. */
-const choicesOf = (items: readonly (Choice | undefined)[]) =>
-  [...new Map(items.flatMap((item) => (item ? [[item.id, item] as const] : []))).values()];
 
 /** The documents the families have sent and this person reviews. */
 export function DocumentsPage() {
@@ -38,8 +30,6 @@ export function DocumentsPage() {
   });
   const sections = choicesOf(queue.waiting.map(({ member }) => member.section));
   const types = choicesOf(queue.waiting.map(({ documentType }) => documentType));
-  // What was filtered by may have run out: then everything is seen again.
-  const inUse = (value: string, choices: readonly Choice[]) => (choices.some(({ id }) => id === value) ? value : EVERY);
   const [bySection, byType] = [inUse(section, sections), inUse(type, types)];
   const shown = queue.waiting.filter(
     ({ member, documentType }) =>
@@ -63,8 +53,8 @@ export function DocumentsPage() {
         {() => (
           <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-3 empty:hidden">
-              <Filter label={t("requests.section")} every={t("requests.everySection")} choices={sections} value={bySection} onChange={choose(setSection)} />
-              <Filter label={t("documents.type")} every={t("documents.everyType")} choices={types} value={byType} onChange={choose(setType)} />
+              <ChoiceFilter label={t("requests.section")} every={t("requests.everySection")} choices={sections} value={bySection} onChange={choose(setSection)} />
+              <ChoiceFilter label={t("documents.type")} every={t("documents.everyType")} choices={types} value={byType} onChange={choose(setType)} />
             </div>
             <DocumentsTray items={shown} openId={queue.openId} onOpen={queue.open}>
               {queue.openId && (
@@ -76,20 +66,6 @@ export function DocumentsPage() {
       </ResourceView>
     </RequestsPage>
   );
-}
-
-interface FilterProps {
-  label: string;
-  every: string;
-  choices: readonly Choice[];
-  value: string;
-  onChange: (id: string) => void;
-}
-
-function Filter({ label, every, choices, value, onChange }: FilterProps) {
-  if (choices.length < 2) return null;
-  const options = [{ id: EVERY, label: every }, ...choices.map(({ id, name }) => ({ id, label: name }))];
-  return <FilterChips label={label} options={options} value={value} onChange={onChange} />;
 }
 
 interface DocumentsTrayProps {

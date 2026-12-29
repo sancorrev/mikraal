@@ -3,7 +3,7 @@
 import { Lock, Send, type LucideIcon } from "lucide-react";
 import { useId } from "react";
 import { cn } from "@/lib/cn";
-import { useTexts } from "../Texts";
+import { useTexts } from "./Texts";
 
 /**
  * Who reads what is inside: lilac and sent for what goes to the family, grey and with a lock for what never leaves
