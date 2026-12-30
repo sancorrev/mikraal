@@ -1,0 +1,37 @@
+meta {
+  name: Elena sees what a fee would ask for
+  type: http
+  seq: 102
+}
+
+post {
+  url: {{url}}/v1/kraal/fees/preview
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "amountCents": 10001, "allSections": false, "sectionIds": ["019af232-b202-7a41-8c97-3ad86a33c211"], "dueDates": ["{{k_first_day}}", "{{k_second_day}}"], "siblingDiscount": true }
+}
+
+assert {
+  res.status: eq 200
+  res.body.shares.length: eq 3
+  res.body.shares[0].totalCents: eq 10001
+}
+
+tests {
+  test("the parts add up, and the shares are of everybody", function () {
+    const { members, shares } = res.body;
+    expect(shares.reduce((n, s) => n + s.members, 0)).to.equal(members);
+    for (const s of shares) expect(s.instalments.reduce((n, i) => n + i.amountCents, 0)).to.equal(s.totalCents);
+  });
+}
+
+docs {
+  Saves nothing. Package 13.
+}

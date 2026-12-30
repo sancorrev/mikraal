@@ -36,6 +36,15 @@ class FeesController {
                   Boolean siblingDiscount) {
     }
 
+    record FeeTerms(Integer amountCents, Boolean allSections, List<UUID> sectionIds, List<LocalDate> dueDates, Boolean siblingDiscount) {
+    }
+
+    record FeeShare(int siblings, int members, int totalCents, List<FeeInstalment> instalments) {
+    }
+
+    record FeePreview(int members, List<FeeShare> shares) {
+    }
+
     record FeeClosing(Boolean cancelUnpaid) {
     }
 
@@ -72,13 +81,17 @@ class FeesController {
         return new FeeList(fees.list().stream().map(FeesController::view).toList());
     }
 
+    @PostMapping(path = "/v1/kraal/fees/preview", consumes = "application/json", produces = "application/json")
+    FeePreview preview(@RequestBody FeeTerms b) {
+        require(b.amountCents(), b.allSections(), b.siblingDiscount());
+        Fees.Preview p = fees.preview(new Fees.Terms(b.amountCents(), b.allSections(), b.sectionIds(), b.dueDates(), b.siblingDiscount()));
+        return new FeePreview(p.members(), p.shares().stream()
+                .map(s -> new FeeShare(s.siblings(), s.members(), s.totalCents(), instalments(s.instalments()))).toList());
+    }
+
     @PostMapping(path = "/v1/kraal/fees", consumes = "application/json", produces = "application/json")
     Fee create(@RequestBody NewFee b) {
-        List<String> missing = Stream.of(b.amountCents() == null ? "amountCents" : null, b.allSections() == null ? "allSections" : null,
-                b.siblingDiscount() == null ? "siblingDiscount" : null).filter(Objects::nonNull).toList();
-        if (!missing.isEmpty()) {
-            throw missing(missing);
-        }
+        require(b.amountCents(), b.allSections(), b.siblingDiscount());
         return view(fees.create(new Fees.NewFee(b.id(), b.title(), b.amountCents(), b.allSections(), b.sectionIds(), b.dueDates(),
                 b.siblingDiscount())));
     }
@@ -121,13 +134,25 @@ class FeesController {
         return view(plans.confirm(id, b.version()));
     }
 
+    private static void require(Integer amountCents, Boolean allSections, Boolean siblingDiscount) {
+        List<String> missing = Stream.of(amountCents == null ? "amountCents" : null, allSections == null ? "allSections" : null,
+                siblingDiscount == null ? "siblingDiscount" : null).filter(Objects::nonNull).toList();
+        if (!missing.isEmpty()) {
+            throw missing(missing);
+        }
+    }
+
     private static BusinessError missing(List<String> fields) {
         return new BusinessError("invalid-request", 400, Map.of("fields", fields));
     }
 
+    private static List<FeeInstalment> instalments(List<Fees.Instalment> of) {
+        return of.stream().map(i -> new FeeInstalment(i.position(), i.dueDate(), i.amountCents())).toList();
+    }
+
     private static Fee view(Fees.Fee f) {
         return new Fee(f.id(), f.title(), f.amountCents(), f.allSections(), f.sections().stream().map(PaymentsController::section).toList(),
-                f.roundName(), f.instalments().stream().map(i -> new FeeInstalment(i.position(), i.dueDate(), i.amountCents())).toList(),
+                f.roundName(), instalments(f.instalments()),
                 f.siblingDiscount(), f.status(), f.members(), f.askedCents(), f.paidCents(), f.createdAt());
     }
 

@@ -2039,6 +2039,38 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/fees/preview:
+    post:
+      operationId: previewFee
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: What a fee would ask for, before setting it up
+      description: |
+        Saves nothing. `members` is of how many it would be asked now. With a sibling discount there is one share for each case:
+        without siblings, with one and with two or more; without it, a single one for everybody.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeeTerms"
+      responses:
+        "200":
+          description: What a fee would ask for, before setting it up
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeePreview"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /v1/kraal/fees/{id}/close:
     post:
       operationId: closeFee
@@ -5786,6 +5818,76 @@ components:
         amountCents:
           type: integer
           description: In cents of euro
+    FeePreview:
+      x-public: kraal
+      type: object
+      required:
+        - members
+        - shares
+      properties:
+        members:
+          type: integer
+        shares:
+          type: array
+          items:
+            $ref: "#/components/schemas/FeeShare"
+    FeeShare:
+      x-public: kraal
+      type: object
+      required:
+        - siblings
+        - members
+        - totalCents
+        - instalments
+      properties:
+        siblings:
+          type: integer
+          minimum: 0
+          maximum: 2
+          description: In the group; 2 is two or more
+        members:
+          type: integer
+          description: How many are like that
+        totalCents:
+          type: integer
+          description: In cents of euro
+        instalments:
+          type: array
+          items:
+            $ref: "#/components/schemas/FeeInstalment"
+    FeeTerms:
+      x-public: kraal
+      type: object
+      required:
+        - amountCents
+        - allSections
+        - sectionIds
+        - dueDates
+        - siblingDiscount
+      properties:
+        amountCents:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+          description: In cents of euro
+        allSections:
+          type: boolean
+        sectionIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Empty if it is for the whole group
+        dueDates:
+          type: array
+          minItems: 1
+          maxItems: 12
+          items:
+            type: string
+            format: date
+          description: One for each part, in order and all different
+        siblingDiscount:
+          type: boolean
     Fees:
       x-public: kraal
       type: object

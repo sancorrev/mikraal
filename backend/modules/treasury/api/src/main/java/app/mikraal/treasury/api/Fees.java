@@ -19,6 +19,23 @@ public interface Fees {
                   boolean siblingDiscount) {
     }
 
+    /** What a fee is, before it is set up: only what the sums depend on. */
+    record Terms(int amountCents, boolean allSections, List<UUID> sectionIds, List<LocalDate> dueDates, boolean siblingDiscount) {
+    }
+
+    /**
+     * What is asked of whoever has those many siblings in the group.
+     *
+     * @param siblings 0, 1 or 2; the last one is two or more
+     * @param members  how many are like that
+     */
+    record Share(int siblings, int members, int totalCents, List<Instalment> instalments) {
+    }
+
+    /** @param members of how many it would be asked */
+    record Preview(int members, List<Share> shares) {
+    }
+
     record Instalment(int position, LocalDate dueDate, int amountCents) {
     }
 
@@ -30,6 +47,9 @@ public interface Fees {
 
     /** Newest first. */
     List<Fee> list();
+
+    /** What it would ask for if it were set up now. It saves nothing. Without a discount, everybody is in the first share. */
+    Preview preview(Terms terms);
 
     /** Idempotent by its id. */
     Fee create(NewFee fee);

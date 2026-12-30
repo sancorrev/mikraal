@@ -429,6 +429,7 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | S438 | Baja y cambio de sección | La baja anula lo que falta por pagar y el plan sin confirmar; no devuelve nada sola. Cambiar de sección no toca los pagos | 13 |
 | S439 | Avisos de los pagos | A quien puede pagar: hay un pago, hace falta otro justificante, pago recibido y fuera de plazo (una vez). A la tesorería, por correo: plan por confirmar y devolución por decidir. Ninguno dice el importe, el concepto ni de quién es. Si se envía el justificante antes de que salga el aviso, no sale. Un justificante recibido no manda correo: está en el resumen. Los recordatorios de una actividad (S414) siguen siendo solo para firmar | 13 |
 | S440 | Devoluciones | mikraal no mueve dinero: la tesorería anota «devuelto» o «no devuelto». **La familia aún no lo ve en la app**; añadirlo es un campo más en su API | 13 |
+| S441 | Ver una cuota antes de crearla | El cálculo lo hace siempre el servidor, sin guardar nada: a cuántos se pediría y cuánto pagaría cada uno sin hermanos, con dos y con tres o más. Así la web no repite las reglas del descuento ni del reparto en plazos | 13 |
 
 ## Diferencias entre documentos ya resueltas
 

@@ -1,0 +1,23 @@
+meta {
+  name: Nobody without a session previews a fee
+  type: http
+  seq: 105
+}
+
+post {
+  url: {{url}}/v1/kraal/fees/preview
+  body: json
+  auth: none
+}
+
+body:json {
+  { "amountCents": 10001, "allSections": false, "sectionIds": ["019af232-b202-7a41-8c97-3ad86a33c211"], "dueDates": ["{{k_first_day}}", "{{k_second_day}}"], "siblingDiscount": true }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 13.
+}

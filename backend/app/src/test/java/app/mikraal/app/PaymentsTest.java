@@ -198,6 +198,7 @@ class PaymentsTest extends PaymentFlowTest {
             for (String[] w : new String[][] {{GROUP + "/" + id + "/verify", "{\"proofId\":" + some + "}"},
                     {GROUP + "/" + id + "/reject", "{\"proofId\":" + some + ",\"familyMessage\":\"x\"}"}, {GROUP + "/" + id + "/cancel", null},
                     {GROUP + "/" + id + "/refund", "{\"outcome\":\"refunded\"}"}, {"/v1/kraal/fees/" + id + "/close", "{\"cancelUnpaid\":true}"},
+                    {"/v1/kraal/fees/preview", "{\"amountCents\":1,\"allSections\":true,\"dueDates\":[\"" + in(1) + "\"],\"siblingDiscount\":false}"},
                     {"/v1/kraal/payment-plans/" + id + "/confirm", "{\"version\":1}"}}) {
                 assertThat(submit("POST", w[0], who, w[1]).statusCode()).as(w[0]).isEqualTo(403);
             }

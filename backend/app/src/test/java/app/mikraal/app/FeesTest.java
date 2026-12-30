@@ -106,6 +106,42 @@ class FeesTest extends PaymentFlowTest {
         assertThat(overview(mother(g, 1)).path("toPay")).isEmpty();
     }
 
+    private static List<String> shares(JsonNode preview) {
+        List<String> r = new ArrayList<>();
+        preview.path("shares").forEach(s -> {
+            List<String> parts = new ArrayList<>();
+            s.path("instalments").forEach(i -> parts.add(i.path("amountCents").asString()));
+            r.add(s.path("siblings").asInt() + ": " + s.path("members").asInt() + " x " + s.path("totalCents").asInt() + " = " + String.join("+", parts));
+        });
+        return r;
+    }
+
+    @Test
+    void what_a_fee_would_ask_for_is_known_before_setting_it_up() throws Exception {
+        Group g = paying(2);
+        discount(g, 10, 25);
+        String t = treasurer(g);
+        UUID id = Ids.newId();
+        String body = fee(id, "Cuota de ronda", 10000, g.cubs(), true, in(0), in(30), in(60));
+        JsonNode p = ok(submit("POST", FEES + "/preview", t, body));
+        assertThat(p.path("members").asInt()).isEqualTo(4);
+        assertThat(shares(p)).containsExactly("0: 0 x 10000 = 3334+3333+3333", "1: 4 x 9000 = 3000+3000+3000", "2: 0 x 7500 = 2500+2500+2500");
+        assertThat(p.path("shares").get(0).path("instalments").get(1).path("dueDate").asString()).isEqualTo(in(30).toString());
+        // It saves nothing, and setting it up asks for just that.
+        assertThat(ok(get(FEES, t)).path("fees")).isEmpty();
+        assertThat(owed(g.families().get(0).moves())).isEmpty();
+        JsonNode f = ok(submit("POST", FEES, t, body));
+        assertThat(f.path("members").asInt()).isEqualTo(4);
+        assertThat(f.path("askedCents").asLong()).isEqualTo(4 * 9000);
+
+        assertThat(shares(ok(submit("POST", FEES + "/preview", t, fee(id, "x", 500, null, false, in(1)))))).containsExactly("0: 4 x 500 = 500");
+        Group other = paying(1);
+        for (String b : List.of(fee(id, "x", 0, null, false, in(1)), fee(id, "x", 100, null, false), fee(id, "x", 100, null, false, in(-1)),
+                fee(id, "x", 100, null, false, in(4), in(3)), fee(id, "x", 100, other.cubs(), false, in(1)), "{}")) {
+            problem(submit("POST", FEES + "/preview", t, b), 400, "invalid-request");
+        }
+    }
+
     @Test
     void a_fee_that_makes_no_sense_is_not_set_up() throws Exception {
         Group g = paying(1);

@@ -56,7 +56,7 @@ Solo el servidor. Las pantallas de la app y de la web se diseñan con el aspecto
 **Dónde está.** Módulo `treasury`: `PaymentBook` (todos los pasos de un pago), `PaymentStateMachine`, `FamilyPaymentsJdbc`,
 `PaymentManagementJdbc`, `ProofFiles`, `Receipts`, `TreasurySettingsJdbc`, `FeesJdbc`, `FeeBook`, `FeeCalculator`, `PaymentPlansJdbc`,
 `ActivityPayments` y `MemberFees` (consumidores de eventos) y `OverdueTask`. `treasury` consulta a `activities` (`ActivityCharges`) y a
-`groups` (`BillableMembers`); `activities` solo escucha sus eventos (`SettledSignups`). Decisiones S428 a S440.
+`groups` (`BillableMembers`); `activities` solo escucha sus eventos (`SettledSignups`). Decisiones S428 a S441.
 
 **Contrato:** `treasury.yaml`, 28 operaciones nuevas entre familia y kraal. **Migraciones:** `V2` de `treasury` y `V9` de `activities`.
 **Eventos:** diez de `treasury` (en el glosario). **Permiso:** `manage_payments`. **Menú del kraal:** destino `payments`; mientras no
@@ -82,6 +82,11 @@ precio y sin fecha límite no llegaba a pedir el pago. Corregidos, cada uno con 
 **Resultados del cierre (30 dic 2026).** Batería completa del backend: 774 pruebas, 0 fallos y 0 saltadas. Webs: 533 pruebas (49 comunes, 187 de la
 app y 297 del kraal) y comprobación de tipos en verde. `make bruno` dos veces seguidas en verde (1801 peticiones y 4299 comprobaciones en
 cada pasada) y `make bruno-coverage`: 218 de 218 operaciones con petición.
+
+**Añadido para las pantallas: cálculo previo de una cuota (S441).** `POST /v1/kraal/fees/preview` dice a cuántos se pediría y cuánto
+pagaría cada uno, sin guardar nada. Usa el mismo cálculo que crear la cuota. Pruebas en `FeesTest` y `PaymentsTest` (permisos, fuga y sin
+sesión) y Bruno `kraal/20-payments/102` a `105`. Con el módulo `app` (516 pruebas), `FeesTest.many_members_at_once` falló una vez con la
+máquina cargada y pasó al repetirlo. `make bruno` dos veces seguidas en verde y `make bruno-coverage`: 219 de 219 operaciones.
 
 **Pendiente (nada escondido en el código)**
 

@@ -7,10 +7,10 @@ import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.errors.BusinessError;
 import app.mikraal.treasury.api.Fees;
+import app.mikraal.treasury.api.TreasurySettings;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -19,11 +19,14 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /** Package 13. The payments set up for many. */
 class FeesJdbc implements Fees {
 
     private static final int MAX_PARTS = 12;
+    /** From here on the discount is the same. */
+    private static final int MANY_SIBLINGS = 2;
 
     private record Totals(int members, long asked, long paid) {
         static final Totals NONE = new Totals(0, 0, 0);
@@ -60,14 +63,10 @@ class FeesJdbc implements Fees {
         Map<UUID, Totals> totals = db.tx().readOnly(() -> totals(rows.stream().map(FeeBook.FeeRow::id).toList()));
         return rows.stream().map(f -> {
             Totals t = totals.getOrDefault(f.id(), Totals.NONE);
-            List<Integer> parts = FeeCalculator.split(f.amountCents(), f.dueDates().size());
-            List<Instalment> instalments = new ArrayList<>();
-            for (int i = 0; i < parts.size(); i++) {
-                instalments.add(new Instalment(i + 1, f.dueDates().get(i), parts.get(i)));
-            }
             return new Fee(f.id(), f.title(), f.amountCents(), f.allSections(),
                     f.sections().stream().map(sections::get).filter(Objects::nonNull).map(PaymentManagementJdbc::section).toList(),
-                    rounds.getOrDefault(f.round(), ""), instalments, f.siblingDiscount(), f.status(), t.members(), t.asked(), t.paid(), f.createdAt());
+                    rounds.getOrDefault(f.round(), ""),
+                    instalments(f.dueDates(), FeeCalculator.split(f.amountCents(), f.dueDates().size())), f.siblingDiscount(), f.status(), t.members(), t.asked(), t.paid(), f.createdAt());
         }).toList();
     }
 
@@ -85,37 +84,77 @@ class FeesJdbc implements Fees {
     }
 
     @Override
-    public Fee create(NewFee f) {
-        UUID account = access.manage();
-        if (f.id() == null) {
-            throw TreasuryAccess.invalid("id");
+    public Preview preview(Terms asked) {
+        access.manage();
+        Terms terms = wellFormed(asked);
+        makesSense(terms);
+        List<UUID> ids = groups.current().stream().filter(m -> terms.allSections() || terms.sectionIds().contains(m.section().id()))
+                .map(BillableMembers.Member::id).toList();
+        TreasurySettings.SiblingDiscount discount = db.tx().readOnly(settings::discount);
+        if (!terms.siblingDiscount() || discount.threeOrMorePercent() == 0) {
+            return new Preview(ids.size(), List.of(share(terms, 0, ids.size(), 0)));
         }
-        String title = PaymentManagementJdbc.title(f.title());
-        PaymentManagementJdbc.amount(f.amountCents(), "amountCents");
-        List<UUID> sections = f.sectionIds() == null ? List.of() : f.sectionIds();
-        if (sections.contains(null) || f.allSections() != sections.isEmpty() || Set.copyOf(sections).size() != sections.size()) {
+        Map<UUID, Set<UUID>> siblings = groups.siblings(ids);
+        Map<Integer, Long> members = ids.stream()
+                .collect(Collectors.groupingBy(id -> Math.min(siblings.getOrDefault(id, Set.of()).size(), MANY_SIBLINGS), Collectors.counting()));
+        return new Preview(ids.size(), IntStream.rangeClosed(0, MANY_SIBLINGS).mapToObj(n -> share(terms, n, members.getOrDefault(n, 0L).intValue(),
+                FeeCalculator.percent(n, discount.twoPercent(), discount.threeOrMorePercent()))).toList());
+    }
+
+    private static Share share(Terms terms, int siblings, int members, int percent) {
+        List<Integer> amounts = FeeCalculator.parts(terms.amountCents(), percent, terms.dueDates().size()).stream()
+                .map(FeeCalculator.Part::amountCents).toList();
+        return new Share(siblings, members, amounts.stream().mapToInt(Integer::intValue).sum(), instalments(terms.dueDates(), amounts));
+    }
+
+    private static List<Instalment> instalments(List<LocalDate> days, List<Integer> amounts) {
+        return IntStream.range(0, days.size()).mapToObj(i -> new Instalment(i + 1, days.get(i), amounts.get(i))).toList();
+    }
+
+    private static Terms wellFormed(Terms t) {
+        PaymentManagementJdbc.amount(t.amountCents(), "amountCents");
+        List<UUID> sections = t.sectionIds() == null ? List.of() : t.sectionIds();
+        if (sections.contains(null) || t.allSections() != sections.isEmpty() || Set.copyOf(sections).size() != sections.size()) {
             throw TreasuryAccess.invalid("sectionIds");
         }
-        List<LocalDate> days = f.dueDates();
-        if (days == null || days.isEmpty() || days.size() > MAX_PARTS || days.contains(null) || days.size() > f.amountCents()) {
+        List<LocalDate> days = t.dueDates();
+        if (days == null || days.isEmpty() || days.size() > MAX_PARTS || days.contains(null) || days.size() > t.amountCents()) {
             throw TreasuryAccess.invalid("dueDates");
         }
-        NewFee clean = new NewFee(f.id(), title, f.amountCents(), f.allSections(), sections, days, f.siblingDiscount());
-        if (db.tx().readOnly(() -> known(clean))) {
-            return view(f.id());
-        }
+        return new Terms(t.amountCents(), t.allSections(), sections, days, t.siblingDiscount());
+    }
+
+    /** From today on, in order, and with sections of this group. */
+    private void makesSense(Terms t) {
         LocalDate last = null;
         LocalDate today = access.today();
-        for (LocalDate d : days) {
+        for (LocalDate d : t.dueDates()) {
             PaymentManagementJdbc.dueDate(d, today, "dueDates");
             if (last != null && !d.isAfter(last)) {
                 throw TreasuryAccess.invalid("dueDates");
             }
             last = d;
         }
-        if (people.sections(sections).size() != sections.size()) {
+        if (people.sections(t.sectionIds()).size() != t.sectionIds().size()) {
             throw TreasuryAccess.invalid("sectionIds");
         }
+    }
+
+    @Override
+    public Fee create(NewFee f) {
+        UUID account = access.manage();
+        if (f.id() == null) {
+            throw TreasuryAccess.invalid("id");
+        }
+        String title = PaymentManagementJdbc.title(f.title());
+        Terms terms = wellFormed(new Terms(f.amountCents(), f.allSections(), f.sectionIds(), f.dueDates(), f.siblingDiscount()));
+        List<UUID> sections = terms.sectionIds();
+        List<LocalDate> days = terms.dueDates();
+        NewFee clean = new NewFee(f.id(), title, f.amountCents(), f.allSections(), sections, days, f.siblingDiscount());
+        if (db.tx().readOnly(() -> known(clean))) {
+            return view(f.id());
+        }
+        makesSense(terms);
         UUID round = groups.openRound().orElseThrow(PaymentManagementJdbc::noOpenRound).id();
         db.tx().inGroup(() -> {
             settings.required();
