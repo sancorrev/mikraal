@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PublishDialog } from "./Dialogs";
-import { authorizationText, capital, forWhom, hours, KINDS, money, placed, save, SECTIONS, shortDay, unsigned, useActivity, when, type Activity, type Kind, type SignUpTerms } from "./data";
+import { authorizationText, capital, forWhom, held, hours, KINDS, money, placed, save, SECTIONS, shortDay, unsigned, useActivity, when, type Activity, type Kind, type SignUpTerms } from "./data";
 
 const EMPTY: Activity = { id: "nueva", status: "draft", kind: "outing", title: "", sections: ["Tropa"], from: "2026-11-21", fromTime: "10:00", to: "2026-11-21", toTime: "18:00", signups: [], terms: { waitlist: "arrival", hours: 48 } };
 
@@ -141,7 +141,7 @@ export function Preview({ activity }: { activity: Activity }) {
           </div>
         }>
           <Facts facts={[{ label: "Horario", value: hours(activity) }, { label: "Lugar", value: activity.place || "Sin decidir" }]} />
-          {terms && <Facts size="narrow" facts={[{ label: "Precio", value: money(terms.price) }, ...(terms.until ? [{ label: "Plazo hasta", value: shortDay(terms.until) }] : []), ...(terms.places ? [{ label: "Plazas", value: `Quedan ${terms.places - placed(activity).length}` }] : [])]} />}
+          {terms && <Facts size="narrow" facts={[{ label: "Precio", value: money(terms.price) }, ...(terms.until ? [{ label: "Plazo hasta", value: shortDay(terms.until) }] : []), ...(terms.places ? [{ label: "Plazas", value: `Quedan ${terms.places - held(activity).length}` }] : [])]} />}
           {activity.description && <p>{activity.description}</p>}
           {activity.bring && <Facts facts={[{ label: "Qué llevar", value: activity.bring }]} />}
           {!terms && <p className="text-strong">No hace falta inscribirse.</p>}

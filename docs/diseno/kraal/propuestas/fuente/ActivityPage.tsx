@@ -22,7 +22,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CancelDialog, OfferDialog, PlacesDialog, reminded, SignUpDialog } from "./Dialogs";
-import { capital, daysBetween, familiesOf, forWhom, hours, inLine, KINDS, money, placed, plural, save, shortDay, TODAY, unsigned, useActivity, useViewer, when, type Activity, type Signup } from "./data";
+import { capital, daysBetween, familiesOf, forWhom, held, hours, inLine, KINDS, money, placed, plural, save, shortDay, TODAY, unsigned, useActivity, useViewer, when, type Activity, type Signup } from "./data";
 
 type Asking = { what: "cancel" | "places" | "signUp" } | { what: "offer"; signup: Signup };
 
@@ -80,12 +80,12 @@ export function ActivityPage({ id }: { id: string }) {
 /** The numbers of the whole activity, in one strip: whoever sees only one section also needs them. */
 function Figures({ activity }: { activity: Activity }) {
   const { terms } = activity;
-  const taken = placed(activity).length, signed = taken - unsigned(activity).length - activity.signups.filter((s) => s.status === "offered").length;
+  const taken = placed(activity).length, signed = taken - unsigned(activity).length, offered = held(activity).length - taken;
   const left = terms?.until ? daysBetween(TODAY, terms.until) : undefined;
   return (
     <Card>
       <dl className="-ml-4 grid grid-cols-[repeat(auto-fit,minmax(min(11rem,100%),1fr))] gap-y-4 overflow-hidden">
-        <Figure label="Con plaza" value={terms?.places ? `${taken} de ${terms.places}` : String(taken)}>{terms?.places && <Meter value={taken} max={terms.places} />}</Figure>
+        <Figure label="Con plaza" value={terms?.places ? `${taken} de ${terms.places}` : String(taken)}>{terms?.places && <Meter value={taken} max={terms.places} />}{offered > 0 && <p className="text-small text-ink-soft">{offered === 1 ? "Otra, ofrecida" : `Otras ${offered}, ofrecidas`}</p>}</Figure>
         <Figure label="Autorización firmada" value={`${signed} de ${taken}`}><Meter value={signed} max={taken} tone="settled" /></Figure>
         {left !== undefined && <Figure label="Plazo para inscribirse" value={`Hasta el ${shortDay(terms!.until!)}`}><p className="text-small text-ink-soft">{left > 0 ? `Quedan ${plural(left, "día", "días")}` : "Ha terminado"}</p></Figure>}
       </dl>
@@ -108,7 +108,7 @@ const ANSWERS: Readonly<Record<NonNullable<Signup["authorization"]>, Status>> = 
 const COLUMNS: Column<Signup>[] = [
   { id: "name", header: "Educando", width: 14, cell: ({ name }) => <span className="flex items-center gap-3 compact:gap-2"><Avatar name={name} /><span className="text-strong">{name}</span></span> },
   { id: "section", header: "Sección", width: 7, cell: ({ section }) => section },
-  { id: "authorization", header: "Autorización", width: 12, cell: ({ status, authorization }) => <StatusChip {...(status === "offered" ? { kind: "neutral" as const, label: "Plaza ofrecida" } : ANSWERS[authorization!])} /> },
+  { id: "authorization", header: "Autorización", width: 12, cell: ({ authorization }) => <StatusChip {...ANSWERS[authorization!]} /> },
   { id: "on", header: "Inscripción", width: 13, cell: ({ on, origin }) => <>{shortDay(on)}{origin === "kraal" && <span className="text-ink-soft">, por el kraal</span>}</> },
 ];
 
@@ -163,7 +163,7 @@ function Summary({ activity, canManage, onPlaces }: { activity: Activity; canMan
 function WaitingList({ activity, canManage, onOffer }: { activity: Activity; canManage: boolean; onOffer: (signup: Signup) => void }) {
   const line = inLine(activity), { terms } = activity;
   if (line.length === 0) return null;
-  const free = (terms?.places ?? Infinity) - placed(activity).length;
+  const free = (terms?.places ?? Infinity) - held(activity).length;
   const isTheirs = terms?.waitlist === "coordination";
   return (
     <Section level={2} title="Lista de espera" note={plural(line.length, "persona", "personas")}>

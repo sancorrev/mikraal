@@ -143,9 +143,11 @@ export function howItGoes(activity: Activity, canManage: boolean): Status | unde
   return left ? { kind: pending, label: `${plural(left, "firma", "firmas")} por llegar` } : { kind: "done", label: "Todo firmado" };
 }
 export const hasPlaceToOffer = (activity: Activity) =>
-  activity.terms?.waitlist === "coordination" && activity.signups.some(({ status }) => status === "waiting") && placed(activity).length < (activity.terms.places ?? Infinity);
+  activity.terms?.waitlist === "coordination" && activity.signups.some(({ status }) => status === "waiting") && held(activity).length < (activity.terms.places ?? Infinity);
 
-export const placed = ({ signups }: Activity) => signups.filter(({ status }) => status !== "waiting");
+export const placed = ({ signups }: Activity) => signups.filter(({ status }) => status === "place");
+/** Those no one else can take: with a place, or offered and still to be accepted. */
+export const held = ({ signups }: Activity) => signups.filter(({ status }) => status !== "waiting");
 export const unsigned = ({ signups }: Activity) => signups.filter(({ authorization }) => authorization && authorization !== "signed");
 export const inLine = ({ signups }: Activity) => signups.filter(({ status }) => status !== "place");
 /** Brothers and sisters are one family: here, one less than those who lack a signature. */

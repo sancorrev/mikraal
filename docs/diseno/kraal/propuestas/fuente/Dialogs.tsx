@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { forWhom, inLine, placed, plural, type Activity } from "./data";
+import { forWhom, held, inLine, placed, plural, type Activity } from "./data";
 
 interface DecisionProps {
   title: string;
@@ -57,7 +57,7 @@ export const OfferDialog = ({ activity, name, onClose, onConfirm }: Asked & { na
 /** Only the number: it is what is most often changed when a list fills up. */
 export function PlacesDialog({ activity, onClose, onConfirm }: Asked & { onConfirm: (places: number) => void }) {
   const id = useId();
-  const taken = placed(activity).length, waiting = inLine(activity).filter((s) => s.status === "waiting").length;
+  const taken = held(activity).length, waiting = inLine(activity).filter((s) => s.status === "waiting").length;
   const [places, setPlaces] = useState(String(activity.terms?.places ?? ""));
   const extra = Number(places) - taken;
   return (
@@ -67,7 +67,7 @@ export function PlacesDialog({ activity, onClose, onConfirm }: Asked & { onConfi
         <Input id={id} inputMode="numeric" value={places} onChange={(event) => setPlaces(event.target.value.replace(/\D/g, ""))} aria-describedby={`${id}-help`} />
       </Field>
       <p id={`${id}-help`} role="status" className="text-small text-ink-soft">
-        {extra < 0 ? `Ya hay ${taken} con plaza: nadie la pierde, pero no entrará nadie más.` : extra === 0 ? `Están todas ocupadas.` : waiting && activity.terms?.waitlist === "arrival" ? `Se ofrecerán ${Math.min(extra, waiting)} a quien lleva más tiempo esperando.` : `Quedarán ${extra} libres.`}
+        {extra < 0 ? `Ya hay ${taken} ocupadas: nadie la pierde, pero no entrará nadie más.` : extra === 0 ? `Están todas ocupadas.` : waiting && activity.terms?.waitlist === "arrival" ? `Se ofrecerán ${Math.min(extra, waiting)} a quien lleva más tiempo esperando.` : `Quedarán ${extra} libres.`}
       </p>
     </Decision>
   );
