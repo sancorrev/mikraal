@@ -3,6 +3,7 @@ import { appAccess } from "@/lib/roster/app-access";
 import type { RosterMember } from "@/lib/roster/types";
 import type { RowInBrief } from "../DataTable";
 import type { Status } from "../StatusChip";
+import { Avatar } from "../ui/avatar";
 
 const fullName = ({ name, surnames }: { name: string; surnames: string }) => `${name} ${surnames}`;
 
@@ -16,7 +17,7 @@ export function memberInBrief(t: Translate, member: RosterMember, wasAsked: bool
     ...(appAccess(member) === "none" ? [{ kind: "action", label: t("roster.brief.noApp") } as const] : []),
   ];
   return {
-    isPerson: true,
+    lead: <Avatar name={fullName(member)} />,
     aside: section?.name ?? t("roster.noSection"),
     details: [
       ...(adult ? [{ text: t("roster.adult") }] : []),

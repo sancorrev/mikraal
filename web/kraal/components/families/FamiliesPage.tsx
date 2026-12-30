@@ -267,7 +267,7 @@ const sees = (t: ReturnType<typeof useTexts>, person: AppPerson) =>
 const holderText = (t: ReturnType<typeof useTexts>, isConfirmed: boolean) => t(isConfirmed ? "member.holder.confirmed" : "member.holder.unconfirmed");
 
 const inBrief = (t: ReturnType<typeof useTexts>, person: AppPerson): RowInBrief => ({
-  isPerson: true,
+  lead: <Avatar name={fullName(person)} />,
   aside: person.confirmed === undefined ? undefined : t("families.adult"),
   details: [{ label: t("families.members"), text: sees(t, person) }],
   statuses: [

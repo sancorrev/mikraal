@@ -4,7 +4,7 @@ import { Ban, Eye, Lock, Pencil, Search, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { BrandPanel } from "@/components/BrandPanel";
-import { DataTable, type Column } from "@/components/DataTable";
+import { DataTable, type Column, type RowInBrief } from "@/components/DataTable";
 import { DoneNotice } from "@/components/DoneNotice";
 import { Facts } from "@/components/Facts";
 import { FilterSelect } from "@/components/FilterSelect";
@@ -23,7 +23,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CancelDialog, OfferDialog, PlacesDialog, reminded, SignUpDialog } from "./Dialogs";
-import { capital, daysBetween, familiesOf, forWhom, held, hours, inLine, KINDS, money, placed, plural, save, shortDay, TODAY, unsigned, useActivity, useViewer, when, type Activity, type Signup } from "./data";
+import { capital, dayNumber, daysBetween, familiesOf, forWhom, held, hours, inLine, KINDS, money, monthName, placed, plural, save, shortDay, TODAY, unsigned, useActivity, useViewer, when, type Activity, type Signup } from "./data";
 
 type Asking = { what: "cancel" | "places" | "signUp" } | { what: "offer"; signup: Signup };
 
@@ -113,6 +113,14 @@ const COLUMNS: Column<Signup>[] = [
   { id: "on", header: "Inscripción", width: 13, cell: ({ on, origin }) => <>{shortDay(on)}{origin === "kraal" && <span className="text-ink-soft">, por el kraal</span>}</> },
 ];
 
+/** On a phone, as in the roster (S421): the same line, with what they lack said whole. */
+const inBrief = ({ name, section, authorization, origin }: Signup): RowInBrief => ({
+  lead: <Avatar name={name} />,
+  aside: section,
+  details: origin === "kraal" ? [{ text: "Inscripción hecha por el kraal" }] : [],
+  statuses: [ANSWERS[authorization!]],
+});
+
 function Signups({ activity }: { activity: Activity }) {
   const { sees } = useViewer();
   const [isOnlyUnsigned, setIsOnlyUnsigned] = useState(false);
@@ -131,7 +139,7 @@ function Signups({ activity }: { activity: Activity }) {
       </Toolbar>
       {shown.length === 0
         ? <Card><StateMessage icon={Search} title={theirs.length ? "Nadie así" : "Todavía no hay nadie"} text={theirs.length ? "Prueba con otro nombre o quita el filtro." : "Cuando una familia inscriba a alguien, saldrá aquí."} /></Card>
-        : <DataTable label="Quién va" rows={shown} columns={COLUMNS} rowId={({ id }) => id} rowName={({ name }) => name} rowHref={() => "/censo"} footer={sees ? `${plural(shown.length, "educando", "educandos")} de ${sees}. Los totales son de toda la actividad.` : plural(shown.length, "educando", "educandos")} />}
+        : <DataTable label="Quién va" rows={shown} columns={COLUMNS} rowId={({ id }) => id} rowName={({ name }) => name} rowHref={() => "/censo"} inBrief={inBrief} footer={sees ? `${plural(shown.length, "educando", "educandos")} de ${sees}. Los totales son de toda la actividad.` : plural(shown.length, "educando", "educandos")} />}
     </div>
   );
 }
@@ -170,8 +178,9 @@ function WaitingList({ activity, canManage, onOffer }: { activity: Activity; can
       <p className="text-small text-ink-soft">{!isTheirs ? "Las plazas libres se ofrecen solas, por orden de llegada." : free > 0 ? `Hay ${plural(free, "plaza libre", "plazas libres")}. Elige a quién ofrecerla.` : "Ahora no hay ninguna plaza libre."}</p>
       <ul className="flex flex-col divide-y divide-line">
         {line.map((signup) => (
-          <li key={signup.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0 compact:py-2">
-            <span><span className="block text-strong">{signup.name}</span><span className="block text-small text-ink-soft">{signup.status === "offered" ? "Ofrecida hasta el sáb 7 nov" : `Desde el ${shortDay(signup.on)}`}</span></span>
+          <li key={signup.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0 compact:py-2">
+            <Avatar name={signup.name} />
+            <span className="min-w-0 flex-1"><span className="block text-strong">{signup.name}</span><span className="block text-small text-ink-soft">{signup.status === "offered" ? "Ofrecida hasta el sáb 7 nov" : `Desde el ${dayNumber(signup.on)} ${monthName(signup.on)}`}</span></span>
             {isTheirs && canManage && signup.status === "waiting" && free > 0 && <Button size="sm" onClick={() => onOffer(signup)} aria-label={`Ofrecer plaza a ${signup.name}`}>Ofrecer plaza</Button>}
           </li>
         ))}

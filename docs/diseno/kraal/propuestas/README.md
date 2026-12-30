@@ -1,6 +1,6 @@
 # Actividades en la web del kraal
 
-**Pendiente de aprobar.** Paquete [12](../../../paquetes/12-calendario-y-actividades.md). No lo programes hasta entonces. De un vistazo: [conjunto-actividades.png](conjunto-actividades.png). La app de familias, en su [tanda 4](../../app/propuestas/README.md#tanda-4-35-a-38-calendario-y-actividades).
+**Aprobado por el usuario el 30 de diciembre de 2026**, con las personas y las actividades en el móvil como la lista del Censo (S421). Paquete [12](../../../paquetes/12-calendario-y-actividades.md). De un vistazo: [conjunto-actividades.png](conjunto-actividades.png). La app de familias, en su [tanda 4](../../app/propuestas/README.md#tanda-4-35-a-38-calendario-y-actividades).
 
 Está montado con los componentes reales de `web/kraal` y datos inventados. Los bocetos de `fuente/` no son código de la web: sirven para decidir. Capturas en [pantallas/](pantallas/), en `claro`, `oscuro` y `movil`.
 
@@ -17,6 +17,7 @@ Está montado con los componentes reales de `web/kraal` y datos inventados. Los 
 ## Reglas que propone
 
 - **Lista:** el día manda, como en la app. «Cómo va» dice una sola cosa, la más urgente: plaza por ofrecer, firmas por llegar o todo firmado. El color cálido solo sale a quien puede hacer algo.
+- **En el móvil**, los inscritos son la lista del Censo: iniciales, sección a la derecha y lo que falta. «Inscripción hecha por el kraal» solo se dice cuando es así. Las actividades son la misma lista, con el día en el sitio de las iniciales, y en el inicio igual.
 - **Una actividad:** primero quien no ha firmado. Una franja con «Recordar a 5 familias» lo resuelve de una vez, una vez al día (S414).
 - **Fichas de salud en un bloque aparte, no en una columna** (S417).
 - **Lista de espera:** «Ofrecer plaza» solo cuando elige la coordinación y hay plaza libre.

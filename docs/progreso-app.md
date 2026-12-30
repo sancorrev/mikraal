@@ -13,7 +13,7 @@ Lo lleva quien ejecuta [docs/prompts/app-entrada.md](prompts/app-entrada.md). Si
 | 7 | Dentro, parte 2: 20 a 23 y la ficha propia | Hecho y aprobado el 29 dic 2026 |
 | 8 | Dentro, parte 3: 27 a 31 (salud, cambios de datos y revisar los datos) | Hecho y aprobado el 29 dic 2026 (S314) |
 | 9 | Renovación (32), avisos, tablón y notificaciones (33 y 34) | Hecho, con visto bueno. Falta probar una notificación de verdad |
-| 10 | Calendario y actividades (35 a 38) | **Diseñado, pendiente de aprobar.** Sin programar. [Tanda 4](diseno/app/propuestas/README.md#tanda-4-35-a-38-calendario-y-actividades) |
+| 10 | Calendario y actividades (35 a 38) | **Diseño aprobado.** Sin programar. [Tanda 4](diseno/app/propuestas/README.md#tanda-4-35-a-38-calendario-y-actividades) |
 
 ## Cómo se arranca
 

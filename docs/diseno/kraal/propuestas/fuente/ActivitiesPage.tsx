@@ -2,7 +2,7 @@
 
 import { CalendarDays, Plus, Search } from "lucide-react";
 import { useState } from "react";
-import { DataTable, type Column } from "@/components/DataTable";
+import { DataTable, type Column, type RowInBrief } from "@/components/DataTable";
 import { FilterSelect } from "@/components/FilterSelect";
 import { KraalPage } from "@/components/frame/KraalPage";
 import { Meter } from "@/components/Meter";
@@ -51,7 +51,7 @@ export function ActivitiesPage() {
               : <StateMessage icon={CalendarDays} title={which === "past" ? "Todavía no hay ninguna pasada" : "No hay ninguna a la vista"} text="Cuando se publique una, saldrá aquí por su fecha." />}
           </Card>
         ) : (
-          <DataTable label="Actividades por fecha" rows={shown} columns={columns(canManage)} rowId={({ id }) => id} rowName={({ title }) => title} rowHref={({ id, status }) => `/actividades/${id}${status === "draft" ? "/editar" : ""}`} footer={plural(shown.length, "actividad", "actividades")} />
+          <DataTable label="Actividades por fecha" rows={shown} columns={columns(canManage)} rowId={({ id }) => id} rowName={({ title }) => title} rowHref={({ id, status }) => `/actividades/${id}${status === "draft" ? "/editar" : ""}`} inBrief={inBrief(canManage)} footer={plural(shown.length, "actividad", "actividades")} />
         )}
       </div>
     </KraalPage>
@@ -73,6 +73,30 @@ export function DateCell({ from, to }: Activity) {
     </span>
   );
 }
+
+/** The same on a phone, where it takes the place of the initials: a leaf of the calendar. */
+export const DateLeaf = ({ from }: Activity) => (
+  <span className="flex w-avatar shrink-0 flex-col items-center text-center text-label text-ink-soft">
+    <span>{weekday(from)}</span>
+    <span className="text-heading text-ink tabular-nums">{dayNumber(from)}</span>
+    <span>{monthName(from)}</span>
+  </span>
+);
+
+/** On a phone: only what it has. One without sign-up is its day, its name and who it is for. */
+const inBrief = (canManage: boolean) => (a: Activity): RowInBrief => {
+  const { terms, status } = a, state = howItGoes(a, canManage), days = daysBetween(a.from, a.to) + 1;
+  const taken = placed(a).length, line = inLine(a).filter((s) => s.status === "waiting").length;
+  return {
+    lead: <DateLeaf {...a} />,
+    aside: days > 1 ? `${days} días` : undefined,
+    details: [
+      { text: `${KINDS[a.kind]}, ${a.kind === "council" ? "solo el kraal" : forWhom(a)}` },
+      ...(terms && status === "published" ? [{ text: `${terms.places ? `${taken} de ${terms.places} plazas` : `Van ${taken}`}${line > 0 ? `, ${line} en espera` : ""}` }, ...(terms.until ? [{ text: `Hasta el ${shortDay(terms.until)}` }] : [])] : []),
+    ],
+    statuses: state ? [state] : [],
+  };
+};
 
 function PlacesCell({ activity }: { activity: Activity }) {
   const { terms, status } = activity;

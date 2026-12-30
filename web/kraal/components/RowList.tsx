@@ -9,7 +9,6 @@ import type { DataTableProps, RowInBrief, TableSelection } from "./DataTable";
 import { SelectionDock } from "./SelectionDock";
 import { StatusText } from "./StatusChip";
 import { useTexts } from "./Texts";
-import { Avatar } from "./ui/avatar";
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
 
@@ -43,7 +42,7 @@ export function RowList<Row>({ label, rows, rowId, rowName, rowHref, inBrief, se
         <div data-slot="row-list" className="mb-(--dock) rounded-card border border-line bg-surface shadow-panel">
           {(footer || selection) && (
             <div className="flex min-h-control flex-wrap items-center justify-between border-b border-line pr-1">
-              {selection && isChoosing ? <SelectAll ids={ids} selection={selection} /> : <p className="pl-4 text-small text-ink-soft">{footer}</p>}
+              {selection && isChoosing ? <SelectAll ids={ids} selection={selection} /> : <p className="py-2 pl-4 text-small text-ink-soft">{footer}</p>}
               {selection && (
                 <Button ref={mode} variant="ghost" size="sm" onClick={() => setMode(!isChoosing)} className="px-3">
                   {t(isChoosing ? "common.cancel" : "table.choose")}
@@ -119,7 +118,7 @@ interface ItemProps {
   choice?: { isSelected: boolean; onToggle: () => void };
 }
 
-function Item({ name, brief: { isPerson, aside, details, statuses }, href, choice }: ItemProps) {
+function Item({ name, brief: { lead, aside, details, statuses }, href, choice }: ItemProps) {
   const t = useTexts();
   return (
     <li
@@ -135,7 +134,7 @@ function Item({ name, brief: { isPerson, aside, details, statuses }, href, choic
           <Checkbox checked={choice.isSelected} aria-label={t("table.selectRow", { name })} onCheckedChange={choice.onToggle} className={WHOLE} />
         </span>
       ) : (
-        isPerson && <Avatar name={name} />
+        lead
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex flex-wrap items-baseline justify-between gap-x-3">

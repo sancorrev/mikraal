@@ -31,9 +31,9 @@ const COLUMNS: readonly Column<SampleMember>[] = [
   { id: "app", header: "App de familias", width: 11, cell: ({ app }) => <StatusChip {...app} /> },
 ];
 
-const inBrief = ({ section, guardians, documents, app }: SampleMember): RowInBrief => {
+const inBrief = ({ name, section, guardians, documents, app }: SampleMember): RowInBrief => {
   const asks = [documents, app].filter(({ kind }) => kind !== "done");
-  return { isPerson: true, aside: section, details: [{ label: "Tutores", text: guardians }], statuses: asks.length > 0 ? asks : [documents] };
+  return { lead: <Avatar name={name} />, aside: section, details: [{ label: "Tutores", text: guardians }], statuses: asks.length > 0 ? asks : [documents] };
 };
 
 const ALL = "Todas";

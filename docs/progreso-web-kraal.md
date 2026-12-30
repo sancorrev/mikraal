@@ -195,10 +195,10 @@ Por debajo de 768 px, Censo, Familias y Documentos son una lista y no una tabla 
 - `offeredDestinations` (`lib/workspace/offers.ts`) decide quién tiene «Inicio». El resto va a su primer destino, como antes.
 - Faltan los eventos (12) y las cuotas (13). Su propuesta sigue en `/galeria/inicio`.
 
-## Actividades (paquete 12): diseñado, pendiente de aprobar (30 de diciembre de 2026)
+## Actividades (paquete 12): diseño aprobado (30 de diciembre de 2026)
 
 Sin programar. Los bocetos usan los componentes reales y están en [diseno/kraal/propuestas](diseno/kraal/propuestas/README.md), con los datos
-que faltan en el contrato. Decisiones que esperan al usuario: S417 a S419.
+que faltan en el contrato.
 
 ## Decisiones tomadas por mi cuenta (revisables)
 

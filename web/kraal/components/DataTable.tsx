@@ -39,8 +39,8 @@ export interface TableSelection {
 
 /** A row on a phone, where there are no headers: each thing is said whole, and only what matters to find or decide. */
 export interface RowInBrief {
-  /** With their initials. */
-  isPerson?: boolean;
+  /** What it is found by, at the left: the initials of a person, the day of an activity. A box takes its place while choosing. */
+  lead?: React.ReactNode;
   /** One word next to the name: «Tropa». */
   aside?: string;
   /** One line each. `label` is what screen readers need to know what it is. */

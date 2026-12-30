@@ -282,7 +282,7 @@ Para repetir solo estas capturas: `node fuente/capturar.cjs pantallas 390 16 2 "
 
 # Tanda 4 (35 a 38): calendario y actividades
 
-**Pendiente de aprobar.** Paquete [12](../../../paquetes/12-calendario-y-actividades.md). No la programes hasta entonces. De un vistazo: [conjunto-4-calendario.png](conjunto-4-calendario.png) y [conjunto-4-inscribir.png](conjunto-4-inscribir.png). La web del kraal va aparte, en [kraal/propuestas](../../kraal/propuestas/README.md).
+**Aprobada por el usuario el 30 de diciembre de 2026.** Paquete [12](../../../paquetes/12-calendario-y-actividades.md). De un vistazo: [conjunto-4-calendario.png](conjunto-4-calendario.png) y [conjunto-4-inscribir.png](conjunto-4-inscribir.png). La web del kraal va aparte, en [kraal/propuestas](../../kraal/propuestas/README.md).
 
 | # | Pantalla | Imágenes |
 |---|---|---|
