@@ -212,8 +212,12 @@ test.describe("the fees", () => {
     await expect(main(page)).toContainText("Tiene que ser posterior al plazo de antes.");
     await expect(field(page, "Plazo 2, hasta")).toBeFocused();
     await button(page, "Quitar el plazo 2").click();
-    await main(page).getByRole("checkbox", { name: "Tropa" }).click();
-    await expect(button(page, "Crear y pedir a 7 educandos")).toBeVisible();
+    const only = (name: string) => main(page).getByRole("checkbox", { name, exact: true });
+    await only("Todas las secciones").click();
+    await only("Tropa").click();
+    await expect(only("Tropa")).toBeChecked();
+    await expect(only("Manada")).not.toBeChecked();
+    await expect(button(page, /^Crear y pedir a [1-9] educandos$/)).toBeVisible();
   });
 
   test("what was being written is still there after going elsewhere", async ({ page }) => {

@@ -37,7 +37,8 @@ test("two siblings are signed up with one signature, and what changes is signed 
 
     await outing.movedTo("Refugio de La Calzada");
     await page.goto("/inicio");
-    await link(page, new RegExp(name)).first().click();
+    // What has to be paid for it is there too.
+    await link(page, new RegExp(name)).filter({ hasText: /firm/i }).first().click();
     await expect(title(page, "Ha cambiado. Firma otra vez")).toBeVisible();
     await expect(page.getByText("Lugar: Refugio de La Calzada")).toBeVisible();
     await button(page, /^Firmar por/).click();

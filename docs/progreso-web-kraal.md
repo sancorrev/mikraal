@@ -229,6 +229,10 @@ respecto a él, en S443 y S444.
 - Lo que cuesta una cuota lo calcula el servidor (S441); la web lo pide cuando quien escribe para un momento.
 - **Falta en el contrato:** filtrar los pagos por sección o por cuota.
 
+**Resultados (30 dic 2026, Chromium):** 319 pruebas de funciones sueltas; las de Playwright con datos de mentira, enteras, y después las que
+hubo que tocar, con capturas nuevas de los pagos y renovadas las del inicio; y 44 contra el backend real, 4 de ellas nuevas. La batería real
+destapó cuatro pruebas de documentos y revisiones que buscaban un botón retirado con S427: corregidas y repetidas.
+
 ## Decisiones tomadas por mi cuenta (revisables)
 
 - **shadcn/ui escrito a mano.** La red bloquea `ui.shadcn.com`, así que su herramienta no puede bajar nada. Los componentes siguen

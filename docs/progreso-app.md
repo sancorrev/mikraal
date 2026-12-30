@@ -501,7 +501,8 @@ Pantallas 39 a 42, con datos del backend. Lo decidido está en [decisiones-abier
 
 **Resultados (30 dic 2026, Chromium):** 1210 pruebas con datos de mentira, 95 de ellas nuevas (75 son capturas), pasadas en dos tandas; 203 de funciones
 sueltas en la app y 49 en lo común; y 2 nuevas contra el backend real: un pago desde el inicio hasta su recibo, con un justificante
-devuelto por el camino, y una actividad con precio.
+devuelto por el camino, y una actividad con precio. De la batería real entera (63) falló una de
+actividades, porque el inicio enseña ahora también su pago: corregida la prueba y repetidas las de actividades.
 
 ## Pendiente o sin comprobar
 

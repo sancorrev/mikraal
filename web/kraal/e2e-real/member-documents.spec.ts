@@ -56,7 +56,7 @@ test("a new document, optional, is asked of two families and not of a third one,
     await page.getByLabel("Explicación para la familia").fill("Documento inventado de una prueba.");
     await page.getByRole("checkbox", { name: "Es obligatorio" }).click();
     // Not for the troop: it is only asked of whoever is named.
-    await inMain(page, "Solo a algunas").click();
+    await page.getByRole("checkbox", { name: "Todas las secciones" }).click();
     await page.getByRole("checkbox", { name: "Clan" }).click();
     await inMain(page, "Crear documento").click();
     await dialog(page).getByRole("button", { name: "Crear documento" }).dblclick();

@@ -14,7 +14,7 @@ async function createSigned(page: Page, name: string) {
   await inMain(page, "Se lee y se firma").click();
   await page.getByLabel("Nombre").fill(name);
   await page.getByLabel("Explicación para la familia").fill("Documento inventado de una prueba.");
-  await inMain(page, "Solo a algunas").click();
+  await page.getByRole("checkbox", { name: "Todas las secciones" }).click();
   await page.getByRole("checkbox", { name: "Tropa" }).click();
   await inMain(page, "Crear documento").click();
   await inDialog(page, "Crear documento").dblclick();

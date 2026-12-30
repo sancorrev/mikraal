@@ -21,7 +21,7 @@ test("a whole review: one family answers without filling in the health, and the 
 
   await openAs(page, MARTA, "/censo");
   await page.getByRole("link", { name: "Pedir que revisen sus datos" }).click();
-  await page.getByRole("button", { name: "Solo a algunas" }).click();
+  await page.getByRole("checkbox", { name: "Todas las secciones" }).click();
   await page.getByRole("checkbox", { name: "Tropa" }).click();
   await page.getByLabel("Último día para responder").fill(new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10));
   await page.getByLabel("Mensaje para las familias").fill("Revisión inventada desde la web.");
