@@ -8,14 +8,19 @@ import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { useTexts } from "../Texts";
 import { Button } from "../ui/button";
+import { bandTiles } from "./band";
 import { Tile, UNIT } from "./Tile";
 
-/** Which part is seen, in tiles: from which column and row, and how many. All of them end in the plain tile of the corner. */
+/**
+ * What is seen, in tiles: from which column and row, and how many. All of them end in a plain purple tile at the bottom
+ * right. The two pieces of the welcome's staircase are seen whole; the band fills its place from the right, and what
+ * does not fit is cut at the left.
+ */
 const VIEWS = {
-  /** The whole staircase, with its gap at the top left. */
-  staircase: { from: [0, 0], size: [4, 5] },
-  square: { from: [1, 2], size: [3, 3] },
-  strip: { from: [0, 3], size: [4, 2] },
+  square: { tiles: mosaicData.teselas, from: [1, 2], size: [3, 3], fit: "meet" },
+  strip: { tiles: mosaicData.teselas, from: [0, 3], size: [4, 2], fit: "meet" },
+  /** One row, as wide as the screen. */
+  band: { tiles: bandTiles, from: [0, 0], size: [bandTiles.length, 1], fit: "slice" },
 } as const;
 
 interface MosaicProps {
@@ -30,17 +35,17 @@ interface MosaicProps {
 export function Mosaic({ view, className }: MosaicProps) {
   const t = useTexts();
   const [isPaused, setIsPaused] = useState(false);
-  const { from, size } = VIEWS[view];
+  const { tiles, from, size, fit } = VIEWS[view];
   const Icon = isPaused ? Play : Pause;
   return (
     <div data-slot="mosaic" className={cn("relative", isPaused && "mosaic-paused", className)}>
       <svg
         aria-hidden="true"
-        viewBox={[...from, ...size].map((tiles) => tiles * UNIT).join(" ")}
-        preserveAspectRatio="xMaxYMax meet"
+        viewBox={[...from, ...size].map((count) => count * UNIT).join(" ")}
+        preserveAspectRatio={`xMaxYMax ${fit}`}
         className="block size-full"
       >
-        {mosaicData.teselas.map((tile) => (
+        {tiles.map((tile) => (
           <Tile key={`${tile.columna}-${tile.fila}`} tile={tile} colourOf={colourOf}>
             {(shape) => <Turning tile={tile}>{shape}</Turning>}
           </Tile>

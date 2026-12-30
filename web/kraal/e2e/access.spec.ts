@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { expectNoAxeProblems, expectNoSidewaysScroll, open, recordRequests, simulate, waiting } from "./helpers";
+import { expect, test, type Page } from "@playwright/test";
+import { enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, open, recordRequests, simulate, waiting } from "./helpers";
 
 const heading = (name: string) => ({ level: 1, name }) as const;
 
@@ -91,25 +91,54 @@ test("on a phone, the account opens inside the menu", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible();
 });
 
+/** As somebody who works in two groups and has not said with which: the invented server starts with one of them. */
+async function forgetGroup(page: Page) {
+  let chosen = false;
+  await page.route("**/v1/session/context", (route) => {
+    chosen = true;
+    return route.continue();
+  });
+  await page.route("**/v1/accounts/me/contexts", async (route) => {
+    if (chosen) return route.continue();
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), activeGroupId: null } });
+  });
+}
+
+test("with several groups and none chosen, it asks which one before showing anything", async ({ page }) => {
+  await simulate(page, { scenario: "several-groups" });
+  await forgetGroup(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", heading("¿Con qué grupo vas a trabajar?"))).toBeVisible();
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await page.getByRole("button", { name: "Drago 77" }).click();
+  await expect(page.getByRole("button", { name: /Drago 77.*Cambiar de grupo/ })).toBeVisible();
+});
+
 const DOORS = [
-  ["entrar", "signed-out", "Entrar"],
-  ["sesion-caducada", "session-ended", "Entrar"],
-  ["no-es-del-kraal", "family-account", "Cerrar sesión"],
-  ["falta-segundo-paso", "no-second-factor", "Cerrar sesión"],
+  ["entrar", "signed-out", "Entrar", "/"],
+  ["entrada-fallida", "signed-out", "Entrar", "/entrando?error=sign-in-failed"],
+  ["sesion-caducada", "session-ended", "Entrar", "/"],
+  ["no-es-del-kraal", "family-account", "Cerrar sesión", "/"],
+  ["falta-segundo-paso", "no-second-factor", "Cerrar sesión", "/"],
+  ["elegir-grupo", "several-groups", "Drago 77", "/"],
 ] as const;
 for (const scheme of ["light", "dark"] as const) {
   const theme = scheme === "light" ? "claro" : "oscuro";
-  for (const [name, scenario, action] of DOORS) {
+  for (const [name, scenario, action, path] of DOORS) {
     test(`${name} · ${theme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await simulate(page, { scenario });
+      if (name === "elegir-grupo") await forgetGroup(page);
       for (const [size, width] of [["escritorio", 1440], ["360", 360]] as const) {
         await page.setViewportSize({ width, height: 800 });
-        await page.goto("/");
+        await page.goto(path);
         await expect(page.getByRole("button", { name: action })).toBeVisible();
         await expectNoAxeProblems(page);
         await expectNoSidewaysScroll(page);
         await expect(page).toHaveScreenshot(`${name}-${size}-${theme}.png`);
+        await enlargeText(page);
+        await expectNoSidewaysScroll(page);
       }
     });
   }

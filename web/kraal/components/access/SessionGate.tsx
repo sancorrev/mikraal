@@ -41,7 +41,7 @@ function SignInGate() {
   const way = session.data.hasEnded ? "ended" : "welcome";
   return (
     <Door title={t(`access.${way}.title`)} text={t(`access.${way}.text`)}>
-      <SignInButton />
+      <SignInButton size="door" />
     </Door>
   );
 }
@@ -53,7 +53,7 @@ const Waiting = ({ children }: { children: React.ReactNode }) => (
 function ContinueButton() {
   const t = useTexts();
   return (
-    <Button variant="primary" size="lg" onClick={() => location.reload()}>
+    <Button variant="primary" size="door" onClick={() => location.reload()}>
       {t("access.continue")}
     </Button>
   );

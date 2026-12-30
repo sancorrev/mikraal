@@ -21,6 +21,8 @@ const buttonVariants = cva(
         sm: "min-h-control-sm px-4 py-2 text-small-strong compact:px-2 compact:py-1",
         /** The answers of a decision or a dialog. */
         lg: "min-h-main px-6 py-4 text-action compact:px-4 compact:py-1",
+        /** The action of a door, as large as its headline asks for. */
+        door: "min-h-door px-6 py-3 text-lead-strong",
         icon: "size-control shrink-0 p-0",
         "icon-sm": "size-control-sm shrink-0 p-0",
       },

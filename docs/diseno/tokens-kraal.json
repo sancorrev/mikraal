@@ -46,16 +46,21 @@
     "control-sm": { "tactil": 48, "escritorio": 28, "uso": "Filtros y acciones dentro de una fila o de un aviso." },
     "main": { "tactil": 60, "escritorio": 36, "uso": "Respuestas de una decision." },
     "bar": { "tactil": 64, "escritorio": 56, "uso": "Barra de arriba y cabecera del menu, a la misma altura." },
-    "row": { "tactil": 56, "escritorio": 44, "uso": "Fila de una tabla." }
+    "row": { "tactil": 56, "escritorio": 44, "uso": "Fila de una tabla." },
+    "door": { "tactil": 60, "escritorio": 48, "uso": "La accion de una pantalla de entrada, a la medida de su titular (S416)." },
+    "band": { "tactil": 72, "escritorio": 96, "uso": "La franja de mosaico al pie de una pantalla de entrada: el lado de una tesela (S416)." }
   },
   "tamano": {
     "avatar": { "tactil": 40, "escritorio": 28, "uso": "Iniciales de una persona." }
   },
   "texto": {
     "nota": "`movil`, por debajo de 768: el de siempre. `escritorio`, desde ahi. La letra crece con la del navegador.",
+    "display": { "fuente": "Bricolage Grotesque", "peso": 700, "movil": [44, 43], "escritorio": [100, 96], "tope-vw": 9, "interletrado-em": -0.035, "uso": "Titular de una pantalla de entrada (S416). `tope-vw`: desde 768, nunca mas que esa parte del ancho." },
     "title": { "fuente": "Bricolage Grotesque", "peso": 700, "movil": [44, 43], "escritorio": [22, 28], "interletrado-em": -0.035, "uso": "Titulo de la pantalla. Uno." },
     "heading": { "fuente": "Bricolage Grotesque", "peso": 700, "movil": [27, 30], "escritorio": [18, 24], "interletrado-em": -0.02, "uso": "Quien o que se revisa, y titulo de un dialogo." },
     "initials": { "fuente": "Inter", "peso": 600, "movil": [15, 20], "escritorio": [11, 16], "uso": "Iniciales de una persona." },
+    "lead": { "fuente": "Inter", "peso": 400, "movil": [16, 24], "escritorio": [18, 28], "uso": "Texto bajo el titular de una pantalla de entrada (S416)." },
+    "lead-strong": { "fuente": "Inter", "peso": 600, "movil": [17, 24], "escritorio": [16, 24], "uso": "La accion de una pantalla de entrada (S416)." },
     "action": { "fuente": "Inter", "peso": 600, "movil": [17, 24], "escritorio": [14, 20], "uso": "Respuestas de una decision." },
     "strong": { "fuente": "Inter", "peso": 600, "movil": [16, 22], "escritorio": [14, 20], "uso": "Nombres, titulos de un panel, botones y valores que cambian." },
     "body": { "fuente": "Inter", "peso": 400, "movil": [16, 24], "escritorio": [14, 20], "uso": "Texto de lectura y valores." },

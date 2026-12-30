@@ -4,25 +4,26 @@ import { Logo } from "../Logo";
 import { Mosaic } from "../mosaic/Mosaic";
 
 /**
- * The whole screen for whoever is not working yet: the logo, what happens and what can be done, next to the mosaic. No
- * frame around it. On a phone the mosaic is at the foot; with text so big that both do not fit, there is only the text.
+ * The whole screen for whoever is not working yet, with no frame around it: the logo, what happens in large type, what
+ * can be done, and a band of the mosaic at the foot. What is inside takes the size of the text.
  */
-export function Door({ title, text, children }: { title: string; text: string; children?: React.ReactNode }) {
+export function Door({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
   return (
-    <main className="@container flex min-h-dvh flex-col">
-      <div className="flex flex-1 flex-col justify-between @min-[48rem]:flex-row">
-        <div className="mx-auto flex w-full max-w-reading-max flex-1 flex-col items-start justify-center gap-6 px-4 py-12 @min-[48rem]:max-w-[34rem] @min-[48rem]:px-8">
-          <Logo className="size-main" />
-          <div className="flex flex-col gap-3" role="status">
-            <h1 className="text-title wrap-anywhere">{title}</h1>
-            <p className="text-body text-ink-soft">{text}</p>
-          </div>
-          {children}
+    <main className="flex min-h-dvh flex-col">
+      <div className="flex flex-1 flex-col gap-8 px-4 py-6 tablet:px-16 tablet:py-12">
+        <div>
+          <Logo className="size-12" />
         </div>
-        {/* Four tiles by five: as tall as the screen, and never more than half of it. */}
-        <Mosaic view="staircase" className="sticky top-0 hidden h-dvh w-[min(80dvh,50vw)] shrink-0 @min-[48rem]:block" />
-        <Mosaic view="strip" className="aspect-[2/1] w-full tablet:hidden" />
+        <div className="my-auto flex flex-col items-start gap-8 text-lead">
+          <div className="flex flex-col gap-4 tablet:gap-6" role="status">
+            <h1 className="max-w-[9em] text-display wrap-anywhere">{title}</h1>
+            <p className="max-w-[37rem] text-ink-soft">{text}</p>
+          </div>
+          <div className="flex w-full max-w-[37rem] flex-col items-start gap-4">{children}</div>
+        </div>
       </div>
+      {/* On the widest screens it grows, for its tiles to reach from side to side. */}
+      <Mosaic view="band" className="h-[max(var(--height-band),5vw)] shrink-0" />
     </main>
   );
 }

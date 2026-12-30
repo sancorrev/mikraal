@@ -44,7 +44,7 @@ export function Arrival({ problem = "sign-in-failed" }: ArrivalProps) {
   if (outcome === "closed") {
     return (
       <Door title={t("access.failed.title")} text={t(errorKey(new ApiError(problem)))}>
-        <SignInButton />
+        <SignInButton size="door" />
       </Door>
     );
   }

@@ -43,7 +43,23 @@ test("with reduced motion nothing moves and there is nothing to stop", async ({ 
   await expect(page.getByRole("button", { name: "Parar la animación" })).toHaveCount(0);
 });
 
-test("on a phone it is a strip at the foot, and never pushes the way in out of the screen", async ({ page }) => {
+test("it is a band at the foot, from side to side and never the largest thing on the screen", async ({ page }) => {
+  await simulate(page, { scenario: "signed-out" });
+  for (const [width, height] of [[360, 740], [768, 1024], [1200, 700], [1440, 840], [2560, 1300]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(mosaic(page)).toHaveCount(1);
+    const band = (await mosaic(page).boundingBox())!;
+    expect([band.x, band.width, band.y + band.height]).toEqual([0, width, height]);
+    expect(band.height).toBeLessThan(height * 0.15);
+    // Its tiles fill it: the row is at least as wide as the screen, and no tile is cut at the top or at the foot.
+    const tile = (await mosaic(page).locator("svg svg").last().locator("rect").boundingBox())!;
+    expect(tile.width * 20).toBeGreaterThanOrEqual(width);
+    expect(Math.abs(tile.height / 1.03 - band.height)).toBeLessThan(2);
+  }
+});
+
+test("on a phone it never pushes the way in out of the screen", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await simulate(page, { scenario: "signed-out" });
   await page.goto("/");

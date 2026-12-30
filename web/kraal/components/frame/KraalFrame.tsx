@@ -56,9 +56,9 @@ function ClosedDoor({ entry }: { entry: Exclude<Entry, { kind: "working" }> }) {
   return (
     <Door title={t(`access.${entry.kind}.title`)} text={t(`access.${entry.kind}.text`)}>
       {entry.kind === "choose-group" ? (
-        <GroupChooser groups={entry.groups} />
+        <GroupChooser groups={entry.groups} size="door" />
       ) : (
-        <SignOutButton scope="here" variant="primary" size="lg" />
+        <SignOutButton scope="here" variant="primary" size="door" />
       )}
     </Door>
   );

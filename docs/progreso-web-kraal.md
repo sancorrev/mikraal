@@ -7,15 +7,16 @@ aprobado por el usuario (29 de diciembre de 2026).** El de las primeras pantalla
 ha preguntado por separado. **El de la parte 3, también
 (29 de diciembre de 2026).** No había imagen de ninguna y se han hecho con la guía y los componentes ya aprobados.
 
-**Rediseño (29 y 30 de diciembre de 2026, S389 a S394).** Aprobado en Censo, Inscripciones y la ficha, y extendido a todas las
+**Rediseño (29 y 30 de diciembre de 2026, S389 a S394, y S416).** Aprobado en Censo, Inscripciones y la ficha, y extendido a todas las
 pantallas, con el logotipo nuevo y el mosaico en las de entrada y las vacías. **Inicio** es la portada nueva para quien responde
-solicitudes. Falta que el usuario dé el visto bueno a la portada ya montada y a las pantallas de entrada y vacías.
+solicitudes. Falta que el usuario dé el visto bueno a la portada ya montada y a las bandejas vacías. Las pantallas de entrada se
+rehicieron el 30 de diciembre con la propuesta que eligió: titular grande y una franja de mosaico al pie (S416).
 
 ## Pantallas hechas (29 de diciembre de 2026)
 
 | Pantalla | Dirección | Capturas, en `web/kraal/e2e/__screenshots__/chromium` |
 |---|---|---|
-| Entrar, sesión caducada, cuenta que no es del kraal, falta el segundo paso | cualquiera sin sesión | `entrar-*`, `sesion-caducada-*`, `no-es-del-kraal-*`, `falta-segundo-paso-*` |
+| Entrar, entrada fallida, sesión caducada, cuenta que no es del kraal, falta el segundo paso y elegir grupo | cualquiera sin sesión, o sin grupo elegido | `entrar-*`, `entrada-fallida-*`, `sesion-caducada-*`, `no-es-del-kraal-*`, `falta-segundo-paso-*`, `elegir-grupo-*` |
 | Inicio: cifras del grupo, solicitudes, plazas y revisión de datos; por cargo, y vacío sin destinos | `/` | `inicio-*`, `inicio-seccion-*`, `inicio-vacio-*` |
 | Inscripciones, por sección y con sus plazas | `/solicitudes/inscripciones` | `inscripciones-*` |
 | Detalle, admitir y rechazar | `/solicitudes/inscripciones/{id}` | `inscripcion-*`, `admitir-*`, `rechazar-*` |

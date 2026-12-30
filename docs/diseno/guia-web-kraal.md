@@ -35,8 +35,17 @@ Para que no sea una herramienta sin cara, con medida (S391):
 
 - **Bloque morado** (`BrandPanel`): uno por pantalla como mucho, y solo donde presenta algo: el saludo del inicio, el resumen de la ficha, el perfil público del grupo y las bandejas vacías. Nunca en listas ni en formularios.
 - **Mosaico quieto** (`QuietMosaic`): a la derecha del bloque, en tono sobre tono, sin texto encima.
-- **Mosaico animado** (`Mosaic`), el mismo de la bienvenida de la app: solo donde no hay nada que hacer. Son las pantallas de entrada (entrar, sesión caducada, falta el segundo paso, cuenta que no es del kraal), las bandejas vacías y el inicio sin destinos. Lleva siempre su botón de parar; con el movimiento reducido no se mueve y el botón no sale.
+- **Mosaico animado** (`Mosaic`), con las formas y los colores de la bienvenida de la app: solo donde no hay nada que hacer. Son las pantallas de entrada, las bandejas vacías y el inicio sin destinos. Lleva siempre su botón de parar; con el movimiento reducido no se mueve y el botón no sale.
 - El logotipo no forma parte del mosaico.
+
+## Pantallas de entrada
+
+Entrar, sesión cerrada o sin usar, entrada fallida, falta el segundo paso, cuenta que no es del kraal y elegir grupo. Una sola pieza, `Door`, elegida por el usuario el 30 dic 2026 (S416):
+
+- **Manda el texto.** El logotipo arriba a la izquierda y, debajo, un titular muy grande (`text-display`, 100), el texto (`text-lead`, 18) y la acción (`door`, 48), todo a la misma izquierda. El fondo es el de la página, sin bloque morado.
+- **El mosaico acompaña:** una sola fila de teselas al pie, de lado a lado (96 de alto; 72 con el dedo). Alrededor de un 12 % del alto. En las pantallas de más de 1920 crece para llenar el ancho.
+- La última tesela, abajo a la derecha, es siempre lisa: ahí va el botón de parar.
+- Estos tamaños son solo para estas pantallas. En ninguna otra.
 
 ## Dos tamaños
 

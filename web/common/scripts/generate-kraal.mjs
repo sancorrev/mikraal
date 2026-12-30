@@ -114,14 +114,13 @@ const theme = [
 ];
 const FONTS = { "Bricolage Grotesque": "var(--font-display)", Inter: "var(--font-sans)" };
 const LARGE = 24;
-/**
- * Large titles grow at half the pace of the rest, as in the app: 44 px at 100 %, 66 at 200 %. On a phone they stop
- * where a word like «Solicitudes» still fits in a line.
- */
-const size = (px) => (px >= LARGE ? `min(${rem(px / 2)} + ${px / 2}px, 16vw)` : rem(px));
+/** On a phone, large titles stop where a word like «Solicitudes» still fits in a line. */
+const PHONE_LIMIT = 16;
+/** Large titles grow at half the pace of the rest, as in the app: 44 px at 100 %, 66 at 200 %. */
+const size = (px, limit) => (px >= LARGE ? `min(${rem(px / 2)} + ${px / 2}px, ${limit}vw)` : rem(px));
 const textUtility = ([name, style]) => {
-  const font = ([px, line]) => [
-    `font: ${style.peso} ${size(px)}/${+(line / px).toFixed(3)} ${FONTS[style.fuente]};`,
+  const font = ([px, line], limit = PHONE_LIMIT) => [
+    `font: ${style.peso} ${size(px, limit)}/${+(line / px).toFixed(3)} ${FONTS[style.fuente]};`,
     // `font` puts it back to «auto», and with it each engine picks its own.
     ...(style.fuente === "Bricolage Grotesque" ? ['font-variation-settings: "opsz" 14;'] : []),
   ].join(" ");
@@ -130,7 +129,7 @@ const textUtility = ([name, style]) => {
     ...(style.fuente === "Bricolage Grotesque" ? ["text-wrap: balance;"] : []),
     font(style.movil),
     // What is written stays large for a finger, also with room.
-    `@media ${style.tactil ? COMPACT : WIDE} { ${font(style.escritorio)} }`,
+    `@media ${style.tactil ? COMPACT : WIDE} { ${font(style.escritorio, style["tope-vw"])} }`,
   ]);
 };
 const texts = rolesOf(kraal.texto);
