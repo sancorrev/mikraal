@@ -19,6 +19,8 @@ export interface OpenArea {
   href: string;
   /** Missing when the server could not count them. */
   count?: number;
+  /** When the one that has waited longest was sent. */
+  oldestSince?: string;
 }
 
 /** The ones this person decides, as the server says: also those it could not count, which are not «nothing». */
@@ -26,10 +28,17 @@ export function openAreas({ areas, unavailable }: Summary): OpenArea[] {
   return (Object.keys(REQUEST_AREAS) as RequestArea[]).flatMap((key) => {
     const area = areas.find((one) => one.key === key);
     if (!area && !unavailable.includes(key)) return [];
-    return [{ key, href: REQUEST_AREAS[key], count: area?.count }];
+    return [{ key, href: REQUEST_AREAS[key], count: area?.count, oldestSince: area?.oldestSince ?? undefined }];
   });
 }
 
 /** How many wait in the areas with a screen. Unknown until the server has answered. */
 export const waitingRequests = (summary: Resource<Summary>): number | undefined =>
   summary.status === "ready" ? openAreas(summary.data).reduce((sum, { count = 0 }) => sum + count, 0) : undefined;
+
+/** When the one that has waited longest of all was sent, if there is any. */
+export const oldestWaiting = (areas: readonly OpenArea[]): string | undefined =>
+  areas
+    .flatMap(({ oldestSince }) => oldestSince ?? [])
+    .sort((a, b) => Date.parse(a) - Date.parse(b))
+    .at(0);

@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useSessionEnd } from "@/lib/access/use-session-end";
 import { visibleDestinations, type Routes } from "@/lib/navigation/destinations";
 import { useResource } from "@/lib/use-resource";
+import { offeredDestinations } from "@/lib/workspace/offers";
 import type { Entry, Workspace, WorkspaceSource } from "@/lib/workspace/types";
 import { Door } from "../access/Door";
 import { GroupChooser } from "../access/GroupChooser";
@@ -67,7 +68,7 @@ function WorkingFrame({ workspace, source, routes, children }: KraalFrameProps &
   const t = useTexts();
   const [summary, refreshSummary] = useResource(source.summary);
   const frame = useMemo(
-    () => ({ workspace, summary, refreshSummary, destinations: visibleDestinations(routes, workspace.destinations) }),
+    () => ({ workspace, summary, refreshSummary, destinations: visibleDestinations(routes, offeredDestinations(workspace)) }),
     [workspace, summary, refreshSummary, routes],
   );
   return (

@@ -19,7 +19,7 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 | 06 | [Firma y consentimientos](06-firma-y-consentimientos.md) | 05 | Terminado | En curso ⁵ | En curso ⁶ |
 | 07 | [Ficha de salud](07-ficha-de-salud.md) | 05, 06 | Terminado | En curso ⁵ | En curso ⁶ |
 | 08 | [Cambios de datos y periodo de actualización](08-cambios-de-datos.md) | 05, 07 | Terminado | En curso ⁵ | En curso ⁶ |
-| 09 | [Inicio y pendientes](09-inicio-y-pendientes.md) | 04, 05, 06 | Terminado | En curso ⁵ | Pendiente |
+| 09 | [Inicio y pendientes](09-inicio-y-pendientes.md) | 04, 05, 06 | Terminado | En curso ⁵ | En curso ⁶ |
 | 10 | [Renovación de ronda](10-renovacion-de-ronda.md) | 06, 07, 08, 09 | Terminado | En curso ⁷ | Pendiente |
 | **Después** | | | | | |
 | 11 | [Avisos, tablón y notificaciones](11-avisos-y-notificaciones.md) | 03, 09 | Terminado | En curso ⁷ | Pendiente |
@@ -44,7 +44,7 @@ Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../p
 
 - ⁴ **01:** la base está hecha y el servidor dice qué destinos ve cada persona (S200). Falta probar en WebKit, con lectores
   de pantalla y en móviles reales.
-- ⁶ **02 a 08:** se entra con el proveedor y segundo paso, y se responde a inscripciones, lista de espera, documentos, cambios de
+- ⁶ **02 a 09:** el inicio enseña cómo va el grupo y lo que espera respuesta (09). Se entra con el proveedor y segundo paso, y se responde a inscripciones, lista de espera, documentos, cambios de
   salud y de datos, y peticiones de vínculo. Se consulta el censo y la ficha, con lo que firmó cada familia, y se pide a las
   familias que revisen sus datos. También se crean los documentos y los textos para firmar, se piden, se invita a las familias y se
   cambian los ajustes del grupo. Aprobado el aspecto de las partes 2 y 3 (documentos, familias y ajustes).

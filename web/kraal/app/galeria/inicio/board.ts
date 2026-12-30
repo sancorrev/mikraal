@@ -1,10 +1,8 @@
 import { FAKE_SECTIONS } from "@/lib/fake/people";
-import type { RequestArea } from "@/lib/requests/areas";
-import type { Role } from "@/lib/workspace/types";
 
 /*
- * What the server does not give yet, invented for the proposal (docs/decisiones-abiertas.md, S390): the fees belong to
- * package 13 and the events to package 12. The numbers of the requests that wait are not here: those are the real ones.
+ * What the server does not give yet, invented for the proposal (docs/decisiones-abiertas.md, S390): the events belong to
+ * package 12 and the fees to package 13.
  */
 
 export interface UpcomingEvent {
@@ -39,29 +37,9 @@ export interface Fees {
   onTime: { amount: number; members: number };
 }
 
-export interface Places {
-  section: string;
-  taken: number;
-  /** Missing without a cap. */
-  cap?: number;
-}
+const { cubs, troop } = FAKE_SECTIONS;
 
-export interface Board {
-  /** The section it is about, for whoever has only one. */
-  section?: string;
-  members: number;
-  /** How many have all their documents up to date. */
-  documented: number;
-  events: readonly UpcomingEvent[];
-  fees?: Fees;
-  /** How the requests of the round ended. */
-  settled?: Partial<Record<RequestArea, { accepted: number; rejected: number }>>;
-  places?: readonly Places[];
-}
-
-const { beavers, cubs, troop, rovers } = FAKE_SECTIONS;
-
-const EVENTS: readonly UpcomingEvent[] = [
+export const EVENTS: readonly UpcomingEvent[] = [
   {
     id: "autumn-outing",
     name: "Salida de otoño",
@@ -83,51 +61,9 @@ const EVENTS: readonly UpcomingEvent[] = [
   },
 ];
 
-const FEES: Fees = {
+export const FEES: Fees = {
   collected: 324_000,
   overdue: { amount: 32_000, members: 4 },
   toReview: { amount: 18_000, members: 3 },
   onTime: { amount: 96_000, members: 17 },
 };
-
-const WHOLE_GROUP: Board = {
-  members: 65,
-  documented: 48,
-  events: EVENTS,
-  fees: FEES,
-  settled: {
-    enrollments: { accepted: 21, rejected: 2 },
-    documents: { accepted: 87, rejected: 9 },
-    health: { accepted: 14, rejected: 1 },
-    "data-changes": { accepted: 12, rejected: 1 },
-    "link-requests": { accepted: 6, rejected: 3 },
-  },
-  places: [
-    { section: beavers.name, taken: 9, cap: 18 },
-    { section: cubs.name, taken: 21, cap: 24 },
-    { section: troop.name, taken: 24, cap: 24 },
-    { section: rovers.name, taken: 11 },
-  ],
-};
-
-const withoutPayments = (event: UpcomingEvent): UpcomingEvent =>
-  event.signUp ? { ...event, signUp: { ...event.signUp, unpaid: undefined, toRemind: event.signUp.unsigned } } : event;
-
-/** Stands for the server, that will decide what each position gets. An example, not a decision on permissions. */
-export function boardOf(roles: readonly Role[]): Board {
-  const has = (role: Role["role"]) => roles.some((one) => one.role === role);
-  if (has("group_coordinator")) return WHOLE_GROUP;
-  if (has("treasurer")) return { ...WHOLE_GROUP, settled: undefined, places: undefined };
-  const events = EVENTS.map(withoutPayments);
-  if (has("secretary")) return { ...WHOLE_GROUP, events, fees: undefined };
-  return {
-    section: troop.name,
-    members: 24,
-    documented: 15,
-    events: events.filter(({ section }) => !section || section === troop.name),
-    settled: has("section_coordinator")
-      ? { enrollments: { accepted: 7, rejected: 1 }, documents: { accepted: 31, rejected: 4 }, health: { accepted: 5, rejected: 0 } }
-      : undefined,
-    places: [{ section: troop.name, taken: 24, cap: 24 }],
-  };
-}

@@ -7,15 +7,16 @@ aprobado por el usuario (29 de diciembre de 2026).** El de las primeras pantalla
 ha preguntado por separado. **El de la parte 3, también
 (29 de diciembre de 2026).** No había imagen de ninguna y se han hecho con la guía y los componentes ya aprobados.
 
-**Rediseño (29 de diciembre de 2026, S389 a S392).** Aprobado en Censo, Inscripciones y la ficha, y extendido a todas las
-pantallas, con el logotipo nuevo y el mosaico en las de entrada y las vacías. Falta que el usuario dé el visto bueno a estas
-últimas y decida la portada, que de momento es una propuesta en `/galeria/inicio`.
+**Rediseño (29 y 30 de diciembre de 2026, S389 a S394).** Aprobado en Censo, Inscripciones y la ficha, y extendido a todas las
+pantallas, con el logotipo nuevo y el mosaico en las de entrada y las vacías. **Inicio** es la portada nueva para quien responde
+solicitudes. Falta que el usuario dé el visto bueno a la portada ya montada y a las pantallas de entrada y vacías.
 
 ## Pantallas hechas (29 de diciembre de 2026)
 
 | Pantalla | Dirección | Capturas, en `web/kraal/e2e/__screenshots__/chromium` |
 |---|---|---|
 | Entrar, sesión caducada, cuenta que no es del kraal, falta el segundo paso | cualquiera sin sesión | `entrar-*`, `sesion-caducada-*`, `no-es-del-kraal-*`, `falta-segundo-paso-*` |
+| Inicio: cifras del grupo, solicitudes, plazas y revisión de datos; por cargo, y vacío sin destinos | `/` | `inicio-*`, `inicio-seccion-*`, `inicio-vacio-*` |
 | Inscripciones, por sección y con sus plazas | `/solicitudes/inscripciones` | `inscripciones-*` |
 | Detalle, admitir y rechazar | `/solicitudes/inscripciones/{id}` | `inscripcion-*`, `admitir-*`, `rechazar-*` |
 | Lista de espera | `/solicitudes/lista-de-espera` | `lista-de-espera-*` |
@@ -144,17 +145,16 @@ El fallo del contrato (S203) está corregido y el generador de tipos ya no lo co
 ## Aspecto: herramienta de gestión (S389, 29 de diciembre de 2026)
 
 Sustituye al aspecto de la app (S205). Las reglas están en [guia-web-kraal.md](diseno/guia-web-kraal.md) y los valores en
-[tokens-kraal.json](diseno/tokens-kraal.json). **Pendiente de aprobar.**
+[tokens-kraal.json](diseno/tokens-kraal.json). Aprobado en tres pantallas y extendido a las demás, con las capturas de referencia
+renovadas.
 
-- **Hecho:** los tokens, claro y oscuro, los componentes base, y tres pantallas compuestas de nuevo: Censo, Inscripciones y la
-  ficha de un educando.
-- **Las demás** ya usan los componentes nuevos y funcionan, pero no se han compuesto de nuevo. Falta, al menos: las respuestas
-  en la columna lateral de documentos, salud, datos y vínculos; los filtros de documentos en una línea; el ancho del buscador
-  de Familias; las vistas previas en morado de Ajustes y de «Pedir que revisen sus datos»; y la marca «Cambia», que no pide
-  nada y sale en cálido.
-- **Capturas de referencia:** son las del aspecto anterior. Hasta renovarlas, las pruebas de pantalla solo valen con
-  `--ignore-snapshots`.
-- **Portada:** propuesta en `/galeria/inicio`, solo en local (S390).
+## Inicio (S394, 30 de diciembre de 2026)
+
+- En `components/home`. Cada panel pide lo suyo y falla por separado; las plazas se piden una vez para la cifra y para su panel.
+- Solo usa operaciones que ya existían: `summary`, `settings` (coordinación de grupo) y `update-periods` (quien gestiona
+  familias). A quien no puede verlas no se le piden.
+- `offeredDestinations` (`lib/workspace/offers.ts`) decide quién tiene «Inicio». El resto va a su primer destino, como antes.
+- Faltan los eventos (12) y las cuotas (13). Su propuesta sigue en `/galeria/inicio`.
 
 ## Decisiones tomadas por mi cuenta (revisables)
 

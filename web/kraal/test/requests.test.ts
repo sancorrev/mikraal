@@ -10,7 +10,7 @@ import { apiEnrollments } from "@/lib/enrollments/api-source";
 import { bySection } from "@/lib/enrollments/by-section";
 import { fullDate, moment } from "@/lib/dates";
 import { fakeEnrollments, fakeOccupancy } from "@/lib/fake/enrollments";
-import { openAreas, waitingRequests } from "@/lib/requests/areas";
+import { oldestWaiting, openAreas, waitingRequests } from "@/lib/requests/areas";
 import { decide, Overtaken } from "@/lib/requests/overtaken";
 import type { Summary } from "@/lib/workspace/types";
 
@@ -31,6 +31,12 @@ describe("the parts of the applications", () => {
   });
   it("include the ones it could not count, without a number", () => {
     expect(openAreas(summary([], ["documents"]))).toEqual([{ key: "documents", href: "/solicitudes/documentos", count: undefined }]);
+  });
+  it("say which one has waited longest, whatever its kind and its offset", () => {
+    const since = (key: string, oldestSince?: string) => ({ ...area(key, oldestSince ? 1 : 0), oldestSince });
+    const open = openAreas(summary([since("enrollments", "2026-11-02T09:30:00+01:00"), since("documents", "2026-11-02T09:00:00Z"), since("health")]));
+    expect(oldestWaiting(open)).toBe("2026-11-02T09:30:00+01:00");
+    expect(oldestWaiting(openAreas(summary([since("health")])))).toBeUndefined();
   });
   it("count only what has a screen, and nothing is made up before the answer", () => {
     expect(waitingRequests({ status: "ready", data: summary([area("documents", 3), area("renewal-not-continuing", 2)]) })).toBe(3);

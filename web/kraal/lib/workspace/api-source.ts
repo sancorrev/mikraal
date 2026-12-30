@@ -21,6 +21,7 @@ export function apiWorkspaceSource(api: KraalApi): WorkspaceSource {
       person: {
         accountId: account.id,
         name: [account.name, account.surnames].filter(Boolean).join(" ") || account.email,
+        givenName: account.name,
         roles,
       },
       destinations,

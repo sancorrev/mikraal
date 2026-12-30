@@ -6,7 +6,7 @@ export const SAMPLES = "/galeria/marco";
 
 interface Screen {
   path: string;
-  ready: string;
+  ready: string | readonly string[];
   /** Who has to be working to see it, if it is not whoever coordinates the group. */
   persona?: PersonaId;
 }
@@ -18,10 +18,11 @@ export const TYPES = {
   groupRules: "0193f1a0-0000-7000-8000-0000000d0083",
 };
 
-/** Every screen there is, and the text that says it has finished loading. */
+/** Every screen there is, and the text that says it has finished loading: one for each thing it asks for. */
 const ALL_SCREENS = {
-  // Only for whoever has nothing to do here yet: the rest go straight to their first destination.
-  inicio: { path: "/", ready: "Aún no hay nada que gestionar", persona: "treasurer" },
+  inicio: { path: "/", ready: ["La más antigua, del lun 14 sept", "24 de 24 · Completa", "Ver quién ha respondido"] },
+  "inicio-seccion": { path: "/", ready: "Buscar un educando", persona: "section-coordinator" },
+  "inicio-vacio": { path: "/", ready: "Aún no hay nada que gestionar", persona: "treasurer" },
   inscripciones: { path: "/solicitudes/inscripciones", ready: "Nora Quintana Gil" },
   "lista-de-espera": { path: "/solicitudes/lista-de-espera", ready: "Bruno Vidal Sanz" },
   documentos: { path: "/solicitudes/documentos", ready: "Lucía Herrero" },
@@ -60,7 +61,7 @@ export async function open(page: Page, name: ScreenName) {
   if (persona) await simulate(page, { persona });
   await page.goto(path);
   if (name !== "galeria") await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByText(ready, { exact: true }).first()).toBeVisible();
+  for (const text of [ready].flat()) await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
   // The bell is the last to know.
   if (name !== "galeria") await expect(page.getByRole("button", { name: /^Pendiente de tu decisión:/ })).toBeVisible();
 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Schemas } from "@/lib/api/client";
 import { FAKE_SECTIONS } from "@/lib/fake/people";
 import { changeOf, changesOf, draftOf, isSame, placesOf, rebased, wrongCap } from "@/lib/settings/draft";
+import { membersIn } from "@/lib/settings/places";
 import { qrModules } from "@/lib/settings/qr";
 import type { GroupSettings } from "@/lib/settings/types";
 import { ask, newWorld, refusal } from "./contract";
@@ -11,6 +12,10 @@ const read = (world = newWorld()) => ask<Schemas["GroupSettings"]>("GET", "/v1/k
 const { troop, rovers, cubs } = FAKE_SECTIONS;
 
 describe("the places of a section", () => {
+  it("the ones taken add up to the members of the round, also where there is no cap", () => {
+    expect(membersIn(read())).toBe(9 + 21 + 24 + 11);
+    expect(membersIn({ sections: [] })).toBe(0);
+  });
   it("no cap and zero places are different things", () => {
     expect(placesOf({ isCapped: false, written: "0" })).toBeUndefined();
     expect(placesOf({ isCapped: true, written: "0" })).toBe(0);

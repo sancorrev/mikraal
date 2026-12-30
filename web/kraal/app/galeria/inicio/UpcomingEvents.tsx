@@ -1,11 +1,11 @@
 import type { Locale } from "@mikraal/common/i18n";
 import { ChevronRight } from "lucide-react";
+import { Meter } from "@/components/Meter";
 import { Section } from "@/components/Section";
 import { StatusChip } from "@/components/StatusChip";
 import { useTextsLocale } from "@/components/Texts";
 import { Button } from "@/components/ui/button";
 import type { UpcomingEvent } from "./board";
-import { Meter } from "./Meter";
 import { TEXTS } from "./texts";
 
 /** What comes next, how each one is going and what can be done about it from here. */

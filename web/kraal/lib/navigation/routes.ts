@@ -1,4 +1,11 @@
 import type { Routes } from "./destinations";
 
 /** The destinations with a screen. Each package adds here the ones it builds, and nothing else has to change. */
-export const ROUTES = { applications: "/solicitudes", roster: "/censo", families: "/familias", documents: "/documentos", settings: "/ajustes" } as const satisfies Routes;
+export const ROUTES = {
+  home: "/",
+  applications: "/solicitudes",
+  roster: "/censo",
+  families: "/familias",
+  documents: "/documentos",
+  settings: "/ajustes",
+} as const satisfies Routes;

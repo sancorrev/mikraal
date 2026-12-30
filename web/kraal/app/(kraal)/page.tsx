@@ -2,23 +2,25 @@
 
 import { useFrame } from "@/components/frame/FrameContext";
 import { KraalPage } from "@/components/frame/KraalPage";
+import { Dashboard } from "@/components/home/Dashboard";
 import { AllQuiet } from "@/components/states/AllQuiet";
 import { LoadingState } from "@/components/states/LoadingState";
 import { useTexts } from "@/components/Texts";
 import { useLeadTo } from "@/lib/use-lead-to";
 
-/** It leads to the first destination of whoever works here. Without any with a screen, it says the truth. */
+/** How the group is, for whoever answers its requests. The rest go to the first destination they have. */
 export default function HomePage() {
-  const t = useTexts();
   const [first] = useFrame().destinations;
-  useLeadTo(first?.href);
+  return first?.id === "home" ? <Dashboard /> : <Elsewhere href={first?.href} />;
+}
+
+/** Without any destination with a screen, it says the truth. */
+function Elsewhere({ href }: { href: string | undefined }) {
+  const t = useTexts();
+  useLeadTo(href);
   return (
     <KraalPage title={t("home.title")}>
-      {first ? (
-        <LoadingState />
-      ) : (
-        <AllQuiet title={t("home.empty.title")} text={t("home.empty.text")} />
-      )}
+      {href ? <LoadingState /> : <AllQuiet title={t("home.empty.title")} text={t("home.empty.text")} />}
     </KraalPage>
   );
 }

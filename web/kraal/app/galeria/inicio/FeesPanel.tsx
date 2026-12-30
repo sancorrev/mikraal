@@ -1,10 +1,10 @@
 import { money } from "@mikraal/common/formats";
+import { Meter } from "@/components/Meter";
 import { Section } from "@/components/Section";
 import { StatusChip, type StatusKind } from "@/components/StatusChip";
 import { useTextsLocale } from "@/components/Texts";
 import { Button } from "@/components/ui/button";
 import type { Fees } from "./board";
-import { Meter } from "./Meter";
 import { TEXTS } from "./texts";
 
 /** What has come in and what has not, with what can be done about the second. */

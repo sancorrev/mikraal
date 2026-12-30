@@ -17,6 +17,8 @@ export interface Workspace {
     /** Their account, to tell their own decisions from other people's. */
     accountId: string;
     name: string;
+    /** To greet them. Missing while the account has none. */
+    givenName?: string;
     /** Their current positions, as codes: the frame writes the text. */
     roles: readonly Role[];
   };

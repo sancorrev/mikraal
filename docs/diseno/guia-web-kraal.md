@@ -33,7 +33,7 @@ El morado no avisa de nada. El naranja vivo solo aparece en el punto de la campa
 
 Para que no sea una herramienta sin cara, con medida (S391):
 
-- **Bloque morado** (`BrandPanel`): uno por pantalla como mucho, y solo donde presenta algo: el resumen de la ficha, el perfil público del grupo y las bandejas vacías. Nunca en listas ni en formularios.
+- **Bloque morado** (`BrandPanel`): uno por pantalla como mucho, y solo donde presenta algo: el saludo del inicio, el resumen de la ficha, el perfil público del grupo y las bandejas vacías. Nunca en listas ni en formularios.
 - **Mosaico quieto** (`QuietMosaic`): a la derecha del bloque, en tono sobre tono, sin texto encima.
 - **Mosaico animado** (`Mosaic`), el mismo de la bienvenida de la app: solo donde no hay nada que hacer. Son las pantallas de entrada (entrar, sesión caducada, falta el segundo paso, cuenta que no es del kraal), las bandejas vacías y el inicio sin destinos. Lleva siempre su botón de parar; con el movimiento reducido no se mueve y el botón no sale.
 - El logotipo no forma parte del mosaico.
@@ -62,6 +62,7 @@ Solo se enseñan los destinos que existen, sin enlaces muertos ni «Próximament
 
 | Destino | Contenido | Paquete |
 |---|---|---|
+| Inicio | Cómo va el grupo: lo que espera respuesta, plazas y revisión de datos. Solo para quien responde solicitudes (S394) | 09, 12, 13 |
 | Solicitudes | Bandeja única: inscripciones y cambios por revisar | 04, 05 |
 | Censo | Educandos con sus tutores y el estado de su documentación; ficha | 03, 05 |
 | Familias | Tutores, invitaciones y estado de la app | 03 |
@@ -75,6 +76,7 @@ Cada persona ve los destinos que su cargo permite.
 
 ## Patrones
 
+- **Inicio:** un bloque morado con el saludo y las cifras; debajo, a la izquierda lo que espera respuesta y las plazas, y a la derecha la revisión abierta y los accesos directos. Cada cifra lleva a donde se ve una a una. Lo que no se ha podido contar se dice, nunca sale como cero. Si falla un panel, los demás siguen. Eventos y cuotas entran con sus paquetes ([S390](../decisiones-abiertas.md)).
 - **Bandeja de revisión:** una superficie partida por una línea, con la lista a la izquierda (lo más antiguo primero) y el detalle a la derecha. Al resolver una, se abre la siguiente. Filtros por tipo y sección.
 - **Detalle y ficha:** lo principal a la izquierda; el resumen, el estado y las acciones, en una columna a la derecha. Sin sitio para las dos (ventana estrecha o letra al 200 %), una debajo de otra.
 - **Comparar un cambio:** valor actual y valor propuesto, uno al lado del otro, con lo que cambia marcado con palabra y no solo con color. Acciones: «Aprobar cambio», «Ajustar y aprobar», «Rechazar». Rechazar exige un motivo, que lee la familia: se avisa de ello junto al campo.

@@ -1,9 +1,10 @@
 import type { LucideIcon } from "lucide-react";
-import { Calendar, FileText, Inbox, Mail, Megaphone, Settings, Users, Wallet } from "lucide-react";
+import { Calendar, FileText, House, Inbox, Mail, Megaphone, Settings, Users, Wallet } from "lucide-react";
 import type { MessageKey } from "../i18n";
 
-/** The destinations of docs/diseno/guia-web-kraal.md, in its order. */
+/** The destinations of docs/diseno/guia-web-kraal.md, in its order. All but «home» are the server's. */
 export const DESTINATION_IDS = [
+  "home",
   "applications",
   "roster",
   "families",
@@ -23,6 +24,7 @@ interface Look {
 }
 
 const LOOKS: Readonly<Record<DestinationId, Look>> = {
+  home: { label: "nav.home", icon: House, place: "main" },
   applications: { label: "nav.applications", icon: Inbox, place: "main" },
   roster: { label: "nav.roster", icon: Users, place: "main" },
   families: { label: "nav.families", icon: Mail, place: "main" },

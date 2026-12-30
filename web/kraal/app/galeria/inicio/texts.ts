@@ -1,21 +1,7 @@
-/** Texts of the proposal. They go to the catalogues if it is approved. */
+/** Texts of the proposal. They go to the catalogues with their package. */
 export const TEXTS = {
-  title: "Inicio",
-  invented: "Propuesta. Los eventos, las cuotas y los totales de la ronda son inventados: el servidor todavía no los da.",
-
-  hello: (name: string) => `Hola, ${name}`,
-  howIs: (what: string, round?: string) => (round ? `Así va ${what} en la ronda ${round}.` : `Así va ${what}.`),
-
-  members: "Educandos",
-  membersIn: (count: number) => (count === 1 ? "En 1 sección" : `En ${count} secciones`),
-  waiting: "Solicitudes por responder",
-  waitingNone: "Todo respondido",
-  oldestOf: (date: string) => `La más antigua, del ${date}`,
-  documented: "Documentación al día",
-  outOf: (count: number, total: number) => `${count} de ${total}`,
-  undocumented: (count: number) => (count === 1 ? "Falta 1 educando" : `Faltan ${count} educandos`),
-  due: "Cuotas pendientes",
-  overdueOf: (amount: string) => `${amount} fuera de plazo`,
+  title: "Lo que falta en el inicio",
+  invented: "Propuesta para los paquetes 12 y 13. Los eventos y las cuotas son inventados: el servidor todavía no los da.",
 
   events: "Próximos eventos",
   wholeGroup: "Todo el grupo",
@@ -31,15 +17,6 @@ export const TEXTS = {
   open: "Abrir",
   openOne: (name: string) => `Abrir ${name}`,
 
-  requests: "Solicitudes de esta ronda",
-  request: "Solicitud",
-  unanswered: "Por responder",
-  oldest: "La más antigua",
-  waitlist: "En espera",
-  accepted: "Aceptadas",
-  rejected: "Rechazadas",
-  notCounted: "No se ha podido contar",
-
   fees: "Cuotas de la ronda",
   collected: (amount: string, total: string) => `Cobrado ${amount} de ${total}`,
   overdue: "Fuera de plazo",
@@ -48,14 +25,4 @@ export const TEXTS = {
   ofMembers: (count: number) => (count === 1 ? "1 educando" : `${count} educandos`),
   reviewReceipts: "Revisar justificantes",
   remindOverdue: "Recordar fuera de plazo",
-
-  places: "Plazas por sección",
-  noCap: "Sin tope",
-  full: "Completa",
-
-  review: "Revisión de datos",
-  noReview: "No hay ninguna abierta.",
-  shortcuts: "Accesos directos",
-  search: "Buscar un educando",
-  invite: "Invitar a una familia",
 } as const;

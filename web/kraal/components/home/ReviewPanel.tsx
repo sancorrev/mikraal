@@ -1,26 +1,26 @@
 import Link from "next/link";
-import { useFrame } from "@/components/frame/FrameContext";
-import { Section } from "@/components/Section";
-import { ResourceView } from "@/components/states/ResourceView";
-import { useTexts, useTextsLocale } from "@/components/Texts";
-import { Button } from "@/components/ui/button";
 import { fullDate } from "@/lib/dates";
 import { periods } from "@/lib/periods";
 import { periodHref } from "@/lib/periods/routes";
 import type { Period } from "@/lib/periods/types";
 import { useResource } from "@/lib/use-resource";
-import { Meter } from "./Meter";
-import { TEXTS } from "./texts";
+import { useFrame } from "../frame/FrameContext";
+import { Meter } from "../Meter";
+import { Section } from "../Section";
+import { ResourceView } from "../states/ResourceView";
+import { useTexts, useTextsLocale } from "../Texts";
+import { Button } from "../ui/button";
 
-/** How the review of the data that is open goes: from the server, like the requests that wait. */
-export function Reviews() {
+/** How the review of the data that is open goes. */
+export function ReviewPanel() {
+  const t = useTexts();
   const [all, reload] = useResource(periods.list);
   return (
-    <Section level={2} title={TEXTS.review}>
+    <Section level={2} title={t("periods.title")}>
       <ResourceView resource={all} onRetry={reload}>
         {(data) => {
           const current = data.find(({ open }) => open);
-          return current ? <Review period={current} /> : <p className="text-ink-soft">{TEXTS.noReview}</p>;
+          return current ? <Review period={current} /> : <p className="text-ink-soft">{t("home.review.none")}</p>;
         }}
       </ResourceView>
     </Section>

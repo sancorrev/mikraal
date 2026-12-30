@@ -31,7 +31,7 @@ test("whoever only coordinates a section sees that one, and has nowhere else to 
 
 test("whoever decides no applications does not see them, not even with the address", async ({ page }) => {
   await simulate(page, { persona: "secretary" });
-  await page.goto("/");
+  await page.goto("/solicitudes");
   await expect(page).toHaveURL(/\/solicitudes\/documentos$/);
   await expect(page.getByRole("link", { name: /Inscripciones/ })).toHaveCount(0);
   await page.goto("/solicitudes/inscripciones");

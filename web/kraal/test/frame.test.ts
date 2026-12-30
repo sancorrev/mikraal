@@ -6,6 +6,7 @@ import { DESTINATION_IDS, isInside, visibleDestinations } from "@/lib/navigation
 import { ROUTES } from "@/lib/navigation/routes";
 import { bellState } from "@/lib/pending";
 import { apiWorkspaceSource } from "@/lib/workspace/api-source";
+import { offeredDestinations } from "@/lib/workspace/offers";
 
 const ids = (routes: Parameters<typeof visibleDestinations>[0], allowed: string[]) =>
   visibleDestinations(routes, allowed).map((d) => d.id);
@@ -22,7 +23,15 @@ describe("navigation", () => {
   it("offers no destination without a screen", () => {
     expect(ids(ROUTES, [...DESTINATION_IDS])).toEqual(Object.keys(ROUTES));
   });
+  it("starts at the home for whoever has requests to answer, and at their first destination for the rest", () => {
+    const first = (destinations: string[]) => ids(ROUTES, [...offeredDestinations({ destinations })])[0];
+    expect(first(["applications", "roster", "documents"])).toBe("home");
+    expect(first(["roster", "documents", "communication"])).toBe("roster");
+    expect(first([])).toBeUndefined();
+  });
   it("knows which destination a page is in", () => {
+    expect(isInside("/", "/")).toBe(true);
+    expect(isInside("/censo", "/")).toBe(false);
     expect(isInside("/censo/0193", "/censo")).toBe(true);
     expect(isInside("/censos", "/censo")).toBe(false);
   });
@@ -76,7 +85,7 @@ describe("the way into the real API", () => {
       kind: "working",
       workspace: {
         group: { ...group, round: "2026–27" },
-        person: { accountId: id(9), name: "Marta Ibáñez", roles: workspace.roles },
+        person: { accountId: id(9), name: "Marta Ibáñez", givenName: "Marta", roles: workspace.roles },
         destinations: ["roster", "documents"],
         groups: [{ id: id(1), name: "Group 1" }],
       },
