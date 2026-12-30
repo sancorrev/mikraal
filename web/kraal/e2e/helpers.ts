@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import { activityId } from "../lib/fake/activities";
+import { DAY_COOKIE } from "../lib/fake/clock";
 import { PERSONA_COOKIE, SCENARIO_COOKIE, type PersonaId, type Scenario } from "../lib/fake/simulation";
 export * from "./pickers";
 
@@ -10,7 +12,13 @@ interface Screen {
   ready: string | readonly string[];
   /** Who has to be working to see it, if it is not whoever coordinates the group. */
   persona?: PersonaId;
+  /** The day it is, for what is told from today: the pictures are always the same. */
+  day?: string;
 }
+
+/** A Thursday, nine days before the invented outing. */
+export const DAY = "2026-11-05";
+export const ACTIVITY = { meeting: activityId(1), outing: activityId(3), line: activityId(6), council: activityId(7), cancelled: activityId(9), draft: activityId(11), past: activityId(12) };
 
 /** The invented documents: one delivered, one with two published texts, and one to be signed without any. */
 export const TYPES = {
@@ -22,8 +30,8 @@ export const TYPES = {
 
 /** Every screen there is, and the text that says it has finished loading: one for each thing it asks for. */
 const ALL_SCREENS = {
-  inicio: { path: "/", ready: ["La más antigua, del lun 14 sept", "24 de 24 · Completa", "Ver quién ha respondido"] },
-  "inicio-seccion": { path: "/", ready: "Buscar un educando", persona: "section-coordinator" },
+  inicio: { path: "/", day: DAY, ready: ["Ruta de los molinos", "La más antigua, del lun 14 sept", "24 de 24 · Completa", "Ver quién ha respondido"] },
+  "inicio-seccion": { path: "/", day: DAY, ready: ["Buscar un educando", "Ruta de los molinos"], persona: "section-coordinator" },
   "inicio-vacio": { path: "/", ready: "Aún no hay nada que gestionar", persona: "treasurer" },
   inscripciones: { path: "/solicitudes/inscripciones", ready: "Nora Quintana Gil" },
   "lista-de-espera": { path: "/solicitudes/lista-de-espera", ready: "Bruno Vidal Sanz" },
@@ -44,6 +52,13 @@ const ALL_SCREENS = {
   "tipo-editar": { path: `/documentos/${TYPES.healthCard}/editar`, ready: "Cuánto vale" },
   texto: { path: `/documentos/${TYPES.imageRights}/texto`, ready: "Cómo lo lee la familia" },
   version: { path: `/documentos/${TYPES.imageRights}/versiones/1`, ready: "Cómo lo lee la familia" },
+  actividades: { path: "/actividades", day: DAY, ready: "Campamento de Navidad" },
+  actividad: { path: `/actividades/${ACTIVITY.outing}`, day: DAY, ready: "Fichas de salud" },
+  "actividad-espera": { path: `/actividades/${ACTIVITY.line}`, day: DAY, ready: "Lista de espera" },
+  "actividad-reunion": { path: `/actividades/${ACTIVITY.meeting}`, day: DAY, ready: "Está en su calendario. No lleva inscripción." },
+  "actividad-monitor": { path: `/actividades/${ACTIVITY.outing}`, day: DAY, ready: "Lo que ven las familias", persona: "scouter" },
+  "actividad-nueva": { path: "/actividades/nueva", day: DAY, ready: "Así lo verán las familias" },
+  "actividad-editar": { path: `/actividades/${ACTIVITY.outing}/editar`, day: DAY, ready: "Guardar cambios" },
   censo: { path: `${SAMPLES}/censo`, ready: "Mario Herrero" },
   solicitudes: { path: `${SAMPLES}/solicitudes`, ready: "Carmen Vega" },
   familias: { path: `${SAMPLES}/familias`, ready: "Aún no hay familias" },
@@ -59,7 +74,8 @@ export const SCREENS: Readonly<Record<ScreenName, Screen>> = ALL_SCREENS;
 export const SCREEN_NAMES = Object.keys(SCREENS) as ScreenName[];
 
 export async function open(page: Page, name: ScreenName) {
-  const { path, ready, persona } = SCREENS[name];
+  const { path, ready, persona, day } = SCREENS[name];
+  if (day) await setDay(page, day);
   if (persona) await simulate(page, { persona });
   await page.goto(path);
   if (name !== "galeria") await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -68,6 +84,12 @@ export async function open(page: Page, name: ScreenName) {
   if (name === "galeria" && page.viewportSize()!.width < 768) await expect(page.locator('[data-slot="selection-dock"]')).toBeVisible();
   // The bell is the last to know.
   if (name !== "galeria") await expect(page.getByRole("button", { name: /^Pendiente de tu decisión:/ })).toBeVisible();
+}
+
+/** The same day for the invented server and for this browser. */
+export async function setDay(page: Page, day: string) {
+  await page.context().addCookies([{ name: DAY_COOKIE, value: day, domain: "localhost", path: "/" }]);
+  await page.clock.setFixedTime(new Date(`${day}T10:00:00Z`));
 }
 
 export async function simulate(page: Page, { persona, scenario }: { persona?: PersonaId; scenario?: Scenario }) {

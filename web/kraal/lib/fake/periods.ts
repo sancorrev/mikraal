@@ -1,8 +1,8 @@
 import type { Schemas } from "../api/client";
-import { todayIn } from "../dates";
+import { today } from "./clock";
 import { memberName, type FakeMember } from "./members";
 import { FakeProblem, isReached, now, ok, type FakeRequest, type Operation, type Operations } from "./operation";
-import { FAKE_GROUP, FAKE_PEOPLE, FAKE_SECTIONS } from "./people";
+import { FAKE_PEOPLE, FAKE_SECTIONS } from "./people";
 import type { World } from "./world";
 
 type Period = Schemas["KraalUpdatePeriod"];
@@ -69,7 +69,6 @@ const reached = ({ members }: World, { sections }: FakePeriod) =>
 const pendingOf = (world: World, period: FakePeriod) =>
   reached(world, period).filter(({ id }) => !period.answers.some(({ memberId }) => memberId === id));
 
-const today = () => todayIn(FAKE_GROUP.timeZone);
 const isOpen = ({ closedAt, deadline }: FakePeriod) => closedAt === undefined && deadline >= today();
 
 function view(world: World, period: FakePeriod): Period {

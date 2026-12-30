@@ -33,7 +33,7 @@ El morado no avisa de nada. El naranja vivo solo aparece en el punto de la campa
 
 Para que no sea una herramienta sin cara, con medida (S391):
 
-- **Bloque morado** (`BrandPanel`): uno por pantalla como mucho, y solo donde presenta algo: el saludo del inicio, el resumen de la ficha, el perfil público del grupo y las bandejas vacías. Nunca en listas ni en formularios.
+- **Bloque morado** (`BrandPanel`): uno por pantalla como mucho, y solo donde presenta algo: el saludo del inicio, el resumen de la ficha, la fecha de una actividad, el perfil público del grupo y las bandejas vacías. Nunca en listas ni en formularios.
 - **Mosaico quieto** (`QuietMosaic`): a la derecha del bloque, en tono sobre tono, sin texto encima.
 - **Mosaico animado** (`Mosaic`), con las formas y los colores de la bienvenida de la app: solo donde no hay nada que hacer. Son las pantallas de entrada, las bandejas vacías y el inicio sin destinos. Lleva siempre su botón de parar; con el movimiento reducido no se mueve y el botón no sale.
 - El logotipo no forma parte del mosaico.
@@ -85,11 +85,12 @@ Cada persona ve los destinos que su cargo permite.
 
 ## Patrones
 
-- **Inicio:** un bloque morado con el saludo y las cifras; debajo, a la izquierda lo que espera respuesta y las plazas, y a la derecha la revisión abierta y los accesos directos. Cada cifra lleva a donde se ve una a una. Lo que no se ha podido contar se dice, nunca sale como cero. Si falla un panel, los demás siguen. Eventos y cuotas entran con sus paquetes ([S390](../decisiones-abiertas.md)).
+- **Inicio:** un bloque morado con el saludo y las cifras; debajo, a la izquierda lo que espera respuesta y las plazas, y a la derecha la revisión abierta y los accesos directos. Cada cifra lleva a donde se ve una a una. Lo que no se ha podido contar se dice, nunca sale como cero. Si falla un panel, los demás siguen. Las próximas actividades van lo primero de la izquierda. Las cuotas entran con su paquete ([S390](../decisiones-abiertas.md)).
 - **Bandeja de revisión:** una superficie partida por una línea, con la lista a la izquierda (lo más antiguo primero) y el detalle a la derecha. Al resolver una, se abre la siguiente. Encima, en una línea, el tipo de solicitud y sus filtros.
 - **Detalle y ficha:** lo principal a la izquierda; el resumen, el estado y las acciones, en una columna a la derecha. Sin sitio para las dos (ventana estrecha o letra al 200 %), una debajo de otra.
 - **Comparar un cambio:** valor actual y valor propuesto, uno al lado del otro, con lo que cambia marcado con palabra y no solo con color. Acciones: «Aprobar cambio», «Ajustar y aprobar», «Rechazar». Rechazar exige un motivo, que lee la familia: se avisa de ello junto al campo.
 - **Tabla:** una superficie continua con líneas entre filas, no una tarjeta por fila. La acción de cada fila, discreta. Los estados no se salen de su columna: se corta el detalle, que se ve entero en la ficha. Al elegir filas, la barra de la selección ocupa el sitio de la cabecera, y nada se mueve. En el móvil es una lista (S421): se toca la fila entera para abrir la ficha, con el nombre, una palabra a la derecha y solo lo que pide algo, dicho entero («Falta 1 documento»). El estado va con icono y texto, sin fondo.
+- **Sin botones con marco dentro de una tarjeta o una fila en el móvil.** La acción es texto, al pie de la tarjeta o al final de la fila, y se toca en 48 px.
 - **Elegir varios en el móvil:** «Seleccionar» cambia las iniciales por casillas y no mueve nada. Lo que se puede hacer va en una barra fija abajo, con la acción en morado, y ahí mismo se confirma. Quien usa el teclado nunca se queda detrás de la barra.
 - **Búsqueda y filtros:** juntos, en una sola línea sobre la tabla. El nombre del buscador se lee dentro del campo y lo dicen los lectores de pantalla.
 - **Un control por criterio, nunca un botón por opción** ([S420](../decisiones-abiertas.md)):

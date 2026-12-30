@@ -1,6 +1,6 @@
 # Actividades en la web del kraal
 
-**Pendiente de aprobar solo el móvil.** El 30 de diciembre de 2026 el usuario aprobó las pantallas a falta de dos arreglos: las personas, que son ya la lista del Censo (S421), y los botones, que ocupaban media tarjeta. No lo programes hasta que los vea. Paquete [12](../../../paquetes/12-calendario-y-actividades.md). De un vistazo: [conjunto-actividades.png](conjunto-actividades.png). La app de familias, en su [tanda 4](../../app/propuestas/README.md#tanda-4-35-a-38-calendario-y-actividades).
+**Aprobado y programado el 30 de diciembre de 2026.** Manda ya lo que hay en `web/kraal`; las diferencias, en S425. Paquete [12](../../../paquetes/12-calendario-y-actividades.md). De un vistazo: [conjunto-actividades.png](conjunto-actividades.png). La app de familias, en su [tanda 4](../../app/propuestas/README.md#tanda-4-35-a-38-calendario-y-actividades).
 
 Está montado con los componentes reales de `web/kraal` y datos inventados. Los bocetos de `fuente/` no son código de la web: sirven para decidir. Capturas en [pantallas/](pantallas/), en `claro`, `oscuro` y `movil`.
 

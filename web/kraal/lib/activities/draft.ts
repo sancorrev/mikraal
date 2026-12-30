@@ -1,4 +1,5 @@
-import type { Activity, ActivityDates, ActivityEdit, ActivityType, NewActivity, SignUpConditions, Unsaved, WaitlistOrder } from "./types";
+import { sameSections } from "../sections";
+import type { Activity, ActivityDates, ActivityEdit, ActivityType, ManagesFor, NewActivity, SignUpConditions, Unsaved, WaitlistOrder } from "./types";
 
 /** Limits of the contract. */
 export const LENGTHS = { title: 120, description: 4000, whatToBring: 2000, place: 200, details: 2000 } as const;
@@ -85,11 +86,11 @@ export function centsOf(price: string): number | undefined {
   return cents <= MOST_CENTS ? cents : undefined;
 }
 
-const isPlaces = (places: string) => /^\d+$/.test(places.trim()) && Number(places) >= 1 && Number(places) <= MOST_PLACES;
+export const isPlaces = (places: string) => /^\d+$/.test(places.trim()) && Number(places) >= 1 && Number(places) <= MOST_PLACES;
 
 export type ActivityGap =
   | "no-sections" | "no-title" | "no-start" | "no-end" | "end-before-start" | "no-start-time" | "end-time-before-start"
-  | "no-place" | "late-until" | "not-places" | "not-price"
+  | "no-place" | "late-until" | "not-places" | "fewer-places" | "not-price"
   | "past" | "started" | "past-until";
 /** The field each thing is missing in. */
 export const FIELD_OF = {
@@ -103,6 +104,7 @@ export const FIELD_OF = {
   "no-place": "place",
   "late-until": "until",
   "not-places": "places",
+  "fewer-places": "places",
   "not-price": "price",
   past: "endDate",
   started: "startDate",
@@ -118,18 +120,19 @@ function datesGap({ startDate, startTime, endDate, endTime }: ActivityDraft): Ac
   return endTime && endDate === startDate && endTime <= startTime ? "end-time-before-start" : undefined;
 }
 
-function signUpGap({ startDate, place, until, places, price }: ActivityDraft): ActivityGap | undefined {
+function signUpGap({ startDate, place, until, places, price }: ActivityDraft, held: number): ActivityGap | undefined {
   if (!place.trim()) return "no-place";
   if (until && until > startDate) return "late-until";
   if (places.trim() && !isPlaces(places)) return "not-places";
+  if (places.trim() && Number(places) < held) return "fewer-places";
   return centsOf(price) === undefined ? "not-price" : undefined;
 }
 
-/** The first thing that is missing to save it, in the order of the form. */
-export function activityGap(draft: ActivityDraft): ActivityGap | undefined {
+/** The first thing that is missing to save it, in the order of the form. `held` are the places nobody can take away. */
+export function activityGap(draft: ActivityDraft, held = 0): ActivityGap | undefined {
   if (!draft.isForAll && draft.sectionIds.size === 0) return "no-sections";
   if (!draft.title.trim()) return "no-title";
-  return datesGap(draft) ?? (takesSignUps(draft) ? signUpGap(draft) : undefined);
+  return datesGap(draft) ?? (takesSignUps(draft) ? signUpGap(draft, held) : undefined);
 }
 
 /** What only matters when the families are going to see it: that it is still in time. `today` is the group's. */
@@ -138,6 +141,15 @@ export function lateGap(draft: ActivityDraft, today: string): ActivityGap | unde
   if (!takesSignUps(draft)) return undefined;
   if (draft.startDate < today) return "started";
   return draft.until && draft.until < today ? "past-until" : undefined;
+}
+
+/** The same for one that they already see: what does not change is not in the way, even if its day went by. */
+export function lateGapOf(draft: ActivityDraft, before: ActivityDraft, today: string): ActivityGap | undefined {
+  const gap = lateGap(draft, today);
+  const startsTaking = takesSignUps(draft) && !takesSignUps(before);
+  if (gap === "past-until") return draft.until === before.until && !startsTaking ? undefined : gap;
+  const isSameDates = draft.startDate === before.startDate && draft.endDate === before.endDate;
+  return isSameDates && !startsTaking ? undefined : gap;
 }
 
 const text = (written: string) => written.trim() || undefined;
@@ -174,6 +186,40 @@ export const newActivityOf = (id: string, draft: ActivityDraft): NewActivity => 
 export const editOf = (version: number, draft: ActivityDraft): ActivityEdit => ({ version, ...contentOf(draft) });
 /** Changing only how many places there are, that is what is most often done when a list fills up. */
 export const withPlaces = (activity: Activity, places: string): ActivityEdit => editOf(activity.version, { ...draftOf(activity), places });
+
+/** Whether saving one would leave it like the other. */
+export function isSameDraft(one: ActivityDraft, other: ActivityDraft): boolean {
+  const said = (draft: ActivityDraft) => {
+    const { sectionIds, ...rest } = contentOf(draft);
+    return JSON.stringify([rest, sectionIds.sort()]);
+  };
+  return said(one) === said(other);
+}
+
+/** What one is first written with: whoever prepares them for one section does not have to choose it. */
+export const firstDraft = ({ allSections, sections }: ManagesFor): ActivityDraft =>
+  !allSections && sections.length === 1 ? { ...EMPTY_DRAFT, sectionIds: new Set(sections.map(({ id }) => id)) } : EMPTY_DRAFT;
+
+const HAS_NO_SIGN_UP: readonly ActivityType[] = ["meeting", "council"];
+
+/** What changes with something else: a meeting usually takes no sign-ups, and nothing ends before it starts. */
+export function withChange(draft: ActivityDraft, part: Partial<ActivityDraft>): ActivityDraft {
+  const next = { ...draft, ...part };
+  if (part.type && HAS_NO_SIGN_UP.includes(part.type) !== HAS_NO_SIGN_UP.includes(draft.type)) next.takesSignUps = !HAS_NO_SIGN_UP.includes(part.type);
+  // Until somebody says another, it ends the day it starts.
+  if (part.startDate && (!draft.endDate || draft.endDate === draft.startDate || draft.endDate < part.startDate)) next.endDate = part.startDate;
+  return next;
+}
+
+/** Somebody else has saved meanwhile: what was written here stays, and the rest is as they have left it. */
+export function rebased(draft: ActivityDraft, before: Activity, now: Activity): ActivityDraft {
+  const [old, next] = [draftOf(before), draftOf(now)];
+  const isOut = now.status === "published";
+  const fixed: readonly (keyof ActivityDraft)[] = isOut ? ["type", ...(now.signUp ? (["takesSignUps"] as const) : [])] : [];
+  const own = (Object.keys(old) as (keyof ActivityDraft)[]).filter((key) => key !== "isForAll" && key !== "sectionIds" && !fixed.includes(key) && draft[key] !== old[key]);
+  const { isForAll, sectionIds } = isOut || sameSections(draft, old) ? next : draft;
+  return { ...next, ...Object.fromEntries(own.map((key) => [key, draft[key]])), isForAll, sectionIds };
+}
 
 /** What the authorization needs to be written; without all of it there is still nothing to read. */
 export function unsavedOf(draft: ActivityDraft, activityId?: string): Unsaved | undefined {

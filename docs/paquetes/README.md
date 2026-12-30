@@ -23,7 +23,7 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 | 10 | [Renovación de ronda](10-renovacion-de-ronda.md) | 06, 07, 08, 09 | Terminado | En curso ⁷ | Pendiente |
 | **Después** | | | | | |
 | 11 | [Avisos, tablón y notificaciones](11-avisos-y-notificaciones.md) | 03, 09 | Terminado | En curso ⁷ | Pendiente |
-| 12 | [Calendario y actividades](12-calendario-y-actividades.md) | 06, 09, 11 | Terminado | En curso ⁸ | Pendiente ⁸ |
+| 12 | [Calendario y actividades](12-calendario-y-actividades.md) | 06, 09, 11 | Terminado | En curso ⁸ | En curso ⁸ |
 | 13 | [Pagos por transferencia](13-pagos.md) | 04, 09, 11, 12 | Pendiente | Pendiente | Pendiente |
 | 14 | [Derechos sobre los datos y baja](14-derechos-rgpd.md) | 02–13 | Pendiente | Pendiente | Pendiente |
 
@@ -39,8 +39,9 @@ Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../pro
 - ⁷ **10 y 11:** hechas la renovación (32), los avisos y el tablón (33) y las notificaciones (34). Aprobado
   su aspecto. Falta probar en móviles reales y una notificación de verdad, con las claves de producción. Mientras la web del kraal no abra
   renovaciones ni envíe avisos, no se pueden publicar.
-- ⁸ **12:** hechas en la app el calendario, la actividad, inscribir, firmar, cancelar y el enlace (35 a 38). Falta probar en móviles reales. No se
-  puede publicar sin la web del kraal, que está diseñada y sin programar: falta que el usuario vea los últimos arreglos en el móvil.
+- ⁸ **12:** hechas en la app el calendario, la actividad, inscribir, firmar, cancelar y el enlace (35 a 38). En la web
+  del kraal, la lista, cada actividad con quién va, crear, editar, publicar, recordar, ofrecer plaza, inscribir en el momento y cancelar.
+  Falta probar en móviles reales, con lectores de pantalla y en Safari. El pago llega con el 13.
 
 Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../progreso-web-kraal.md):
 

@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { addDays, ahead, behind, clock, daysBetween, daysOf, shortDay } from "@/lib/activities/days";
-import { forWhom, hasPlaceToOffer, hoursOf, howItGoes, inLine, lacksSignature, money, placed, spanOf, taken, withPlace } from "@/lib/activities/describe";
-import { activityGap, centsOf, draftOf, editOf, EMPTY_DRAFT, FIELD_OF, lateGap, newActivityOf, unsavedOf, withPlaces, type ActivityDraft } from "@/lib/activities/draft";
+import { countdown, forWhom, hasPlaceToOffer, hoursOf, howFull, howItGoes, inLine, isClosed, kindOf, lacksSignature, money, placed, prepares, spanOf, taken, withPlace } from "@/lib/activities/describe";
+import {
+  activityGap, centsOf, draftOf, editOf, EMPTY_DRAFT, FIELD_OF, firstDraft, isSameDraft, lateGap, lateGapOf, newActivityOf, rebased, unsavedOf, withChange, withPlaces,
+  type ActivityDraft,
+} from "@/lib/activities/draft";
+import { keep } from "@/lib/activities/keep";
 import type { Activity, ActivityList, Candidate, Signup, Signups, SignupSummary } from "@/lib/activities/types";
 import type { Schemas } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 import { todayIn } from "@/lib/dates";
 import { activityId } from "@/lib/fake/activities";
 import { FAKE_SECTIONS } from "@/lib/fake/people";
@@ -11,6 +16,7 @@ import type { PersonaId } from "@/lib/fake/simulation";
 import type { World } from "@/lib/fake/world";
 import { catalogue, type Translate } from "@/lib/i18n";
 import { uuidv7 } from "@/lib/uuid";
+import { answeredAt, instant, parseDay } from "@/lib/fake/clock";
 import { ask, newWorld, refusal } from "./contract";
 
 const t: Translate = (key, values) => catalogue.text(key, "es-ES", values);
@@ -53,7 +59,20 @@ describe("how it is said", () => {
     expect(forWhom(t, { type: "outing", allSections: false, sections: [cubs, troop] }, ES)).toBe("Manada y Tropa");
     expect(forWhom(t, { type: "general", allSections: true, sections: [] }, ES)).toBe("todo el grupo");
     expect(forWhom(t, { type: "council", allSections: true, sections: [] }, ES)).toBe("solo el kraal");
+    expect(kindOf(t, { type: "outing", allSections: false, sections: [cubs, troop] }, ES)).toBe("Salida, Manada y Tropa");
     expect([money(t, 0, ES), money(t, 1800, ES), money(t, 1850, ES)].map((text) => text.replace(/\s/g, " "))).toEqual(["Sin coste", "18 €", "18,50 €"]);
+  });
+});
+
+describe("how long there is left", () => {
+  const dates = { startDate: "2026-11-14", endDate: "2026-11-15" };
+  it("in days, and with its own words when it is near, on and over", () => {
+    const said = ["2026-11-05", "2026-11-13", "2026-11-14", "2026-11-15", "2026-11-16"].map((today) => countdown(t, dates, today));
+    expect(said).toEqual(["Faltan 9 días", "Es mañana", "Es hoy", "Ya ha empezado", "Ya ha pasado"]);
+  });
+  it("a published one that is over is closed, and so is a cancelled one; a draft only needs another day", () => {
+    const closed = (status: Activity["status"], today: string) => isClosed({ status, dates }, today);
+    expect([closed("published", "2026-11-15"), closed("published", "2026-11-16"), closed("draft", "2026-11-16"), closed("cancelled", "2026-11-05")]).toEqual([false, true, false, true]);
   });
 });
 
@@ -89,6 +108,12 @@ describe("how each one goes: one thing, the most urgent", () => {
   it("the offered places are taken, but nobody has them yet", () => {
     const summary = { ...NONE, accepted: 4, authorizationPending: 2, offered: 1 };
     expect([placed(summary), taken(summary)]).toEqual([6, 7]);
+  });
+  it("how full it is, with and without a limit and with people waiting", () => {
+    const summary = { ...NONE, accepted: 26, authorizationPending: 2 };
+    expect(howFull(t, summary, 40)).toBe("28 de 40 plazas");
+    expect(howFull(t, summary, undefined)).toBe("van 28");
+    expect(howFull(t, { ...summary, waiting: 3 }, 28)).toBe("28 de 28 plazas, 3 en espera");
   });
 });
 
@@ -129,6 +154,104 @@ describe("writing one", () => {
     expect(lateGap(draft({ until: "2026-11-10" }), "2026-11-11")).toBe("past-until");
     expect(FIELD_OF.started).toBe("startDate");
   });
+  it("never fewer places than those that are taken", () => {
+    expect(activityGap(draft({ places: "27" }), 28)).toBe("fewer-places");
+    for (const places of ["28", ""]) expect(activityGap(draft({ places }), 28)).toBeUndefined();
+  });
+  it("in one already published, what does not change is not in the way", () => {
+    const before = draft({ until: "2026-11-10" });
+    const today = "2026-11-15";
+    expect(lateGapOf({ ...before, title: "Otra" }, before, today)).toBeUndefined();
+    expect(lateGapOf({ ...before, endDate: "2026-11-16" }, before, today)).toBe("started");
+    expect(lateGapOf({ ...before, until: "2026-11-12" }, before, "2026-11-13")).toBe("past-until");
+    const without = { ...before, takesSignUps: false };
+    expect(lateGapOf(before, without, "2026-11-11")).toBe("past-until");
+    expect(lateGapOf({ ...without, takesSignUps: true, until: "" }, without, today)).toBe("started");
+    expect(lateGapOf({ ...without, endDate: "2026-11-14" }, without, today)).toBe("past");
+  });
+  it("starts with the only section there is, if there is just one", () => {
+    expect([...firstDraft({ allSections: false, sections: [troop] }).sectionIds]).toEqual([troop.id]);
+    expect(firstDraft({ allSections: false, sections: [cubs, troop] }).sectionIds.size).toBe(0);
+    expect(firstDraft({ allSections: true, sections: [troop] }).sectionIds.size).toBe(0);
+    expect([prepares({ allSections: false, sections: [] }), prepares({ allSections: false, sections: [troop] }), prepares({ allSections: true, sections: [] })]).toEqual([false, true, true]);
+  });
+  it("a meeting takes no sign-ups until somebody says so, and that is not undone by choosing something alike", () => {
+    const meeting = withChange(draft({}), { type: "meeting" });
+    expect(meeting.takesSignUps).toBe(false);
+    expect(withChange({ ...meeting, takesSignUps: true }, { type: "council" }).takesSignUps).toBe(true);
+    expect(withChange(meeting, { type: "camp" }).takesSignUps).toBe(true);
+    expect(withChange(draft({ takesSignUps: false }), { type: "camp" }).takesSignUps).toBe(false);
+  });
+  it("ends the day it starts until somebody says another, and never before", () => {
+    const one = draft({ startDate: "", endDate: "" });
+    const chosen = withChange(one, { startDate: "2026-11-14" });
+    expect(chosen.endDate).toBe("2026-11-14");
+    expect(withChange(chosen, { startDate: "2026-11-21" }).endDate).toBe("2026-11-21");
+    expect(withChange(draft({}), { startDate: "2026-11-13" }).endDate).toBe("2026-11-15");
+    expect(withChange(draft({}), { startDate: "2026-11-20" }).endDate).toBe("2026-11-20");
+    expect(withChange(chosen, { startDate: "" }).endDate).toBe("2026-11-14");
+  });
+  it("is the same if saving it would change nothing", () => {
+    const one = draft({ sectionIds: new Set([cubs.id, troop.id]) });
+    expect(isSameDraft(one, { ...one, title: " Acampada ", sectionIds: new Set([troop.id, cubs.id]) })).toBe(true);
+    expect(isSameDraft({ ...one, isForAll: true }, { ...one, isForAll: true, sectionIds: new Set() })).toBe(true);
+    expect(isSameDraft(one, { ...one, price: "0" })).toBe(true);
+    expect(isSameDraft(one, { ...one, price: "1" })).toBe(false);
+  });
+});
+
+describe("when somebody else has saved meanwhile", () => {
+  const before = activity({ status: "draft", title: "Acampada", place: "Refugio", description: "Dos días" });
+  const mine = { ...draftOf(before), title: "Acampada de otoño" };
+  it("keeps what was written here and takes the rest as it is now", () => {
+    const now = { ...before, version: 2, title: "Otra", place: "Albergue", sections: [cubs, troop] };
+    expect(rebased(mine, before, now)).toMatchObject({ title: "Acampada de otoño", place: "Albergue", sectionIds: new Set([cubs.id, troop.id]) });
+    expect(rebased({ ...mine, sectionIds: new Set([cubs.id]) }, before, now).sectionIds).toEqual(new Set([cubs.id]));
+  });
+  it("if it has been published, what can no longer be changed is as it was published", () => {
+    const now = { ...before, version: 2, status: "published" as const, sections: [troop] };
+    const written = { ...mine, type: "camp" as const, takesSignUps: false, isForAll: true };
+    expect(rebased(written, before, now)).toMatchObject({ title: "Acampada de otoño", type: "outing", takesSignUps: true, isForAll: false });
+    expect(rebased({ ...mine, takesSignUps: true }, { ...before, signUp: undefined }, { ...now, signUp: undefined }).takesSignUps).toBe(true);
+  });
+});
+
+describe("saving, also when an answer is lost", () => {
+  const id = uuidv7();
+  const written = draft({});
+  const stored = (version: number, part: Partial<ActivityDraft> = {}): Activity => {
+    const { sectionIds: _ids, dates, ...rest } = newActivityOf(id, { ...written, ...part });
+    return { ...activity({}), ...rest, dates, sections: [troop], status: "draft", version } as Activity;
+  };
+  const none = () => Promise.reject(new Error("It should not be asked."));
+  it("a new one is created and nothing else", async () => {
+    const desk = { create: async () => stored(1), edit: none, one: none };
+    expect((await keep(desk, id, written, undefined)).version).toBe(1);
+  });
+  it("if it had already been created with something else, it is corrected", async () => {
+    const edited: Schemas["ActivityEdit"][] = [];
+    const desk = { create: async () => stored(1, { title: "Antes" }), edit: async (_: string, body: Schemas["ActivityEdit"]) => (edited.push(body), stored(2)), one: none };
+    expect((await keep(desk, id, written, undefined)).version).toBe(2);
+    expect(edited).toMatchObject([{ version: 1, title: "Acampada" }]);
+  });
+  it("its own change, that had arrived, is not somebody else's; another one is", async () => {
+    const changed = () => Promise.reject(new ApiError("activity-changed", 409));
+    const saved = stored(1, { title: "Antes" });
+    expect((await keep({ create: none, edit: changed, one: async () => stored(2) }, id, written, saved)).version).toBe(2);
+    await expect(keep({ create: none, edit: changed, one: async () => stored(2, { title: "De otra persona" }) }, id, written, saved)).rejects.toMatchObject({ code: "activity-changed" });
+    await expect(keep({ create: none, edit: () => Promise.reject(new ApiError("forbidden", 403)), one: none }, id, written, saved)).rejects.toMatchObject({ code: "forbidden" });
+  });
+});
+
+describe("the day of the invented server", () => {
+  it("can be fixed for a while, and only with a day", () => {
+    expect(answeredAt(parseDay("2026-11-05"), () => new Date(instant()).toISOString().slice(0, 10))).toBe("2026-11-05");
+    expect(parseDay("ayer")).toBeUndefined();
+    expect(Math.abs(answeredAt(parseDay(undefined), instant).getTime() - Date.now())).toBeLessThan(1000);
+  });
+});
+
+describe("one that is being written", () => {
   it("reads a price as it is written here, and never invents one", () => {
     expect(["", "18", "18,5", "18.50", "0,05"].map(centsOf)).toEqual([0, 1800, 1850, 1850, 5]);
     expect(["-1", "18 €", "1.800,00", "99999", "x"].map(centsOf)).toEqual([undefined, undefined, undefined, undefined, undefined]);

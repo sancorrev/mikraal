@@ -1,3 +1,4 @@
+import { ACTIVITIES } from "../activities/routes";
 import type { Routes } from "./destinations";
 
 /** The destinations with a screen. Each package adds here the ones it builds, and nothing else has to change. */
@@ -7,5 +8,6 @@ export const ROUTES = {
   roster: "/censo",
   families: "/familias",
   documents: "/documentos",
+  activities: ACTIVITIES,
   settings: "/ajustes",
 } as const satisfies Routes;

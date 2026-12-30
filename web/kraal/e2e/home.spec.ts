@@ -62,11 +62,35 @@ test("answering something takes it off the home, without loading the page again"
   await expect(figure(page, "Solicitudes por decidir")).toContainText("17");
 });
 
+test("what comes next, with what each one needs, and the way to it", async ({ page }) => {
+  await open(page, "inicio");
+  const next = panel(page, "Próximas actividades");
+  await expect(next.getByRole("listitem")).toContainText([
+    /Acampada de otoño.*Manada y Tropa, 28 de 40 plazas.*6 firmas por llegar/,
+    /Visita al planetario.*2 firmas por llegar/,
+    /Ruta de los molinos.*19 de 20 plazas, 3 en espera.*Plaza por ofrecer/,
+    /Fiesta de invierno.*Todo el grupo, van 26.*Todo firmado/,
+  ]);
+  await next.getByRole("link", { name: "Ruta de los molinos" }).press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Ruta de los molinos" })).toBeVisible();
+});
+
+test("with no activity that takes sign-ups it says so, and if they fail the rest stays", async ({ page }) => {
+  await page.route(/kraal\/activities\?/, (route) => route.fulfill({ json: { activities: [], managesFor: { allSections: true, sections: [] } } }));
+  await page.goto("/");
+  await expect(panel(page, "Próximas actividades")).toContainText("Ninguna con inscripción por ahora.");
+  await page.unroute(/kraal\/activities\?/);
+  await page.route(/kraal\/activities\?/, (route) => route.fulfill(failing));
+  await page.reload();
+  await expect(panel(page, "Próximas actividades").getByRole("alert")).toBeVisible();
+  await expect(row(page, "Inscripciones")).toBeVisible();
+});
+
 test("only numbers are asked for: no list with anybody's name", async ({ page }) => {
   const count = recordRequests(page);
   await open(page, "inicio");
   expect(count(/kraal\/(members|enrollments|change-requests|health|data-change-requests|link-requests)/)).toBe(0);
-  for (const asked of [/kraal\/summary/, /kraal\/settings/, /kraal\/update-periods/]) expect(count(asked)).toBe(1);
+  for (const asked of [/kraal\/activities$/, /kraal\/summary/, /kraal\/settings/, /kraal\/update-periods/]) expect(count(asked)).toBe(1);
 });
 
 test("the coordination of a section sees what it decides, and nothing else is asked for", async ({ page }) => {
@@ -95,7 +119,7 @@ test("whoever answers nothing goes straight to their first destination, with no 
   await page.goto("/");
   await expect(page).toHaveURL(/\/censo$/);
   const links = page.getByRole("navigation", { name: "Principal" }).getByRole("link");
-  await expect(links).toHaveText(["Censo", "Documentos"]);
+  await expect(links).toHaveText(["Censo", "Documentos", "Actividades"]);
 });
 
 test("with nothing left to answer it says so", async ({ page }) => {

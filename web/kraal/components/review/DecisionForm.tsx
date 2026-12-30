@@ -13,6 +13,8 @@ interface DecisionFormProps {
   description: string;
   /** Verb and object: «Rechazar cambio». */
   confirmLabel: string;
+  /** Instead of «Cancelar», when that could be taken for what is being decided. */
+  backLabel?: string;
   /** Sends it. Nothing is returned when something is missing: the fields already say it. */
   onConfirm: () => Promise<void> | undefined;
   onDone: () => void;
@@ -23,7 +25,7 @@ interface DecisionFormProps {
 }
 
 /** What every decision shares: it is sent once, and if it fails or is no longer needed, what was written stays. */
-export function DecisionForm({ title, description, confirmLabel, onConfirm, onDone, onOvertaken, children }: DecisionFormProps) {
+export function DecisionForm({ title, description, confirmLabel, backLabel, onConfirm, onDone, onOvertaken, children }: DecisionFormProps) {
   const t = useTexts();
   const { isBusy, problem, run } = useAction(async () => {
     const sent = onConfirm();
@@ -53,7 +55,7 @@ export function DecisionForm({ title, description, confirmLabel, onConfirm, onDo
       )}
       <DialogFooter>
         <DialogClose asChild>
-          <Button size="lg">{t(overtaken === undefined ? "common.cancel" : "common.close")}</Button>
+          <Button size="lg">{overtaken === undefined ? (backLabel ?? t("common.cancel")) : t("common.close")}</Button>
         </DialogClose>
         {overtaken === undefined ? (
           <Button type="submit" variant="primary" size="lg" aria-disabled={isBusy}>

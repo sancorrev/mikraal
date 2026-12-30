@@ -1,3 +1,4 @@
+import { sameSections } from "../sections";
 import type { DocumentType, DocumentTypeChange, NewDocumentType, Reviewer, Validity } from "./types";
 
 /** Limits of the contract. */
@@ -92,9 +93,6 @@ export function newTypeOf(id: string, draft: TypeDraft): NewDocumentType {
   };
   return documentClass === "read-and-sign" ? { ...common, documentClass, answerKind } : { ...common, documentClass: "provide" };
 }
-
-const sameSections = (a: TypeDraft, b: TypeDraft) =>
-  a.isForAll === b.isForAll && (a.isForAll || (a.sectionIds.size === b.sectionIds.size && [...a.sectionIds].every((id) => b.sectionIds.has(id))));
 
 /** Only what has changed: what is not touched here is not written over. Empty, there is nothing to save. */
 export function changeOf(type: DocumentType, draft: TypeDraft): DocumentTypeChange {

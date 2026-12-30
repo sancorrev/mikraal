@@ -162,10 +162,12 @@ Una vez dentro, la sesión dura **30 días**, uses la app o no. Puedes cerrarla 
 | Pedir un cambio de datos, también de domicilio para varios hijos | |
 | Revisar los datos cuando el grupo lo pide | |
 | Renovar la próxima ronda, de una vez para todos los hijos | |
-| Leer los avisos y el tablón, confirmar que se ha leído y elegir cómo te avisamos | Calendario, actividades y pagos |
+| Leer los avisos y el tablón, confirmar que se ha leído y elegir cómo te avisamos | Pagos |
+| Ver el calendario, inscribir y firmar, esperar plaza, cancelar y llevarte el calendario con un enlace | |
 | **Kraal:** entrar, admitir, poner en espera o rechazar inscripciones, y revisar documentos | **Kraal:** todo lo demás (altas y bajas, cambiar lo que puede hacer cada tutor, abrir la renovación, enviar avisos…) |
 | **Kraal:** responder a los cambios de salud y de datos, consultar el censo y pedir que revisen sus datos | |
 | **Kraal:** crear documentos y textos para firmar, pedirlos, ver quién firmó, invitar a las familias, atender a quien dice que ya está en el grupo, y los ajustes del grupo | |
+| **Kraal:** crear y publicar actividades, ver quién va y quién no ha firmado, recordarlo, ofrecer plazas, inscribir en el momento y cancelar | |
 
 ## Renovar la próxima ronda
 

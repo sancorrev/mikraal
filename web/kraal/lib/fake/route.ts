@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { FAKE_DATA } from "../config";
+import { answeredAt, DAY_COOKIE, parseDay } from "./clock";
 import { FakeProblem, type FakeAnswer } from "./operation";
 import { answer } from "./server";
 import { parsePersona, parseScenario, PERSONA_COOKIE, SCENARIO_COOKIE } from "./simulation";
@@ -35,14 +36,17 @@ export async function fakeRoute(request: Request): Promise<NextResponse> {
   const { pathname, searchParams, protocol } = new URL(request.url);
   let response: NextResponse;
   try {
-    const given = answer(request.method, pathname.slice(FAKE_SERVER.length), {
-      persona: parsePersona(jar.get(PERSONA_COOKIE)?.value),
-      scenario,
-      world: worldOf(worldId),
-      query: searchParams,
-      body: await sentJson(request),
-      origin: `${protocol}//${request.headers.get("host")}`,
-    });
+    const body = await sentJson(request);
+    const given = answeredAt(parseDay(jar.get(DAY_COOKIE)?.value), () =>
+      answer(request.method, pathname.slice(FAKE_SERVER.length), {
+        persona: parsePersona(jar.get(PERSONA_COOKIE)?.value),
+        scenario,
+        world: worldOf(worldId),
+        query: searchParams,
+        body,
+        origin: `${protocol}//${request.headers.get("host")}`,
+      }),
+    );
     response = respond(given);
     // The simulator reads this one, so it is not hidden.
     if (given.scenario) response.cookies.set(SCENARIO_COOKIE, given.scenario, { path: "/", sameSite: "lax" });

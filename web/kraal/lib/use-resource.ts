@@ -6,14 +6,15 @@ import { failed, LOADING, problemOf, reloading, type Resource } from "./resource
 
 /**
  * Loads something and says how it goes. It cancels the request when the screen closes, and asks again by itself when
- * the connection comes back. `load` has to be stable (outside the component, or with `useCallback`).
+ * the connection comes back. `load` has to be stable (outside the component, or with `useCallback`); without it, it waits.
  */
-export function useResource<T>(load: (signal: AbortSignal) => Promise<T>): [Resource<T>, reload: () => void] {
+export function useResource<T>(load: ((signal: AbortSignal) => Promise<T>) | undefined): [Resource<T>, reload: () => void] {
   const [resource, setResource] = useState<Resource<T>>(LOADING);
   const [attempt, setAttempt] = useState(0);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
+    if (!load) return;
     const controller = new AbortController();
     setResource(reloading);
     load(controller.signal).then(

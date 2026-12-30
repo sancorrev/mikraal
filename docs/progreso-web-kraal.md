@@ -39,10 +39,14 @@ rehicieron el 30 de diciembre con la propuesta que eligió: titular grande y una
 | Una versión publicada | `/documentos/{id}/versiones/{n}` | `version-*` |
 | Familias | `/familias` | `tutores-*`, `invitar-*` |
 | Peticiones de vínculo | `/solicitudes/vinculos/{id}` | `vinculos-*`, `peticion-vinculo-*` |
+| Actividades: próximas y anteriores | `/actividades` | `actividades-*` |
+| Una actividad: quién va, firmas, lista de espera y fichas de salud | `/actividades/{id}` | `actividad-*`, `actividad-espera-*`, `actividad-reunion-*`, `actividad-monitor-*` |
+| Cambiar plazas y cancelar; recordar, ofrecer, inscribir y publicar no tienen captura | en un diálogo | `actividad-plazas-*`, `actividad-cancelar-*` |
+| Crear, editar y publicar | `/actividades/nueva`, `/actividades/{id}/editar` | `actividad-nueva-*`, `actividad-editar-*` |
 | Ajustes del grupo | `/ajustes` | `ajustes-*`, `ajustes-sin-verificar` |
 
 Falta la parte web de lo demás: alta, baja, derechos y documento de custodia (03), bloquear una cuenta que abusa (04), el
-formulario de salud del grupo (07), activar el segundo paso (02), rondas (10) y avisos (11). Lo decidido sin preguntar, en S260 a
+formulario de salud del grupo (07), activar el segundo paso (02), rondas (10) y avisos (11). De las actividades (12), los pagos llegan con el 13. Lo decidido sin preguntar, en S260 a
 S275, S320 a S334 y S370 a S388 de [decisiones-abiertas.md](decisiones-abiertas.md). Para probarlo: [probar-la-app.md](probar-la-app.md).
 
 ## Cómo se arranca
@@ -96,7 +100,8 @@ producción ni siquiera son rutas.
 | Pedir un documento (`lib/roster/asking.ts`) y firmas de la ficha | `web/kraal/components/roster` |
 | Tutores y personas adultas, sacados del Censo, e invitaciones | `web/kraal/lib/families` y `components/families` |
 | Peticiones de vínculo | `web/kraal/lib/link-requests` y `components/link-requests` |
-| Actividades (12), **sin pantallas todavía**: cliente, cómo se dice cada una, borrador del formulario y datos de mentira | `web/kraal/lib/activities` y `lib/fake/activities.ts` |
+| Actividades: cliente, cómo se dice cada una y borrador del formulario | `web/kraal/lib/activities` y `components/activities` |
+| Día fijo para las pruebas de las actividades, solo con datos inventados | `web/kraal/lib/fake/clock.ts` |
 | Ajustes, enlace y QR (`lib/settings/qr.ts`, dibujado en el navegador) | `web/kraal/lib/settings` y `components/settings` |
 | Lo que solo se ofrece a algunos, según los destinos que da el servidor | `web/kraal/lib/workspace/offers.ts` y `components/frame/OnlyFor.tsx` |
 | Textos a medio escribir, solo en memoria | `web/kraal/components/frame/Drafts.tsx` |
@@ -194,12 +199,17 @@ Por debajo de 768 px, Censo, Familias y Documentos son una lista y no una tabla 
 - Solo usa operaciones que ya existían: `summary`, `settings` (coordinación de grupo) y `update-periods` (quien gestiona
   familias). A quien no puede verlas no se le piden.
 - `offeredDestinations` (`lib/workspace/offers.ts`) decide quién tiene «Inicio». El resto va a su primer destino, como antes.
-- Faltan los eventos (12) y las cuotas (13). Su propuesta sigue en `/galeria/inicio`.
+- «Próximas actividades» (12) es lo primero de la columna izquierda, para quien tiene «Actividades».
+- Faltan las cuotas (13). Su propuesta sigue en `/galeria/inicio`.
 
-## Actividades (paquete 12): diseño aprobado, a falta de ver los arreglos del móvil (30 de diciembre de 2026)
+## Actividades (paquete 12): hechas el 30 de diciembre de 2026
 
-Sin programar. Los bocetos usan los componentes reales y están en [diseno/kraal/propuestas](diseno/kraal/propuestas/README.md), con los datos
-que faltan en el contrato.
+Con el diseño aprobado por el usuario, en [diseno/kraal/propuestas](diseno/kraal/propuestas/README.md). Lo que cambia respecto a él, en S425.
+
+- Qué puede hacer cada persona lo dice el servidor en cada actividad. La web no lo deduce del cargo.
+- El borrador del formulario vive en memoria. Si otra persona guardó antes, se dice y lo escrito se pone encima.
+- Las fichas de salud son un bloque aparte: solo dicen de quién hay que leerla, y cada una se abre desde la ficha de la persona.
+- **Falta en el contrato:** la copia de la autorización firmada y qué cambió cuando hay que firmar otra vez.
 
 ## Decisiones tomadas por mi cuenta (revisables)
 
@@ -244,6 +254,10 @@ Más, en [decisiones-abiertas.md](decisiones-abiertas.md), S200 a S206.
   grupo y renovar su enlace, y lo que nota la familia; dos personas en los ajustes; y quien no tiene permiso, tampoco con la
   dirección. Cada prueba deja el grupo como estaba, menos el enlace de Drago 77, que cambia en cada pasada.
   Y el 30 de diciembre: con dos elegidas, a quien ya firmó no se le pide otra vez, visto desde las dos familias.
+  Y del paquete 12 (`e2e-real/activities.spec.ts`): una salida desde el borrador hasta cancelarla, con una familia que se inscribe, otra
+  que espera y recibe la plaza, y un cambio de lugar que pide firmar otra vez; un scouter que inscribe en el momento; el recordatorio,
+  que llega al correo sin decir qué actividad es; y secretaría, que no ve las fichas de salud.
+- **Actividades** (`e2e/activities.spec.ts`): permisos de cada cargo, diálogos, avisos, borrador, dos personas a la vez y fallos.
 - **Listas en el móvil** (`e2e/row-list.spec.ts`): al elegir no se mueve nada; la barra siempre a la vista y sin tapar a quien usa
   el teclado; salir sin dejar a nadie elegido; el foco después de pedir; letra al 200 % y los dos temas.
 - **El QR:** una prueba lo dibuja y lo lee con un lector (`test/settings.test.ts`). Falta leerlo con móviles, impreso.

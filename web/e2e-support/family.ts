@@ -125,3 +125,18 @@ export const groupBehind = ({ session }: Account, url: string) => call<PublicGro
 /** The groups she finds in the app. */
 export const groupsFound = async ({ session }: Account, text: string) =>
   (await call<{ groups: PublicGroup[] }>("GET", `${BACKEND}/v1/family/groups?text=${encodeURIComponent(text)}`, session)).groups;
+
+/** She signs a child up for an activity, with the authorization she has just been shown. */
+export async function signUpFor(family: Family, child: Child, activityId: string) {
+  const at = `/v1/family/activities/${activityId}`;
+  const { versionId, language, wording, sha256 } = await family.ask<Signable>(`${at}/authorization?memberId=${child.id}`);
+  await call("POST", `${BACKEND}${at}/signups`, family.session, { versionId, language, wording, sha256, items: [{ id: uuidv7(), memberId: child.id }] });
+}
+
+/** With no places left, she asks to wait for one. */
+export const waitFor = async (family: Family, child: Child, activityId: string) =>
+  call("POST", `${BACKEND}/v1/family/activities/${activityId}/waitlist`, family.session, { id: uuidv7(), memberId: child.id });
+
+/** How a child's sign-up is, as the family sees it. */
+export const signupSeenBy = async (family: Family, activityId: string) =>
+  (await family.ask<{ status: string; members: { signup?: { status: string; authorization?: string } }[] }>(`/v1/family/activities/${activityId}`));

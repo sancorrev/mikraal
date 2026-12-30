@@ -32,7 +32,7 @@ export class FakeProblem extends Error {
 
 export type Operation = (request: FakeRequest) => FakeAnswer;
 export const ok = <T>(body: T): FakeAnswer => ({ body });
-export const now = () => new Date().toISOString();
+export { now } from "./clock";
 /** By method and path, with `{id}` where it has one. */
 export type Operations = Readonly<Record<string, Operation>>;
 

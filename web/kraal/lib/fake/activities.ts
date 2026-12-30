@@ -1,7 +1,7 @@
 import { addDays, clock } from "../activities/days";
 import type { Schemas } from "../api/client";
-import { todayIn } from "../dates";
-import type { FakeMember } from "./members";
+import { instant, today } from "./clock";
+import { fakeMembers, type FakeMember } from "./members";
 import { FakeProblem, isReached, now, ok, type FakeRequest, type Operation, type Operations, type Sections } from "./operation";
 import { FAKE_GROUP, FAKE_PEOPLE, FAKE_SECTIONS } from "./people";
 
@@ -42,12 +42,17 @@ interface Going {
   lacking?: readonly Lacking[];
   waiting?: number;
   priced?: boolean;
+  /** When the last ones signed up, in days from today. */
+  last?: number;
+  /** Somebody of the invented roster goes first: their record can be opened. */
+  known?: Pick<FakeMember, "id" | "name" | "surnames">;
 }
 
 /** People with a place and, after them, the waiting list. */
-function going(activity: number, today: string, { sections, count, lacking = [], waiting = 0, priced = false }: Going): FakeActivity["signups"] {
-  const requestedAt = (n: number) => `${addDays(today, -1 - (n % 5))}T17:${String(10 + (n % 50)).padStart(2, "0")}:00Z`;
-  const place = NAMES.slice(0, count).map((member, n): FakeActivity["signups"][number] => {
+function going(activity: number, { sections, count, lacking = [], waiting = 0, priced = false, last = -1, known }: Going): FakeActivity["signups"] {
+  const requestedAt = (n: number) => `${addDays(today(), last - (n % 5))}T17:${String(10 + (n % 50)).padStart(2, "0")}:00Z`;
+  const people = known ? [{ id: known.id, name: known.name, surnames: known.surnames }, ...NAMES] : NAMES;
+  const place = people.slice(0, count).map((member, n): FakeActivity["signups"][number] => {
     const authorization = lacking[n] ?? "signed";
     return {
       id: signupId(activity, n),
@@ -68,7 +73,7 @@ function going(activity: number, today: string, { sections, count, lacking = [],
     status: "waiting",
     complete: false,
     origin: "family",
-    requestedAt: `${addDays(today, -4 + n)}T18:00:00Z`,
+    requestedAt: `${addDays(today(), -4 + n)}T18:00:00Z`,
     healthRecord: "filled",
   }));
   return [...place, ...line];
@@ -80,8 +85,9 @@ const HALL = "Local del grupo";
 const MARTA = { name: "Marta", surnames: "Soler" };
 
 /** One of each kind, told from the group's today, so that there is always something coming. */
-export function fakeActivities(today = todayIn(FAKE_GROUP.timeZone)): FakeActivity[] {
-  const day = (n: number) => addDays(today, n);
+export function fakeActivities(): FakeActivity[] {
+  const day = (n: number) => addDays(today(), n);
+  const iker = fakeMembers().find(({ name }) => name === "Iker")!;
   const published = { version: 1, status: "published" as const, publishedAt: `${day(-20)}T18:00:00Z`, signups: [] };
   const conditions = { priceCents: 0, waitlist: "arrival" as const, offerHours: 48 };
   const meeting = (n: number, section: Section, startDate: string, startTime: string, endTime: string): FakeActivity => ({
@@ -97,26 +103,26 @@ export function fakeActivities(today = todayIn(FAKE_GROUP.timeZone)): FakeActivi
       whatToBring: "Saco de dormir, linterna, cantimplora, ropa de abrigo y la comida del sábado.",
       dates: { startDate: day(9), startTime: "09:00", endDate: day(10), endTime: "13:00" }, place: "Refugio de La Calzada",
       signUp: { ...conditions, until: day(5), priceCents: 1800, places: 40 },
-      signups: going(3, today, { sections: [troop, cubs], count: 28, lacking: ["to-sign", "to-sign", "to-sign", "to-sign-again", "to-sign-again", "to-sign-again"], priced: true }),
+      signups: going(3, { sections: [troop, cubs], count: 28, lacking: ["to-sign", "to-sign", "to-sign", "to-sign-again", "to-sign-again", "to-sign-again"], priced: true, known: iker }),
     },
     { ...published, id: activityId(4), type: "general", title: "Asamblea de familias", ...EVERYBODY, dates: { startDate: day(15), startTime: "18:30", endDate: day(15), endTime: "20:00" }, place: HALL },
     {
       ...published, id: activityId(5), type: "outing", title: "Visita al planetario", ...of(cubs), organizer: { name: "Dani", surnames: "Vega" },
       dates: { startDate: day(16), startTime: "10:00", endDate: day(16), endTime: "14:00" }, place: "Planetario municipal",
       signUp: { ...conditions, until: day(12), priceCents: 600, places: 24 },
-      signups: going(5, today, { sections: [cubs], count: 18, lacking: ["to-sign", "to-sign"], priced: true }),
+      signups: going(5, { sections: [cubs], count: 18, lacking: ["to-sign", "to-sign"], priced: true }),
     },
     {
       ...published, id: activityId(6), type: "outing", title: "Ruta de los molinos", ...of(troop), organizer: MARTA, whatToBring: "Botas, agua y la comida.",
       dates: { startDate: day(23), startTime: "09:00", endDate: day(23), endTime: "18:00" }, place: "Molinos de Peña Alta",
       signUp: { ...conditions, until: day(19), places: 20, waitlist: "coordination" },
-      signups: going(6, today, { sections: [troop], count: 19, waiting: 3 }),
+      signups: going(6, { sections: [troop], count: 19, waiting: 3 }),
     },
     { ...published, id: activityId(7), type: "council", title: "Consejo de grupo", ...EVERYBODY, dates: { startDate: day(27), startTime: "20:00", endDate: day(27), endTime: "22:00" }, place: HALL },
     {
       ...published, id: activityId(8), type: "general", title: "Fiesta de invierno", ...EVERYBODY,
       dates: { startDate: day(37), startTime: "17:00", endDate: day(37), endTime: "20:00" }, place: "Centro cívico",
-      signUp: { ...conditions, until: day(33) }, signups: going(8, today, { sections: EVERY_SECTION, count: 26 }),
+      signUp: { ...conditions, until: day(33) }, signups: going(8, { sections: EVERY_SECTION, count: 26 }),
     },
     {
       ...published, id: activityId(9), type: "general", title: "Rastrillo solidario", ...EVERYBODY, status: "cancelled", cancelledAt: `${day(-1)}T12:00:00Z`,
@@ -126,13 +132,13 @@ export function fakeActivities(today = todayIn(FAKE_GROUP.timeZone)): FakeActivi
       ...published, id: activityId(10), type: "camp", title: "Campamento de Navidad", ...of(cubs, troop), organizer: MARTA,
       dates: { startDate: day(51), startTime: "10:00", endDate: day(54), endTime: "17:00" }, place: "Albergue El Robledal",
       signUp: { ...conditions, until: day(35), priceCents: 6500, places: 45 },
-      signups: going(10, today, { sections: [cubs, troop], count: 21, lacking: Array<Lacking>(9).fill("to-sign-again"), priced: true }),
+      signups: going(10, { sections: [cubs, troop], count: 21, lacking: Array<Lacking>(9).fill("to-sign-again"), priced: true }),
     },
     { ...published, id: activityId(11), type: "camp", title: "Acampada de patrullas", ...of(troop), status: "draft", publishedAt: undefined, dates: { startDate: day(72), endDate: day(73) } },
     {
       ...published, id: activityId(12), type: "outing", title: "Salida de inicio de ronda", ...EVERYBODY, organizer: MARTA,
       dates: { startDate: day(-25), startTime: "09:30", endDate: day(-25), endTime: "18:00" }, place: "Parque del Encinar",
-      signUp: { ...conditions, until: day(-28) }, signups: going(12, today, { sections: EVERY_SECTION, count: 24 }),
+      signUp: { ...conditions, until: day(-28) }, signups: going(12, { sections: EVERY_SECTION, count: 24, last: -28 }),
     },
   ];
 }
@@ -173,7 +179,6 @@ function managedOf(request: FakeRequest): FakeActivity {
 
 // ---- What is said of each one
 
-const today = () => todayIn(FAKE_GROUP.timeZone);
 const isOver = ({ dates }: Pick<Content, "dates">) => dates.endDate < today();
 const isPlaced = ({ status }: Signup) => status === "accepted" || status === "authorization-pending";
 const mustSign = (signup: Signup) => isPlaced(signup) && signup.authorization !== "signed";
@@ -273,7 +278,7 @@ function offerFreePlaces(activity: FakeActivity) {
 }
 function offerTo({ signUp }: FakeActivity, signup: Signup) {
   signup.status = "place-offered";
-  signup.offeredUntil = new Date(Date.now() + (signUp?.offerHours ?? 48) * HOUR).toISOString();
+  signup.offeredUntil = new Date(instant().getTime() + (signUp?.offerHours ?? 48) * HOUR).toISOString();
 }
 
 const edit: Operation = (request) => {

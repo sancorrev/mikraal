@@ -3,11 +3,11 @@ import type { PersonaId, Scenario } from "../lib/fake/simulation";
 import { goToArea, open, recordRequests, SAMPLES, simulate, waiting } from "./helpers";
 
 const SEEN: Record<PersonaId, string[]> = {
-  "group-coordinator": ["Solicitudes", "Censo", "Familias", "Documentos", "Comunicación", "Ajustes del grupo"],
-  "section-coordinator": ["Solicitudes", "Censo", "Documentos", "Comunicación"],
-  secretary: ["Solicitudes", "Censo", "Familias", "Documentos", "Comunicación"],
+  "group-coordinator": ["Solicitudes", "Censo", "Familias", "Documentos", "Comunicación", "Actividades", "Ajustes del grupo"],
+  "section-coordinator": ["Solicitudes", "Censo", "Documentos", "Comunicación", "Actividades"],
+  secretary: ["Solicitudes", "Censo", "Familias", "Documentos", "Comunicación", "Actividades"],
   treasurer: [],
-  scouter: ["Censo", "Documentos", "Comunicación"],
+  scouter: ["Censo", "Documentos", "Comunicación", "Actividades"],
 };
 
 for (const [persona, destinations] of Object.entries(SEEN) as [PersonaId, string[]][]) {
@@ -29,7 +29,7 @@ test("the application only offers what has a screen", async ({ page }) => {
   await expect(page.getByText("Ronda 2026–27", { exact: true })).toBeVisible();
   await expect(page.getByText("Marta Ibáñez")).toBeVisible();
   const links = page.getByRole("navigation", { name: "Principal" }).getByRole("link");
-  await expect(links).toHaveText(["Inicio", /^Solicitudes/, "Censo", "Familias", "Documentos", "Ajustes del grupo"]);
+  await expect(links).toHaveText(["Inicio", /^Solicitudes/, "Censo", "Familias", "Documentos", "Actividades", "Ajustes del grupo"]);
   await expect(links.first()).toHaveAttribute("aria-current", "page");
   await expect(links.nth(1)).toHaveAccessibleName(/18 por decidir/);
 });

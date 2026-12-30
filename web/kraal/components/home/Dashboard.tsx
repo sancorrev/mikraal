@@ -9,6 +9,7 @@ import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
 import { useTexts } from "../Texts";
 import { KeyFigures } from "./KeyFigures";
+import { NextActivities } from "./NextActivities";
 import { PlacesPanel } from "./PlacesPanel";
 import { RequestsPanel } from "./RequestsPanel";
 import { ReviewPanel } from "./ReviewPanel";
@@ -32,13 +33,15 @@ interface BoardProps {
 
 function Board({ places }: BoardProps) {
   const t = useTexts();
-  const manages = managesFamilies(useFrame().workspace);
+  const { workspace } = useFrame();
+  const manages = managesFamilies(workspace);
   return (
     <KraalPage title={t("home.title")}>
       <KeyFigures places={places?.resource} />
       <div className="@container">
         <div className="grid items-start gap-5 desktop:gap-4 @min-[60rem]:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="flex min-w-0 flex-col gap-5 desktop:gap-4">
+            {workspace.destinations.includes("activities") && <NextActivities />}
             <RequestsPanel />
             {places && <PlacesPanel places={places.resource} onRetry={places.reload} />}
           </div>

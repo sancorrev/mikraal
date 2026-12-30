@@ -1,3 +1,4 @@
+import { todayIn } from "../dates";
 import type { Locale } from "../i18n";
 import type { ActivityDates, Span } from "./types";
 
@@ -27,6 +28,9 @@ export const shortDay = format({ weekday: "short", day: "numeric", month: "short
 export const weekday = format({ weekday: "short" });
 export const longWeekday = format({ weekday: "long" });
 export const monthName = format({ month: "short" });
+
+/** The day of a moment, in the group. */
+export const dayOf = (moment: string, timeZone: string) => todayIn(timeZone, new Date(moment));
 
 /** «9:00»: the contract writes `09:00`. */
 export const clock = (time: string) => time.replace(/^0(?=\d:)/, "");

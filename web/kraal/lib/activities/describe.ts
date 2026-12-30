@@ -1,7 +1,7 @@
 import type { Status } from "@/components/StatusChip";
 import type { Locale, Translate } from "../i18n";
-import { clock, dayNumber, daysOf, longWeekday, shortDay, weekday } from "./days";
-import type { Activity, ActivityDates, Signup, SignupSummary } from "./types";
+import { clock, dayNumber, daysBetween, daysOf, longWeekday, shortDay, weekday } from "./days";
+import type { Activity, ActivityDates, ManagesFor, Signup, SignupSummary } from "./types";
 
 const capital = (text: string, locale: Locale) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 const list = (names: readonly string[], locale: Locale) => new Intl.ListFormat(locale, { type: "conjunction" }).format(names);
@@ -11,6 +11,12 @@ export function forWhom(t: Translate, { type, allSections, sections }: Pick<Acti
   if (type === "council") return t("activities.for.kraal");
   return allSections ? t("activities.for.group") : list(sections.map(({ name }) => name), locale);
 }
+
+/** «Todo el grupo»: the same, to start with. */
+export const forWhomFirst = (t: Translate, activity: Pick<Activity, "type" | "allSections" | "sections">, locale: Locale) => capital(forWhom(t, activity, locale), locale);
+/** «Salida, Manada y Tropa». */
+export const kindOf = (t: Translate, activity: Pick<Activity, "type" | "allSections" | "sections">, locale: Locale) =>
+  t("activities.kind", { type: t(`activities.type.${activity.type}`), sections: forWhom(t, activity, locale) });
 
 /** «Sáb 14 a dom 15 nov», «Sáb 28 nov a mar 1 dic» or «Sáb 28 nov». */
 export function spanOf(t: Translate, { startDate, endDate }: ActivityDates, locale: Locale) {
@@ -43,7 +49,19 @@ export const placed = ({ accepted, authorizationPending }: SignupSummary) => acc
 /** The places nobody else can take: the offered ones too, until their time runs out. */
 export const taken = (summary: SignupSummary) => placed(summary) + summary.offered;
 
+/** «28 de 40 plazas, 3 en espera», or «van 26» with no limit. In the middle of a sentence. */
+export function howFull(t: Translate, summary: SignupSummary, places: number | undefined) {
+  const going = places === undefined ? t("activities.taken.noLimit", { taken: placed(summary) }) : t("activities.taken.places", { taken: placed(summary), places });
+  return summary.waiting > 0 ? t("activities.withLine", { taken: going, waiting: t("activities.waiting", { count: summary.waiting }) }) : going;
+}
+
+/** «Van 26»: the same, to start with. */
+export const howFullFirst = (t: Translate, summary: SignupSummary, places: number | undefined, locale: Locale) => capital(howFull(t, summary, places), locale);
+
 export const isOver = ({ dates }: Pick<Activity, "dates">, today: string) => dates.endDate < today;
+
+/** Nothing of it can be changed any more. A draft whose day went by only needs another one. */
+export const isClosed = ({ status, dates }: Pick<Activity, "status" | "dates">, today: string) => status === "cancelled" || (status === "published" && isOver({ dates }, today));
 
 /** A place that waits for the coordination to say whose it is. By order of arrival, mikraal offers them by itself. */
 export const hasPlaceToOffer = ({ signUp, signups }: Pick<Activity, "signUp" | "signups">) =>
@@ -64,6 +82,15 @@ export function howItGoes(t: Translate, activity: Activity, today: string): Stat
   return placed(signups) > 0 ? { kind: "done", label: t("activities.state.signed") } : undefined;
 }
 
+/** «Faltan 9 días», «Es mañana» or, once it is over, «Ya ha pasado». */
+export function countdown(t: Translate, { startDate, endDate }: ActivityDates, today: string) {
+  if (endDate < today) return t("activities.countdown.over");
+  const left = daysBetween(today, startDate);
+  if (left < 0) return t("activities.countdown.started");
+  if (left === 0) return t("activities.countdown.today");
+  return left === 1 ? t("activities.countdown.tomorrow") : t("activities.countdown.days", { count: left });
+}
+
 type With<Statuses extends Signup["status"]> = Signup & { status: Statuses };
 const isIn = <S extends Signup["status"]>(...statuses: S[]) => (signup: Signup): signup is With<S> => (statuses as string[]).includes(signup.status);
 /** Whoever has a place, in the order of the server: first those who lack something. */
@@ -71,3 +98,6 @@ export const withPlace = (signups: readonly Signup[]) => signups.filter(isIn("ac
 /** The waiting list, with whoever has a place offered. */
 export const inLine = (signups: readonly Signup[]) => signups.filter(isIn("waiting", "place-offered"));
 export const lacksSignature = ({ authorization }: Pick<Signup, "authorization">) => authorization !== undefined && authorization !== "signed";
+
+/** Whether somebody can prepare activities for anyone. */
+export const prepares = ({ allSections, sections }: ManagesFor) => allSections || sections.length > 0;
