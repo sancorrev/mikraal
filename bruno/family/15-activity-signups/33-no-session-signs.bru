@@ -1,0 +1,27 @@
+meta {
+  name: No session: signs
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{url}}/v1/family/activity-signups/{{hugo_signup}}/authorization
+  body: json
+  auth: none
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+body:json {
+  { "id": "{{hugo_signature}}", "versionId": "{{hugo_version}}", "language": "{{hugo_language}}", "wording": "{{hugo_wording}}", "sha256": "{{hugo_sha256}}" }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 12.
+}

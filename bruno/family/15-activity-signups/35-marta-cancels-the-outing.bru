@@ -1,0 +1,25 @@
+meta {
+  name: Marta cancels the outing
+  type: http
+  seq: 35
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{hike}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_board_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq cancelled
+  res.body.signups.accepted: eq 0
+}
+
+docs {
+  Setup: so that runs do not pile up. Package 12.
+}

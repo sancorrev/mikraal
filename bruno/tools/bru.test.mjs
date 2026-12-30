@@ -6,6 +6,8 @@ test("normalises Bruno urls and contract routes to the same format", () => {
   assert.equal(normalizeUrl("{{url}}/v1/family/children/{{child_id}}?x=1"), "/v1/family/children/{}");
   assert.equal(normalizeRoute("/v1/family/children/{childId}"), "/v1/family/children/{}");
   assert.equal(normalizeUrl("{{url}}/health"), "/health");
+  assert.equal(normalizeUrl("{{url}}/v1/calendars/{{token}}.ics"), normalizeRoute("/v1/calendars/{token}.ics"));
+  assert.equal(normalizeUrl("{{url}}/v1/{{a}}{{b}}"), "/v1/{{a}}{{b}}");
 });
 
 test("a request without assert or tests does not count", () => {

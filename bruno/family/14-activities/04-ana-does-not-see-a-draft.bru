@@ -1,0 +1,28 @@
+meta {
+  name: Ana does not see a draft
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{url}}/v1/family/activities/{{outing}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 12.
+}

@@ -1,0 +1,43 @@
+meta {
+  name: Ana opens the outing
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{url}}/v1/family/activities/{{outing}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.signUp.open: eq true
+  res.body.signUp.priceCents: eq 500
+  res.body.signUp.places: eq 10
+  res.body.organizer.name: eq Marta
+}
+
+tests {
+  const of = (name) => res.body.members.find((m) => m.name === name);
+  test("it is for Lucía, and Ana can sign her up", function () {
+    expect(of("Lucía").called).to.equal(true);
+    expect(of("Lucía").canSignUp).to.equal(true);
+  });
+  test("not for Mario, who is in another section", function () {
+    expect(of("Mario").called).to.equal(false);
+    expect(of("Mario").reason).to.equal("other-section");
+  });
+}
+
+docs {
+  With who can sign each one up, so that whoever cannot knows whom to ask. Package 12.
+}

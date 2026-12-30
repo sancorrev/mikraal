@@ -2,8 +2,12 @@ package app.mikraal.activities.internal;
 
 import app.mikraal.access.api.Accounts;
 import app.mikraal.access.api.Permissions;
+import app.mikraal.activities.api.Activities;
+import app.mikraal.activities.api.CalendarLinks;
 import app.mikraal.activities.api.Notices;
+import app.mikraal.groups.api.ActivityAuthorizations;
 import app.mikraal.groups.api.Groups;
+import app.mikraal.groups.api.HealthRecords;
 import app.mikraal.groups.api.NoticeAudiences;
 import app.mikraal.groups.api.NotificationAudiences;
 import app.mikraal.platform.audit.Audit;
@@ -31,7 +35,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Activities module. Package 11: notices, the board, the notifications queue, the devices and the group's mailbox. */
+/**
+ * Activities module. Package 11: notices, the board, the notifications queue, the devices and the group's mailbox. Package 12:
+ * the group's activities, the families' calendar and who is signed up for each one.
+ */
 @Configuration(proxyBeanMethods = false)
 class ActivitiesConfiguration {
 
@@ -117,7 +124,74 @@ class ActivitiesConfiguration {
         return new BoardPendingProvider(announcements);
     }
 
+    // --- Package 12 ---
+
+    @Bean
+    ActivityData activityData(@Qualifier("activitiesDb") ModuleDb db) {
+        return new ActivityData(db);
+    }
+
+    @Bean
+    ActivityFollowers activityFollowers(NoticeAudiences groups, Permissions permissions) {
+        return new ActivityFollowers(groups, permissions);
+    }
+
+    @Bean
+    ActivityWorkers activityWorkers(NoticeAudiences groups, Permissions permissions) {
+        return new ActivityWorkers(groups, permissions);
+    }
+
+    @Bean
+    SignupData signupData(@Qualifier("activitiesDb") ModuleDb db, Clock clock) {
+        return new SignupData(db, clock);
+    }
+
+    @Bean
+    SignupBook signupBook(@Qualifier("activitiesDb") ModuleDb db, SignupData data, @Qualifier("activitiesOutbox") Outbox outbox, Clock clock) {
+        return new SignupBook(db, data, outbox, clock);
+    }
+
+    @Bean
+    Activities activities(@Qualifier("activitiesDb") ModuleDb db, @Qualifier("activitiesOutbox") Outbox outbox, ActivityData data,
+            SignupData signups, SignupBook book, ActivityFollowers followers, ActivityWorkers workers, NoticeAudiences audiences, Groups groups,
+            ActivityAuthorizations authorizations, Clock clock) {
+        return new ActivitiesJdbc(db, outbox, data, signups, book, followers, workers, audiences, groups, authorizations, clock);
+    }
+
+    @Bean
+    ActivitySignupsJdbc activitySignups(@Qualifier("activitiesDb") ModuleDb db, ActivityData data, SignupData signups, SignupBook book,
+            ActivityFollowers followers, ActivityWorkers workers, Permissions permissions, NoticeAudiences audiences, Groups groups,
+            HealthRecords health, ActivityAuthorizations authorizations, Clock clock) {
+        return new ActivitySignupsJdbc(db, data, signups, book, followers, workers, permissions, audiences, groups, health, authorizations, clock);
+    }
+
+    @Bean(destroyMethod = "close")
+    ActivityOffersTask activityOffers(ActivitySignupsJdbc signups, GroupSource source, Environment env) {
+        ActivityOffersTask t = new ActivityOffersTask(signups, source);
+        long ms = env.getProperty("mikraal.activities.offers.interval-ms", Long.class, 30000L);
+        if (ms > 0 && !env.getProperty("mikraal.seed.exit", Boolean.class, false)) {
+            t.start(Duration.ofMillis(ms));
+        }
+        return t;
+    }
+
+    @Bean
+    WithdrawnMembers withdrawnMembers(@Qualifier("activitiesDb") ModuleDb db, ActivitySignupsJdbc signups) {
+        return new WithdrawnMembers(db, signups);
+    }
+
+    @Bean
+    CalendarLinks calendarLinks(@Qualifier("activitiesDb") ModuleDb db, Activities activities, ActivityFollowers followers, Groups groups,
+            Clock clock) {
+        return new CalendarLinksJdbc(db, activities, followers, groups, clock);
+    }
+
     // --- The kraal web's menu (package 01): each list says who opens it ---
+
+    @Bean
+    Destination activitiesDestination() {
+        return new Destination("activities", 60, ActivityWorkers.LIST);
+    }
 
     @Bean
     Destination activitiesNoticesDestination() {

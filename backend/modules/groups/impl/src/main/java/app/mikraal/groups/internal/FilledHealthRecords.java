@@ -2,6 +2,10 @@ package app.mikraal.groups.internal;
 
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.encryption.FieldEncryption;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -19,10 +23,23 @@ final class FilledHealthRecords {
     }
 
     boolean has(UUID memberId) {
-        return db.jdbc().sql("""
-                select content from health_record_version where member_id = ? and valid_to is null
+        return !among(List.of(memberId)).isEmpty();
+    }
+
+    /** Those who have one. */
+    Set<UUID> among(Collection<UUID> members) {
+        UUID[] ids = members.toArray(UUID[]::new);
+        Set<UUID> r = new HashSet<>();
+        db.jdbc().sql("""
+                select member_id, content from health_record_version where member_id = any(?) and valid_to is null
                 union all
-                select content from health_change_request where member_id = ? and status = 'submitted'""")
-                .params(memberId, memberId).query((rs, n) -> rs.getBytes(1)).list().stream().anyMatch(encryption::readable);
+                select member_id, content from health_change_request where member_id = any(?) and status = 'submitted'""")
+                .params(ids, ids).query(rs -> {
+                    UUID member = rs.getObject(1, UUID.class);
+                    if (!r.contains(member) && encryption.readable(rs.getBytes(2))) {
+                        r.add(member);
+                    }
+                });
+        return r;
     }
 }

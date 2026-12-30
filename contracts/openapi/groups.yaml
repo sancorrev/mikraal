@@ -1753,8 +1753,9 @@ paths:
 
         `destinations` is worked out by the server with the same rule that protects each list, in the order of the menu:
         `applications` (enrollments or changes to review: whoever opens either of the two inboxes), `roster`,
-        `families`, `documents`, `communication` (notices sent or the board: either of the two) and `settings`. The web
-        only shows them and never works them out from the roles. It can be empty: the treasurer has nothing yet.
+        `families`, `documents`, `communication` (notices sent or the board: either of the two), `activities` and
+        `settings`. The web only shows them and never works them out from the roles. It can be empty: the treasurer has
+        nothing yet.
 
         403 `not-linked-to-group` if the person has no current position in that group, even if they are family there; 409
         `no-active-group` if none is chosen.
@@ -3886,7 +3887,7 @@ components:
     WorkspaceDestination:
       x-public: kraal
       type: string
-      enum: [applications, roster, families, documents, communication, settings]
+      enum: [applications, roster, families, documents, communication, activities, settings]
     KraalSummary:
       x-public: kraal
       type: object

@@ -1,0 +1,28 @@
+meta {
+  name: Leak: Iván opens it
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{url}}/v1/family/activities/{{outing}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 12.
+}

@@ -1,0 +1,28 @@
+meta {
+  name: A range that is too long
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}/v1/family/calendar?from={{calendar_from}}&to={{calendar_too_far}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+docs {
+  At most 400 days. Package 12.
+}

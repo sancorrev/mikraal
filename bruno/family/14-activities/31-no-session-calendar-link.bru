@@ -1,0 +1,23 @@
+meta {
+  name: No session: calendar link
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{url}}/v1/family/calendar-link
+  body: none
+  auth: none
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 12.
+}

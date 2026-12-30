@@ -1,0 +1,42 @@
+meta {
+  name: Ana's calendar
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{url}}/v1/family/calendar?from={{calendar_from}}&to={{calendar_to}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.timeZone: eq Europe/Madrid
+}
+
+tests {
+  const mine = () => res.body.activities.find((a) => a.id === bru.getVar("outing"));
+  test("the outing is there, for Lucía", function () {
+    expect(mine().members.map((m) => m.name)).to.eql(["Lucía"]);
+    expect(mine().dates).to.eql({ startDate: bru.getVar("outing_date"), startTime: "10:00", endDate: bru.getVar("outing_date"), endTime: "18:00" });
+    expect(mine().takesSignups).to.equal(true);
+  });
+  test("never a council, nor anything of the kraal's", function () {
+    expect(res.body.activities.map((a) => a.id)).to.not.include("019af232-b302-7b02-8b22-2b3c4d5e6f02");
+    expect(res.body.activities.some((a) => a.type === "council")).to.equal(false);
+    for (const k of ["canManage", "publishedAt", "signUp"]) expect(mine()).to.not.have.property(k);
+  });
+}
+
+docs {
+  What is published for the group or for a section where Ana has someone, by the group's clock. A council never appears. Package 12.
+}

@@ -1,0 +1,27 @@
+meta {
+  name: Ana revokes it
+  type: http
+  seq: 20
+}
+
+delete {
+  url: {{url}}/v1/family/calendar-link
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  Package 12.
+}

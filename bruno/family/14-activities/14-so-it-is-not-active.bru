@@ -1,0 +1,28 @@
+meta {
+  name: So it is not active
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{url}}/v1/family/calendar-link
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.active: eq false
+}
+
+docs {
+  Package 12.
+}

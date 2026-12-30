@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "activities.signup-cancelled.v1",
+  "description": "Someone who was going to an activity no longer goes (package 12). Not published for whoever only waited for a place or had not signed yet.",
+  "type": "object",
+  "required": [
+    "signupId",
+    "activityId",
+    "memberId",
+    "reason"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "signupId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "activityId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "reason": {
+      "enum": [
+        "family",
+        "activity-cancelled",
+        "member-withdrawn"
+      ]
+    }
+  }
+}

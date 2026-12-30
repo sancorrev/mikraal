@@ -1,0 +1,24 @@
+meta {
+  name: A calendar link that is nobody's
+  type: http
+  seq: 51
+}
+
+get {
+  url: {{url}}/v1/calendars/{{no_link}}.ics
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+script:pre-request {
+  bru.setVar("no_link", "A".repeat(43));
+}
+
+docs {
+  The families' calendar, common to both APIs (the family collection opens a real one). Package 12.
+}

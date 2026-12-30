@@ -85,3 +85,7 @@
 - table: access.sign_in_attempt
   reason: "An attempt to sign in while the person is on the provider's pages (02, D8). Nobody is known yet: only hashes and encrypted one-time values."
   rls: none
+
+- table: activities.calendar_link
+  reason: "The link to an account's calendar in a group (package 12). Whoever opens it has no session, so it is what says the account and the group. Only the SHA-256 of its random token (256 bits) and ids; what is then shown goes through the group's RLS and the account's rights."
+  rls: none

@@ -2,7 +2,9 @@ package app.mikraal.groups.api;
 
 import app.mikraal.platform.language.Language;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -131,6 +133,12 @@ public interface HealthRecords {
 
     /** Opens a member's record in the kraal. Audited; a denied attempt is audited too. */
     KraalRecord kraalRecord(UUID memberId);
+
+    /**
+     * Package 12. Whether each of those members has a record with something in it, never what: nothing is opened. Whoever
+     * the account cannot open is left out, so it does not even learn whether there is one.
+     */
+    Map<UUID, Boolean> filled(Collection<UUID> members);
 
     /** Changes to review: only who and when, never the content. */
     List<ChangeSummary> inbox();

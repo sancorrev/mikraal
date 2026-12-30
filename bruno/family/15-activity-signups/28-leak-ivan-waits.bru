@@ -1,0 +1,32 @@
+meta {
+  name: Leak: Iván waits
+  type: http
+  seq: 28
+}
+
+post {
+  url: {{url}}/v1/family/activities/{{hike}}/waitlist
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+body:json {
+  { "id": "{{other_signup}}", "memberId": "{{id_lucia}}" }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 12.
+}

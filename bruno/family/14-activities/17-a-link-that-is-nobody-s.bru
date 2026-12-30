@@ -1,0 +1,20 @@
+meta {
+  name: A link that is nobody's
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{url}}/v1/calendars/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ics
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 12.
+}

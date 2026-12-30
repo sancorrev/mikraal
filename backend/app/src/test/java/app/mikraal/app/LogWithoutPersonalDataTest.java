@@ -347,7 +347,37 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
         }
         assertThat(emailTest.sent.toString() + push.sent).doesNotContain("Tablonprueba").doesNotContain("inhalador");
 
+        // Package 12, first part: Marta prepares an activity, once with a day that has passed, and publishes it; Ana reads its
+        // authorization, with Lucía's name, and opens her calendar with the link. Neither what was written nor the link's token.
+        java.util.UUID activity = app.mikraal.platform.id.Ids.newId();
+        String plans = "{\"id\":\"" + activity + "\",\"type\":\"outing\",\"title\":\"Salidaprueba\",\"description\":\"Salidaprueba: traed el inhalador\","
+                + "\"allSections\":true,\"dates\":{\"startDate\":\"%s\",\"endDate\":\"%s\"},\"place\":\"Salidaprueba lugar\",\"signUp\":"
+                + "{\"authorizationDetails\":\"Salidaprueba detalle\"}}";
+        assertThat(submit("POST", "/v1/kraal/activities", marta, plans.formatted("2020-01-01", "2020-01-01")).statusCode()).isEqualTo(400);
+        String soon = LocalDate.now(ZoneId.of("Europe/Madrid")).plusDays(20).toString();
+        assertThat(submit("POST", "/v1/kraal/activities", marta, plans.formatted(soon, soon)).statusCode()).isEqualTo(200);
+        assertThat(submit("POST", "/v1/kraal/activities/" + activity + "/publish", marta, "{\"version\":1}").statusCode()).isEqualTo(200);
+        String authorization = familyApp("GET", "/v1/family/activities/" + activity + "/authorization?memberId=" + lucia, anaPhone, null).body();
+        assertThat(authorization).contains("Salidaprueba detalle");
+        // Second part: Ana signs Lucía up, first with another fingerprint, and Marta sees who goes.
+        tools.jackson.databind.JsonNode toSign = mapper.readTree(authorization);
+        String signUp = "{\"versionId\":\"" + toSign.path("versionId").asString() + "\",\"language\":\"" + toSign.path("language").asString()
+                + "\",\"wording\":\"" + toSign.path("wording").asString() + "\",\"sha256\":\"%s\",\"items\":[{\"id\":\""
+                + app.mikraal.platform.id.Ids.newId() + "\",\"memberId\":\"" + lucia + "\"}]}";
+        assertThat(familyApp("POST", "/v1/family/activities/" + activity + "/signups", anaPhone, signUp.formatted("0".repeat(64))).statusCode())
+                .isEqualTo(400);
+        assertThat(familyApp("POST", "/v1/family/activities/" + activity + "/signups", anaPhone,
+                signUp.formatted(toSign.path("sha256").asString())).statusCode()).isEqualTo(200);
+        assertThat(get("/v1/kraal/activities/" + activity + "/signups", marta).body()).contains("Lucía");
+        String calendarUrl = mapper.readTree(familyApp("POST", "/v1/family/calendar-link", anaPhone, null).body()).path("url").asString();
+        String calendarToken = calendarUrl.substring(calendarUrl.lastIndexOf('/') + 1).replace(".ics", "");
+        assertThat(get("/v1/calendars/" + calendarToken + ".ics", null).body()).contains("Salidaprueba");
+        assertThat(submit("POST", "/v1/kraal/activities/" + activity + "/cancel", marta, null).statusCode()).isEqualTo(200);
+        assertThat(familyApp("DELETE", "/v1/family/calendar-link", anaPhone, null).statusCode()).isEqualTo(204);
+        assertThat(get("/v1/calendars/" + calendarToken + ".ics", null).statusCode()).isEqualTo(404);
+
         String log = output.getAll();
+        assertThat(log).doesNotContain("Salidaprueba").doesNotContain(calendarToken).doesNotContain(toSign.path("sha256").asString());
         assertThat(log).contains("The provider no longer accepts the mailbox of a group");
         assertThat(log).doesNotContainIgnoringCase("tablonprueba").doesNotContain("Codigoprueba").doesNotContain(mailState);
         MAIL.secrets.forEach(x -> assertThat(log).doesNotContain(x));

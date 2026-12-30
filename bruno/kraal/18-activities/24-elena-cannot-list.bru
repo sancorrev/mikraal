@@ -1,0 +1,24 @@
+meta {
+  name: Elena cannot list
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{url}}/v1/kraal/activities?from={{route_from}}&to={{route_to}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  The treasurer: what she needs comes with the payments (13). Package 12.
+}

@@ -1,0 +1,32 @@
+meta {
+  name: The same request again
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{url}}/v1/family/activities/{{hike}}/signups
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "versionId": "{{lucia_version}}", "language": "{{lucia_language}}", "wording": "{{lucia_wording}}", "sha256": "{{lucia_sha256}}", "items": [{ "id": "{{lucia_signup}}", "memberId": "{{id_lucia}}" }] }
+}
+
+assert {
+  res.status: eq 200
+  res.body.signups[0].status: eq accepted
+}
+
+docs {
+  Idempotent by id. Package 12.
+}

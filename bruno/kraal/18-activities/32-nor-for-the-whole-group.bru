@@ -1,0 +1,28 @@
+meta {
+  name: Nor for the whole group
+  type: http
+  seq: 32
+}
+
+post {
+  url: {{url}}/v1/kraal/activities
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+body:json {
+  { "id": "{{refused}}", "type": "outing", "title": "Bruno: ruta (muestra)", "allSections": true, "dates": { "startDate": "{{route_date}}", "startTime": "10:00", "endDate": "{{route_date}}" }, "place": "Sierra Inventada", "signUp": { "until": "{{route_until}}", "priceCents": 1500, "places": 8, "waitlist": "coordination", "offerHours": 24 } }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  Package 12.
+}

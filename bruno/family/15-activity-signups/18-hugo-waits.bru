@@ -1,0 +1,33 @@
+meta {
+  name: Hugo waits
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{url}}/v1/family/activities/{{hike}}/waitlist
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+body:json {
+  { "id": "{{hugo_signup}}", "memberId": "{{id_hugo}}" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq waiting
+  res.body.complete: eq false
+}
+
+docs {
+  Without signing anything. Package 12.
+}

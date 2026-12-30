@@ -1,0 +1,49 @@
+meta {
+  name: Marta prepares a route
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{url}}/v1/kraal/activities
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "id": "{{route}}", "type": "outing", "title": "Bruno: ruta (muestra)", "allSections": false, "sectionIds": ["019af232-b205-7355-8064-6c220aedf656"], "dates": { "startDate": "{{route_date}}", "startTime": "10:00", "endDate": "{{route_date}}" }, "place": "Sierra Inventada", "signUp": { "until": "{{route_until}}", "priceCents": 1500, "places": 8, "waitlist": "coordination", "offerHours": 24 } }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq draft
+  res.body.version: eq 1
+  res.body.canManage: eq true
+  res.body.organizer.name: eq Marta
+  res.body.signUp.waitlist: eq coordination
+  res.body.timeZone: eq Europe/Madrid
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    const x = (n) => Array.from({ length: n }, r).join("");
+    return `${h.slice(0, 8)}-${h.slice(8)}-7${x(3)}-a${x(3)}-${x(12)}`;
+  }
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  for (const v of ["route", "council", "section_route", "refused"]) bru.setVar(v, uuid7());
+  bru.setVar("route_date", day(45));
+  bru.setVar("route_until", day(35));
+  bru.setVar("route_past", day(-3));
+  bru.setVar("route_from", day(0));
+  bru.setVar("route_to", day(90));
+}
+
+docs {
+  Idempotent by id. A draft: no family sees it. Package 12.
+}

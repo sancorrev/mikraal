@@ -1,0 +1,32 @@
+meta {
+  name: Accepting again changes nothing
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{url}}/v1/family/activity-signups/{{hugo_signup}}/authorization
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+body:json {
+  { "id": "{{hugo_signature}}", "versionId": "{{hugo_version}}", "language": "{{hugo_language}}", "wording": "{{hugo_wording}}", "sha256": "{{hugo_sha256}}" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq accepted
+}
+
+docs {
+  Package 12.
+}

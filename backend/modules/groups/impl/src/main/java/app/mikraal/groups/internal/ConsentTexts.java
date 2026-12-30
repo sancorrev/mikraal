@@ -39,11 +39,14 @@ final class ConsentTexts {
 
     private final Map<String, Sample> samples;
     private final HealthDeclaration healthDeclaration;
+    private final ActivityAuthorizationTemplate activityAuthorization;
     private final boolean allowDraft;
 
-    private ConsentTexts(Map<String, Sample> samples, HealthDeclaration healthDeclaration, boolean allowDraft) {
+    private ConsentTexts(Map<String, Sample> samples, HealthDeclaration healthDeclaration,
+                         ActivityAuthorizationTemplate activityAuthorization, boolean allowDraft) {
         this.samples = samples;
         this.healthDeclaration = healthDeclaration;
+        this.activityAuthorization = activityAuthorization;
         this.allowDraft = allowDraft;
     }
 
@@ -77,7 +80,13 @@ final class ConsentTexts {
         } else {
             throw new IllegalStateException("The texts to sign have no health_declaration (package 07)");
         }
-        return new ConsentTexts(r, declaration, allowDraft);
+        ActivityAuthorizationTemplate authorization = new ActivityAuthorizationTemplate(
+                root.get("activity_authorization") instanceof Map<?, ?> a ? wordings((Map<?, ?>) a.get("texts")) : List.of());
+        if (!allowDraft && isDraft(authorization.texts())) {
+            throw new IllegalStateException("The authorization of an activity is a sample marked " + DRAFT_MARK
+                    + " (D6): cannot start in this environment");
+        }
+        return new ConsentTexts(r, declaration, authorization, allowDraft);
     }
 
     private static List<DocumentReview.Wordings> wordings(Map<?, ?> byLanguage) {
@@ -89,6 +98,11 @@ final class ConsentTexts {
             }
         }
         return texts;
+    }
+
+    /** Package 12. */
+    ActivityAuthorizationTemplate activityAuthorization() {
+        return activityAuthorization;
     }
 
     HealthDeclaration healthDeclaration() {

@@ -30,6 +30,10 @@ type group
     define publish_announcements: secretary or coordinator
     # Connect the mailbox the group's email leaves from (package 11): only the group coordination.
     define manage_email_account: coordinator
+    # Prepare, publish and cancel activities (package 12): the group coordination, for the whole group and any section.
+    define manage_activities: coordinator
+    # See every activity of the group, its councils included, and who is signed up: also the secretary.
+    define view_activities: secretary or coordinator
 
 type section
   relations
@@ -47,6 +51,10 @@ type section
     # Write on the board for this section (package 11): its coordinator, and whoever writes for the whole group. An
     # announcement needs it on every one of its sections.
     define publish_announcements: coordinator or publish_announcements from group
+    # The section's activities (package 12). Its coordinator prepares them, on every one of the activity's sections; all of
+    # its kraal sees them.
+    define manage_activities: coordinator or manage_activities from group
+    define view_activities: scouter or view_activities from group
 
 type member
   relations
@@ -77,6 +85,11 @@ type member
     define review_as_section_coordinator: coordinator from section or coordinator from group
     define review_as_secretary: secretary from group or coordinator from group
     define review_as_group_coordinator: coordinator from group
+    # See the activities they are called to and how their sign-up goes (package 12): who has some right over them. Not for
+    # whoever only picks them up or delivers their documents. Signing up needs can_sign.
+    define follow_activities: can_view or can_sign or can_pay or receives_notices
+    # Sign them up on the spot (package 12): any scouter of their section today. Their family still has to sign.
+    define sign_up_on_the_spot: scouter from section
 
 type application
   relations

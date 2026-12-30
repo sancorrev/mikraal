@@ -1,0 +1,27 @@
+meta {
+  name: No session: signs up
+  type: http
+  seq: 31
+}
+
+post {
+  url: {{url}}/v1/family/activities/{{hike}}/signups
+  body: json
+  auth: none
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+body:json {
+  { "versionId": "{{lucia_version}}", "language": "{{lucia_language}}", "wording": "{{lucia_wording}}", "sha256": "{{lucia_sha256}}", "items": [{ "id": "{{lucia_signup}}", "memberId": "{{id_lucia}}" }] }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 12.
+}

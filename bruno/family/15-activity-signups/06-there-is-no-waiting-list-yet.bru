@@ -1,0 +1,32 @@
+meta {
+  name: There is no waiting list yet
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{url}}/v1/family/activities/{{hike}}/waitlist
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "id": "{{other_signup}}", "memberId": "{{id_lucia}}" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq activity-not-full
+}
+
+docs {
+  Package 12.
+}

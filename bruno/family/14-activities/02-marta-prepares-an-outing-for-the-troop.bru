@@ -1,0 +1,44 @@
+meta {
+  name: Marta prepares an outing for the troop
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{url}}/v1/kraal/activities
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_board_coordinator}}
+}
+
+body:json {
+  { "id": "{{outing}}", "type": "outing", "title": "Bruno: salida (muestra)", "description": "Subimos al pico (texto de muestra)", "whatToBring": "Agua y gorra", "allSections": false, "sectionIds": ["019af232-b205-7355-8064-6c220aedf656"], "dates": { "startDate": "{{outing_date}}", "startTime": "10:00", "endDate": "{{outing_date}}", "endTime": "18:00" }, "place": "Sierra Inventada", "signUp": { "until": "{{outing_until}}", "priceCents": 500, "places": 10, "authorizationDetails": "Con baño en el río (muestra)" } }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq draft
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    const x = (n) => Array.from({ length: n }, r).join("");
+    return `${h.slice(0, 8)}-${h.slice(8)}-7${x(3)}-a${x(3)}-${x(12)}`;
+  }
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  bru.setVar("outing", uuid7());
+  bru.setVar("outing_date", day(40));
+  bru.setVar("outing_until", day(30));
+  bru.setVar("calendar_from", day(-10));
+  bru.setVar("calendar_to", day(300));
+  bru.setVar("calendar_too_far", day(500));
+}
+
+docs {
+  Setup: preparing activities is the kraal's (the kraal collection tests the operation). Package 12.
+}

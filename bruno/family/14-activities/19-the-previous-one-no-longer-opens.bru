@@ -1,0 +1,20 @@
+meta {
+  name: The previous one no longer opens
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{url}}/v1/calendars/{{calendar_token}}.ics
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 12.
+}

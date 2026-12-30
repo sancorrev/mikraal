@@ -1,0 +1,32 @@
+meta {
+  name: Lucía again with another id
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{url}}/v1/family/activities/{{hike}}/signups
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "versionId": "{{lucia_version}}", "language": "{{lucia_language}}", "wording": "{{lucia_wording}}", "sha256": "{{lucia_sha256}}", "items": [{ "id": "{{other_signup}}", "memberId": "{{id_lucia}}" }] }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq already-signed-up
+}
+
+docs {
+  Package 12.
+}

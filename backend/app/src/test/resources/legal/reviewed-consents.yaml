@@ -17,3 +17,9 @@ health_declaration:
       guardian: "Declaración sintética revisada para la prueba del perfil de producción."
       adult: "Declaración sintética revisada para la prueba del perfil de producción."
       on-behalf: "Declaración sintética revisada para la prueba del perfil de producción."
+activity_authorization:
+  texts:
+    es-ES:
+      guardian: "Autorización sintética revisada de {activity}, de {start} a {end}, en {place}."
+      adult: "Autorización sintética revisada de {activity}, de {start} a {end}, en {place}."
+      on-behalf: "Autorización sintética revisada de {activity}, de {start} a {end}, en {place}."

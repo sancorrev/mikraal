@@ -1,0 +1,161 @@
+package app.mikraal.activities.internal;
+
+import app.mikraal.activities.api.Activities;
+import app.mikraal.activities.api.Activities.Conditions;
+import app.mikraal.activities.api.Activities.Content;
+import app.mikraal.activities.api.Activities.Dates;
+import app.mikraal.platform.errors.BusinessError;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Predicate;
+
+/** Package 12. What the content of an activity has to keep to. What is wrong is told by the names of its fields. */
+final class ActivityRules {
+
+    static final int DEFAULT_OFFER_HOURS = 48;
+    private static final Set<String> TYPES = Set.of(Activities.MEETING, Activities.OUTING, Activities.CAMP, Activities.GENERAL,
+            Activities.COUNCIL);
+    private static final Set<String> WAITLISTS = Set.of(Activities.BY_ARRIVAL, Activities.BY_COORDINATION);
+
+    private ActivityRules() {
+    }
+
+    static BusinessError invalid(List<String> fields) {
+        return new BusinessError("invalid-request", 400, Map.of("fields", fields));
+    }
+
+    /**
+     * The content on its own, without looking at the calendar. Returns it as it is stored, with its default values.
+     *
+     * @param exist whether those sections are all of the group
+     */
+    static Content checked(Content c, Predicate<Collection<UUID>> exist) {
+        List<String> wrong = new ArrayList<>();
+        if (c.type() == null || !TYPES.contains(c.type())) {
+            wrong.add("type");
+        }
+        String title = line(c.title(), 120, "title", wrong);
+        if (title == null && !wrong.contains("title")) {
+            wrong.add("title");
+        }
+        String description = text(c.description(), 4000, "description", wrong);
+        String whatToBring = text(c.whatToBring(), 2000, "whatToBring", wrong);
+        String place = line(c.place(), 200, "place", wrong);
+        List<UUID> sections = c.sectionIds() == null ? List.of() : c.sectionIds();
+        if (sections.stream().anyMatch(Objects::isNull) || new HashSet<>(sections).size() != sections.size()
+                || c.allSections() != sections.isEmpty() || !exist.test(sections)) {
+            wrong.add("sectionIds");
+        }
+        dates(c.dates(), wrong);
+        Conditions signUp = c.signUp() == null ? null : checked(c.signUp(), c.dates(), wrong);
+        if (signUp != null && Activities.COUNCIL.equals(c.type())) {
+            wrong.add("signUp");
+        }
+        // The authorization names it.
+        if (signUp != null && place == null && !wrong.contains("place")) {
+            wrong.add("place");
+        }
+        if (!wrong.isEmpty()) {
+            throw invalid(wrong);
+        }
+        return new Content(c.type(), title, description, whatToBring, c.allSections(), List.copyOf(sections), c.dates(), place, signUp);
+    }
+
+    private static void dates(Dates d, List<String> wrong) {
+        if (d == null || d.startDate() == null) {
+            wrong.add("startDate");
+        }
+        if (d == null || d.endDate() == null || (d.startDate() != null && d.endDate().isBefore(d.startDate()))) {
+            wrong.add("endDate");
+        }
+        if (d != null && d.endTime() != null && (d.startTime() == null
+                || (d.startDate() != null && d.startDate().equals(d.endDate()) && !d.endTime().isAfter(d.startTime())))) {
+            wrong.add("endTime");
+        }
+    }
+
+    private static Conditions checked(Conditions s, Dates dates, List<String> wrong) {
+        if (s.until() != null && dates != null && dates.startDate() != null && s.until().isAfter(dates.startDate())) {
+            wrong.add("until");
+        }
+        int price = s.priceCents() == null ? 0 : s.priceCents();
+        if (price < 0 || price > 1_000_000) {
+            wrong.add("priceCents");
+        }
+        if (s.places() != null && (s.places() < 1 || s.places() > 1000)) {
+            wrong.add("places");
+        }
+        String waitlist = s.waitlist() == null ? Activities.BY_ARRIVAL : s.waitlist();
+        if (!WAITLISTS.contains(waitlist)) {
+            wrong.add("waitlist");
+        }
+        int hours = s.offerHours() == null ? DEFAULT_OFFER_HOURS : s.offerHours();
+        if (hours < 12 || hours > 168) {
+            wrong.add("offerHours");
+        }
+        return new Conditions(s.until(), price, s.places(), waitlist, hours,
+                text(s.authorizationDetails(), 2000, "authorizationDetails", wrong));
+    }
+
+    /** What the calendar does not let: an activity that already ended, or sign-ups that nobody could make. */
+    static List<String> late(Content c, ZoneId zone, Instant now) {
+        List<String> r = new ArrayList<>();
+        if (ActivityTimes.finished(c.dates(), zone, now)) {
+            r.add("endDate");
+        }
+        if (c.signUp() != null) {
+            if (ActivityTimes.started(c.dates(), zone, now)) {
+                r.add("startDate");
+            }
+            if (ActivityTimes.deadlinePassed(c.signUp().until(), zone, now)) {
+                r.add("until");
+            }
+        }
+        return r;
+    }
+
+    /** What the families were already told when it was published. It can start taking sign-ups, not stop. */
+    static List<String> fixed(Content before, Content after) {
+        List<String> r = new ArrayList<>();
+        if (!before.type().equals(after.type())) {
+            r.add("type");
+        }
+        if (!Set.copyOf(before.sectionIds()).equals(Set.copyOf(after.sectionIds()))) {
+            r.add("sectionIds");
+        }
+        if (before.signUp() != null && after.signUp() == null) {
+            r.add("signUp");
+        }
+        return r;
+    }
+
+    /** Whether what a family authorizes is still the same: the title only names it. */
+    static boolean sameAuthorized(Content before, Content after) {
+        return before.dates().equals(after.dates()) && Objects.equals(before.place(), after.place())
+                && Objects.equals(before.signUp().authorizationDetails(), after.signUp().authorizationDetails());
+    }
+
+    private static String line(String s, int max, String field, List<String> wrong) {
+        String r = text(s, max, field, wrong);
+        if (r != null && r.chars().anyMatch(Character::isISOControl) && !wrong.contains(field)) {
+            wrong.add(field);
+        }
+        return r;
+    }
+
+    private static String text(String s, int max, String field, List<String> wrong) {
+        String r = s == null || s.isBlank() ? null : s.strip();
+        if (r != null && (r.length() > max || r.indexOf('\0') >= 0)) {
+            wrong.add(field);
+        }
+        return r;
+    }
+}

@@ -1,0 +1,36 @@
+meta {
+  name: Leak: Iván's calendar is his group's
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{url}}/v1/family/calendar?from={{calendar_from}}&to={{calendar_to}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.timeZone: eq Atlantic/Canary
+}
+
+tests {
+  test("Drago's, never Brezo's", function () {
+    const ids = res.body.activities.map((a) => a.id);
+    expect(ids).to.include("019af232-b303-7c03-8c23-3c4d5e6f7a03");
+    for (const x of ["019af232-b301-7a01-8a21-1a2b3c4d5e01", bru.getVar("outing")]) expect(ids).to.not.include(x);
+  });
+}
+
+docs {
+  Package 12.
+}

@@ -1,5 +1,8 @@
 package app.mikraal.activities.internal;
 
+import app.mikraal.activities.api.Activities;
+import app.mikraal.activities.api.ActivitySignups;
+import app.mikraal.groups.api.ActivityAuthorizations;
 import app.mikraal.platform.context.Context;
 import app.mikraal.platform.context.CurrentContext;
 import app.mikraal.platform.db.ModuleDb;
@@ -10,6 +13,8 @@ import app.mikraal.platform.files.FileStore;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +25,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Package 11. A notice already sent in each group and an announcement on its board, with an attachment, and no mailbox
- * connected. Whatever would have been sent is done: nothing leaves.
+ * connected. Whatever would have been sent is done: nothing leaves. Package 12: each group's activities, published, with the
+ * authorization of those that take sign-ups and somebody the kraal signed up.
  */
 @Component
 @Profile("local")
@@ -29,12 +35,19 @@ class ActivitiesSeeder implements Seeder {
     private final ModuleDb db;
     private final FileStore store;
     private final FieldEncryption encryption;
+    private final ActivityData activities;
+    private final SignupBook signups;
+    private final ActivityAuthorizations authorizations;
     private final Clock clock;
 
-    ActivitiesSeeder(@Qualifier("activitiesDb") ModuleDb db, FileStore store, FieldEncryption encryption, Clock clock) {
+    ActivitiesSeeder(@Qualifier("activitiesDb") ModuleDb db, FileStore store, FieldEncryption encryption, ActivityData activities,
+                     SignupBook signups, ActivityAuthorizations authorizations, Clock clock) {
         this.db = db;
         this.store = store;
         this.encryption = encryption;
+        this.activities = activities;
+        this.signups = signups;
+        this.authorizations = authorizations;
         this.clock = clock;
     }
 
@@ -52,7 +65,34 @@ class ActivitiesSeeder implements Seeder {
                 notices(g, accounts);
                 announcements(g, accounts);
             }));
+            g.list("activities").forEach(a -> activity(g, a, accounts.get(a.text("author"))));
         }
+    }
+
+    /** With its author's account in the context: the authorization keeps who published it. */
+    private void activity(Seed.Node g, Seed.Node a, UUID author) {
+        UUID id = a.id("id");
+        List<UUID> sections = a.has("section") ? List.of(ids(g.list("sections")).get(a.text("section"))) : List.of();
+        Activities.Conditions signUp = !a.has("sign_up") ? null : new Activities.Conditions(LocalDate.parse(a.node("sign_up").text("until")),
+                Integer.valueOf(a.node("sign_up").text("price_cents")), Integer.valueOf(a.node("sign_up").text("places")), null, null, null);
+        Activities.Content c = ActivityRules.checked(new Activities.Content(a.text("type"), a.text("title"), text(a, "description"), null,
+                sections.isEmpty(), sections, new Activities.Dates(LocalDate.parse(a.text("start_date")), time(a, "start_time"),
+                        LocalDate.parse(a.text("end_date")), time(a, "end_time")), text(a, "place"), signUp), s -> true);
+        CurrentContext.with(Context.ofAccount(author, g.id("id")), () -> db.tx().inGroup(() -> {
+            if (activities.insert(id, c, author, ids(g.list("people")).get(a.text("author")), clock.instant())) {
+                activities.publish(id, signUp == null ? null : ActivitiesJdbc.text(authorizations.publish(id, ActivitiesJdbc.terms(c), false)),
+                        clock.instant());
+                ActivityData.Row published = activities.find(id, false).orElseThrow();
+                for (Seed.Node s : a.list("signed_up")) {
+                    signups.add(published, s.id("id"), ids(g.list("people")).get(s.text("member")), ActivitySignups.AUTHORIZATION_PENDING,
+                            SignupBook.Actor.kraal(author), null);
+                }
+            }
+        }));
+    }
+
+    private static LocalTime time(Seed.Node n, String key) {
+        return n.has(key) ? LocalTime.parse(n.text(key)) : null;
     }
 
     private void notices(Seed.Node g, Map<String, UUID> accounts) {

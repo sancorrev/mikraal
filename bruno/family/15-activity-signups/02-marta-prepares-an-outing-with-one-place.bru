@@ -1,0 +1,40 @@
+meta {
+  name: Marta prepares an outing with one place
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{url}}/v1/kraal/activities
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_board_coordinator}}
+}
+
+body:json {
+  { "id": "{{hike}}", "type": "outing", "title": "Bruno: ruta con una plaza (muestra)", "allSections": true, "dates": { "startDate": "{{hike_date}}", "startTime": "10:00", "endDate": "{{hike_date}}" }, "place": "Sierra Inventada", "signUp": { "until": "{{hike_until}}", "places": 1, "offerHours": 24 } }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    const x = (n) => Array.from({ length: n }, r).join("");
+    return `${h.slice(0, 8)}-${h.slice(8)}-7${x(3)}-a${x(3)}-${x(12)}`;
+  }
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  for (const v of ["hike", "lucia_signup", "mario_signup", "other_signup", "hugo_signup", "hugo_signature"]) bru.setVar(v, uuid7());
+  bru.setVar("hike_date", day(41));
+  bru.setVar("hike_until", day(31));
+}
+
+docs {
+  Setup. Package 12.
+}

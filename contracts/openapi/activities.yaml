@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: mikraal · activities module
-  version: 0.6.0
+  version: 0.7.0
   description: |
     Notices, board and notifications (package 11). Communication goes in a single direction: there is no chat and no
     answers. Part 1: the notice a scouter sends to the families of their section, and the devices push goes to. Part 2:
@@ -24,6 +24,15 @@ info:
     that the app opens the right place; when it stands for several (`kind: several`, `screen: home`) it has no
     `referenceId`. A resolved request says only that there is news (`kind: request-resolved`, `screen: child`,
     `referenceId` the member's), whatever it was about.
+
+    Calendar and activities (package 12). A family sees the meetings, outings, camps and general activities of its members'
+    sections and of the whole group; a council, never. Whoever coordinates a section prepares its activities, and the group
+    coordination, anyone's. An activity can take sign-ups: then it has an authorization, made from the group's template, that a
+    guardian with the right to sign (or the adult member) reads and signs like the group's other texts (package 06).
+
+    Accepting is signing it, and it keeps the place (D7). Without places, one joins the waiting list, signs nothing yet and
+    waits for a place to be offered: by order of arrival, or to whom the coordination chooses. A scouter can sign a member up
+    on the spot, and it counts once the family signs. The only money here is the price: paying it is of package 13.
 security:
   - oidc: []
 paths:
@@ -603,6 +612,451 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
         "503": { $ref: "#/components/responses/Problem" }
+  /v1/family/calendar:
+    get:
+      operationId: viewMyCalendar
+      x-public: family
+      x-package: "12"
+      tags: [activities]
+      summary: The activities of my family's sections and of the whole group, by date
+      description: |
+        Those that touch any day between `from` and `to` (both included, 400 days at most), in order: the app paints them by
+        months or as a list. Whoever has, over some member in the section today, a right other than delivering documents or
+        picking up (`follow_activities`: view, sign, pay or notices), or is the holder. A council never appears here, nor a
+        draft. One the group cancelled stays, with its `status`, so that nobody goes. `memberId` leaves only what is for that
+        member (404 `not-found` if the account does not follow their activities). Dates and times are by the group's clock.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: memberId, in: query, required: false, schema: { type: string, format: uuid }, description: Only what is for this member }
+      responses:
+        "200": { description: Calendar, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyCalendar" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/activities/{id}:
+    get:
+      operationId: viewMyActivity
+      x-public: family
+      x-package: "12"
+      tags: [activities]
+      summary: One activity, who of my family it is for and who can sign them up
+      description: |
+        `members` has every member the account follows: those it is not for come with `called: false` and the `reason`. A
+        guardian without the right to sign sees the same, with `canSignUp: false` and the names of who can in `whoCanSign`. One
+        that is not for the family, a draft or a council answers like a missing one (404 `not-found`).
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Activity, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyActivity" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/activities/{id}/authorization:
+    get:
+      operationId: viewActivityAuthorization
+      x-public: family
+      x-package: "12"
+      tags: [activities]
+      summary: The authorization of an activity for one member, to read it before signing
+      description: |
+        The exact text, in the request's language or its fallback, with the SHA-256 of its UTF-8 body: both go back when
+        signing, like the group's other texts (package 06). It names the activity, its dates and its place. 404 `not-found` if
+        the activity takes no sign-ups or is not for that member.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: memberId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Text, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityAuthorization" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/activities/{id}/signups:
+    post:
+      operationId: signUpForActivity
+      x-public: family
+      x-package: "12"
+      tags: [activities]
+      summary: Sign up one or several members, signing their authorization
+      description: |
+        Accepting is signing: each member's authorization is signed with the text that was read (`versionId`, `wording`,
+        `language` and `sha256`), as in package 06, and their place is theirs from that moment (D7). All or nothing: if one
+        cannot, none is signed up. Idempotent by the id of each one, which is also the id of its signature.
+
+        Only for whoever can sign for the member: 403 `missing-right` (detail `right`: `sign`). 409 `activity-signup-closed`
+        (detail `reason`) once the last day is over by the group's clock, or it has started, however long the screen was open;
+        `activity-cancelled`; `activity-full` (details `freePlaces` and `waitlist`) if there is no room for all of them, or
+        someone is already waiting: whoever asks at the same time as another for the last place gets this and can join the
+        waiting list; `already-signed-up`; `text-version-outdated` and `answer-decided-by-holder`, as with any other text.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewActivitySignups" } } }
+      responses:
+        "200": { description: Signed up, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyActivitySignups" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/activities/{id}/waitlist:
+    post:
+      operationId: joinActivityWaitlist
+      x-public: family
+      x-package: "12"
+      tags: [activities]
+      summary: Put a member on the waiting list, without signing anything yet
+      description: |
+        Only when there is no room: 409 `activity-not-full` if there is, to sign them up. Idempotent by `id`. Same rights and
+        deadline as signing up.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewActivitySignup" } } }
+      responses:
+        "200": { description: Waiting, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyActivitySignup" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/activity-signups/{id}/authorization:
+    post:
+      operationId: authorizeActivitySignup
+      x-public: family
+      x-package: "12"
+      tags: [activities]
+      summary: Sign the authorization of a signup that is waiting for it
+      description: |
+        Three cases, the same action: accepting a place that was offered from the waiting list, authorizing a member the kraal
+        signed up on the spot, and signing again when what was authorized changed. Idempotent by the signature's `id`.
+
+        409 `activity-offer-expired` if the time to accept is over; `activity-signup-not-open` (detail `signupStatus`) if it is not
+        waiting for a signature; `activity-signup-closed` once the activity started (or ended, if the kraal signed them up on
+        the spot); and those of any other text. An offered place can be accepted after the last day to sign up.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ActivitySignature" } } }
+      responses:
+        "200": { description: Authorized, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyActivitySignup" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/activity-signups/{id}/cancel:
+    post:
+      operationId: cancelActivitySignup
+      x-public: family
+      x-package: "12"
+      tags: [activities]
+      summary: Cancel a signup, leave the waiting list, refuse an offered place or an authorization
+      description: |
+        Frees the place at once, for whoever waits. Until the activity starts: afterwards, 409 `activity-signup-closed`; an
+        authorization the kraal asked for on the spot can be refused until it ends (it becomes `declined`). Any money is given
+        back by the group, outside mikraal. Cancelling again changes nothing. Only for whoever can sign for the member.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Cancelled, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyActivitySignup" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/calendar-link:
+    get:
+      operationId: viewCalendarLink
+      x-public: family
+      x-package: "12"
+      tags: [activities]
+      summary: Whether I have a link to keep the calendar in Google, Apple or Outlook
+      description: Never the link itself, which is only shown when it is created.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+      responses:
+        "200": { description: State of the link, content: { application/json: { schema: { $ref: "#/components/schemas/CalendarLink" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+    post:
+      operationId: createCalendarLink
+      x-public: family
+      x-package: "12"
+      tags: [activities]
+      summary: Create my calendar link, or change it for a new one
+      description: |
+        One per account and group. It is shown only here: the server keeps its hash. Creating another one stops the previous one
+        at once. 403 for an account that follows no member's activities in the group.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+      responses:
+        "200": { description: The link, content: { application/json: { schema: { $ref: "#/components/schemas/NewCalendarLink" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+    delete:
+      operationId: revokeCalendarLink
+      x-public: family
+      x-package: "12"
+      tags: [activities]
+      summary: Stop my calendar link
+      description: At once, whoever has it. What a calendar already copied stays there until it asks again. Idempotent.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+      responses:
+        "204": { description: Stopped }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/calendars/{token}.ics:
+    get:
+      operationId: openCalendar
+      x-public: common
+      x-package: "12"
+      tags: [activities]
+      summary: The calendar behind a link, for Google, Apple or Outlook
+      description: |
+        Without a session: the link is the credential, so it is never logged. The same activities as `GET /v1/family/calendar`,
+        from a month ago to a year ahead, decided each time by the rights its owner has then. Only the title, the dates, the
+        place and whether it was cancelled: never who goes, nor the names of the children. Never a council. A link that was
+        changed, revoked or never existed is 404 `not-found`.
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string, maxLength: 100 } }
+      responses:
+        "200": { description: iCalendar (RFC 5545), content: { text/calendar: { schema: { type: string } } } }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/activities:
+    get:
+      operationId: listActivities
+      x-public: kraal
+      x-package: "12"
+      tags: [activities]
+      summary: The activities of my sections and of the whole group, by date
+      description: |
+        Those that touch any day between `from` and `to` (both included, 400 days at most). The scouters of a section see theirs
+        and those of the whole group; the group coordination and the secretary, all (`view_activities`); 403 for the rest. Here
+        councils do appear. A draft, only for whoever can manage it. `managesFor` says for whom this account can create them: the
+        group coordination, for anyone; whoever coordinates a section, only for theirs (`manage_activities`).
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/ActivityStatus" } }
+      responses:
+        "200": { description: Activities, content: { application/json: { schema: { $ref: "#/components/schemas/KraalActivities" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createActivity
+      x-public: kraal
+      x-package: "12"
+      tags: [activities]
+      summary: Prepare an activity, as a draft
+      description: |
+        The families do not see it until it is published. Whoever can manage activities for every one of its sections (403
+        otherwise). Idempotent by `id`: a retry with the same content returns it; with another, 409 `conflict`. What is wrong comes
+        in `fields`. A council takes no sign-ups.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewActivity" } } }
+      responses:
+        "200": { description: Activity, content: { application/json: { schema: { $ref: "#/components/schemas/KraalActivity" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/activities/{id}:
+    get:
+      operationId: viewActivity
+      x-public: kraal
+      x-package: "12"
+      tags: [activities]
+      summary: One activity
+      description: One the person cannot see answers like a missing one (404 `not-found`).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Activity, content: { application/json: { schema: { $ref: "#/components/schemas/KraalActivity" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: editActivity
+      x-public: kraal
+      x-package: "12"
+      tags: [activities]
+      summary: Edit an activity, also a published one
+      description: |
+        The whole content, with the `version` it was read with: 409 `activity-changed` if someone else changed it since. Once
+        published, its type, its sections and that it takes sign-ups no longer change: 409 `activity-field-fixed` (detail `fields`).
+        If its dates, its place or the details of the authorization change, there is a new authorization and whoever had signed has
+        to sign it again; correcting the title does not ask for it. 409 `activity-cancelled` or `activity-finished` if it was
+        cancelled or already ended.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ActivityEdit" } } }
+      responses:
+        "200": { description: Activity, content: { application/json: { schema: { $ref: "#/components/schemas/KraalActivity" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/activities/{id}/publish:
+    post:
+      operationId: publishActivity
+      x-public: kraal
+      x-package: "12"
+      tags: [activities]
+      summary: Publish an activity
+      description: |
+        From here the families of its sections see it in their calendar (a council, never) and, if it takes sign-ups, can sign up.
+        400 `invalid-request` with `fields` if its dates or its deadline already passed by the group's clock. Publishing again one
+        already published changes nothing. 409 `activity-changed` with another `version`.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ActivityPublication" } } }
+      responses:
+        "200": { description: Activity, content: { application/json: { schema: { $ref: "#/components/schemas/KraalActivity" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/activities/{id}/cancel:
+    post:
+      operationId: cancelActivity
+      x-public: kraal
+      x-package: "12"
+      tags: [activities]
+      summary: Cancel an activity, or discard a draft
+      description: |
+        A published one stays in the families' calendar as cancelled and takes no more sign-ups. It cannot be undone; idempotent.
+        409 `activity-finished` if it already ended.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Activity, content: { application/json: { schema: { $ref: "#/components/schemas/KraalActivity" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/activities/{id}/authorization:
+    get:
+      operationId: previewActivityAuthorization
+      x-public: kraal
+      x-package: "12"
+      tags: [activities]
+      summary: The authorization as the families will read it, or read it now
+      description: |
+        The group's template with this activity's title, dates and place, and the details written for it, in every language and
+        wording the template has: for a guardian, for an adult member and for a relative who signs on their behalf. The rest of
+        what a family sees is in the activity itself. 404 `not-found` if it takes no sign-ups.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Texts, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityAuthorizationPreview" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/activities/{id}/signups:
+    get:
+      operationId: listActivitySignups
+      x-public: kraal
+      x-package: "12"
+      tags: [activities]
+      summary: Who is signed up, incomplete ones first
+      description: |
+        Only the members this account sees in the kraal; `summary` counts the whole activity. First whoever lacks something,
+        then whoever is complete, then the waiting list in order and at the end those no longer going.
+
+        `healthRecord` only comes for whoever can open the member's health record, and only says whether there is one: never
+        what is in it. To the rest, the field does not reach them.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Signups, content: { application/json: { schema: { $ref: "#/components/schemas/KraalActivitySignups" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: signUpOnTheSpot
+      x-public: kraal
+      x-package: "12"
+      tags: [activities]
+      summary: Sign a member up on the spot, waiting for the family's authorization
+      description: |
+        For a scouter of the member's section. The family gets the authorization to sign, and the member does not count as
+        attending until they do; the place is kept meanwhile. Also after the last day to sign up, until the activity ends (409
+        `activity-finished`). 409 `activity-full` and `already-signed-up`. Idempotent by `id`.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewActivitySignup" } } }
+      responses:
+        "200": { description: Waiting for its authorization, content: { application/json: { schema: { $ref: "#/components/schemas/KraalActivitySignup" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/activities/{id}/signups/{signupId}/offer:
+    post:
+      operationId: offerActivityPlace
+      x-public: kraal
+      x-package: "12"
+      tags: [activities]
+      summary: Offer a free place to someone on the waiting list
+      description: |
+        When the coordination chooses (`waitlist`: `coordination`); by order of arrival, mikraal offers them by itself. The
+        family has `offerHours` to accept, never beyond the start. Only for whoever manages the activity. 409 `activity-full` if
+        no place is free, `activity-signup-not-open` if it is no longer waiting. Offering it again changes nothing.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: signupId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Offered, content: { application/json: { schema: { $ref: "#/components/schemas/KraalActivitySignup" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
 components:
   schemas:
     NoticeSection:
@@ -983,3 +1437,341 @@ components:
       properties:
         state: { type: string, maxLength: 200 }
         code: { type: string, maxLength: 4096, description: "A credential, used once: never logged" }
+    ActivityType:
+      x-public: common
+      type: string
+      enum: [meeting, outing, camp, general]
+      description: "What a family can see. The kraal also has councils (`KraalActivityType`)"
+    KraalActivityType:
+      x-public: kraal
+      type: string
+      enum: [meeting, outing, camp, general, council]
+      description: "`council`: only for the kraal. It never reaches a family, in the app nor in its calendar link"
+    ActivityStatus:
+      x-public: kraal
+      type: string
+      enum: [draft, published, cancelled]
+    ActivityDates:
+      x-public: common
+      type: object
+      description: By the group's clock. Without `startTime`, it takes the whole days.
+      required: [startDate, endDate]
+      properties:
+        startDate: { type: string, format: date }
+        startTime: { type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$" }
+        endDate: { type: string, format: date, description: "The same day or later" }
+        endTime: { type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$", description: "Needs `startTime`; on the same day, later than it" }
+    WaitlistOrder:
+      x-public: common
+      type: string
+      enum: [arrival, coordination]
+      description: "Who gets a place that is free again: the first who asked for it (`arrival`, if none is sent), or whoever the coordination chooses"
+    FamilyCalendarActivity:
+      x-public: family
+      type: object
+      required: [id, version, type, status, title, allSections, sections, dates, takesSignups, members]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer }
+        type: { $ref: "#/components/schemas/ActivityType" }
+        status: { type: string, enum: [published, cancelled] }
+        title: { type: string }
+        allSections: { type: boolean }
+        sections: { type: array, items: { $ref: "#/components/schemas/NoticeSection" }, description: Empty if it is for the whole group }
+        dates: { $ref: "#/components/schemas/ActivityDates" }
+        place: { type: string }
+        takesSignups: { type: boolean }
+        members: { type: array, items: { $ref: "#/components/schemas/FamilyCalendarMember" }, description: "Of mine, those it is for" }
+    FamilyCalendarMember:
+      x-public: family
+      type: object
+      required: [id, name, isMe]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        isMe: { type: boolean, description: The account's own person (holder) }
+        signupStatus: { $ref: "#/components/schemas/ActivitySignupStatus" }
+    ActivitySignupStatus:
+      x-public: common
+      type: string
+      enum: [accepted, waiting, place-offered, authorization-pending, cancelled, expired, declined]
+      description: |
+        `accepted`: they go. `waiting`: on the waiting list. `place-offered`: a place waits for the family to accept it.
+        `authorization-pending`: the kraal signed them up on the spot and the family has to sign. The other three are over:
+        `cancelled`, `expired` (nobody accepted the place in time) and `declined` (the family refused the authorization).
+    ActivitySignupAuthorization:
+      x-public: common
+      type: string
+      enum: [signed, to-sign, to-sign-again]
+      description: "`to-sign-again`: what was authorized changed after it was signed"
+    FamilyCalendar:
+      x-public: family
+      type: object
+      required: [timeZone, activities]
+      properties:
+        timeZone: { type: string, description: "The group's, such as Atlantic/Canary" }
+        activities: { type: array, items: { $ref: "#/components/schemas/FamilyCalendarActivity" } }
+    FamilySignUpConditions:
+      x-public: family
+      type: object
+      required: [open, priceCents, full]
+      properties:
+        open: { type: boolean, description: "Whether it is still time to sign up, by the server's clock. Not whether there are places" }
+        closedReason: { type: string, enum: [deadline-passed, started, cancelled] }
+        until: { type: string, format: date, description: "The last day to sign up, included. Without it, until it starts" }
+        priceCents: { type: integer, minimum: 0, description: "0 if it is free" }
+        places: { type: integer, description: Without it there is no limit }
+        freePlaces: { type: integer, minimum: 0, description: "With `places`. An offered place is not free" }
+        full: { type: boolean, description: "There is no place, or someone is waiting for it: one can only join the waiting list" }
+        waitlist: { $ref: "#/components/schemas/WaitlistOrder" }
+    FamilyActivityMember:
+      x-public: family
+      type: object
+      required: [id, name, isMe, called, canSignUp, whoCanSign]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        isMe: { type: boolean, description: The account's own person (holder) }
+        called: { type: boolean, description: Whether the activity is for them }
+        canSignUp: { type: boolean, description: "Whether this account can act for them here: they are called and it has the right to sign. False if the activity takes no sign-ups" }
+        reason: { type: string, enum: [other-section, missing-right], description: "Why not. Without it, the activity takes no sign-ups" }
+        whoCanSign: { type: array, items: { type: string }, description: "Names of who can sign them up, if they are called" }
+        signup: { $ref: "#/components/schemas/FamilyActivitySignup" }
+    FamilyActivity:
+      x-public: family
+      type: object
+      required: [id, version, type, status, title, allSections, sections, dates, timeZone, members]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer }
+        type: { $ref: "#/components/schemas/ActivityType" }
+        status: { type: string, enum: [published, cancelled] }
+        title: { type: string }
+        description: { type: string }
+        whatToBring: { type: string }
+        allSections: { type: boolean }
+        sections: { type: array, items: { $ref: "#/components/schemas/NoticeSection" } }
+        dates: { $ref: "#/components/schemas/ActivityDates" }
+        timeZone: { type: string }
+        place: { type: string }
+        organizer: { $ref: "#/components/schemas/NoticeSender" }
+        signUp: { $ref: "#/components/schemas/FamilySignUpConditions" }
+        members: { type: array, items: { $ref: "#/components/schemas/FamilyActivityMember" } }
+    ActivityAuthorization:
+      x-public: family
+      type: object
+      required: [activityId, versionId, version, language, wording, text, sha256, memberId, memberName, memberSurnames, canSign, whoCanSign]
+      properties:
+        activityId: { type: string, format: uuid }
+        versionId: { type: string, format: uuid }
+        version: { type: integer }
+        language: { $ref: "#/components/schemas/Language" }
+        wording: { type: string, enum: [guardian, adult, on-behalf] }
+        text: { type: string }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        memberId: { type: string, format: uuid }
+        memberName: { type: string }
+        memberSurnames: { type: string }
+        canSign: { type: boolean }
+        whoCanSign: { type: array, items: { type: string } }
+    FamilyActivitySignup:
+      x-public: family
+      type: object
+      required: [id, activityId, memberId, status, complete, canCancel]
+      properties:
+        id: { type: string, format: uuid }
+        activityId: { type: string, format: uuid }
+        memberId: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/ActivitySignupStatus" }
+        authorization: { $ref: "#/components/schemas/ActivitySignupAuthorization" }
+        offeredUntil: { type: string, format: date-time, description: "With `place-offered`: until when it can be accepted" }
+        complete: { type: boolean, description: "Nothing is missing: accepted, signed and, if it has a price, paid. With a price it stays false until the payments (package 13)" }
+        canCancel: { type: boolean, description: Whether this account can cancel it now }
+    FamilyActivitySignups:
+      x-public: family
+      type: object
+      required: [signups]
+      properties:
+        signups: { type: array, items: { $ref: "#/components/schemas/FamilyActivitySignup" } }
+    NewActivitySignup:
+      x-public: common
+      type: object
+      required: [id, memberId]
+      properties:
+        id: { type: string, format: uuid }
+        memberId: { type: string, format: uuid }
+    NewActivitySignups:
+      x-public: family
+      type: object
+      required: [versionId, language, wording, sha256, items]
+      properties:
+        versionId: { type: string, format: uuid }
+        language: { $ref: "#/components/schemas/Language" }
+        wording: { type: string, enum: [guardian, adult, on-behalf] }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        items: { type: array, minItems: 1, maxItems: 10, items: { $ref: "#/components/schemas/NewActivitySignup" } }
+    ActivitySignature:
+      x-public: family
+      type: object
+      required: [id, versionId, language, wording, sha256]
+      properties:
+        id: { type: string, format: uuid, description: The signature's }
+        versionId: { type: string, format: uuid }
+        language: { $ref: "#/components/schemas/Language" }
+        wording: { type: string, enum: [guardian, adult, on-behalf] }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+    CalendarLink:
+      x-public: family
+      type: object
+      required: [active]
+      properties:
+        active: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    NewCalendarLink:
+      x-public: family
+      type: object
+      required: [url, createdAt]
+      properties:
+        url: { type: string, format: uri, description: "Whoever has it sees the calendar. Shown only once; never log it" }
+        createdAt: { type: string, format: date-time }
+    ActivitySignUpConditions:
+      x-public: kraal
+      type: object
+      properties:
+        until: { type: string, format: date, description: "The last day to sign up, included, by the group's clock; no later than the first day. Without it, until it starts" }
+        priceCents: { type: integer, minimum: 0, maximum: 1000000, default: 0 }
+        places: { type: integer, minimum: 1, maximum: 1000, description: Without it there is no limit }
+        waitlist: { $ref: "#/components/schemas/WaitlistOrder" }
+        offerHours: { type: integer, minimum: 12, maximum: 168, default: 48, description: "How long a family has to accept a place offered from the waiting list. Never beyond the start" }
+        authorizationDetails: { type: string, maxLength: 2000, description: "What is particular of this activity in its authorization, such as «Se bañarán en el río». Goes after the group's template. No health data" }
+    NewActivity:
+      x-public: kraal
+      type: object
+      required: [id, type, title, allSections, dates]
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: "#/components/schemas/KraalActivityType" }
+        title: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: string, maxLength: 4000 }
+        whatToBring: { type: string, maxLength: 2000 }
+        allSections: { type: boolean }
+        sectionIds: { type: array, items: { type: string, format: uuid }, description: "At least one, unless it is for the whole group (then none)" }
+        dates: { $ref: "#/components/schemas/ActivityDates" }
+        place: { type: string, maxLength: 200, description: "Required if it takes sign-ups: the authorization names it" }
+        signUp: { $ref: "#/components/schemas/ActivitySignUpConditions" }
+    ActivityEdit:
+      x-public: kraal
+      type: object
+      required: [version, type, title, allSections, dates]
+      properties:
+        version: { type: integer }
+        type: { $ref: "#/components/schemas/KraalActivityType" }
+        title: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: string, maxLength: 4000 }
+        whatToBring: { type: string, maxLength: 2000 }
+        allSections: { type: boolean }
+        sectionIds: { type: array, items: { type: string, format: uuid } }
+        dates: { $ref: "#/components/schemas/ActivityDates" }
+        place: { type: string, maxLength: 200 }
+        signUp: { $ref: "#/components/schemas/ActivitySignUpConditions" }
+    ActivityPublication:
+      x-public: kraal
+      type: object
+      required: [version]
+      properties:
+        version: { type: integer }
+    KraalActivity:
+      x-public: kraal
+      type: object
+      required: [id, version, status, type, title, allSections, sections, dates, timeZone, canManage]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer }
+        status: { $ref: "#/components/schemas/ActivityStatus" }
+        type: { $ref: "#/components/schemas/KraalActivityType" }
+        title: { type: string }
+        description: { type: string }
+        whatToBring: { type: string }
+        allSections: { type: boolean }
+        sections: { type: array, items: { $ref: "#/components/schemas/NoticeSection" } }
+        dates: { $ref: "#/components/schemas/ActivityDates" }
+        timeZone: { type: string }
+        place: { type: string }
+        organizer: { $ref: "#/components/schemas/NoticeSender" }
+        signUp: { $ref: "#/components/schemas/ActivitySignUpConditions" }
+        signups: { $ref: "#/components/schemas/ActivitySignupSummary" }
+        publishedAt: { type: string, format: date-time }
+        cancelledAt: { type: string, format: date-time }
+        canManage: { type: boolean, description: "Whether this account can edit, publish and cancel it" }
+    ActivityManagesFor:
+      x-public: kraal
+      type: object
+      description: For whom this account can create activities. `sections`, all of the group's if `allSections`; none for whoever only looks.
+      required: [allSections, sections]
+      properties:
+        allSections: { type: boolean }
+        sections: { type: array, items: { $ref: "#/components/schemas/NoticeSection" } }
+    KraalActivities:
+      x-public: kraal
+      type: object
+      required: [activities, managesFor]
+      properties:
+        activities: { type: array, items: { $ref: "#/components/schemas/KraalActivity" } }
+        managesFor: { $ref: "#/components/schemas/ActivityManagesFor" }
+    ActivityAuthorizationWordings:
+      x-public: kraal
+      type: object
+      required: [language, guardian, adult, onBehalf]
+      properties:
+        language: { $ref: "#/components/schemas/Language" }
+        guardian: { type: string }
+        adult: { type: string }
+        onBehalf: { type: string }
+    ActivityAuthorizationPreview:
+      x-public: kraal
+      type: object
+      required: [texts]
+      properties:
+        texts: { type: array, items: { $ref: "#/components/schemas/ActivityAuthorizationWordings" } }
+    ActivitySignupSummary:
+      x-public: kraal
+      type: object
+      description: Of the whole activity, whoever looks. Only if it is published and takes sign-ups.
+      required: [accepted, incomplete, authorizationPending, offered, waiting]
+      properties:
+        accepted: { type: integer }
+        incomplete: { type: integer, description: "Of the accepted ones, those who still lack something" }
+        authorizationPending: { type: integer }
+        offered: { type: integer }
+        waiting: { type: integer }
+        freePlaces: { type: integer, minimum: 0, description: "With a limit of places" }
+    KraalActivitySignup:
+      x-public: kraal
+      type: object
+      required: [id, member, status, complete, origin, requestedAt]
+      properties:
+        id: { type: string, format: uuid }
+        member: { $ref: "#/components/schemas/ActivitySignupMember" }
+        section: { $ref: "#/components/schemas/NoticeSection" }
+        status: { $ref: "#/components/schemas/ActivitySignupStatus" }
+        authorization: { $ref: "#/components/schemas/ActivitySignupAuthorization" }
+        complete: { type: boolean }
+        origin: { type: string, enum: [family, kraal], description: "`kraal`: signed up on the spot" }
+        requestedAt: { type: string, format: date-time }
+        offeredUntil: { type: string, format: date-time }
+        healthRecord: { type: string, enum: [filled, missing], description: "Only for whoever can open it. Whether there is one, never what is in it" }
+    ActivitySignupMember:
+      x-public: kraal
+      type: object
+      required: [id, name, surnames]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        surnames: { type: string }
+    KraalActivitySignups:
+      x-public: kraal
+      type: object
+      required: [summary, signups]
+      properties:
+        summary: { $ref: "#/components/schemas/ActivitySignupSummary" }
+        signups: { type: array, items: { $ref: "#/components/schemas/KraalActivitySignup" } }

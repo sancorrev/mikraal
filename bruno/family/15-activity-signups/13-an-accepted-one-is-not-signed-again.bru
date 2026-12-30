@@ -1,0 +1,33 @@
+meta {
+  name: An accepted one is not signed again
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{url}}/v1/family/activity-signups/{{lucia_signup}}/authorization
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "id": "{{other_signup}}", "versionId": "{{lucia_version}}", "language": "{{lucia_language}}", "wording": "{{lucia_wording}}", "sha256": "{{lucia_sha256}}" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq activity-signup-not-open
+  res.body.signupStatus: eq accepted
+}
+
+docs {
+  Package 12.
+}

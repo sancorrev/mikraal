@@ -181,7 +181,23 @@ aquí antes de usarlo.
 | recordatorio pedido | reminder requested | `groups.renewal-reminder-requested.v1`, `groups.update-reminder-requested.v1`; tarea `FamilyReminders` |
 | dispositivo (navegador que recibe push, con su suscripción de Web Push) | device | `activities.device`; `PUT` y `DELETE /v1/family/devices/{id}` |
 | canal de push | push channel | `PushChannel` en `platform/push`; `WebPushChannel` es el real y `PushEndpoints` la lista de servicios permitidos; `LocalPushChannel` y `GET /v1/dev/pushes` solo en local |
-| actividad | activity | |
+| actividad | activity | Paquete 12. `activities.activity`; `/v1/family/activities`, `/v1/kraal/activities` |
+| reunión / salida / campamento / actividad general / consejo | meeting / outing / camp / general / council | `type`. Un consejo no llega nunca a las familias |
+| borrador / publicada / cancelada (una actividad) | draft / published / cancelled | `status`; `ActivityStateMachine` |
+| calendario | calendar | `GET /v1/family/calendar` |
+| enlace del calendario (ICS) | calendar link | `/v1/family/calendar-link`; `activities.calendar_link`; se abre en `GET /v1/calendars/{token}.ics` |
+| autorización de una actividad | activity authorization | `ActivityAuthorizations` (módulo `groups`); `GET …/activities/{id}/authorization`; su tipo de documento es la propia actividad (`purpose`) |
+| a quién convoca / convocado | whom it is for / called | `called`, `sectionIds`, `allSections` |
+| condiciones de la inscripción | sign-up conditions | `signUp`: `until`, `priceCents`, `places`, `waitlist`, `offerHours`, `authorizationDetails` |
+| lista de espera por orden de llegada / la elige la coordinación | waitlist by arrival / coordination | `waitlist` |
+| qué llevar / quién la organiza | what to bring / organizer | `whatToBring`, `organizer` |
+| inscripción (en una actividad) | signup | `activities.activity_signup`; `…/activities/{id}/signups`, `/v1/family/activity-signups/{id}`. No es `EnrollmentApplication`, que es la del grupo |
+| aceptada / en espera / plaza ofrecida / pendiente de autorización / cancelada / caducada / rechazada | accepted / waiting / place-offered / authorization-pending / cancelled / expired / declined | `status`; `ActivitySignupStateMachine` |
+| por firmar / por firmar otra vez / firmada | to-sign / to-sign-again / signed | `authorization` |
+| completa (una inscripción) | complete | Aceptada, firmada y, si tiene precio, pagada. Se calcula |
+| lista de espera / ofrecer una plaza | waitlist / offer a place | `…/activities/{id}/waitlist`, `…/signups/{id}/offer`; `offeredUntil` |
+| inscribir en el momento | sign up on the spot | `sign_up_on_the_spot`; `origin: kraal` |
+| plazas libres / ocupadas | free places / taken | `freePlaces`; `taken` |
 | semilla | seed | `make seed` |
 | outbox | outbox | |
 | auditoría | audit | |
@@ -232,6 +248,10 @@ aquí antes de usarlo.
 | `enviar_avisos` | `send_notices` |
 | `ver_avisos` (en el kraal) | `view_notices` |
 | `publicar_anuncios` | `publish_announcements` |
+| `gestionar_actividades` | `manage_activities` |
+| `ver_actividades` (en el kraal) | `view_activities` |
+| `seguir_actividades` (la familia) | `follow_activities` |
+| `inscribir_en_el_momento` | `sign_up_on_the_spot` |
 | `gestionar_cuenta_correo` | `manage_email_account` |
 | `revisar_como_coordinacion_seccion`, `…_secretaria`, `…_coordinacion_grupo` | `review_as_section_coordinator`, `review_as_secretary`, `review_as_group_coordinator` |
 
@@ -343,6 +363,17 @@ aquí antes de usarlo.
 | proveedor-de-correo-no-disponible | email-provider-not-available |
 | conexion-de-correo-caducada | email-connection-expired |
 | conexion-de-correo-rechazada | email-connection-rejected |
+| actividad-cambiada | activity-changed |
+| actividad-cancelada | activity-cancelled |
+| actividad-terminada | activity-finished |
+| dato-de-la-actividad-fijo | activity-field-fixed |
+| plazas-de-la-actividad-ocupadas | activity-places-taken |
+| inscripcion-en-la-actividad-cerrada | activity-signup-closed |
+| actividad-completa | activity-full |
+| actividad-con-plazas | activity-not-full |
+| ya-inscrito-en-la-actividad | already-signed-up |
+| oferta-de-plaza-caducada | activity-offer-expired |
+| inscripcion-no-admite-el-cambio | activity-signup-not-open |
 | proveedor-de-correo-sin-respuesta | email-provider-unavailable |
 
 ## Eventos
@@ -378,3 +409,8 @@ aquí antes de usarlo.
 | `actividades.aviso-enviado.v1` | `activities.notice-sent.v1` (aviso y sección) |
 | `actividades.anuncio-publicado.v1` | `activities.announcement-published.v1` |
 | `actividades.lectura-confirmada.v1` | `activities.reading-confirmed.v1` |
+| `actividades.actividad-publicada.v1` | `activities.activity-published.v1` (tipo y secciones) |
+| `actividades.actividad-cambiada.v1` | `activities.activity-changed.v1` (qué cambió, nunca el contenido) |
+| `actividades.actividad-cancelada.v1` | `activities.activity-cancelled.v1` |
+| `actividades.inscripcion-aceptada.v1` | `activities.signup-accepted.v1` (con la firma y el precio) |
+| `actividades.inscripcion-cancelada.v1` | `activities.signup-cancelled.v1` (con el motivo) |

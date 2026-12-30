@@ -22,6 +22,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -32,6 +33,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -62,12 +64,14 @@ final class HealthRecordsJdbc implements HealthRecords {
     private final Accounts accounts;
     private final Permissions permissions;
     private final FieldEncryption encryption;
+    private final FilledHealthRecords filled;
     private final Audit audit;
     private final ConsentTexts texts;
     private final JsonMapper json;
 
     HealthRecordsJdbc(ModuleDb db, Outbox outbox, Reads reads, DocumentData data, DocumentAccess access, Accounts accounts,
-                      Permissions permissions, FieldEncryption encryption, Audit audit, ConsentTexts texts, JsonMapper json) {
+                      Permissions permissions, FieldEncryption encryption, FilledHealthRecords filled, Audit audit, ConsentTexts texts,
+                      JsonMapper json) {
         this.db = db;
         this.outbox = outbox;
         this.reads = reads;
@@ -76,9 +80,20 @@ final class HealthRecordsJdbc implements HealthRecords {
         this.accounts = accounts;
         this.permissions = permissions;
         this.encryption = encryption;
+        this.filled = filled;
         this.audit = audit;
         this.texts = texts;
         this.json = json;
+    }
+
+    @Override
+    public Map<UUID, Boolean> filled(Collection<UUID> members) {
+        Set<UUID> open = permissions.membersWith(DocumentAccess.account(), Relations.VIEW_HEALTH, members);
+        if (open.isEmpty()) {
+            return Map.of();
+        }
+        Set<UUID> with = db.tx().readOnly(() -> filled.among(open));
+        return open.stream().collect(Collectors.toMap(m -> m, with::contains));
     }
 
     // --- rows ---

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "activities.activity-published.v1",
+  "description": "The kraal published an activity (package 12). Identifiers only: never its title, dates, place nor who prepared it.",
+  "type": "object",
+  "required": [
+    "activityId",
+    "type",
+    "allSections",
+    "sectionIds",
+    "takesSignups"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "activityId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "enum": [
+        "meeting",
+        "outing",
+        "camp",
+        "general",
+        "council"
+      ],
+      "description": "A council is only for the kraal: whoever consumes this tells no family about it"
+    },
+    "allSections": {
+      "type": "boolean"
+    },
+    "sectionIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "description": "Empty if it is for the whole group"
+    },
+    "takesSignups": {
+      "type": "boolean"
+    }
+  }
+}

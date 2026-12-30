@@ -1,0 +1,29 @@
+meta {
+  name: The authorization says the new one
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{url}}/v1/kraal/activities/{{route}}/authorization
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the new place", function () {
+    expect(res.body.texts[0].guardian).to.contain("Valle Inventado").and.to.not.contain("Sierra Inventada");
+  });
+}
+
+docs {
+  Package 12.
+}

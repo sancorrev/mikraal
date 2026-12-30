@@ -1,0 +1,23 @@
+meta {
+  name: No session: authorization
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{url}}/v1/family/activities/{{outing}}/authorization?memberId={{id_lucia}}
+  body: none
+  auth: none
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 12.
+}

@@ -1,0 +1,19 @@
+meta {
+  name: No session: open
+  type: http
+  seq: 42
+}
+
+get {
+  url: {{url}}/v1/kraal/activities/{{route}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 12.
+}

@@ -1,0 +1,32 @@
+meta {
+  name: Ana cannot accept it for Hugo
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{url}}/v1/family/activity-signups/{{hugo_signup}}/authorization
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "id": "{{hugo_signature}}", "versionId": "{{hugo_version}}", "language": "{{hugo_language}}", "wording": "{{hugo_wording}}", "sha256": "{{hugo_sha256}}" }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 12.
+}

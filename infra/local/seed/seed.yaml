@@ -173,6 +173,29 @@ groups:
         author: marta
         file: { id: 019af232-b2f2-7b02-8b12-2b3c4d5e6f02, name: "plan-del-campamento.pdf" }
         readers: [ana]
+    # Package 12: what Marta published: the troop's camp, with its places and its price, and a council only the kraal sees.
+    activities:
+      - id: 019af232-b301-7a01-8a21-1a2b3c4d5e01
+        type: camp
+        title: "Campamento de la Tropa (muestra)"
+        description: "Diez días de tiendas, rutas y veladas (texto de muestra)."
+        section: troop
+        start_date: "2027-07-16"
+        end_date: "2027-07-25"
+        place: "Valle Inventado"
+        sign_up: { until: "2027-06-20", price_cents: "12000", places: "24" }
+        author: marta
+        # Signed up by the kraal: her family still has to sign the authorization.
+        signed_up: [{ id: 019af232-b304-7d04-8d24-4d5e6f7a8b04, member: lucia }]
+      - id: 019af232-b302-7b02-8b22-2b3c4d5e6f02
+        type: council
+        title: "Consejo de grupo (muestra)"
+        start_date: "2027-03-06"
+        start_time: "18:00"
+        end_date: "2027-03-06"
+        end_time: "20:00"
+        place: "Local del grupo"
+        author: marta
   - key: drago
     id: 019af232-b225-70da-92cb-9038314e15ad
     name: "Grupo Scout Drago 77"
@@ -295,6 +318,20 @@ groups:
         author: tomas
         file: { id: 019af232-b2f4-7d04-8d14-4d5e6f7a8b04, name: "plan-de-la-fiesta.pdf" }
         readers: [ivan]
+    # Package 12: an outing Tomás published for the cubs, free and with sign-ups.
+    activities:
+      - id: 019af232-b303-7c03-8c23-3c4d5e6f7a03
+        type: outing
+        title: "Salida de la Manada (muestra)"
+        section: cubs
+        start_date: "2027-05-08"
+        start_time: "09:00"
+        end_date: "2027-05-08"
+        end_time: "18:00"
+        place: "Monte Inventado"
+        sign_up: { until: "2027-05-01", price_cents: "0", places: "12" }
+        author: tomas
+        signed_up: [{ id: 019af232-b305-7e05-8e25-5e6f7a8b9c05, member: noa }]
 
 # Accounts: one per person across the platform. idp_subject is the user id in the local Keycloak.
 # Those with a position also have the second factor (TOTP) with the seed's test secret.

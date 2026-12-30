@@ -74,3 +74,43 @@ health_declaration:
 
         En nombre de la persona educanda, mayor de edad, declaro que los datos de salud que envío son correctos y están
         completos según lo que sé, y que avisaré al grupo de cualquier cambio.
+# Package 12: the template of the authorization of an activity. The server writes in it the activity ({activity}), when it
+# starts and ends ({start}, {end}) and its place ({place}); what is particular of that activity goes after it. Same rules:
+# sample, BORRADOR, only Spanish.
+activity_authorization:
+  texts:
+    es-ES:
+      guardian: |
+        BORRADOR · Texto de muestra, no es un texto legal.
+
+        Autorizo a mi hijo o hija a participar en la actividad «{activity}» del grupo scout.
+
+        Empieza: {start}
+        Termina: {end}
+        Lugar: {place}
+
+        He leído la información de la actividad y avisaré al grupo, antes de que empiece, de cualquier cambio en su salud o
+        en mis datos de contacto.
+      adult: |
+        BORRADOR · Texto de muestra, no es un texto legal.
+
+        Confirmo que participaré en la actividad «{activity}» del grupo scout.
+
+        Empieza: {start}
+        Termina: {end}
+        Lugar: {place}
+
+        He leído la información de la actividad y avisaré al grupo, antes de que empiece, de cualquier cambio en mi salud o
+        en mis datos de contacto.
+      on-behalf: |
+        BORRADOR · Texto de muestra, no es un texto legal.
+
+        En nombre de la persona educanda, mayor de edad, confirmo que participará en la actividad «{activity}» del grupo
+        scout.
+
+        Empieza: {start}
+        Termina: {end}
+        Lugar: {place}
+
+        He leído la información de la actividad y avisaré al grupo, antes de que empiece, de cualquier cambio en su salud o
+        en sus datos de contacto.

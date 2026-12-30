@@ -1,6 +1,6 @@
 # Permission model tests: docker run --rm -v "$PWD":/m openfga/cli model test --tests /m/model.fga.yaml
 # PermissionModelTest also runs them on every build.
-name: mikraal permission model (packages 00, 03, 04, 05, 07, 08, 10 and 11)
+name: mikraal permission model (packages 00, 03, 04, 05, 07, 08, 10, 11 and 12)
 model_file: ./model.fga
 
 tuples:
@@ -26,6 +26,10 @@ tuples:
   - { user: "section:cubs-brezo", relation: section, object: "member:mario" }
   - { user: "account:ana", relation: guardian, object: "member:mario" }
   - { user: "account:ana", relation: can_view, object: "member:mario" }
+  # Luis only picks Mario up and delivers his documents
+  - { user: "account:luis", relation: guardian, object: "member:mario" }
+  - { user: "account:luis", relation: can_pick_up, object: "member:mario" }
+  - { user: "account:luis", relation: can_submit_documents, object: "member:mario" }
   # Sofía, 18, holder of her record
   - { user: "group:brezo", relation: group, object: "member:sofia" }
   - { user: "section:rovers-brezo", relation: section, object: "member:sofia" }
@@ -345,3 +349,70 @@ tests:
       - user: "account:tomas"
         object: "section:troop-brezo"
         assertions: { publish_announcements: false }
+  - name: a section's coordinator prepares its activities and the group coordination, anyone's; the rest of the kraal looks (package 12)
+    check:
+      - user: "account:marta"
+        object: "group:brezo"
+        assertions: { manage_activities: true, view_activities: true }
+      - user: "account:pablo"
+        object: "group:brezo"
+        assertions: { manage_activities: false, view_activities: true }
+      - user: "account:irene"
+        object: "group:brezo"
+        assertions: { manage_activities: false, view_activities: false }
+      - user: "account:elena"
+        object: "group:brezo"
+        assertions: { manage_activities: false, view_activities: false }
+      - user: "account:tomas"
+        object: "group:brezo"
+        assertions: { manage_activities: false, view_activities: false }
+      - user: "account:marta"
+        object: "section:troop-brezo"
+        assertions: { manage_activities: true, view_activities: true }
+      - user: "account:pablo"
+        object: "section:troop-brezo"
+        assertions: { manage_activities: false, view_activities: true }
+      - user: "account:irene"
+        object: "section:troop-brezo"
+        assertions: { manage_activities: true, view_activities: true }
+      - user: "account:irene"
+        object: "section:cubs-brezo"
+        assertions: { manage_activities: false, view_activities: false }
+      - user: "account:raul"
+        object: "section:troop-brezo"
+        assertions: { manage_activities: false, view_activities: true }
+      - user: "account:ana"
+        object: "section:troop-brezo"
+        assertions: { manage_activities: false, view_activities: false }
+      - user: "account:tomas"
+        object: "section:troop-brezo"
+        assertions: { manage_activities: false, view_activities: false }
+  - name: any right over a member but picking them up or delivering documents lets their family follow their activities (package 12)
+    check:
+      - user: "account:ana"
+        object: "member:lucia"
+        assertions: { follow_activities: true, sign_up_on_the_spot: false }
+      - user: "account:javier"
+        object: "member:lucia"
+        assertions: { follow_activities: true, can_sign: false }
+      - user: "account:luis"
+        object: "member:mario"
+        assertions: { can_pick_up: true, can_submit_documents: true, follow_activities: false }
+      - user: "account:sofia"
+        object: "member:sofia"
+        assertions: { follow_activities: true }
+      - user: "account:raul"
+        object: "member:lucia"
+        assertions: { follow_activities: false, sign_up_on_the_spot: true }
+      - user: "account:irene"
+        object: "member:lucia"
+        assertions: { sign_up_on_the_spot: true }
+      - user: "account:irene"
+        object: "member:mario"
+        assertions: { sign_up_on_the_spot: false }
+      - user: "account:marta"
+        object: "member:lucia"
+        assertions: { follow_activities: false, sign_up_on_the_spot: false }
+      - user: "account:tomas"
+        object: "member:lucia"
+        assertions: { follow_activities: false, sign_up_on_the_spot: false }

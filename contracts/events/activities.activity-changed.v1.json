@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "activities.activity-changed.v1",
+  "description": "A published activity changed (package 12). Only what changed, never the content.",
+  "type": "object",
+  "required": [
+    "activityId",
+    "version",
+    "changes"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "activityId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "version": {
+      "type": "integer"
+    },
+    "changes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "dates",
+          "place",
+          "price",
+          "authorization",
+          "other"
+        ]
+      },
+      "description": "`authorization`: what was authorized changed, so whoever had signed has to sign again"
+    },
+    "priceCents": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The price it has now, if `changes` says it changed"
+    }
+  }
+}

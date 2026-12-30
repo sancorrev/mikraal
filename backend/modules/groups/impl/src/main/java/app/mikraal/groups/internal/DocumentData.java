@@ -120,12 +120,18 @@ class DocumentData {
     }
 
     List<Documents.TypeInfo> types(boolean withArchived) {
-        return db.jdbc().sql(TYPE_SELECT + (withArchived ? "" : "where archived_at is null ") + "order by name, id")
+        return db.jdbc().sql(TYPE_SELECT + "where purpose = 'document' " + (withArchived ? "" : "and archived_at is null ") + "order by name, id")
                 .query(DocumentData::type).list();
     }
 
     Optional<Documents.TypeInfo> type(UUID id) {
-        return db.jdbc().sql(TYPE_SELECT + "where id = ?").param(id).query(DocumentData::type).optional();
+        return db.jdbc().sql(TYPE_SELECT + "where id = ? and purpose = 'document'").param(id).query(DocumentData::type).optional();
+    }
+
+    /** Package 12: the authorization of an activity, which is not one of the group's documents. */
+    Optional<Documents.TypeInfo> authorization(UUID activityId) {
+        return db.jdbc().sql(TYPE_SELECT + "where id = ? and purpose = 'activity-authorization'").param(activityId)
+                .query(DocumentData::type).optional();
     }
 
     static boolean applies(Documents.TypeInfo t, UUID sectionId) {

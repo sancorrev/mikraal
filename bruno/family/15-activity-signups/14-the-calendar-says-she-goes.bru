@@ -1,0 +1,35 @@
+meta {
+  name: The calendar says she goes
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{url}}/v1/family/calendar?from={{hike_date}}&to={{hike_date}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Lucía, accepted; Mario, nothing yet", function () {
+    const m = res.body.activities.find((a) => a.id === bru.getVar("hike")).members;
+    expect(m.find((x) => x.name === "Lucía").signupStatus).to.equal("accepted");
+    expect(m.find((x) => x.name === "Mario")).to.not.have.property("signupStatus");
+  });
+}
+
+docs {
+  Package 12.
+}

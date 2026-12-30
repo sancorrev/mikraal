@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "activities.activity-cancelled.v1",
+  "description": "The kraal cancelled a published activity (package 12). It cannot be undone.",
+  "type": "object",
+  "required": [
+    "activityId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "activityId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

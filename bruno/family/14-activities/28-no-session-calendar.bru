@@ -1,0 +1,23 @@
+meta {
+  name: No session: calendar
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{url}}/v1/family/calendar?from={{calendar_from}}&to={{calendar_to}}
+  body: none
+  auth: none
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 12.
+}

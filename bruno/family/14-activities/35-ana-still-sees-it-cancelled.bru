@@ -1,0 +1,30 @@
+meta {
+  name: Ana still sees it, cancelled
+  type: http
+  seq: 35
+}
+
+get {
+  url: {{url}}/v1/family/activities/{{outing}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq cancelled
+  res.body.signUp.open: eq false
+  res.body.signUp.closedReason: eq cancelled
+}
+
+docs {
+  Package 12.
+}

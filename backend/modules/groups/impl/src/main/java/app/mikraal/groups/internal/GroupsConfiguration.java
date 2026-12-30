@@ -196,6 +196,14 @@ class GroupsConfiguration {
         return new SignaturesJdbc(db, outbox, reads, data, access, signatures, copies);
     }
 
+    // --- Package 12 ---
+
+    @Bean
+    app.mikraal.groups.api.ActivityAuthorizations activityAuthorizations(@Qualifier("groupsDb") ModuleDb db, Reads reads,
+            DocumentData types, SignatureData data, SignaturesJdbc signatures, ConsentTexts texts) {
+        return new ActivityAuthorizationsJdbc(db, reads, types, data, signatures, texts);
+    }
+
     // --- Package 07 ---
 
     @Bean
@@ -203,7 +211,8 @@ class GroupsConfiguration {
             Reads reads, DocumentData data, DocumentAccess access, Accounts accounts, Permissions permissions,
             app.mikraal.platform.encryption.FieldEncryption encryption, app.mikraal.platform.audit.Audit audit,
             ConsentTexts texts, JsonMapper json) {
-        return new HealthRecordsJdbc(db, outbox, reads, data, access, accounts, permissions, encryption, audit, texts, json);
+        return new HealthRecordsJdbc(db, outbox, reads, data, access, accounts, permissions, encryption, new FilledHealthRecords(db, encryption),
+                audit, texts, json);
     }
 
     // --- Package 08 ---

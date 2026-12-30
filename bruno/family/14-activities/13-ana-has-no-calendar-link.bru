@@ -1,0 +1,27 @@
+meta {
+  name: Ana has no calendar link
+  type: http
+  seq: 13
+}
+
+delete {
+  url: {{url}}/v1/family/calendar-link
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  Idempotent: it leaves everything as at the start. Package 12.
+}

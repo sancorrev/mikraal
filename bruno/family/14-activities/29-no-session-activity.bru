@@ -1,0 +1,23 @@
+meta {
+  name: No session: activity
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{url}}/v1/family/activities/{{outing}}
+  body: none
+  auth: none
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 12.
+}

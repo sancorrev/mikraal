@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "activities.signup-accepted.v1",
+  "description": "A member goes to an activity (package 12): their family has signed the authorization. Signing it again after a change does not publish it again.",
+  "type": "object",
+  "required": [
+    "signupId",
+    "activityId",
+    "memberId",
+    "signatureId",
+    "priceCents"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "signupId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "activityId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "signatureId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The signature of the authorization, kept by the groups module"
+    },
+    "priceCents": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "What the activity costs now; 0 if it is free"
+    }
+  }
+}

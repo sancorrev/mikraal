@@ -1,0 +1,30 @@
+meta {
+  name: Google opens it without a session
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{url}}/v1/calendars/{{calendar_token}}.ics
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("a calendar with the outing", function () {
+    expect(res.getHeader("content-type")).to.contain("text/calendar");
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+    expect(res.body).to.contain("BEGIN:VCALENDAR").and.to.contain("UID:" + bru.getVar("outing") + "@mikraal");
+  });
+  test("nobody's name", function () {
+    for (const x of ["Lucía", "Mario", "Ana ", "Marta"]) expect(res.body).to.not.contain(x);
+  });
+}
+
+docs {
+  Whoever has the link needs no session. Package 12.
+}

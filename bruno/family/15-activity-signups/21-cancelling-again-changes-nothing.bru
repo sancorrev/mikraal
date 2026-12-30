@@ -1,0 +1,28 @@
+meta {
+  name: Cancelling again changes nothing
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{url}}/v1/family/activity-signups/{{lucia_signup}}/cancel
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq cancelled
+}
+
+docs {
+  Package 12.
+}

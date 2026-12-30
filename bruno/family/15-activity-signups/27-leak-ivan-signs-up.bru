@@ -1,0 +1,32 @@
+meta {
+  name: Leak: Iván signs up
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{url}}/v1/family/activities/{{hike}}/signups
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+body:json {
+  { "versionId": "{{lucia_version}}", "language": "{{lucia_language}}", "wording": "{{lucia_wording}}", "sha256": "{{lucia_sha256}}", "items": [{ "id": "{{lucia_signup}}", "memberId": "{{id_lucia}}" }] }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 12.
+}

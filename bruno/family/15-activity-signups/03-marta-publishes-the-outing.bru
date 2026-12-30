@@ -1,0 +1,29 @@
+meta {
+  name: Marta publishes the outing
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{hike}}/publish
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_board_coordinator}}
+}
+
+body:json {
+  { "version": 1 }
+}
+
+assert {
+  res.status: eq 200
+  res.body.signups.accepted: eq 0
+  res.body.signups.freePlaces: eq 1
+}
+
+docs {
+  Setup. Package 12.
+}

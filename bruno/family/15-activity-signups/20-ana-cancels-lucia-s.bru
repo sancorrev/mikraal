@@ -1,0 +1,29 @@
+meta {
+  name: Ana cancels Lucía's
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{url}}/v1/family/activity-signups/{{lucia_signup}}/cancel
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq cancelled
+  res.body.canCancel: eq false
+}
+
+docs {
+  Package 12.
+}

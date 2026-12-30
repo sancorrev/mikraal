@@ -1,0 +1,32 @@
+meta {
+  name: Ana creates one
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{url}}/v1/family/calendar-link
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.url: isString
+}
+
+script:post-response {
+  bru.setVar("calendar_token", res.body.url.match(/\/v1\/calendars\/([\w-]{43})\.ics$/)[1]);
+}
+
+docs {
+  The link is only shown now. Package 12.
+}

@@ -1,0 +1,39 @@
+meta {
+  name: The place is offered to Hugo
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{url}}/v1/family/activities/{{hike}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.signUp.full: eq true
+  res.body.signUp.freePlaces: eq 0
+}
+
+tests {
+  test("until tomorrow, and to be signed", function () {
+    const s = res.body.members.find((m) => m.name === "Hugo").signup;
+    expect(s.status).to.equal("place-offered");
+    expect(s.authorization).to.equal("to-sign");
+    const hours = (new Date(s.offeredUntil) - Date.now()) / 3600000;
+    expect(hours).to.be.within(23.5, 24.5);
+  });
+}
+
+docs {
+  By order of arrival, as soon as it is free. Package 12.
+}

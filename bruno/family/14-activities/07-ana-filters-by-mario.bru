@@ -1,0 +1,33 @@
+meta {
+  name: Ana filters by Mario
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/family/calendar?from={{calendar_from}}&to={{calendar_to}}&memberId={{id_mario}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the troop's outing is not his", function () {
+    expect(res.body.activities.map((a) => a.id)).to.not.include(bru.getVar("outing"));
+  });
+}
+
+docs {
+  Package 12.
+}

@@ -437,3 +437,58 @@ codes:
     audience: kraal
     package: "11"
     description: The email provider does not answer now. Nothing changed; it can be retried.
+  activity-changed:
+    status: 409
+    audience: kraal
+    package: "12"
+    description: The activity changed since it was read (detail `version`, the current one). It is read again before editing or publishing; nothing was saved.
+  activity-cancelled:
+    status: 409
+    audience: common
+    package: "12"
+    description: The group cancelled the activity, so it can no longer be edited, published or signed up for.
+  activity-finished:
+    status: 409
+    audience: kraal
+    package: "12"
+    description: The activity already ended by the group's clock, so it can no longer be edited or cancelled.
+  activity-field-fixed:
+    status: 409
+    audience: kraal
+    package: "12"
+    description: The activity is published, so its type, its sections and that it takes sign-ups no longer change (detail `fields`). Nothing is saved.
+  activity-places-taken:
+    status: 409
+    audience: kraal
+    package: "12"
+    description: Fewer places than those already taken or offered (detail `taken`). Nothing is saved.
+  activity-signup-closed:
+    status: 409
+    audience: family
+    package: "12"
+    description: It is no longer time, by the group's clock (detail `reason`, `deadline-passed` or `started`). Nothing changed.
+  activity-full:
+    status: 409
+    audience: common
+    package: "12"
+    description: There is no free place for that (details `freePlaces` and, for the family, `waitlist`, whether one can join the waiting list). Nothing was signed.
+  activity-not-full:
+    status: 409
+    audience: family
+    package: "12"
+    description: There are free places, so there is no waiting list to join. The member is signed up instead.
+  already-signed-up:
+    status: 409
+    audience: common
+    package: "12"
+    description: The member is already signed up, waiting, or has a place offered (detail `memberId`).
+  activity-offer-expired:
+    status: 409
+    audience: family
+    package: "12"
+    description: The time to accept the offered place is over; it goes to the next person. One can join the waiting list again.
+  activity-signup-not-open:
+    status: 409
+    audience: common
+    package: "12"
+    description: The signup is not in a state that allows it (detail `signupStatus`, the current one). It is read again.

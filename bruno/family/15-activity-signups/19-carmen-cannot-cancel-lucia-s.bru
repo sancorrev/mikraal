@@ -1,0 +1,28 @@
+meta {
+  name: Carmen cannot cancel Lucía's
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{url}}/v1/family/activity-signups/{{lucia_signup}}/cancel
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 12.
+}

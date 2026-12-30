@@ -1,0 +1,28 @@
+meta {
+  name: A council does not exist for a family
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{url}}/v1/family/activities/019af232-b302-7b02-8b22-2b3c4d5e6f02
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 12.
+}

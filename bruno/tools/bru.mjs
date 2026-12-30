@@ -37,10 +37,10 @@ export function hasChecks(text) {
   return assert || /\b(test|expect)\s*\(/.test(block("tests"));
 }
 
-/** {{url}}/v1/family/children/{{child_id}}?x=1 -> /v1/family/children/{} */
+/** {{url}}/v1/family/children/{{child_id}}?x=1 -> /v1/family/children/{}, and {{token}}.ics -> {}.ics */
 export function normalizeUrl(url) {
   const route = url.replace(/^\{\{url\}\}/, "").split("?")[0].split("#")[0];
-  return route.split("/").map((s) => (/^\{\{[^}]+\}\}$/.test(s) ? "{}" : s)).join("/");
+  return route.split("/").map((s) => s.replace(/^\{\{[^}]+\}\}(?=$|\.[a-z]+$)/, "{}")).join("/");
 }
 
 /** /v1/family/children/{childId} -> /v1/family/children/{} */

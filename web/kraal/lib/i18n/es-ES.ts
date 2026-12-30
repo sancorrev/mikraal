@@ -73,6 +73,14 @@ const errors = {
   "errors.email-connection-expired": "La conexión del correo ha caducado. Empieza otra vez.",
   "errors.email-connection-rejected": "El proveedor no ha aceptado la conexión del correo. Empieza otra vez.",
   "errors.email-provider-unavailable": "El proveedor de correo no responde ahora. No ha cambiado nada: inténtalo más tarde.",
+  "errors.activity-changed": "Otra persona ha cambiado esta actividad mientras la editabas. Recarga la página para verla como está ahora.",
+  "errors.activity-cancelled": "Esta actividad está cancelada y ya no admite cambios.",
+  "errors.activity-finished": "Esta actividad ya ha terminado.",
+  "errors.activity-field-fixed": "Eso ya no se puede cambiar, porque la actividad está publicada. Si hace falta, cancélala y prepara otra.",
+  "errors.activity-places-taken": "Hay más personas con plaza que las plazas que has puesto. Sube el número.",
+  "errors.activity-full": "No queda ninguna plaza libre. Para añadir a alguien, sube el número de plazas.",
+  "errors.already-signed-up": "Ya está en la lista de esta actividad.",
+  "errors.activity-signup-not-open": "Esa inscripción ha cambiado y ya no admite ese paso. Recarga la página para ver cómo está ahora.",
 } satisfies Partial<Record<ErrorKey, string>>;
 
 /** es-ES catalogue of the kraal web. The other languages fall back to it until someone translates them. */

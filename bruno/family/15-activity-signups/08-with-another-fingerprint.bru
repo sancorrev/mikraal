@@ -1,0 +1,32 @@
+meta {
+  name: With another fingerprint
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{url}}/v1/family/activities/{{hike}}/signups
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "versionId": "{{lucia_version}}", "language": "{{lucia_language}}", "wording": "{{lucia_wording}}", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "items": [{ "id": "{{lucia_signup}}", "memberId": "{{id_lucia}}" }] }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq text-mismatch
+}
+
+docs {
+  Package 12.
+}

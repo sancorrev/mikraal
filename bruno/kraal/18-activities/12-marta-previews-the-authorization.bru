@@ -1,0 +1,30 @@
+meta {
+  name: Marta previews the authorization
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{url}}/v1/kraal/activities/{{route}}/authorization
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the three wordings, with the route in them", function () {
+    const t = res.body.texts.find((x) => x.language === "es-ES");
+    for (const w of [t.guardian, t.adult, t.onBehalf]) expect(w).to.contain("Bruno: ruta (muestra)").and.to.contain("Sierra Inventada");
+  });
+}
+
+docs {
+  Written from the group's template: nothing is published yet. Package 12.
+}

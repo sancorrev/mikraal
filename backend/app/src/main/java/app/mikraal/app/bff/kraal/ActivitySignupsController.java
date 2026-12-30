@@ -1,0 +1,65 @@
+package app.mikraal.app.bff.kraal;
+
+import app.mikraal.activities.api.ActivitySignups;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Package 12. Who is signed up for an activity, and signing up on the spot. The rules and permissions are in the module. */
+@RestController("kraalActivitySignupsController")
+class ActivitySignupsController {
+
+    record ActivitySignupSummary(int accepted, int incomplete, int authorizationPending, int offered, int waiting, Integer freePlaces) {
+    }
+
+    record ActivitySignupMember(UUID id, String name, String surnames) {
+    }
+
+    record KraalActivitySignup(UUID id, ActivitySignupMember member, NoticesController.NoticeSection section, String status,
+                               String authorization, boolean complete, String origin, Instant requestedAt, Instant offeredUntil,
+                               String healthRecord) {
+    }
+
+    record KraalActivitySignups(ActivitySignupSummary summary, List<KraalActivitySignup> signups) {
+    }
+
+    record ActivitySignupItem(UUID id, UUID memberId) {
+    }
+
+    private final ActivitySignups signups;
+
+    ActivitySignupsController(ActivitySignups signups) {
+        this.signups = signups;
+    }
+
+    @GetMapping(path = "/v1/kraal/activities/{id}/signups", produces = "application/json")
+    KraalActivitySignups list(@PathVariable UUID id) {
+        ActivitySignups.Listed l = signups.list(id);
+        return new KraalActivitySignups(summary(l.summary()), l.signups().stream().map(ActivitySignupsController::view).toList());
+    }
+
+    @PostMapping(path = "/v1/kraal/activities/{id}/signups", consumes = "application/json", produces = "application/json")
+    KraalActivitySignup signUpOnTheSpot(@PathVariable UUID id, @RequestBody ActivitySignupItem b) {
+        return view(signups.signUpOnTheSpot(id, new ActivitySignups.Item(b.id(), b.memberId())));
+    }
+
+    @PostMapping(path = "/v1/kraal/activities/{id}/signups/{signupId}/offer", produces = "application/json")
+    KraalActivitySignup offer(@PathVariable UUID id, @PathVariable UUID signupId) {
+        return view(signups.offer(id, signupId));
+    }
+
+    static ActivitySignupSummary summary(ActivitySignups.Summary s) {
+        return new ActivitySignupSummary(s.accepted(), s.incomplete(), s.authorizationPending(), s.offered(), s.waiting(), s.freePlaces());
+    }
+
+    private static KraalActivitySignup view(ActivitySignups.Entry e) {
+        return new KraalActivitySignup(e.id(), new ActivitySignupMember(e.memberId(), e.name(), e.surnames()),
+                e.section() == null ? null : NoticesController.section(e.section()), e.status(), e.authorization(), e.complete(), e.origin(),
+                e.requestedAt(), e.offeredUntil(), e.healthRecord() == null ? null : e.healthRecord() ? "filled" : "missing");
+    }
+}

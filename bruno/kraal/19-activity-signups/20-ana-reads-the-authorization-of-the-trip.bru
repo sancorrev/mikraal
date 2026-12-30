@@ -1,0 +1,32 @@
+meta {
+  name: Ana reads the authorization of the trip
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{url}}/v1/family/activities/{{trip}}/authorization?memberId={{id_lucia}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  for (const k of ["language", "wording", "sha256"]) bru.setVar("trip_" + k, res.body[k]);
+  bru.setVar("trip_version", res.body.versionId);
+}
+
+docs {
+  Setup. Package 12.
+}

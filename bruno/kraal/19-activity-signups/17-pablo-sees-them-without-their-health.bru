@@ -1,0 +1,31 @@
+meta {
+  name: Pablo sees them without their health
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{url}}/v1/kraal/activities/{{trip}}/signups
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const of = (name) => res.body.signups.find((s) => s.member.name === name);
+
+  test("not even whether there is a record", function () {
+    expect(of("Lucía")).to.not.have.property("healthRecord");
+  });
+}
+
+docs {
+  Package 12.
+}

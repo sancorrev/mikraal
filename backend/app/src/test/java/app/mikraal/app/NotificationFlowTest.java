@@ -23,6 +23,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
+import tools.jackson.databind.JsonNode;
 
 /** Package 11. What the tests about what the app tells share: made-up groups, phones and the queue, with the clock at noon. */
 abstract class NotificationFlowTest extends SyntheticGroupTest {
@@ -121,5 +122,18 @@ abstract class NotificationFlowTest extends SyntheticGroupTest {
 
     static String kinds(Adult who) throws Exception {
         return String.join(",", all("select kind from activities.notification where account_id = '" + who.account() + "' order by kind"));
+    }
+
+    /** The family sends a made-up health record. */
+    UUID sendHealth(String token, UUID member) throws Exception {
+        JsonNode d = ok(app("GET", "/v1/family/children/" + member + "/health", token, null)).path("declaration");
+        UUID id = Ids.newId();
+        ok(app("POST", "/v1/family/children/" + member + "/health/change-requests", token, "{\"id\":\"" + id + "\",\"content\":"
+                + "{\"allergies\":{\"answer\":\"yes\",\"items\":[{\"what\":\"Alergia-inventada\"}]},\"medication\":{\"answer\":\"yes\",\"items\":[{\"name\":\"Jarabe inventado\",\"dose\":\"5 ml\",\"schedule\":\"Noche\",\"carriesIt\":true}]},"
+                + "\"diet\":{\"answer\":\"no\"},\"conditions\":{\"answer\":\"no\"},\"observations\":{\"answer\":\"no\"},"
+                + "\"emergencyContacts\":[{\"name\":\"Contacto inventado\",\"phone\":\"600000001\",\"relationship\":\"abuela\"}]},"
+                + "\"declaration\":{\"version\":\"" + d.path("version").asString() + "\",\"language\":\"" + d.path("language").asString()
+                + "\",\"wording\":\"" + d.path("wording").asString() + "\",\"sha256\":\"" + d.path("sha256").asString() + "\"}}"));
+        return id;
     }
 }

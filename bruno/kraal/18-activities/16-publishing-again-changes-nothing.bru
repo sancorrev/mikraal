@@ -1,0 +1,28 @@
+meta {
+  name: Publishing again changes nothing
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{route}}/publish
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "version": 2 }
+}
+
+assert {
+  res.status: eq 200
+  res.body.version: eq 3
+}
+
+docs {
+  Package 12.
+}

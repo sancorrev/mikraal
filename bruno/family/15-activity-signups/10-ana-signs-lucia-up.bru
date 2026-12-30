@@ -1,0 +1,36 @@
+meta {
+  name: Ana signs Lucía up
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{url}}/v1/family/activities/{{hike}}/signups
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "versionId": "{{lucia_version}}", "language": "{{lucia_language}}", "wording": "{{lucia_wording}}", "sha256": "{{lucia_sha256}}", "items": [{ "id": "{{lucia_signup}}", "memberId": "{{id_lucia}}" }] }
+}
+
+assert {
+  res.status: eq 200
+  res.body.signups.length: eq 1
+  res.body.signups[0].status: eq accepted
+  res.body.signups[0].authorization: eq signed
+  res.body.signups[0].complete: eq true
+  res.body.signups[0].canCancel: eq true
+}
+
+docs {
+  Signing is signing up. Package 12.
+}

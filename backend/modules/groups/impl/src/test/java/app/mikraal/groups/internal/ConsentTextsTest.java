@@ -3,11 +3,14 @@ package app.mikraal.groups.internal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import app.mikraal.groups.api.ActivityAuthorizations;
 import app.mikraal.groups.api.DocumentReview;
 import app.mikraal.groups.api.Signatures;
 import app.mikraal.platform.errors.BusinessError;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
@@ -37,6 +40,16 @@ class ConsentTextsTest {
                   guardian: "Declaració sintètica del tutor."
                   adult: "Declaració sintètica de la persona adulta."
                   on-behalf: "Declaració sintètica en el seu nom."
+            activity_authorization:
+              texts:
+                es-ES:
+                  guardian: "Autorizo {activity}: {start} – {end}, {place}."
+                  adult: "Voy a {activity}: {start} – {end}, {place}."
+                  on-behalf: "Irá a {activity}: {start} – {end}, {place}."
+                ca-ES:
+                  guardian: "Autoritzo {activity}: {start} – {end}, {place}."
+                  adult: "Vaig a {activity}: {start} – {end}, {place}."
+                  on-behalf: "Anirà a {activity}: {start} – {end}, {place}."
             """;
 
     @Test
@@ -112,7 +125,8 @@ class ConsentTextsTest {
         assertThat(texts.healthDeclarationWording("ca-ES", "guardian")).contains("Declaració sintètica del tutor.");
         assertThat(texts.healthDeclarationWording("eu-ES", "guardian")).isEmpty();
 
-        String without = REVIEWED.substring(0, REVIEWED.indexOf("health_declaration:"));
+        String without = REVIEWED.substring(0, REVIEWED.indexOf("health_declaration:"))
+                + REVIEWED.substring(REVIEWED.indexOf("activity_authorization:"));
         assertThatThrownBy(() -> ConsentTexts.load(new ByteArrayInputStream(without.getBytes(StandardCharsets.UTF_8)), true))
                 .isInstanceOf(IllegalStateException.class);
         String draft = REVIEWED.replace("Declaración sintética del tutor.", "BORRADOR. Declaración del tutor.");
@@ -120,5 +134,32 @@ class ConsentTextsTest {
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("health declaration");
         assertThat(ConsentTexts.load(new ByteArrayInputStream(draft.getBytes(StandardCharsets.UTF_8)), true)
                 .healthDeclaration().version()).isEqualTo("2026-1");
+    }
+
+    static ConsentTexts load(String yaml, boolean allowDraft) {
+        return ConsentTexts.load(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)), allowDraft);
+    }
+
+    @Test
+    void the_authorization_of_an_activity_is_written_from_its_template_in_each_language() {
+        List<DocumentReview.Wordings> texts = load(REVIEWED, false).activityAuthorization().write(new ActivityAuthorizations.Terms(
+                "Salida {place} $1", LocalDate.of(2027, 3, 20), LocalTime.of(9, 5), LocalDate.of(2027, 3, 21), null, "El {activity}",
+                "Se bañarán en el río."));
+        assertThat(texts).extracting(DocumentReview.Wordings::language).containsExactly("es-ES", "ca-ES");
+        // What the activity says is never read as part of the template.
+        assertThat(texts.get(0).guardian()).isEqualTo(
+                "Autorizo Salida {place} $1: 20 de marzo de 2027, 09:05 – 21 de marzo de 2027, El {activity}.\n\nSe bañarán en el río.");
+        assertThat(texts.get(1).onBehalf()).startsWith("Anirà a Salida").contains("març").contains("2027, 09:05");
+    }
+
+    @Test
+    void the_template_of_the_authorization_is_required_complete_and_reviewed() {
+        String without = REVIEWED.substring(0, REVIEWED.indexOf("activity_authorization:"));
+        assertThatThrownBy(() -> load(without, true)).isInstanceOf(IllegalStateException.class).hasMessageContaining("authorization");
+        assertThatThrownBy(() -> load(REVIEWED.replace("Voy a {activity}: {start} – {end}, {place}.", "Voy a {activity}: {start}, {place}."), true))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("{end}");
+        String draft = REVIEWED.replace("Autorizo {activity}", "BORRADOR. Autorizo {activity}");
+        assertThatThrownBy(() -> load(draft, false)).isInstanceOf(IllegalStateException.class).hasMessageContaining("BORRADOR");
+        assertThat(load(draft, true).activityAuthorization().texts()).hasSize(2);
     }
 }

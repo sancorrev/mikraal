@@ -1,0 +1,38 @@
+meta {
+  name: Ana reads Lucía's authorization
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}/v1/family/activities/{{outing}}/authorization?memberId={{id_lucia}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.memberName: eq Lucía
+  res.body.wording: eq guardian
+  res.body.canSign: eq true
+  res.body.version: eq 1
+}
+
+tests {
+  test("it says what is authorized, and that it is a draft", function () {
+    for (const x of ["Bruno: salida (muestra)", "Sierra Inventada", "Con baño en el río (muestra)", "BORRADOR"]) expect(res.body.text).to.contain(x);
+    expect(res.body.sha256).to.match(/^[0-9a-f]{64}$/);
+  });
+}
+
+docs {
+  The exact text to sign, with its fingerprint. Package 12.
+}

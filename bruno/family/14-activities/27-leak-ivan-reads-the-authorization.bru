@@ -1,0 +1,28 @@
+meta {
+  name: Leak: Iván reads the authorization
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{url}}/v1/family/activities/{{outing}}/authorization?memberId={{id_lucia}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 12.
+}

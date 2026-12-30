@@ -1,0 +1,20 @@
+meta {
+  name: It stops at once
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{url}}/v1/calendars/{{calendar_new_token}}.ics
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 12.
+}

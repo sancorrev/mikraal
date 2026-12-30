@@ -1,0 +1,28 @@
+meta {
+  name: Raúl does not see Mario
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{trip}}/signups
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+body:json {
+  { "id": "{{trip_other}}", "memberId": "{{id_mario}}" }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  He is in the cubs. Package 12.
+}

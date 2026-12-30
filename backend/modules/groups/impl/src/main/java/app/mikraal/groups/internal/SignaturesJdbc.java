@@ -16,6 +16,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
@@ -55,6 +58,10 @@ class SignaturesJdbc implements Signatures {
         this.copies = copies;
     }
 
+    /** What is signed: a read-and-sign type and the version of its text that is read now. */
+    private record Signable(Documents.TypeInfo type, SignatureData.Head head) {
+    }
+
     /** A signable type for the member: read-and-sign, with a published text, that applies or was requested. */
     private record Context(Documents.TypeInfo type, SignatureData.Head head, DocumentData.Membership membership,
                            UUID familyPerson, String capacity) {
@@ -62,13 +69,25 @@ class SignaturesJdbc implements Signatures {
 
     @Override
     public Text text(UUID typeId, UUID memberId, Language language) {
+        return text(() -> document(typeId), memberId, language,
+                account -> access.canSee(account, memberId) || access.can(account, Relations.CAN_SIGN, memberId));
+    }
+
+    /** Package 12: the version of its authorization that an activity has now, for whoever follows the member's activities. */
+    Text authorization(UUID activityId, UUID versionId, UUID memberId, Language language) {
+        return text(() -> authorization(activityId, versionId), memberId, language,
+                account -> access.can(account, Relations.FOLLOW_ACTIVITIES, memberId));
+    }
+
+    private Text text(Supplier<Signable> what, UUID memberId, Language language, Predicate<UUID> sees) {
         UUID account = DocumentAccess.account();
         Set<UUID> me = access.myPeople();
         return db.tx().inGroup(() -> {
-            Context c = context(account, me, typeId, memberId, null);
-            if (!access.canSee(account, memberId) && !access.can(account, Relations.CAN_SIGN, memberId)) {
+            Context c = context(account, me, what, memberId, null);
+            if (!sees.test(account)) {
                 throw new BusinessError("missing-right", 403, Map.of("right", "view"));
             }
+            UUID typeId = c.type().id();
             String wording = wordingFor(c.capacity());
             SignatureData.WordingRow w = served(c.head().textId(), language, wording).orElseThrow(Reads::notFound);
             Reads.Person member = reads.personOrError(memberId);
@@ -83,7 +102,17 @@ class SignaturesJdbc implements Signatures {
 
     @Override
     public List<Signature> sign(NewSignatures n) {
-        return sign(n, null);
+        return sign(n, null, null);
+    }
+
+    /** Package 12: the authorization of an activity, only in the version it has now. */
+    List<Signature> signAuthorization(UUID activityId, UUID versionId, NewSignatures n) {
+        return sign(n, null, type -> {
+            if (!type.equals(activityId)) {
+                throw Reads.notFound();
+            }
+            return authorization(activityId, versionId);
+        });
     }
 
     /**
@@ -91,10 +120,12 @@ class SignaturesJdbc implements Signatures {
      * the current membership. Joins the caller's transaction; the caller checks that the member renews.
      */
     List<Signature> signInRound(NewSignatures n, UUID roundId, UUID sectionId) {
-        return sign(n, member -> new DocumentData.Membership(member, sectionId, roundId));
+        return sign(n, member -> new DocumentData.Membership(member, sectionId, roundId), null);
     }
 
-    private List<Signature> sign(NewSignatures n, java.util.function.Function<UUID, DocumentData.Membership> inRound) {
+    /** @param signable what that type is signed with; by default, one of the group's documents */
+    private List<Signature> sign(NewSignatures n, Function<UUID, DocumentData.Membership> inRound, Function<UUID, Signable> signable) {
+        Function<UUID, Signable> of = signable == null ? this::document : signable;
         validate(n);
         UUID account = DocumentAccess.account();
         Set<UUID> me = access.myPeople();
@@ -109,7 +140,7 @@ class SignaturesJdbc implements Signatures {
                     r.add(signatures.view(retry(existing.get(), account, item, text), account));
                     continue;
                 }
-                Context c = context(account, me, text.typeId(), item.memberId(),
+                Context c = context(account, me, () -> of.apply(text.typeId()), item.memberId(),
                         inRound == null ? null : inRound.apply(item.memberId()));
                 if (c.type().archived()) {
                     throw new BusinessError("document-type-archived", 409);
@@ -188,13 +219,12 @@ class SignaturesJdbc implements Signatures {
      * Who acts for the member and in what capacity, by the server's clock in the group's time zone: whoever turns 18
      * while their mother reads is signed for on their behalf. A member who is not the account's answers 404.
      */
-    private Context context(UUID account, Set<UUID> me, UUID typeId, UUID memberId, DocumentData.Membership inRound) {
+    private Context context(UUID account, Set<UUID> me, Supplier<Signable> what, UUID memberId, DocumentData.Membership inRound) {
         UUID person = access.requireFamily(account, me, memberId);
-        Documents.TypeInfo t = data.type(typeId).filter(x -> DocumentData.READ_AND_SIGN.equals(x.documentClass()))
-                .orElseThrow(Reads::notFound);
-        SignatureData.Head head = signatures.head(typeId).orElseThrow(Reads::notFound);
+        Signable s = what.get();
+        Documents.TypeInfo t = s.type();
         DocumentData.Membership m = inRound != null ? inRound : data.membership(memberId).orElseThrow(Reads::notFound);
-        if (!DocumentData.applies(t, m.sectionId()) && !data.requested(memberId, typeId, m.roundId())) {
+        if (!DocumentData.applies(t, m.sectionId()) && !data.requested(memberId, t.id(), m.roundId())) {
             throw Reads.notFound();
         }
         String capacity;
@@ -205,7 +235,21 @@ class SignaturesJdbc implements Signatures {
         } else {
             capacity = GUARDIAN;
         }
-        return new Context(t, head, m, person, capacity);
+        return new Context(t, s.head(), m, person, capacity);
+    }
+
+    private Signable document(UUID typeId) {
+        Documents.TypeInfo t = data.type(typeId).filter(x -> DocumentData.READ_AND_SIGN.equals(x.documentClass()))
+                .orElseThrow(Reads::notFound);
+        return new Signable(t, signatures.head(typeId).orElseThrow(Reads::notFound));
+    }
+
+    /** The version the activity says, not the last one published: that one may be of a change that was never saved. */
+    private Signable authorization(UUID activityId, UUID versionId) {
+        Documents.TypeInfo t = data.authorization(activityId).orElseThrow(Reads::notFound);
+        SignatureData.TextRow text = signatures.text(versionId).filter(x -> x.typeId().equals(activityId)).orElseThrow(Reads::notFound);
+        int lowest = signatures.head(activityId).orElseThrow(Reads::notFound).minVersion();
+        return new Signable(t, new SignatureData.Head(activityId, text.id(), text.version(), Math.min(lowest, text.version())));
     }
 
     static String wordingFor(String capacity) {
