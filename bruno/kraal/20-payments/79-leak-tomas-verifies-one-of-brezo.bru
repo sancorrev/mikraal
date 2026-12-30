@@ -1,0 +1,28 @@
+meta {
+  name: Leak: Tomas verifies one of Brezo
+  type: http
+  seq: 79
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/{{kp}}/verify
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  { "proofId": "{{kp_second}}" }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Leak test. Package 13.
+}

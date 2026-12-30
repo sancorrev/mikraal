@@ -151,6 +151,17 @@ class ActivityPaymentsTest extends PaymentFlowTest {
     }
 
     @Test
+    void without_a_last_day_to_sign_up_it_is_due_when_the_activity_starts() throws Exception {
+        Group g = paying(1);
+        UUID member = g.families().get(0).stays();
+        String mother = mother(g, 0);
+        JsonNode a = published(g, outing("Raquetas", forSection(g.cubs()), dates(in(20), in(21)), "\"priceCents\":1500"));
+        ok(signUp(mother, id(a), member));
+        events();
+        assertThat(mine(mother, paymentOf(member)).path("payment").path("dueDate").asString()).isEqualTo(in(20).toString());
+    }
+
+    @Test
     void an_event_of_another_group_changes_nothing() throws Exception {
         Group a = paying(1);
         Group b = paying(1);

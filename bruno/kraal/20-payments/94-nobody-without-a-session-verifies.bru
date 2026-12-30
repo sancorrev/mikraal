@@ -1,0 +1,23 @@
+meta {
+  name: Nobody without a session verifies
+  type: http
+  seq: 94
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/{{kp}}/verify
+  body: json
+  auth: none
+}
+
+body:json {
+  { "proofId": "{{kp_second}}" }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 13.
+}

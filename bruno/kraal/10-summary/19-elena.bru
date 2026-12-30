@@ -1,5 +1,5 @@
 meta {
-  name: Elena's summary is empty
+  name: Elena's summary: only the money
   type: http
   seq: 19
 }
@@ -17,9 +17,14 @@ auth:bearer {
 assert {
   res.status: eq 200
   res.body.complete: eq true
-  res.body.areas: length 0
+}
+
+tests {
+  test("only the proofs that wait for her", function () {
+    expect(res.body.areas.map((a) => a.key)).to.eql(["payments"]);
+  });
 }
 
 docs {
-  The treasurer decides nothing of the families: no area, which is not «nothing pending». Package 09.
+  The treasurer decides nothing of the families, only of the payments. Packages 09 and 13.
 }

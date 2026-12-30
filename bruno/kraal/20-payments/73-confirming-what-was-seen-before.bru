@@ -1,0 +1,28 @@
+meta {
+  name: Confirming what was seen before
+  type: http
+  seq: 73
+}
+
+post {
+  url: {{url}}/v1/kraal/payment-plans/{{k_plan}}/confirm
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "version": {{k_plan_before}} }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq payment-plan-changed
+}
+
+docs {
+  Package 13.
+}

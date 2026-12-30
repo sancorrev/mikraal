@@ -15,7 +15,7 @@ public interface ActivityCharges {
     record Signup(UUID id, UUID memberId) {
     }
 
-    /** @param signupUntil the last day to sign up */
+    /** @param signupUntil the last day to sign up; {@code null} if it has none */
     record Charge(UUID activityId, String title, int priceCents, LocalDate signupUntil, LocalDate startDate, List<Signup> accepted) {
     }
 

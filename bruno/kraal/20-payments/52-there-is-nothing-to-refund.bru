@@ -1,0 +1,28 @@
+meta {
+  name: There is nothing to refund
+  type: http
+  seq: 52
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/{{kp}}/refund
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "outcome": "refunded" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq refund-not-due
+}
+
+docs {
+  Package 13.
+}

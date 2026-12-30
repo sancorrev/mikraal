@@ -1,0 +1,28 @@
+meta {
+  name: Elena closes the fee
+  type: http
+  seq: 100
+}
+
+post {
+  url: {{url}}/v1/kraal/fees/{{k_fee}}/close
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "cancelUnpaid": true }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq closed
+}
+
+docs {
+  With what is left unpaid, so that the next run starts the same. Package 13.
+}

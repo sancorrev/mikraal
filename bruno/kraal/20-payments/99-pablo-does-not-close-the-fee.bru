@@ -1,0 +1,28 @@
+meta {
+  name: Pablo does not close the fee
+  type: http
+  seq: 99
+}
+
+post {
+  url: {{url}}/v1/kraal/fees/{{k_fee}}/close
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  { "cancelUnpaid": true }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  Package 13.
+}

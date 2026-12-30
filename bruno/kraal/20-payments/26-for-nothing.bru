@@ -1,0 +1,28 @@
+meta {
+  name: For nothing
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{url}}/v1/kraal/payments
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "id": "{{k_other}}", "memberId": "{{id_lucia}}", "title": "Bruno: saco (muestra)", "amountCents": 0, "dueDate": "{{kp_due}}" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+docs {
+  Package 13.
+}

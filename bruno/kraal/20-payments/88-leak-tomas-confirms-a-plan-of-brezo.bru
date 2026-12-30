@@ -1,0 +1,28 @@
+meta {
+  name: Leak: Tomas confirms a plan of Brezo
+  type: http
+  seq: 88
+}
+
+post {
+  url: {{url}}/v1/kraal/payment-plans/{{k_plan}}/confirm
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  { "version": {{k_plan_version}} }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Leak test. Package 13.
+}

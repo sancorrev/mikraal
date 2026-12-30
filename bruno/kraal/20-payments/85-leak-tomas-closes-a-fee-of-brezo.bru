@@ -1,0 +1,28 @@
+meta {
+  name: Leak: Tomas closes a fee of Brezo
+  type: http
+  seq: 85
+}
+
+post {
+  url: {{url}}/v1/kraal/fees/{{k_fee}}/close
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  { "cancelUnpaid": true }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Leak test. Package 13.
+}

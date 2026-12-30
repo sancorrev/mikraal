@@ -1,0 +1,19 @@
+meta {
+  name: Nobody without a session sees the payments
+  type: http
+  seq: 91
+}
+
+get {
+  url: {{url}}/v1/kraal/payments
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 13.
+}

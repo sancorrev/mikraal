@@ -92,9 +92,9 @@ class ActivityPayments implements EventConsumer {
         return Payments.CANCELLED.equals(p.status()) && PaymentBook.ACTIVITY_FREE.equals(data.steps(p.id()).getLast().reason());
     }
 
-    /** The last day to sign up; signed after it (by the kraal, on the spot), when it starts; and never a day that already passed. */
+    /** The last day to sign up, if there is one; signed after it (by the kraal, on the spot), when it starts; and never a day that already passed. */
     private static LocalDate day(ActivityCharges.Charge a, LocalDate from) {
-        return !a.signupUntil().isBefore(from) ? a.signupUntil() : a.startDate().isBefore(from) ? from : a.startDate();
+        return a.signupUntil() != null && !a.signupUntil().isBefore(from) ? a.signupUntil() : a.startDate().isBefore(from) ? from : a.startDate();
     }
 
     private static UUID id(EventReceived event, String field) {

@@ -1,0 +1,29 @@
+meta {
+  name: Elena downloads the receipt
+  type: http
+  seq: 50
+}
+
+get {
+  url: {{url}}/v1/kraal/payments/{{kp}}/receipt
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("a PDF", function () {
+    expect(res.getHeader("content-type")).to.contain("application/pdf");
+  });
+}
+
+docs {
+  Package 13.
+}

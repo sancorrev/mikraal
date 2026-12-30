@@ -1,0 +1,23 @@
+meta {
+  name: Ana on the kraal's API
+  type: http
+  seq: 98
+}
+
+get {
+  url: {{url}}/v1/kraal/payments
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 403
+}
+
+docs {
+  Package 13.
+}

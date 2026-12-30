@@ -1,0 +1,29 @@
+meta {
+  name: Elena looks at it
+  type: http
+  seq: 35
+}
+
+get {
+  url: {{url}}/v1/kraal/payments/{{kp}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.proofs.length: eq 1
+  res.body.payment.status: eq in-review
+}
+
+script:post-response {
+  bru.setVar("kp_ref", res.body.payment.reference);
+}
+
+docs {
+  Package 13.
+}

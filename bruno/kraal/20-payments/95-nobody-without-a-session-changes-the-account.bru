@@ -1,0 +1,23 @@
+meta {
+  name: Nobody without a session changes the account
+  type: http
+  seq: 95
+}
+
+put {
+  url: {{url}}/v1/kraal/treasury-settings/accounts/{{k_other}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "holder": "x", "iban": "ES9121000418450200051332" }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 13.
+}

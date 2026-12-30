@@ -23,7 +23,7 @@ tests {
     expect(res.body.roles.map((r) => r.role)).to.eql(["treasurer"]);
   });
   test("what the person can open, in the order of the menu", function () {
-    expect(res.body.destinations).to.eql([]);
+    expect(res.body.destinations).to.eql(["payments"]);
   });
 }
 

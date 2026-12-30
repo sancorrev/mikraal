@@ -1,0 +1,28 @@
+meta {
+  name: Elena sets the sibling discount
+  type: http
+  seq: 17
+}
+
+put {
+  url: {{url}}/v1/kraal/treasury-settings/sibling-discount
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "twoPercent": 10, "threeOrMorePercent": 20 }
+}
+
+assert {
+  res.status: eq 200
+  res.body.siblingDiscount.twoPercent: eq 10
+}
+
+docs {
+  Package 13.
+}

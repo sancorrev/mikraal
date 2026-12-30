@@ -1,0 +1,28 @@
+meta {
+  name: Verifying again issues no other receipt
+  type: http
+  seq: 49
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/{{kp}}/verify
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "proofId": "{{kp_second}}" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.receipt.number: eq {{kp_receipt}}
+}
+
+docs {
+  Package 13.
+}

@@ -1,0 +1,24 @@
+meta {
+  name: Pablo does not download it
+  type: http
+  seq: 51
+}
+
+get {
+  url: {{url}}/v1/kraal/payments/{{kp}}/receipt
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  Package 13.
+}

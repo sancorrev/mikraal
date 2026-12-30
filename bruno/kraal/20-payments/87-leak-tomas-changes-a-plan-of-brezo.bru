@@ -1,0 +1,28 @@
+meta {
+  name: Leak: Tomas changes a plan of Brezo
+  type: http
+  seq: 87
+}
+
+put {
+  url: {{url}}/v1/kraal/payment-plans/{{k_plan}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  { "version": {{k_plan_version}}, "reason": "x", "lines": [{ "id": "{{k_line}}", "amountCents": 1000, "dueDate": "{{k_line_day}}" }] }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Leak test. Package 13.
+}

@@ -119,6 +119,8 @@ class PaymentsTest extends PaymentFlowTest {
         UUID second = proof(mother, id);
         // Whoever still had the first one open does not accept the second without looking at it.
         problem(submit("POST", GROUP + "/" + id + "/reject", treasurer, "{\"proofId\":\"" + Ids.newId() + "\",\"familyMessage\":\"x\"}"), 404, "not-found");
+        problem(verify(treasurer, id, first), 409, "payment-not-open");
+        assertThat(paymentStatus(mine(mother, id))).isEqualTo("in-review");
         assertThat(paymentStatus(ok(verify(treasurer, id, second)))).isEqualTo("paid");
         assertThat(forTreasury(g, id).path("proofs")).hasSize(2);
         problem(startProof(mother, id, Ids.newId(), "application/pdf", 10), 409, "payment-not-open");

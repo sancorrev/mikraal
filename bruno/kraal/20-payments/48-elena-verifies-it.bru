@@ -1,0 +1,33 @@
+meta {
+  name: Elena verifies it
+  type: http
+  seq: 48
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/{{kp}}/verify
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "proofId": "{{kp_second}}" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.payment.status: eq paid
+  res.body.verifiedCents: eq 2000
+}
+
+script:post-response {
+  bru.setVar("kp_receipt", res.body.receipt.number);
+}
+
+docs {
+  Package 13.
+}

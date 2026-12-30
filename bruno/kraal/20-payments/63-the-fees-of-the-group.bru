@@ -1,0 +1,29 @@
+meta {
+  name: The fees of the group
+  type: http
+  seq: 63
+}
+
+get {
+  url: {{url}}/v1/kraal/fees
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the new one is there", function () {
+    expect(res.body.fees.some((x) => x.id === bru.getVar("k_fee"))).to.eql(true);
+  });
+}
+
+docs {
+  Package 13.
+}

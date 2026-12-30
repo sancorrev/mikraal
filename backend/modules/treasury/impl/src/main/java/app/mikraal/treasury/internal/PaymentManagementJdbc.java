@@ -221,6 +221,13 @@ class PaymentManagementJdbc implements PaymentManagement {
         return data.proof(proof).filter(p -> p.paymentId().equals(payment) && p.sentAt() != null).orElseThrow(TreasuryAccess::notFound);
     }
 
+    /** One that already had its answer does not get another, even if a later one is now in review. */
+    private static void requireWaiting(PaymentData.ProofRow p, PaymentData.Row r) {
+        if (!ProofFiles.SENT.equals(p.status())) {
+            throw PaymentStateMachine.notOpen(r.status());
+        }
+    }
+
     /** The proof says which one was looked at: if the family sent another meanwhile, it has to be looked at too. */
     @Override
     public Detail verify(UUID id, UUID proofId) {
@@ -238,6 +245,7 @@ class PaymentManagementJdbc implements PaymentManagement {
             if (ProofFiles.ACCEPTED.equals(p.status())) {
                 return null;
             }
+            requireWaiting(p, r);
             PaymentStateMachine.check(r.status(), Payments.PAID);
             reviewed(p, ProofFiles.ACCEPTED, account, null);
             book.paid(r, PaymentBook.Actor.kraal(account), new Receipts.Content(group, (m.name() + " " + m.surnames()).strip(), r.title(),
@@ -261,6 +269,7 @@ class PaymentManagementJdbc implements PaymentManagement {
             if (ProofFiles.REJECTED.equals(p.status())) {
                 return null;
             }
+            requireWaiting(p, r);
             PaymentStateMachine.check(r.status(), Payments.REJECTED);
             reviewed(p, ProofFiles.REJECTED, account, message);
             book.rejected(r, PaymentBook.Actor.kraal(account));
