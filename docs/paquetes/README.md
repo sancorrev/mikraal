@@ -39,7 +39,7 @@ Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../pro
 - ⁷ **10 y 11:** hechas la renovación (32), los avisos y el tablón (33) y las notificaciones (34). Aprobado
   su aspecto. Falta probar en móviles reales y una notificación de verdad, con las claves de producción. Mientras la web del kraal no abra
   renovaciones ni envíe avisos, no se pueden publicar.
-- ⁸ **12:** diseñadas las pantallas de la app y de la web del kraal, sin programar. Aprobadas el 30 de diciembre.
+- ⁸ **12:** diseñadas las pantallas de la app y de la web del kraal, sin programar. Aprobadas el 30 de diciembre, a falta de que el usuario vea los últimos arreglos del kraal en el móvil.
 
 Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../progreso-web-kraal.md):
 

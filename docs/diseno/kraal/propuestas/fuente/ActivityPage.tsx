@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, Eye, Lock, Pencil, Search, UserPlus } from "lucide-react";
+import { Ban, Eye, Lock, Search, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { BrandPanel } from "@/components/BrandPanel";
@@ -22,6 +22,7 @@ import { Toolbar } from "@/components/Toolbar";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/cn";
 import { CancelDialog, OfferDialog, PlacesDialog, reminded, SignUpDialog } from "./Dialogs";
 import { capital, dayNumber, daysBetween, familiesOf, forWhom, held, hours, inLine, KINDS, money, monthName, placed, plural, save, shortDay, TODAY, unsigned, useActivity, useViewer, when, type Activity, type Signup } from "./data";
 
@@ -47,17 +48,14 @@ export function ActivityPage({ id }: { id: string }) {
     >
       <PageLayout summary={
         <>
-          <Summary activity={activity} canManage={canManage} onPlaces={() => setAsking({ what: "places" })} />
+          <Summary activity={activity} canEdit={canManage && isOpen} onPlaces={() => setAsking({ what: "places" })} />
           {takes && <WaitingList activity={activity} canManage={canManage} onOffer={(signup) => setAsking({ what: "offer", signup })} />}
         </>
       } actions={
         <>
           {takes && seesHealth && <HealthRecords activity={activity} />}
           {canManage && isOpen && (
-            <div className="flex flex-col gap-2">
-              <Button asChild><Link href={`/actividades/${id}/editar`}><Pencil aria-hidden="true" strokeWidth={1.75} className="size-icon-sm" />Editar</Link></Button>
-              <Button variant="ghost" onClick={() => setAsking({ what: "cancel" })}><Ban aria-hidden="true" strokeWidth={1.75} className="size-icon-sm" />Cancelar la actividad</Button>
-            </div>
+            <Button variant="ghost" className="self-center text-ink-soft hover:text-ink" onClick={() => setAsking({ what: "cancel" })}><Ban aria-hidden="true" strokeWidth={1.75} className="size-icon-sm" />Cancelar la actividad</Button>
           )}
         </>
       }>
@@ -85,16 +83,16 @@ function Figures({ activity }: { activity: Activity }) {
   const left = terms?.until ? daysBetween(TODAY, terms.until) : undefined;
   return (
     <Card>
-      <dl className="-ml-4 grid grid-cols-[repeat(auto-fit,minmax(min(11rem,100%),1fr))] gap-y-4 overflow-hidden">
+      <dl className="-ml-4 grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-y-4 overflow-hidden">
         <Figure label="Con plaza" value={terms?.places ? `${taken} de ${terms.places}` : String(taken)}>{terms?.places && <Meter value={taken} max={terms.places} />}{offered > 0 && <p className="text-small text-ink-soft">{offered === 1 ? "Otra, ofrecida" : `Otras ${offered}, ofrecidas`}</p>}</Figure>
-        <Figure label="Autorización firmada" value={`${signed} de ${taken}`}><Meter value={signed} max={taken} tone="settled" /></Figure>
-        {left !== undefined && <Figure label="Plazo para inscribirse" value={`Hasta el ${shortDay(terms!.until!)}`}><p className="text-small text-ink-soft">{left > 0 ? `Quedan ${plural(left, "día", "días")}` : "Ha terminado"}</p></Figure>}
+        <Figure label="Con la firma" value={`${signed} de ${taken}`}><Meter value={signed} max={taken} tone="settled" /></Figure>
+        {left !== undefined && <Figure className="max-tablet:col-span-full" label="Plazo para inscribirse" value={`Hasta el ${shortDay(terms!.until!)}`}><p className="text-small text-ink-soft">{left > 0 ? `Quedan ${plural(left, "día", "días")}` : "Ha terminado"}</p></Figure>}
       </dl>
     </Card>
   );
 }
-const Figure = ({ label, value, children }: { label: string; value: string; children?: React.ReactNode }) => (
-  <div className="-ml-px flex flex-col gap-1 border-l border-line px-4">
+const Figure = ({ label, value, className, children }: { label: string; value: string; className?: string; children?: React.ReactNode }) => (
+  <div className={cn("-ml-px flex flex-col gap-1 border-l border-line px-4", className)}>
     <dt className="text-label text-ink-soft">{label}</dt>
     <dd className="text-heading tabular-nums">{value}</dd>
     {children && <dd>{children}</dd>}
@@ -144,7 +142,8 @@ function Signups({ activity }: { activity: Activity }) {
   );
 }
 
-function Summary({ activity, canManage, onPlaces }: { activity: Activity; canManage: boolean; onPlaces: () => void }) {
+/** What it is, one thing per line, and at its foot the way to change it. How many places there are is said in the figures. */
+function Summary({ activity, canEdit, onPlaces }: { activity: Activity; canEdit: boolean; onPlaces: () => void }) {
   const left = daysBetween(TODAY, activity.from), { terms } = activity;
   return (
     <>
@@ -155,13 +154,19 @@ function Summary({ activity, canManage, onPlaces }: { activity: Activity; canMan
         </div>
       </BrandPanel>
       <Section level={2} title={KINDS[activity.kind]}>
-        <Facts facts={[
+        <Facts size="lines" facts={[
           { label: "Para", value: activity.kind === "council" ? "Solo el kraal" : capital(forWhom(activity)) },
           { label: "Horario", value: hours(activity) },
           { label: "Lugar", value: activity.place },
-          ...(terms ? [{ label: "Precio", value: money(terms.price) }, { label: "Plazas", value: <span className="flex flex-wrap items-center justify-between gap-2">{terms.places ?? "Sin límite"}{canManage && activity.status === "published" && <Button size="sm" onClick={onPlaces} aria-label="Cambiar las plazas">Cambiar</Button>}</span> }] : []),
+          ...(terms ? [{ label: "Precio", value: money(terms.price) }] : []),
           ...(activity.organizer ? [{ label: "Organiza", value: activity.organizer }] : []),
         ]} />
+        {canEdit && (
+          <div className="-mx-4 -mb-4 flex divide-x divide-line border-t border-line *:flex-1 *:rounded-none">
+            <Button asChild variant="ghost" size="sm" className="min-h-control"><Link href={`/actividades/${activity.id}/editar`}>Editar</Link></Button>
+            {terms && <Button variant="ghost" size="sm" className="min-h-control" onClick={onPlaces}>Cambiar plazas</Button>}
+          </div>
+        )}
       </Section>
     </>
   );
@@ -181,7 +186,7 @@ function WaitingList({ activity, canManage, onOffer }: { activity: Activity; can
           <li key={signup.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0 compact:py-2">
             <Avatar name={signup.name} />
             <span className="min-w-0 flex-1"><span className="block text-strong">{signup.name}</span><span className="block text-small text-ink-soft">{signup.status === "offered" ? "Ofrecida hasta el sáb 7 nov" : `Desde el ${dayNumber(signup.on)} ${monthName(signup.on)}`}</span></span>
-            {isTheirs && canManage && signup.status === "waiting" && free > 0 && <Button size="sm" onClick={() => onOffer(signup)} aria-label={`Ofrecer plaza a ${signup.name}`}>Ofrecer plaza</Button>}
+            {isTheirs && canManage && signup.status === "waiting" && free > 0 && <Button variant="ghost" size="sm" className="-mr-4 compact:-mr-2" onClick={() => onOffer(signup)} aria-label={`Ofrecer plaza a ${signup.name}`}>Ofrecer plaza</Button>}
           </li>
         ))}
       </ul>

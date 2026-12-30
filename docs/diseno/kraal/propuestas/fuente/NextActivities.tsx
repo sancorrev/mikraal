@@ -1,48 +1,52 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { useId } from "react";
 import { useFrame } from "@/components/frame/FrameContext";
-import { Section } from "@/components/Section";
-import { StatusChip } from "@/components/StatusChip";
+import { StatusText } from "@/components/StatusChip";
 import { Button } from "@/components/ui/button";
-import { DateCell, DateLeaf } from "./ActivitiesPage";
-import { capital, forWhom, hasPlaceToOffer, howItGoes, inLine, placed, TODAY, unsigned, useActivities, useViewer, type Activity } from "./data";
+import { Card } from "@/components/ui/card";
+import { DateLeaf } from "./ActivitiesPage";
+import { capital, forWhom, howItGoes, inLine, placed, TODAY, useActivities, useViewer, type Activity } from "./data";
 
 const SHOWN = 4;
 
-/** In the home: what comes next, how each one goes and the way to what it needs. */
+/** In the home: what comes next and how each one goes. The whole line opens it, and what it needs is the first thing there. */
 export function NextActivities() {
   const { canManage } = useViewer();
+  const id = useId();
   const offers = useFrame().workspace.destinations.includes("activities");
   const next = useActivities().filter(({ status, to, terms }) => status === "published" && to >= TODAY && terms).slice(0, SHOWN);
   if (!offers) return null;
   return (
-    <Section level={2} title="Próximas actividades">
-      <ul className="flex flex-col divide-y divide-line">
-        {next.map((activity) => <Row key={activity.id} activity={activity} canManage={canManage} />)}
-      </ul>
-      <Button asChild size="sm" className="self-start"><Link href="/actividades">Ver todas</Link></Button>
-    </Section>
+    <section aria-labelledby={id}>
+      <Card className="p-0">
+        <div className="flex flex-wrap items-center justify-between border-b border-line pr-1 pl-4 compact:py-2">
+          <h2 id={id} className="text-strong">Próximas actividades</h2>
+          <Button asChild variant="ghost" size="sm" className="px-3"><Link href="/actividades">Ver todas</Link></Button>
+        </div>
+        <ul className="divide-y divide-line">
+          {next.map((activity) => <Row key={activity.id} activity={activity} canManage={canManage} />)}
+        </ul>
+      </Card>
+    </section>
   );
 }
 
 function Row({ activity, canManage }: { activity: Activity; canManage: boolean }) {
   const { terms } = activity, state = howItGoes(activity, canManage), waiting = inLine(activity).length;
-  const toDo = !canManage ? "Abrir" : hasPlaceToOffer(activity) ? "Ofrecer plaza" : unsigned(activity).length ? "Ver quién falta" : "Abrir";
   return (
-    <li className="flex gap-3 py-3 first:pt-0 last:pb-0 tablet:items-center tablet:gap-4 compact:py-1">
-      <span className="flex tablet:hidden"><DateLeaf {...activity} /></span>
-      <span className="hidden tablet:flex"><DateCell {...activity} /></span>
-      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
-      <span className="min-w-0 flex-1 basis-full tablet:basis-[10rem]">
-        <span className="block text-strong">{activity.title}</span>
-        <span className="block text-small text-ink-soft">{capital(forWhom(activity))}, {terms?.places ? `${placed(activity).length} de ${terms.places} plazas` : `van ${placed(activity).length}`}{waiting > 0 && `, ${waiting} en espera`}</span>
+    <li className="relative flex items-center gap-3 py-3 pr-3 pl-4 transition-state hover:bg-muted compact:gap-4 compact:py-2">
+      <DateLeaf {...activity} />
+      <span className="flex min-w-0 flex-1 flex-col gap-1 tablet:flex-row tablet:items-center tablet:gap-4">
+        <span className="flex min-w-0 flex-1 flex-col gap-1 compact:gap-0">
+          <Link href={`/actividades/${activity.id}`} className="text-strong after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-focus">{activity.title}</Link>
+          <span className="text-small text-ink-soft">{capital(forWhom(activity))}, {terms?.places ? `${placed(activity).length} de ${terms.places} plazas` : `van ${placed(activity).length}`}{waiting > 0 && `, ${waiting} en espera`}</span>
+        </span>
+        {state && <span className="tablet:w-40"><StatusText {...state} /></span>}
       </span>
-      <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        {state && <StatusChip {...state} />}
-        <Button asChild size="sm" variant={toDo === "Abrir" ? "ghost" : "quiet"}><Link href={`/actividades/${activity.id}`} aria-label={`${toDo}: ${activity.title}`}>{toDo}</Link></Button>
-      </span>
-      </span>
+      <ChevronRight aria-hidden="true" strokeWidth={1.75} className="size-icon-md shrink-0 text-ink-soft compact:size-icon-sm" />
     </li>
   );
 }

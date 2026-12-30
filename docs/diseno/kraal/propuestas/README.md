@@ -1,6 +1,6 @@
 # Actividades en la web del kraal
 
-**Aprobado por el usuario el 30 de diciembre de 2026**, con las personas y las actividades en el móvil como la lista del Censo (S421). Paquete [12](../../../paquetes/12-calendario-y-actividades.md). De un vistazo: [conjunto-actividades.png](conjunto-actividades.png). La app de familias, en su [tanda 4](../../app/propuestas/README.md#tanda-4-35-a-38-calendario-y-actividades).
+**Pendiente de aprobar solo el móvil.** El 30 de diciembre de 2026 el usuario aprobó las pantallas a falta de dos arreglos: las personas, que son ya la lista del Censo (S421), y los botones, que ocupaban media tarjeta. No lo programes hasta que los vea. Paquete [12](../../../paquetes/12-calendario-y-actividades.md). De un vistazo: [conjunto-actividades.png](conjunto-actividades.png). La app de familias, en su [tanda 4](../../app/propuestas/README.md#tanda-4-35-a-38-calendario-y-actividades).
 
 Está montado con los componentes reales de `web/kraal` y datos inventados. Los bocetos de `fuente/` no son código de la web: sirven para decidir. Capturas en [pantallas/](pantallas/), en `claro`, `oscuro` y `movil`.
 
@@ -24,7 +24,9 @@ Está montado con los componentes reales de `web/kraal` y datos inventados. Los 
 - **Crear y editar:** al lado se ve cómo lo verá la familia. Lo que ya no se puede cambiar deja de ser un campo.
 - **Cambiar algo firmado** avisa antes de guardar de cuántas firmas dejan de valer, y el botón pasa a «Guardar y pedir las firmas».
 - **Un scouter** ve a su sección, no gestiona, y su acción principal es «Inscribir» (S406). Los totales son de toda la actividad y se dice.
-- **Inicio:** las cuatro próximas con inscripción, cada una con su acción.
+- **Inicio:** las cuatro próximas con inscripción. Se toca la fila entera y lo que falta se lee en ella: sin botones. Al abrirla, lo primero es resolverlo.
+- **Sin botones con marco dentro de una tarjeta o una fila.** «Editar» y «Cambiar plazas» son el pie de los datos de la actividad; «Ofrecer plaza», texto al final de la fila. Se ven ligeros y se siguen tocando en 48 px. Cancelar va aparte, al final.
+- **Los datos de la actividad**, uno por línea y con su nombre a la izquierda. Las plazas no se repiten: están en las cifras.
 - El bloque morado con la fecha es el único de la pantalla. Se suma a los sitios que admite la [guía](../../guia-web-kraal.md).
 
 ## Datos que faltan en el contrato
