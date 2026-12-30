@@ -231,9 +231,7 @@ export const esES = {
 
   "review.continue": "Seguir",
 
-  "sections.all": "A todas las secciones",
-  "sections.some": "Solo a algunas",
-  "sections.title": "Secciones",
+  "sections.all": "Todas las secciones",
 
   "requests.area": "Tipo de solicitud",
   "requests.areas": "Tipos de solicitud",

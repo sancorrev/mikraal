@@ -21,10 +21,10 @@ test("asking for a review: sections, day, message, what the family gets, and who
   await open(page, "educandos");
   await page.getByRole("link", { name: "Pedir que revisen sus datos" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Pedir que revisen sus datos" })).toBeVisible();
-  await page.getByRole("button", { name: "Solo a algunas" }).click();
+  await page.getByRole("checkbox", { name: "Todas las secciones" }).click();
   await ask(page).click();
   await expect(page.locator("main").getByRole("alert")).toHaveText("Marca al menos una sección.");
-  await expect(page.getByRole("checkbox", { name: "Tropa" })).toBeFocused();
+  await expect(page.getByRole("checkbox", { name: "Todas las secciones" })).toBeFocused();
   await page.getByRole("checkbox", { name: "Tropa" }).click();
   await ask(page).click();
   await expect(page.locator("main").getByRole("alert")).toHaveText("Pon el último día para responder.");

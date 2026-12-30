@@ -42,7 +42,7 @@ function WhatPanel({ draft, onChange, missingIn, managesFor, published }: Activi
         <FixedKind activity={published} />
       ) : (
         <>
-          <ChoiceField
+          <SelectField
             label={t("activities.form.type")}
             help={isCouncil ? t("activities.form.type.council") : undefined}
             options={TYPES.map((id) => ({ id, label: t(`activities.type.${id}`) }))}

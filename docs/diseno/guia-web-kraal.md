@@ -104,7 +104,8 @@ Cada persona ve los destinos que su cargo permite.
   - **Interruptor** (`FilterToggle`) para lo que es sí o no: «Documentación pendiente 4». Encendido lleva además una marca.
   - **El tipo de solicitud** es igual por fuera, pero sus opciones son enlaces a las otras bandejas. Va el primero, separado por una línea.
   - Si solo hay una opción, no sale nada.
-  - Los botones a la vista (`AnswerChips`) son solo para contestar en un formulario, con dos o tres respuestas.
+  - Los botones a la vista (`AnswerChips`) son solo para contestar en un formulario, con dos o tres respuestas. Con más, un desplegable (`SelectField`).
+  - **A qué secciones va algo** (`SectionsField`): una casilla por sección y, delante, «Todas las secciones» (S427).
 - **Aviso:** una franja con su icono, su texto y, al final, un botón pequeño.
 - **Datos de salud:** nunca en tablas, bandejas ni buscadores. Solo en la ficha, tras abrir el bloque, con el aviso de que la consulta queda registrada.
 

@@ -338,9 +338,29 @@ test.describe("writing them", () => {
     await expect(main(page).getByRole("link", { name: "Editar" })).toBeVisible();
   });
 
+  test("the sections: one by one or all at once, and never both things", async ({ page }) => {
+    await open(page, "actividad-nueva");
+    const section = (name: string) => main(page).getByRole("checkbox", { name, exact: true });
+    const each = ["Castores", "Manada", "Tropa", "Clan"].map(section);
+    const all = section("Todas las secciones");
+    await expect(all).not.toBeChecked();
+    await section("Tropa").click();
+    await expect(all).toHaveAttribute("aria-checked", "mixed");
+    await all.click();
+    for (const one of [all, ...each]) await expect(one).toBeChecked();
+    await section("Clan").click();
+    await expect(all).toHaveAttribute("aria-checked", "mixed");
+    await expect(section("Manada")).toBeChecked();
+    await expect(section("Clan")).not.toBeChecked();
+    await section("Clan").click();
+    await expect(all).toBeChecked();
+    await all.click();
+    for (const one of [all, ...each]) await expect(one).not.toBeChecked();
+  });
+
   test("a meeting asks for no sign-ups, and a council shows the families nothing", async ({ page }) => {
     await open(page, "actividad-nueva");
-    const choose = (name: string) => main(page).getByText(name, { exact: true }).first().click();
+    const choose = (name: string) => field(page, "Tipo").selectOption({ label: name });
     await choose("Reunión");
     await expect(main(page).getByRole("checkbox", { name: /tienen que inscribirse/ })).not.toBeChecked();
     await choose("Consejo");

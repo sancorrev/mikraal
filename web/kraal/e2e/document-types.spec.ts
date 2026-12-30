@@ -49,7 +49,7 @@ test("creating one to deliver: what is missing, no secretary for what is medical
   await chip(page, "Médico").click();
   await expect(page.getByLabel("Quién lo revisa").locator("option")).toHaveText(["Coordinación de su sección", "Coordinación de grupo"]);
   await expect(page.getByText("La secretaría no puede ver documentos médicos.")).toBeVisible();
-  await chip(page, "Solo a algunas").click();
+  await page.getByRole("checkbox", { name: "Todas las secciones" }).click();
   await create.click();
   await expect(alert(page)).toHaveText("Marca al menos una sección.");
   await page.getByRole("checkbox", { name: "Tropa" }).click();

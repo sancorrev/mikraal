@@ -2,9 +2,7 @@
 
 import { useId } from "react";
 import type { Choice } from "@/lib/choices";
-import type { ChosenSections } from "@/lib/sections";
-import { toggled } from "@/lib/selection";
-import { AnswerChips } from "./AnswerChips";
+import { withSection, type ChosenSections } from "@/lib/sections";
 import { CheckboxRow } from "./CheckboxRow";
 import { Missing } from "./Missing";
 import { useTexts } from "./Texts";
@@ -19,39 +17,35 @@ interface SectionsFieldProps extends ChosenSections {
   onChange: (part: Partial<ChosenSections>) => void;
 }
 
-/** Whom something is for: the whole group, or some of its sections. */
+/** Whom something is for: one box for each section, and one that gathers them all. */
 export function SectionsField({ label, sections, isForAll, sectionIds, missing, canBeForAll = true, onChange }: SectionsFieldProps) {
   const t = useTexts();
   const id = useId();
+  const invalid = { isInvalid: missing !== undefined, describedBy: missing && `${id}-missing` };
+  const everyId = sections.map((section) => section.id);
   return (
-    <div data-field="sections" className="flex flex-col gap-3 compact:gap-2">
-      <p className="text-strong">{label}</p>
+    <fieldset data-field="sections" className="min-w-0">
+      <legend className="text-strong">{label}</legend>
       {canBeForAll && (
-        <AnswerChips
-          label={label}
-          options={[{ id: "all", label: t("sections.all") }, { id: "some", label: t("sections.some") }]}
-          value={isForAll ? "all" : "some"}
-          onChange={(value) => onChange({ isForAll: value === "all" })}
+        <CheckboxRow
+          label={t("sections.all")}
+          isChecked={isForAll || (sectionIds.size > 0 && "indeterminate")}
+          {...invalid}
+          onChange={(isAll) => onChange({ isForAll: isAll, sectionIds: new Set() })}
         />
       )}
-      {!isForAll && (
-        <fieldset className="min-w-0">
-          <legend className="text-label text-ink-soft">{t("sections.title")}</legend>
-          <div className="grid compact:grid-cols-[repeat(auto-fill,minmax(min(10rem,100%),1fr))] compact:gap-x-4">
-            {sections.map((section) => (
-              <CheckboxRow
-                key={section.id}
-                label={section.name}
-                isChecked={sectionIds.has(section.id)}
-                isInvalid={missing !== undefined}
-                describedBy={missing && `${id}-missing`}
-                onChange={() => onChange({ sectionIds: toggled(sectionIds, section.id) })}
-              />
-            ))}
-          </div>
-        </fieldset>
-      )}
+      <div className="grid compact:grid-cols-[repeat(auto-fill,minmax(min(10rem,100%),1fr))] compact:gap-x-4">
+        {sections.map((section) => (
+          <CheckboxRow
+            key={section.id}
+            label={section.name}
+            isChecked={isForAll || sectionIds.has(section.id)}
+            {...invalid}
+            onChange={() => onChange(withSection({ isForAll, sectionIds }, section.id, everyId, canBeForAll))}
+          />
+        ))}
+      </div>
       <Missing id={`${id}-missing`} text={missing} />
-    </div>
+    </fieldset>
   );
 }

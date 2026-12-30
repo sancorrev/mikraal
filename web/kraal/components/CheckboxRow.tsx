@@ -5,7 +5,8 @@ import { Checkbox } from "./ui/checkbox";
 
 interface CheckboxRowProps {
   label: string;
-  isChecked: boolean;
+  /** `indeterminate`: some of what it gathers. */
+  isChecked: boolean | "indeterminate";
   onChange: (isChecked: boolean) => void;
   isInvalid?: boolean;
   describedBy?: string;
@@ -26,7 +27,7 @@ export function CheckboxRow({ label, isChecked, onChange, isInvalid, describedBy
         onCheckedChange={(checked) => onChange(checked === true)}
         className="shrink-0"
       />
-      <label htmlFor={id} className="flex min-h-control grow cursor-pointer items-center py-2 pr-3 pl-1 wrap-anywhere">
+      <label htmlFor={id} className="flex min-h-control grow cursor-pointer items-center py-2 pr-3 pl-1 wrap-anywhere compact:py-1">
         {label}
       </label>
     </div>
