@@ -18,13 +18,13 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 10 | Renovación de ronda | Terminado (en tres partes) | `feat(10): planificar la ronda y abrir la renovación (parte 1 de 3)`, `feat(10): renovación de la familia y seguimiento (parte 2 de 3)` y `feat(10): baja, paso de ronda y carga (parte 3 de 3)` |
 | 11 | Avisos, tablón y notificaciones | Terminado (en tres partes) | `feat(11): avisos de sección, cola de notificaciones y dispositivos (parte 1 de 3)`, `feat(11): notificaciones automáticas, preferencias y purga (parte 2 de 3)` y `feat(11): tablón, adjuntos y cuenta de correo del grupo (parte 3 de 3)` |
 | 12 | Calendario y actividades | Terminado (en dos partes) | `feat(12): actividades, calendario e inscripciones (parte 1 de 2)` y `feat(12): avisos, recordatorios y pendientes de las actividades (parte 2 de 2)` |
-| 13–14 | | Sin empezar | |
+| 13 | Pagos por transferencia | Terminado | `feat(13): transfer payments, proofs, receipts, fees, payment plans and refunds (backend)` |
+| 14 | Derechos sobre los datos y baja | Sin empezar | |
 
-**Para continuar:** el **paquete 13 (pagos por transferencia)**. Las inscripciones ya publican `activities.signup-accepted.v1`
-con el precio y `activities.signup-cancelled.v1` con el motivo, y una actividad con precio queda incompleta hasta que se pague.
+**Para continuar:** las pantallas del 13 (primero el diseño, con visto bueno) y después el **paquete 14 (derechos sobre los datos y baja)**.
 
 Lee este fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y
-`docs/paquetes/13-pagos.md`; después `make up && make seed && make test && make bruno`. La siguiente parada obligatoria es tras el 14.
+`docs/paquetes/14-derechos-rgpd.md`; después `make up && make seed && make test && make bruno`. La siguiente parada obligatoria es tras el 14.
 
 **Entorno de la nube (22 dic 2026):** Maven Central respondió 429 a Gradle. Se usó, solo en la máquina de la sesión y
 fuera del repositorio, un `~/.gradle/init.d/mirror.gradle` que antepone el espejo de Google
@@ -42,6 +42,59 @@ está en un solo sitio, `DocumentData.Item.needed()`, que usan también las noti
 El aviso ya se descartaba antes al salir si no hacía falta. Lo que fallaba era el registro de la petición, y lo que decía la web.
 
 Pruebas: `DocumentsTest` (a varios, permisos, fuga y sin sesión) y Bruno `kraal/05-documents/74` a `79`.
+
+## 13 · Pagos por transferencia (30 dic 2026, hecho)
+
+Solo el servidor. Las pantallas de la app y de la web se diseñan con el aspecto actual y se aprueban antes de programarlas.
+
+| Parte | Qué |
+|---|---|
+| 1 | Cuenta del grupo, pagos con su referencia, justificantes, verificar y rechazar, recibos y pago individual |
+| 2 | Pago de una actividad con precio, qué pasa si cambia o se cancela, y devoluciones |
+| 3 | Cuotas por plazos, descuento por hermanos, plan de quien entra, fuera de plazo, avisos, pendientes y resumen |
+
+**Dónde está.** Módulo `treasury`: `PaymentBook` (todos los pasos de un pago), `PaymentStateMachine`, `FamilyPaymentsJdbc`,
+`PaymentManagementJdbc`, `ProofFiles`, `Receipts`, `TreasurySettingsJdbc`, `FeesJdbc`, `FeeBook`, `FeeCalculator`, `PaymentPlansJdbc`,
+`ActivityPayments` y `MemberFees` (consumidores de eventos) y `OverdueTask`. `treasury` consulta a `activities` (`ActivityCharges`) y a
+`groups` (`BillableMembers`); `activities` solo escucha sus eventos (`SettledSignups`). Decisiones S428 a S440.
+
+**Contrato:** `treasury.yaml`, 28 operaciones nuevas entre familia y kraal. **Migraciones:** `V2` de `treasury` y `V9` de `activities`.
+**Eventos:** diez de `treasury` (en el glosario). **Permiso:** `manage_payments`. **Menú del kraal:** destino `payments`; mientras no
+tenga pantalla, la web no lo enseña.
+
+| Criterio | Prueba |
+|---|---|
+| Copiar el concepto da la referencia, sin espacios | El servidor la da sin espacios: `PaymentReferenceTest`. Copiarla es de la app |
+| Una inscripción recién admitida no muestra pagos hasta confirmar el plan | `whoever_comes_in_sees_nothing_until_the_treasury_confirms_their_plan` |
+| Un hermano nuevo recalcula solo los plazos futuros | `a_new_sibling_lowers_what_is_still_to_come_and_nothing_else` |
+| Los plazos suman exactamente el total | `the_parts_always_add_up_to_the_total`, `a_fee_in_parts_is_asked_of_its_section_with_the_discount` |
+| Veinte verificaciones a la vez, recibos sin repetir ni huecos | `twenty_at_once_do_not_repeat_nor_skip_a_receipt` |
+| Recibir dos veces `inscripcion-aceptada` crea un solo pago | `signing_up_asks_for_the_price_once_and_paying_it_completes_the_signup` |
+| Sin derecho de pagar no se ven importes ni justificantes | `only_whoever_can_pay_sees_it_and_only_their_own_proof` |
+| Cancelar una actividad pagada no borra el pago | `cancelling_the_activity_leaves_each_payment_where_it_should`; Bruno `journeys/09-paid-activity` |
+| Cambiar la cuenta: entrar otra vez, avisar y auditar | `changing_the_account_asks_to_sign_in_again_tells_everyone_and_is_audited`; Bruno `kraal/20-payments`, con el proveedor de verdad |
+| Fuera de plazo, en la hora del grupo y una vez | `it_is_overdue_by_the_groups_clock_and_told_once_but_not_if_the_proof_was_sent` |
+| Fuga, permisos y sin sesión | `nothing_of_a_group_is_seen_from_another`, `an_event_of_another_group_changes_nothing`, `only_the_treasury_and_the_group_coordination_handle_the_money`; Bruno, en las tres carpetas |
+
+**Lo que encontró Bruno y no las pruebas:** se podía aceptar un justificante ya rechazado si había otro en revisión, y una actividad con
+precio y sin fecha límite no llegaba a pedir el pago. Corregidos, cada uno con su prueba.
+
+**Resultados del cierre (30 dic 2026).** Batería completa del backend: 774 pruebas, 0 fallos y 0 saltadas. Webs: 533 pruebas (49 comunes, 187 de la
+app y 297 del kraal) y comprobación de tipos en verde. `make bruno` dos veces seguidas en verde (1801 peticiones y 4299 comprobaciones en
+cada pasada) y `make bruno-coverage`: 218 de 218 operaciones con petición.
+
+**Pendiente (nada escondido en el código)**
+
+- **Pantallas:** app (pagos, justificante y recibo) y web (pagos, revisión, cuotas, planes y cuenta).
+- La familia todavía no ve si se le devolvió el dinero (S440).
+- Para añadir o cambiar la cuenta, la web del kraal tiene que mandar a entrar otra vez y volver.
+- Pago parcial, avisar a la tesorería de cada justificante y recibos en otros idiomas: no se construyen ahora (S430, S432, S439).
+
+**Qué revisar con más cuidado**
+
+- S428: que la secretaría no vea los pagos.
+- S433: que perdonar el pago deje la inscripción completa.
+- S437: el descuento baja con un hermano nuevo y no sube si uno se va.
 
 ## 12 · Calendario y actividades (30 dic 2026, hecho)
 

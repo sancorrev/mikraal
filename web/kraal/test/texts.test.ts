@@ -14,7 +14,7 @@ describe("texts", () => {
   });
   it("shows an area it does not know with a general name", () => {
     expect(areaKey("waitlist")).toBe("area.waitlist");
-    expect(areaKey("payments")).toBe("area.other");
+    expect(areaKey("from-a-newer-server")).toBe("area.other");
   });
   it("takes the first language of the browser that mikraal has", () => {
     expect(preferredLocale("ca-ES-valencia,es;q=0.8")).toBe("ca-ES-valencia");
