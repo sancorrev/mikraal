@@ -11,12 +11,16 @@ import { useLocale, useT } from "@/components/Locale";
 import { Button, ButtonLink, Icon, Notice } from "@/components/ui";
 import { AttemptIds } from "@/lib/activities/attempt";
 import { activitiesApi } from "@/lib/activities/client";
-import { asksOf, candidates, isLive, kindAndWho, memberState, namesOf, sentence, type Sentences } from "@/lib/activities/describe";
+import { asksOf, candidates, isLive, kindAndWho, memberState, namesOf, price, sentence, type Sentences } from "@/lib/activities/describe";
 import { shortWeekday, span } from "@/lib/activities/days";
 import { whyNot } from "@/lib/activities/errors";
 import { answerPlace, CALENDAR, CALENDAR_MONTH, cancelPlace, signUpPlace } from "@/lib/activities/places";
 import type { ActivityMember, FamilyActivity } from "@/lib/activities/types";
 import { dayMonth, weekdayDate } from "@/lib/dates";
+import { useActivityPayments } from "@/components/inside/payments/useActivityPayments";
+import { activityPaymentState, type ActivityPayments } from "@/lib/payments/describe";
+import { paymentPlace, PAYMENTS } from "@/lib/payments/places";
+import type { FamilyPayment } from "@/lib/payments/types";
 import { eitherOf, joinNames } from "@/lib/people";
 import Link from "next/link";
 import a from "@/components/inside/activities/activities.module.css";
@@ -33,6 +37,7 @@ export function ActivityDetail({ id }: { id: string }) {
   const loaded = useLoaded(id, () => activitiesApi.view(id), { watch: true });
   const { data } = loaded;
   const wait = useJoinAtOnce(id, loaded.reload);
+  const payments = useActivityPayments(id, data);
   if (data && wait.joined) {
     return <Done as="waiting" activity={data} people={[wait.joined]} button={t("activity.see")} onButton={wait.close} />;
   }
@@ -44,7 +49,7 @@ export function ActivityDetail({ id }: { id: string }) {
       </main>
     );
   }
-  return <Shown activity={data} at={loaded.at} error={loaded.error} busy={loaded.loading} wait={wait} />;
+  return <Shown activity={data} at={loaded.at} error={loaded.error} busy={loaded.loading} wait={wait} payments={payments} />;
 }
 
 /** With one person who can wait, one press is enough: nothing is signed and nothing has to be chosen. */
@@ -80,10 +85,10 @@ function useJoinAtOnce(id: string, reload: () => void) {
   return { joined, sending, problem, join, close };
 }
 
-function Shown(props: { activity: FamilyActivity; at?: string; error?: unknown; busy: boolean; wait: ReturnType<typeof useJoinAtOnce> }) {
+function Shown(props: { activity: FamilyActivity; at?: string; error?: unknown; busy: boolean; wait: ReturnType<typeof useJoinAtOnce>; payments: ActivityPayments }) {
   const t = useT();
   const locale = useLocale();
-  const { activity } = props;
+  const { activity, payments } = props;
   const { signUp } = activity;
   const cancelled = activity.status === "cancelled";
   const facts = useFacts(activity, { organizer: true });
@@ -105,7 +110,7 @@ function Shown(props: { activity: FamilyActivity; at?: string; error?: unknown; 
       )}
     </dl>
   );
-  const family = showFamily && <Family activity={activity} others={signUp?.open ? others : []} />;
+  const family = showFamily && <Family activity={activity} others={signUp?.open ? others : []} payments={payments} />;
   // Who is going, or who can decide it, is what the person came for.
   const familyFirst = someone;
   const closed = missed.length > 0 && <Closed activity={activity} missed={missed} />;
@@ -138,7 +143,7 @@ function Shown(props: { activity: FamilyActivity; at?: string; error?: unknown; 
         {!cancelled && activity.description && <Section title={t("activity.what")}><p className={a.said}>{activity.description}</p></Section>}
         {!cancelled && activity.whatToBring && <Section title={t("activity.bring")}><p className={a.said}>{activity.whatToBring}</p></Section>}
       </div>
-      <Foot activity={activity} candidates={can} wait={props.wait} />
+      <Foot activity={activity} candidates={can} wait={props.wait} toPay={payments.toPay} />
     </main>
   );
 }
@@ -148,7 +153,7 @@ function Datum({ label, value }: { label: string; value: string }) {
 }
 
 /** Each one of mine, with what can be undone beside their name. */
-function Family({ activity, others }: { activity: FamilyActivity; others: readonly ActivityMember[] }) {
+function Family({ activity, others, payments }: { activity: FamilyActivity; others: readonly ActivityMember[]; payments: ActivityPayments }) {
   const t = useT();
   const locale = useLocale();
   const { members } = activity;
@@ -159,6 +164,7 @@ function Family({ activity, others }: { activity: FamilyActivity; others: readon
       <ul className={[a.people, members.some((m) => m.signup?.status === "accepted") ? a.withPlace : ""].join(" ")}>
         {members.map((m) => {
           const state = memberState(t, locale, m, activity);
+          const paying = m.signup?.status === "accepted" ? activityPaymentState(t, locale, payments, m.id) : undefined;
           const name = m.isMe ? t("home.me") : m.name;
           return (
             <li key={m.id} className={[a.person, m.signup?.status === "accepted" ? a.going : ""].join(" ")}>
@@ -166,6 +172,7 @@ function Family({ activity, others }: { activity: FamilyActivity; others: readon
               <span className={a.text}>
                 <span className={a.title}>{name}</span>
                 <span className={a.soft}>{state.icon && <Icon name={state.icon} size={18} />}<span>{state.text}</span></span>
+                {paying && <span className={a.soft}><Icon name={paying.icon} size={18} /><span>{paying.text}</span></span>}
               </span>
               <Undo activity={activity} member={m} />
             </li>
@@ -228,19 +235,22 @@ function Closed({ activity, missed }: { activity: FamilyActivity; missed: readon
 }
 
 /** The one thing to do. What waits for a signature goes first, and then whoever is not signed up. */
-function Foot({ activity, candidates: can, wait }: { activity: FamilyActivity; candidates: ActivityMember[]; wait: ReturnType<typeof useJoinAtOnce> }) {
+function Foot({ activity, candidates: can, wait, toPay }: { activity: FamilyActivity; candidates: ActivityMember[]; wait: ReturnType<typeof useJoinAtOnce>; toPay: readonly FamilyPayment[] }) {
   const t = useT();
   const locale = useLocale();
   const { id, signUp, members } = activity;
   const asks = activity.status !== "cancelled" && members.some(asksOf);
-  const kind = asks ? "quiet" : "primary";
+  // Only what waits for a transfer: one that needs another proof is not paid again, and says so beside its name.
+  const due = toPay.filter((p) => p.status === "pending");
+  const second = asks || due.length > 0;
+  const kind = second ? "quiet" : "primary";
   let signingUp: ReactNode;
   if (can.length > 0 && signUp?.full) {
     if (!signUp.waitlist) signingUp = undefined;
-    else if (can.length > 1) signingUp = <ButtonLink href={signUpPlace(id)} kind={kind} arrow={!asks} center={asks}>{t("activity.joinWaitlist")}</ButtonLink>;
+    else if (can.length > 1) signingUp = <ButtonLink href={signUpPlace(id)} kind={kind} arrow={!second} center={second}>{t("activity.joinWaitlist")}</ButtonLink>;
     else {
       signingUp = (
-        <Button kind={kind} arrow={!asks} center={asks} aria-busy={wait.sending} onClick={() => void wait.join(can[0]!)}>
+        <Button kind={kind} arrow={!second} center={second} aria-busy={wait.sending} onClick={() => void wait.join(can[0]!)}>
           {wait.sending ? t("common.busy") : t(can[0]!.isMe ? "activity.joinWaitlistMe" : "activity.joinWaitlist")}
         </Button>
       );
@@ -248,13 +258,18 @@ function Foot({ activity, candidates: can, wait }: { activity: FamilyActivity; c
   } else if (can.length > 0) {
     // With everybody still to decide, the names are on the next screen.
     const all = can.length > 1 && can.length === members.filter((m) => m.called).length;
-    signingUp = <ButtonLink href={signUpPlace(id)} kind={kind} arrow={!asks} center={asks}>{all ? t("activity.signUp") : sentence(t, locale, SIGN_UP, can)}</ButtonLink>;
+    signingUp = <ButtonLink href={signUpPlace(id)} kind={kind} arrow={!second} center={second}>{all ? t("activity.signUp") : sentence(t, locale, SIGN_UP, can)}</ButtonLink>;
   }
-  if (!asks && !signingUp) return wait.problem ? <div className={a.foot}><Notice>{t(wait.problem)}</Notice></div> : null;
+  if (!second && !signingUp) return wait.problem ? <div className={a.foot}><Notice>{t(wait.problem)}</Notice></div> : null;
   return (
     <div className={a.foot}>
       {wait.problem && <Notice>{t(wait.problem)}</Notice>}
       {asks && <ButtonLink href={answerPlace(id)} arrow>{t("home.readAndSign")}</ButtonLink>}
+      {due.length > 0 && (
+        <ButtonLink href={due.length === 1 ? paymentPlace(due[0]!.id) : PAYMENTS} kind={asks ? "quiet" : "primary"} arrow={!asks} center={asks}>
+          {t("payment.pay", { amount: price(locale, due.reduce((sum, p) => sum + p.amountCents, 0)) })}
+        </ButtonLink>
+      )}
       {signingUp}
     </div>
   );

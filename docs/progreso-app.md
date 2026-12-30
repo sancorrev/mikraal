@@ -13,7 +13,8 @@ Lo lleva quien ejecuta [docs/prompts/app-entrada.md](prompts/app-entrada.md). Si
 | 7 | Dentro, parte 2: 20 a 23 y la ficha propia | Hecho y aprobado el 29 dic 2026 |
 | 8 | Dentro, parte 3: 27 a 31 (salud, cambios de datos y revisar los datos) | Hecho y aprobado el 29 dic 2026 (S314) |
 | 9 | Renovación (32), avisos, tablón y notificaciones (33 y 34) | Hecho, con visto bueno. Falta probar una notificación de verdad |
-| 10 | Calendario y actividades (35 a 38) | Hecho el 30 dic 2026, con el diseño ya aprobado. Falta la web del kraal para poder publicarlo |
+| 10 | Calendario y actividades (35 a 38) | Hecho el 30 dic 2026, con el diseño ya aprobado. La web del kraal, también |
+| 11 | Pagos (39 a 42) | Hecho el 30 dic 2026, con el diseño ya aprobado |
 
 ## Cómo se arranca
 
@@ -476,6 +477,31 @@ a dos hijos en menos de un minuto. El pago llega con el paquete 13.
 backend real, 4 nuevas. Además, 187 pruebas de funciones sueltas en la app y 48 en lo común. La pasada contra el backend destapó que
 las actividades canceladas llenaban «Lo próximo»: corregido, y repetidas después las del inicio y las actividades, no la batería
 entera. Ha cambiado una captura anterior, `23-elegir-grupo-letra-200`: el nombre del grupo cabe ahora en una línea.
+
+## Dentro de la app, parte 6 (30 dic 2026)
+
+Pantallas 39 a 42, con datos del backend. Lo decidido está en [decisiones-abiertas.md](decisiones-abiertas.md): S428 a S442.
+
+**Dónde está cada cosa**
+
+- `app/(inside)/pagos`: la lista, un pago (`[id]`), añadir el justificante y enviado. `app/(inside)/inicio/PaymentsIn.tsx`: «Pagos» en el inicio.
+- `lib/payments`: el cliente, qué se dice de cada pago y qué hacer con cada error. `components/inside/payments`: sus piezas.
+- En `/simulador`, «Familia» tiene las situaciones nuevas que empiezan por «Pagos».
+
+**Cómo se comporta**
+
+- Los datos de la cuenta solo se piden al abrir un pago por pagar. Si ha cambiado, se avisa antes de enseñarlos (S431).
+- El justificante no se guarda en el móvil: si se sale antes de enviarlo, hay que elegirlo otra vez.
+- Si se pierde la respuesta, volver a pulsar envía lo mismo y no crea otro justificante.
+- Desde una actividad con precio se va directamente a su pago.
+
+**Falta en el contrato:** que un pago se ha devuelto (S440).
+
+**Sin comprobar:** Safari, lectores de pantalla y móviles reales; y elegir una foto o un PDF desde un móvil de verdad.
+
+**Resultados (30 dic 2026, Chromium):** 1210 pruebas con datos de mentira, 95 de ellas nuevas (75 son capturas), pasadas en dos tandas; 203 de funciones
+sueltas en la app y 49 en lo común; y 2 nuevas contra el backend real: un pago desde el inicio hasta su recibo, con un justificante
+devuelto por el camino, y una actividad con precio.
 
 ## Pendiente o sin comprobar
 

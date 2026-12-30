@@ -59,8 +59,9 @@
 .sentTop { min-height: 430px; padding-bottom: 44px; }
 .sentText { display: flex; flex-direction: column; gap: 12px; margin-top: auto; }
 .sentText > p:last-child { font-weight: 500; }
+.sentText .long { font-size: min(calc(1.625rem + 26px), 15vw); }
 .sentSheet { gap: 20px; padding-bottom: 12px; }
-.sentFoot { margin-top: auto; padding: 16px var(--espacio-margen) max(28px, calc(env(safe-area-inset-bottom) + 8px)); }
+.sentFoot { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding: 16px var(--espacio-margen) max(28px, calc(env(safe-area-inset-bottom) + 8px)); }
 /* A signature goes after its text, never fixed: package 06 asks for it. */
 .afterText { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding: 8px var(--espacio-margen) max(28px, calc(env(safe-area-inset-bottom) + 8px)); }
 .reading { display: flex; flex-direction: column; gap: 14px; font: 400 1.125rem/1.75rem var(--font-inter), system-ui, sans-serif; white-space: pre-line; overflow-wrap: break-word; }

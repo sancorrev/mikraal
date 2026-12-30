@@ -340,7 +340,7 @@ Para repetir solo estas capturas: `node fuente/capturar.cjs pantallas 390 16 2 "
 
 # Tanda 5 (39 a 42): pagos
 
-**Pendiente de tu aprobación.** Paquete [13](../../../paquetes/13-pagos.md). De un vistazo: [conjunto-5-pagos.png](conjunto-5-pagos.png). La tesorería va aparte, en [kraal/propuestas](../../kraal/propuestas/README.md#pagos-en-la-web-del-kraal).
+**Aprobada y programada el 30 de diciembre de 2026.** Lo que cambia al programarla, en S442. Paquete [13](../../../paquetes/13-pagos.md). De un vistazo: [conjunto-5-pagos.png](conjunto-5-pagos.png). La tesorería va aparte, en [kraal/propuestas](../../kraal/propuestas/README.md#pagos-en-la-web-del-kraal).
 
 | # | Pantalla | Imágenes |
 |---|---|---|

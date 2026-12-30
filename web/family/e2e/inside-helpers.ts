@@ -132,3 +132,10 @@ export const writtenDown = (page: Page) =>
     }
     return [JSON.stringify({ ...localStorage }), JSON.stringify({ ...sessionStorage }), JSON.stringify(databases), ...cached, location.href, document.title, JSON.stringify(history.state), document.cookie].join("\n");
   });
+
+/** 39 to 42: the payments of lib/fake/family. */
+export const PAYMENT = { nora: id(801), mario: id(802), outing: id(803), scarf: id(804), enrolNora: id(805) };
+export const paymentAt = (payment: string, rest = "") => `/pagos/${payment}${rest}`;
+/** What the treasury, or the other person of the family, does with a payment meanwhile. */
+export const treasuryDoes = (page: Page, payment: { id: string; reject?: string; verify?: boolean; sentByOther?: boolean }) => call(page, "POST", "/v1/dev/family", { payment });
+export const chooseProof = (page: Page, file: { name: string; mimeType: string; buffer: Buffer }) => page.getByTestId("files").setInputFiles(file);

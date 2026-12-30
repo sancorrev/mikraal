@@ -58,12 +58,13 @@ export function Highlighted({ text, value, placeholder }: { text: string; value:
   return <>{before}<strong className={s.highlighted}>{value}</strong>{after}</>;
 }
 
-/** A row that leads somewhere: with a grey background if it is the person's turn, without it if it is the group's. */
-export function Row(props: { href: string; lead?: ReactNode; title: ReactNode; detail?: ReactNode; plain?: boolean }) {
+/** A row that leads somewhere: with a grey background if it is the person's turn, without it if it is the group's. `over`, a line above its title. */
+export function Row(props: { href: string; lead?: ReactNode; over?: ReactNode; title: ReactNode; detail?: ReactNode; plain?: boolean; className?: string }) {
   return (
-    <Link href={props.href} className={[s.row, props.plain ? s.rowPlain : ""].join(" ")}>
+    <Link href={props.href} className={[s.row, props.plain ? s.rowPlain : "", props.className ?? ""].join(" ")}>
       {props.lead}
       <span className={s.grow}>
+        {props.over && <span className={s.rowDetail}>{props.over}</span>}
         <span className={s.rowTitle}>{props.title}</span>
         {props.detail && <span className={s.rowDetail}>{props.detail}</span>}
       </span>

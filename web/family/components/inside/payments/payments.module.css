@@ -1,0 +1,67 @@
+/* 39 to 42. Measures from docs/diseno/app/propuestas/fuente/propuestas.css. */
+
+/* How much: the biggest thing on its screen, that still fits with four figures and big text. */
+.figure { font-size: min(4rem, 20vw); line-height: .95; font-variant-numeric: tabular-nums; }
+.total { display: flex; flex-direction: column; gap: 6px; }
+.heading { display: flex; flex-direction: column; gap: 10px; }
+.amount {
+  flex: none; font: 700 1.375rem/1.5rem var(--font-bricolage), sans-serif; font-variation-settings: "opsz" var(--texto-titular-opsz);
+  letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.closer { gap: 6px; }
+.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.roundName { color: var(--color-tinta-suave); font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.roundName:focus { outline: none; }
+.start { align-self: flex-start; }
+
+/* The home's way in. */
+.balance { min-height: 96px; padding-left: 20px; }
+
+/* What is copied to the bank, on a single paper. The reference is what cannot go wrong. */
+.slip { list-style: none; margin: 0; padding: 0; border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control); overflow: hidden; background: var(--color-gris); }
+.slip li { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 20px; }
+.slip li > div { flex: 1 1 auto; min-width: 0; }
+.slip small { display: block; color: var(--color-tinta-suave); font: 500 0.875rem/1.25rem var(--font-inter), system-ui, sans-serif; }
+.slip b { display: block; font-weight: 600; font-variant-numeric: tabular-nums; text-wrap: balance; overflow-wrap: anywhere; user-select: all; }
+.slip .reference { padding-block: 18px; background: var(--color-lila); }
+.reference small { color: var(--color-tinta); }
+.reference b { letter-spacing: 0; font-weight: 700; }
+.copy {
+  width: 52px; height: 52px; flex: none; display: flex; align-items: center; justify-content: center; border: 0; cursor: pointer;
+  border-radius: var(--radio-control); background: var(--color-blanco); color: var(--color-tinta); transition: background 120ms, color 120ms;
+}
+.copied { background: var(--color-morado); color: var(--color-blanco); }
+
+.breakdownBlock { display: flex; flex-direction: column; gap: 8px; }
+.breakdown { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.breakdown > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; }
+.small { font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.breakdown dt { color: var(--color-tinta-suave); overflow-wrap: break-word; }
+.breakdown dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* 41 · The two ways of giving it. */
+.ways { display: flex; flex-direction: column; gap: 12px; }
+.way {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 28px; width: 100%; min-height: 150px; padding: 20px 24px; border: 0; cursor: pointer;
+  text-align: left; border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control); background: var(--color-gris); color: var(--color-tinta); transition: transform 120ms;
+}
+.way:active { transform: scale(.97); }
+.way small { display: block; margin-top: 4px; font: 500 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.chosen { position: relative; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.paper {
+  display: flex; align-items: center; justify-content: center; aspect-ratio: 342 / 250; overflow: hidden; border-radius: var(--radio-tarjeta); background: var(--color-lila); color: var(--color-tinta);
+}
+.paper img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.remove { position: absolute; right: 8px; top: 8px; }
+.chosen figcaption { font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; overflow-wrap: anywhere; }
+
+@container app (max-width: 17em) {
+  .slip li { flex-wrap: wrap; }
+  .slip li > div { flex-basis: 60%; }
+  .payment { flex-wrap: wrap; }
+  .payment > :first-child { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .way, .copy { transition: none; }
+  .way:active { transform: none; }
+}

@@ -3,6 +3,7 @@ import type {
 } from "../../activities/types";
 import type { HomeMember, HomePendingItem } from "../../home/types";
 import { Problem } from "../server";
+import { askToPay, stopAsking } from "./payments";
 import { digest } from "./signatures";
 import { activeChildren, myName, personWith, worldOf } from "./state";
 import type { FakeActivity, FakeChild, FakeSignup, World } from "./worlds";
@@ -171,7 +172,10 @@ export function signUp(sessionId: string | undefined, id: string, body: Record<s
     }
     const free = freeOf(a);
     if (isFull(a) || (free !== undefined && free < items.length)) throw new Problem(409, "activity-full");
-    for (const item of items) a.signups.push({ ...item, status: "accepted", authorization: "signed" });
+    for (const item of items) {
+      a.signups.push({ ...item, status: "accepted", authorization: "signed" });
+      askToPay(w, a, item.memberId);
+    }
   }
   return { signups: items.map((i) => signupOf(w, a, a.signups.find((s) => s.id === i.id)!, true)) };
 }
@@ -207,6 +211,7 @@ export function authorize(sessionId: string | undefined, id: string, body: Recor
     if (s.status === "expired") throw new Problem(409, "activity-offer-expired");
     if (s.status !== "place-offered" && s.status !== "authorization-pending" && s.authorization !== "to-sign-again") throw new Problem(409, "activity-signup-not-open");
     checkText(sessionId, a, s.memberId, body);
+    if (s.status !== "accepted") askToPay(w, a, s.memberId);
     Object.assign(s, { status: "accepted", authorization: "signed", signatureId: body.id });
   }
   return signupOf(w, a, s, true);
@@ -217,6 +222,7 @@ export function cancel(sessionId: string | undefined, id: string): Signup {
   if (LIVE.includes(s.status)) {
     if (started(w, a)) throw new Problem(409, "activity-signup-closed");
     s.status = s.status === "authorization-pending" ? "declined" : "cancelled";
+    stopAsking(w, a.id, s.memberId);
   }
   return signupOf(w, a, s, true);
 }

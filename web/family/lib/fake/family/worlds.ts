@@ -1,3 +1,4 @@
+import type { FamilyPayment, PaymentAccount, PaymentDetail, PaymentProof } from "../../payments/types";
 import type { ActivityDates, ActivityType, SignupAuthorization, SignupStatus } from "../../activities/types";
 import type { Right } from "../../children/types";
 import type { Address, DataChange } from "../../data-changes/types";
@@ -101,6 +102,12 @@ export interface FakeSignup {
   signatureId?: string;
 }
 
+/** A payment of package 13, with the round it is of. */
+export interface FakePayment extends Omit<FamilyPayment, "member" | "overdue" | "sentAt">, Pick<PaymentDetail, "reference" | "baseCents" | "siblingDiscountCents" | "proofs" | "receipt"> {
+  memberId: string;
+  round: { id: string; name: string };
+}
+
 export interface World {
   groups: { id: string; name: string }[];
   activeGroupId?: string;
@@ -123,6 +130,11 @@ export interface World {
   notices: FakeNotice[];
   announcements: FakeAnnouncement[];
   activities: FakeActivity[];
+  payments: FakePayment[];
+  /** Where the group wants to be paid, if it has said so. */
+  groupAccount?: PaymentAccount;
+  /** Proofs on their way, only their size: the bytes are not kept. */
+  proofUploads: Map<string, { paymentId: string; size: number; stored: boolean }>;
   /** When the link to have the calendar elsewhere was made, if there is one. */
   calendarLink?: string;
   /** What the invented phone lets do, and what the person answers when it asks (34). */
@@ -242,12 +254,13 @@ const PREFERENCES: Preference[] = TOPICS.map((type) => ({ type, push: true, emai
 const CHOSEN = PREFERENCES.map((p) => (p.type === "reminders" ? { ...p, push: false, email: false } : p.type === "membership" ? { ...p, push: false } : p));
 const noticesByPush = PREFERENCES.map((p) => (p.type === "notices" ? { ...p, email: false } : p));
 const empty = (): World => ({
-  groups: [], children: [], types: [], requests: [], signatures: [], texts: {}, dataChanges: {}, health: {}, healthOpened: new Set(), updatePeriods: [], notices: [], announcements: [], activities: [], invitations: [], closedInvitations: { ...CLOSED_INVITATIONS }, failing: [], today: "2026-11-16", uploads: new Map(),
+  groups: [], children: [], types: [], requests: [], signatures: [], texts: {}, dataChanges: {}, health: {}, healthOpened: new Set(), updatePeriods: [], notices: [], announcements: [], activities: [], payments: [], proofUploads: new Map(), invitations: [], closedInvitations: { ...CLOSED_INVITATIONS }, failing: [], today: "2026-11-16", uploads: new Map(),
   phone: "no-key", phoneAnswer: "allowed", devices: new Set(), preferences: PREFERENCES.map((p) => ({ ...p })),
 });
 const inBrezo = (changes: Partial<World>): World => ({
   ...empty(),
   groups: [{ id: BREZO.id, name: BREZO.name }],
+  groupAccount: { ...ACCOUNT },
   children: structuredClone(CHILDREN),
   types: TYPE_LIST,
   texts: structuredClone(TEXTS),
@@ -436,6 +449,40 @@ const active = (activities: FakeActivity[], changes: Partial<World> = {}) =>
 const withOuting = (changes: Partial<FakeActivity>, world: Partial<World> = {}) => active(planned().map((a) => (a.id === ACTIVITIES.outing ? outing(changes) : a)), world);
 const withRoute = (signups: FakeSignup[]) => active(planned().map((a) => (a.id === ACTIVITIES.route ? route(signups) : a)));
 
+/** The examples of 39 to 42. */
+export const PAYMENT = { nora: id(801), mario: id(802), outing: id(803), scarf: id(804), enrolNora: id(805), enrolMario: id(806), past: id(807) };
+const [THIS_ROUND, LAST_ROUND] = [{ id: id(821), name: "2026–27" }, { id: id(822), name: "2025–26" }];
+const ACCOUNT: PaymentAccount = { id: id(831), holder: "Grupo Scout Brezo 214", iban: "ES9121000418450200051332", since: "2025-09-01T10:00:00Z", changed: false };
+const payment = (p: Pick<FakePayment, "id" | "memberId" | "title" | "amountCents" | "dueDate" | "reference"> & Partial<FakePayment>): FakePayment => ({
+  kind: "fee", status: "pending", baseCents: p.amountCents, siblingDiscountCents: 0, proofs: [], round: THIS_ROUND, ...p,
+});
+const feeOf = (memberId: string, changes: Partial<FakePayment> = {}) => payment({
+  id: memberId === MARIO ? PAYMENT.mario : PAYMENT.nora, memberId, title: "Cuota de ronda", instalment: { position: 1, of: 3 }, amountCents: 5400, baseCents: 6000, siblingDiscountCents: 600,
+  dueDate: "2026-11-15", reference: memberId === MARIO ? "CUT26-9KD-2WX" : "CUT26-LHC-7QD", ...changes,
+});
+const outingOf = (memberId: string, changes: Partial<FakePayment> = {}) => payment({
+  id: PAYMENT.outing, memberId, kind: "activity", activityId: ACTIVITIES.outing, title: "Acampada de otoño", amountCents: 1800, dueDate: "2026-11-10", reference: "ACA26-M3W-8R5", ...changes,
+});
+const proofSent = (n: number, changes: Partial<PaymentProof> = {}): PaymentProof => ({ id: id(840 + n), status: "sent", sentAt: "2026-11-03T18:20:00Z", sentByMe: true, ...changes });
+const scarf = (changes: Partial<PaymentProof> = {}) => payment({
+  id: PAYMENT.scarf, memberId: MARIO, kind: "individual", title: "Fular de la sección", amountCents: 900, dueDate: "2026-11-20", reference: "FUL26-4TN-6HB", status: "in-review", proofs: [proofSent(1, changes)],
+});
+const paid = (paymentId: string, memberId: string, title: string, amountCents: number, day: string, number: string, round = THIS_ROUND) => payment({
+  id: paymentId, memberId, title, amountCents, dueDate: day, reference: "MAT26-7PQ-3ZC", status: "paid", paidAt: `${day}T16:00:00Z`, receipt: { number, issuedAt: `${day}T16:00:00Z` }, round,
+});
+const settled = () => [
+  paid(PAYMENT.enrolNora, NORA, "Matrícula", 2500, "2026-10-14", "2026-0007"),
+  paid(PAYMENT.enrolMario, MARIO, "Matrícula", 2500, "2026-10-14", "2026-0008"),
+  paid(PAYMENT.past, NORA, "Cuota de ronda", 15000, "2025-11-12", "2025-0031", LAST_ROUND),
+];
+const REPEAT = "No se ve la fecha de la transferencia. ¿Puedes mandarlo en PDF?";
+/** With a place in the outing, so that its payment has where to come from. */
+const paying = (payments: FakePayment[], changes: Partial<World> = {}) =>
+  active(planned().filter((a) => a.id !== ACTIVITIES.route && a.id !== ACTIVITIES.planetarium && a.id !== ACTIVITIES.christmas).map((a) => (a.id === ACTIVITIES.outing ? outing({ signups: [signup(NORA)] }) : a)), {
+    payments, ...changes,
+  });
+const allToPay = () => [outingOf(NORA), feeOf(NORA), feeOf(MARIO), scarf(), ...settled()];
+
 const WORLDS: Record<FamilyName, () => World> = {
   "sin-grupo": empty,
   familia: usual,
@@ -545,6 +592,20 @@ const WORLDS: Record<FamilyName, () => World> = {
     activities: [outing({ sections: [HOLDER.section] }), { ...route([signup(SOFIA, "place-offered", "to-sign")], 19), sections: [HOLDER.section] }, ...planned().filter((a) => a.id === ACTIVITIES.assembly)],
   }),
   "actividades-titular-con-hijos": () => active([outing({ sections: undefined })], { holder: structuredClone(HOLDER) }),
+  pagos: () => paying(allToPay()),
+  "pagos-atencion": () =>
+    paying([
+      feeOf(NORA, { dueDate: "2026-11-01" }),
+      outingOf(NORA, { status: "rejected", proofs: [proofSent(2, { status: "rejected", familyMessage: REPEAT })] }),
+      feeOf(MARIO), ...settled(),
+    ]),
+  "pagos-al-dia": () => paying([scarf(), ...settled()]),
+  "pagos-cuenta-cambiada": () => paying(allToPay(), { groupAccount: { ...ACCOUNT, id: id(832), iban: "ES7921000813610123456789", since: "2026-11-02T10:00:00Z", changed: true } }),
+  "pagos-sin-cuenta": () => paying(allToPay(), { groupAccount: undefined }),
+  // Sergio sent the proof of the scarf.
+  "pagos-de-otra-persona": () => paying([feeOf(NORA), scarf({ sentByMe: false }), ...settled()]),
+  "pagos-sin-permiso": () => paying(allToPay(), { children: CHILDREN.map((c) => ({ ...c, myRights: SERGIO_RIGHTS })) }),
+  "pagos-titular": () => ({ ...WORLDS.titular(), today: DAY_OF_NOTICES, payments: [feeOf(SOFIA, { baseCents: 5400, siblingDiscountCents: 0 })], groupAccount: { ...ACCOUNT } }),
   invitacion: () => ({ ...empty(), invitations: [invitation(901, BREZO, CHILDREN)] }),
   "invitacion-titular": () => ({
     ...empty(),

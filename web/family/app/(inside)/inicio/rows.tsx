@@ -3,7 +3,9 @@
 import { Row, RowIcon, Initial, Section, Title } from "@/components/inside/pieces";
 import { useLocale, useT } from "@/components/Locale";
 import { ButtonLink } from "@/components/ui";
-import { weekdayDate } from "@/lib/dates";
+import { price } from "@/lib/activities/describe";
+import { dayOfMonth } from "@/lib/activities/days";
+import { dayMonth, weekdayDate } from "@/lib/dates";
 import { capital } from "@/lib/health/describe";
 import { shortName } from "@/lib/groups/names";
 import { inReviewPlace, inReviewTitle, isRecordChange, pendingPlace, pendingText } from "@/lib/home/describe";
@@ -21,8 +23,12 @@ function useNames() {
     joinNames(locale, members.flatMap((m) => (m.isMe ? [t("home.you")] : m.name ? [m.name] : [])));
 }
 
+/** How much each payment is, once known: the home itself never says it. */
+export type Amounts = ReadonlyMap<string, number>;
+const UNKNOWN: Amounts = new Map();
+
 /** An application is told by whose it is and in which group; anything else, by its own name. */
-function usePendingWords(item: HomePendingItem) {
+function usePendingWords(item: HomePendingItem, amounts: Amounts) {
   const t = useT();
   const locale = useLocale();
   const names = useNames()(item.members);
@@ -30,17 +36,32 @@ function usePendingWords(item: HomePendingItem) {
   const deadline = item.deadline && t(item.overdue ? "home.overdue" : "home.until", { date: weekdayDate(locale, item.deadline) });
   const isPlace = item.target.screen === "enrollment";
   const group = isPlace && item.reference ? shortName(item.reference.name) : "";
+  const cents = item.kind === "payment-to-send" ? amounts.get(item.target.referenceId ?? "") : undefined;
+  if (cents !== undefined) {
+    const amount = price(locale, cents);
+    const inTime = item.deadline && !item.overdue;
+    return {
+      who: names,
+      title: item.reference?.name ?? t(words.title),
+      detail: inTime ? t("home.toPayUntil", { amount, date: dayOfMonth(locale, item.deadline!) }) : [t("home.toPayAmount", { amount }), deadline].filter(Boolean).join(" · "),
+      short: inTime ? t("home.toPayShort", { amount, date: dayMonth(locale, item.deadline!) }) : [amount, deadline].filter(Boolean).join(" · "),
+      button: t("payment.pay", { amount }),
+    };
+  }
+  const detail = [words.detail && t(words.detail), deadline].filter(Boolean).join(" · ");
   return {
     who: isPlace ? group : names,
     title: isPlace ? (names ? t("home.placeFor", { name: names }) : t(words.title)) : (item.reference?.name ?? t(words.title)),
-    detail: [words.detail && t(words.detail), deadline].filter(Boolean).join(" · "),
+    detail,
+    /** In a row, beside whose it is. */
+    short: detail,
     button: t(words.button),
   };
 }
 
 /** The first thing to do: big, and with the only button of the purple part. */
-export function FeaturedPending({ item }: { item: HomePendingItem }) {
-  const { who, title, detail, button } = usePendingWords(item);
+export function FeaturedPending({ item, amounts = UNKNOWN }: { item: HomePendingItem; amounts?: Amounts }) {
+  const { who, title, detail, button } = usePendingWords(item, amounts);
   return (
     <section className={s.featured}>
       <div className={s.featuredText}>
@@ -53,15 +74,15 @@ export function FeaturedPending({ item }: { item: HomePendingItem }) {
   );
 }
 
-export function PendingRow({ item }: { item: HomePendingItem }) {
-  const { who, title, detail } = usePendingWords(item);
+export function PendingRow({ item, amounts = UNKNOWN }: { item: HomePendingItem; amounts?: Amounts }) {
+  const { who, title, short } = usePendingWords(item, amounts);
   return (
     <li>
       <Row
         href={pendingPlace(item)}
         lead={<Initial>{(item.members.length > 1 ? String(item.members.length) : who.charAt(0)) || "·"}</Initial>}
         title={title}
-        detail={[who, detail].filter(Boolean).join(" · ")}
+        detail={[who, short].filter(Boolean).join(" · ")}
       />
     </li>
   );

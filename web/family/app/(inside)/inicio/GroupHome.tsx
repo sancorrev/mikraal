@@ -16,6 +16,7 @@ import { areaName } from "@/lib/home/describe";
 import type { FamilyHome } from "@/lib/home/types";
 import { FeaturedPending, Hands, PendingRow, Pinned } from "./rows";
 import { type LoadedNext, Next, useNext } from "./Next";
+import { amountsOf, type LoadedPayments, PaymentsIn, usePayments } from "./PaymentsIn";
 import { useLocalDraft } from "./useLocalDraft";
 import u from "@/components/inside/inside.module.css";
 import s from "./home.module.css";
@@ -37,6 +38,7 @@ export function GroupHome({ group }: { group: InsideGroup }) {
   const [person, setPerson] = useState<string>();
   const home = useLoaded(person ?? ALL, () => homeApi.view(person), { watch: true });
   const next = useNext(person);
+  const payments = usePayments(person);
   const { data } = home;
   const { know } = useUnread();
   const board = data && !data.selectedMemberId ? data.board : undefined;
@@ -59,7 +61,7 @@ export function GroupHome({ group }: { group: InsideGroup }) {
   }
   return (
     <WithBar busy={home.loading}>
-      <Loaded group={group} home={data} person={person} onPerson={setPerson} loading={home.loading} at={home.at} error={home.error} reload={home.reload} next={next} />
+      <Loaded group={group} home={data} person={person} onPerson={setPerson} loading={home.loading} at={home.at} error={home.error} reload={home.reload} next={next} payments={payments} />
     </WithBar>
   );
 }
@@ -75,6 +77,7 @@ function Loaded(props: {
   error?: unknown;
   reload: () => void;
   next: LoadedNext;
+  payments: LoadedPayments;
 }) {
   const { home, person } = props;
   const t = useT();
@@ -83,6 +86,7 @@ function Loaded(props: {
   const [all, setAll] = useState(false);
   const rest = useRef<HTMLUListElement>(null);
   const { items, total } = home.pending;
+  const amounts = amountsOf(props.payments, person);
   const [first, ...others] = items;
   const shown = all || items.length <= FEW ? others : others.slice(0, FEW - 1);
   const draft = useLocalDraft(account.id, home);
@@ -133,7 +137,7 @@ function Loaded(props: {
             <p className={s.strong} role="status">{count}</p>
           </div>
           {selector}
-          <FeaturedPending item={first} />
+          <FeaturedPending item={first} amounts={amounts} />
         </Zone>
       ) : (
         <Zone closed className={s.upToDate}>
@@ -151,7 +155,7 @@ function Loaded(props: {
         {others.length > 0 && (
           <Section title={t("home.more")}>
             <ul ref={rest} className={u.rows}>
-              {shown.map((item) => <PendingRow key={`${item.kind}-${item.reference?.id ?? item.target.referenceId}-${item.target.memberIds.join()}`} item={item} />)}
+              {shown.map((item) => <PendingRow key={`${item.kind}-${item.reference?.id ?? item.target.referenceId}-${item.target.memberIds.join()}`} item={item} amounts={amounts} />)}
             </ul>
             {shown.length < others.length && <Button kind="quiet" onClick={showAll}>{t("home.seeAll", { count: total })}</Button>}
           </Section>
@@ -160,6 +164,7 @@ function Loaded(props: {
         <Next of={props.next} person={person} known={home.unavailable.includes("activities")} />
         {home.board && <Pinned board={home.board} />}
         <Hands items={home.inGroupHands} />
+        <PaymentsIn of={props.payments} person={person} known={home.unavailable.includes("payments")} />
       </div>
     </>
   );

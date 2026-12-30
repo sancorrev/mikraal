@@ -87,6 +87,7 @@ export function Answer({ id }: { id: string }) {
         activity={activity}
         people={done.people}
         button={done.next || t("calendar.see")}
+        goesOn={Boolean(done.next)}
         onButton={() => {
           setNotice(undefined);
           setDone(undefined);

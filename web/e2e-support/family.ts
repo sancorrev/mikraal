@@ -140,3 +140,23 @@ export const waitFor = async (family: Family, child: Child, activityId: string) 
 /** How a child's sign-up is, as the family sees it. */
 export const signupSeenBy = async (family: Family, activityId: string) =>
   (await family.ask<{ status: string; members: { signup?: { status: string; authorization?: string } }[] }>(`/v1/family/activities/${activityId}`));
+
+/** The mother of a family sends a photo of her transfer. */
+export async function sendProof({ session }: Family, paymentId: string) {
+  const id = uuidv7();
+  const proofs = `${BACKEND}/v1/family/payments/${paymentId}/proofs`;
+  const upload = await call<{ uploadUrl: string; headers: Record<string, string> }>("POST", proofs, session, { id, name: "transfer.png", mimeType: "image/png", size: PICTURE.length });
+  const stored = await fetch(upload.uploadUrl, { method: "PUT", headers: upload.headers, body: PICTURE });
+  if (!stored.ok) throw new Error(`The file store: ${stored.status}`);
+  await call("POST", `${proofs}/${id}/send`, session);
+}
+
+const toPay = async (family: Family) =>
+  (await family.ask<{ toPay: { id: string; title: string; amountCents: number }[] }>("/v1/family/payments")).toPay;
+/** What the family still has to pay, by name. */
+export const toPaySeenBy = async (family: Family) => (await toPay(family)).map(({ title, amountCents }) => [title, amountCents]);
+export async function paymentCalled(family: Family, title: string): Promise<string> {
+  const found = (await toPay(family)).find((payment) => payment.title === title);
+  if (!found) throw new Error(`The family has nothing to pay called ${title}`);
+  return found.id;
+}

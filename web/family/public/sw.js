@@ -50,7 +50,7 @@ self.addEventListener("fetch", (event) => {
 // Push. The server sends generic texts, with no names nor what it is about, and they are shown as they come.
 // From what else it brings, only a known screen and ids are used: never an address.
 const OPEN = "/abrir";
-const SCREENS = ["home", "notice", "announcement", "enrollment", "child", "document", "signature", "update-period", "renewal", "activity"];
+const SCREENS = ["home", "notice", "announcement", "enrollment", "child", "document", "signature", "update-period", "renewal", "activity", "payments", "payment"];
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 // Where nobody is halfway through writing something, so that window can be used to open another screen.
 const RESTING = ["/", "/inicio", "/avisos", "/familia"];

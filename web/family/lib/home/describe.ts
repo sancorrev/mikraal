@@ -3,6 +3,7 @@ import { answerPlace } from "../activities/places";
 import { STEPS } from "../enrollment/steps";
 import { ME } from "../me/types";
 import { announcementPlace } from "../notices/places";
+import { paymentPlace } from "../payments/places";
 import { RENEWAL } from "../renewal/places";
 import type { HomeInReview, HomePendingItem, HomeTarget } from "./types";
 
@@ -30,6 +31,8 @@ const PENDING: Record<string, RowText> = {
   "activity-place-offered": { title: "home.kind.activity", detail: "activity.offered", button: "home.seePlace" },
   "activity-to-sign": { title: "home.kind.activity", detail: "activity.toSign", button: "home.readAndSign" },
   "activity-to-sign-again": { title: "home.kind.activity", detail: "activity.toSignAgain", button: "home.readAndSign" },
+  "payment-to-send": { title: "home.kind.payment", detail: "home.toPay", button: "home.pay" },
+  "payment-rejected": { title: "home.kind.payment", detail: "home.anotherProof", button: "home.open" },
   "enrollment-draft": { title: "home.kind.enrollment", detail: "home.halfDone", button: "application.resume" },
 };
 const UNKNOWN: RowText = { title: "home.kind.unknown", detail: "home.unknown", button: "home.open" };
@@ -39,6 +42,7 @@ export const pendingText = (item: Pick<HomePendingItem, "kind">) => PENDING[item
 const IN_REVIEW: Record<string, MessageKey> = {
   "document-in-review": "home.kind.document",
   "enrollment-in-review": "home.kind.enrollment",
+  "payment-in-review": "home.kind.payment",
 };
 export const inReviewTitle = (item: Pick<HomeInReview, "kind">): MessageKey => IN_REVIEW[item.kind] ?? "home.kind.unknown";
 
@@ -56,6 +60,7 @@ const AREAS: Record<string, MessageKey> = {
   board: "home.area.board",
   invitations: "home.area.invitations",
   activities: "home.area.activities",
+  payments: "home.area.payments",
 };
 export const areaName = (key: string): MessageKey => AREAS[key] ?? "home.area.other";
 
@@ -76,6 +81,7 @@ function placeOf(target: HomeTarget, document: (memberId: string, typeId: string
   if (screen === "renewal") return RENEWAL;
   if (screen === "health" && first) return `/familia/${target.forMe ? ME : first}/salud`;
   if (screen === "activity" && referenceId) return answerPlace(referenceId);
+  if (screen === "payment" && referenceId) return paymentPlace(referenceId);
   if (screen === "announcement" && referenceId) return announcementPlace(referenceId);
   return "/inicio";
 }

@@ -333,6 +333,20 @@ export async function publishOuting(title: string, signUp: { places?: number; pr
   };
 }
 
+const ELENA = "elena.soto@example.com";
+const payments = (id: string, rest = "") => `${BACKEND}/v1/kraal/payments/${id}${rest}`;
+/** A payment asked of one member, and what the treasury answers to its proofs. Cancelling it is only for what is not paid. */
+export async function askForPayment(memberId: string, title: string, amountCents: number) {
+  const id = uuidv7();
+  await call("POST", `${BACKEND}/v1/kraal/payments`, await staff(ELENA), { id, memberId, title, amountCents, dueDate: inDays(20) });
+  const proof = async () => (await call<{ proofs: { id: string; status: string }[] }>("GET", payments(id), await staff(ELENA))).proofs.find((p) => p.status === "sent")!.id;
+  return {
+    id,
+    askForAnotherProof: async (familyMessage: string) => call("POST", payments(id, "/reject"), await staff(ELENA), { proofId: await proof(), familyMessage }),
+    verify: async () => call("POST", payments(id, "/verify"), await staff(ELENA), { proofId: await proof() }),
+  };
+}
+
 /** The group's coordination stops asking for a document, by its name. What a test creates is not left asking the seed's families. */
 export async function archiveType(name: string) {
   const marta = await staff(BREZO.coordinator);

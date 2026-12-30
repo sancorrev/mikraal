@@ -114,7 +114,13 @@ export function startUpload(sessionId: string | undefined, body: Record<string, 
 
 /** The file store: only whether it arrived. */
 export function store(sessionId: string | undefined, fileId: string, size: number) {
-  const upload = worldOf(sessionId).uploads.get(fileId);
+  const w = worldOf(sessionId);
+  const proof = w.proofUploads.get(fileId);
+  if (proof && size === proof.size) {
+    proof.stored = true;
+    return;
+  }
+  const upload = w.uploads.get(fileId);
   if (!upload || size !== upload.file.size) throw new Problem(403, "link-expired");
   upload.stored = true;
 }
