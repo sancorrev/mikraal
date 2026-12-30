@@ -157,6 +157,11 @@ renovadas.
 - `offeredDestinations` (`lib/workspace/offers.ts`) decide quién tiene «Inicio». El resto va a su primer destino, como antes.
 - Faltan los eventos (12) y las cuotas (13). Su propuesta sigue en `/galeria/inicio`.
 
+## Actividades (paquete 12): diseñado, pendiente de aprobar (30 de diciembre de 2026)
+
+Sin programar. Los bocetos usan los componentes reales y están en [diseno/kraal/propuestas](diseno/kraal/propuestas/README.md), con los datos
+que faltan en el contrato. Decisiones que esperan al usuario: S417 a S419.
+
 ## Decisiones tomadas por mi cuenta (revisables)
 
 - **shadcn/ui escrito a mano.** La red bloquea `ui.shadcn.com`, así que su herramienta no puede bajar nada. Los componentes siguen

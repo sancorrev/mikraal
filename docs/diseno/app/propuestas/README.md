@@ -279,3 +279,58 @@ Pedido por Santiago el 29 dic 2026. El estilo no cambia: manda la guía. Dos pan
 **Sin comprobar:** lector de pantalla, móviles reales, otros idiomas, los tiempos con personas, y los estados de carga y sin conexión, que no están dibujados. Los pasos de `34-iphone` y `34-denegado` están escritos sin probarlos en un teléfono: cambian según la versión y el navegador.
 
 Para repetir solo estas capturas: `node fuente/capturar.cjs pantallas 390 16 2 "^(2[7-9]|3)"`.
+
+# Tanda 4 (35 a 38): calendario y actividades
+
+**Pendiente de aprobar.** Paquete [12](../../../paquetes/12-calendario-y-actividades.md). No la programes hasta entonces. De un vistazo: [conjunto-4-calendario.png](conjunto-4-calendario.png) y [conjunto-4-inscribir.png](conjunto-4-inscribir.png). La web del kraal va aparte, en [kraal/propuestas](../../kraal/propuestas/README.md).
+
+| # | Pantalla | Imágenes |
+|---|---|---|
+| 35 | Inicio con «Lo próximo» | `35-inicio` |
+| 35 | Calendario: lista, por meses y vacío | `35-calendario`, `35-mes`, `35-vacio` |
+| 36 | Una actividad, según cómo esté | `36-actividad`, `-con-plaza`, `-completa`, `-en-espera`, `-sin-derecho`, `-cerrada`, `-reunion`, `-cancelada` |
+| 37 | Inscribir y firmar | `37-inscribir`, `37-inscribir-elegidos` |
+| 37 | Qué ha pasado | `37-hecho`, `-uno`, `-plaza`, `-kraal`, `-otra-vez`, `37-agotadas`, `37-en-espera` |
+| 37 | La familia tiene que responder | `37-plaza`, `37-en-el-momento`, `37-otra-vez` |
+| 37 | Cancelar | `37-cancelar` |
+| 38 | Llevarlo a Google, Apple u Outlook | `38-enlace`, `38-listo`, `38-activo` |
+
+## Reglas que propone
+
+- **35. Se entra desde el inicio**, por «Lo próximo» y «Ver el calendario». La barra inferior no cambia: el usuario pidió no tocarla (S418).
+- **35. Manda el día.** El número va grande a la izquierda y lo de un mismo día cuelga de él una sola vez.
+- **35. El fondo dice si te toca:** lila, espera tu respuesta; gris, puedes responder; sin fondo, solo para saberlo. Siempre con palabra.
+- **35. Por meses:** cada actividad es una hoja del mosaico bajo el día, y lo que dura varios, una banda. Al tocar un día se ve debajo.
+- **36. Arriba, qué, cuándo y para quién.** Después, lo que cambia la decisión, según el estado: tu familia, las plazas o el plazo. A quien no está convocado se le dice por qué.
+- **37. Inscribir es una sola pantalla:** quién va, el texto, el total y firmar. Nadie sale marcado. El botón va después del texto y dice por quién firmas (S419).
+- **37. Si las plazas se acaban al firmar,** no entra nadie a medias: se elige quién va y quién espera.
+- **37. Plaza ofrecida, inscripción del kraal y firmar otra vez** son la misma pantalla con otra cabecera.
+- **37. Cancelar** dice qué pasa con la plaza y con el dinero, y si se puede volver.
+- **38. El enlace se enseña una vez** y avisa de que es personal. «Abrir en mi calendario» solo sale donde el sistema lo abre (iPhone, iPad y Mac).
+- Nada dice «inscrito» ni «inscrita»: el grupo no guarda el género. Se dice «Tiene plaza».
+
+**Componentes nuevos:** día con sus actividades · mes · dato con icono · par de datos · persona con su estado y acción · cabecera de actividad · total antes de firmar.
+
+## Datos que faltan en el contrato
+
+**Dibujado, y hay que añadirlo antes de programar.** Son campos nuevos, sin romper nada:
+
+- **Calendario:** `FamilyCalendarActivity` no trae la fecha límite ni si sigue abierta («Plazo hasta el 10 nov»), y `FamilyCalendarMember` no trae la autorización («Falta firmar otra vez»).
+
+**Sin dibujar, porque no llega:**
+
+- Qué ha cambiado cuando se pide firmar otra vez. Solo se dice que ha cambiado.
+- La copia de la autorización firmada, desde la actividad.
+- Cuándo se canceló una actividad.
+- El puesto en la lista de espera y cuántas horas habrá para aceptar.
+
+**Depende del paquete 13:** pagar. Hasta entonces se dice «Quedan 36 € por pagar. El grupo te dirá cómo».
+
+## Comprobado en la tanda 4
+
+- **Tamaños:** las 28 pantallas a 390 y 360 con letra normal, y a 390 con letra al 200 %. Sin cortes y con todo lo pulsable de 48 o más.
+- **Lo ya aprobado:** las 164 capturas de 15 a 34 salen idénticas con los estilos nuevos.
+
+**Sin comprobar:** lector de pantalla, móviles reales, otros idiomas y que inscribir a dos hijos lleve menos de un minuto. Sin dibujar: carga, error y sin conexión, que usan los componentes que ya hay, y el titular («tú»). Los nombres de los menús de Google y Outlook en `38-listo` están escritos sin probarlos.
+
+Para repetir solo estas capturas: `node fuente/capturar.cjs pantallas 390 16 2 "^3[5-8]"`.

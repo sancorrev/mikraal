@@ -192,3 +192,41 @@ svg { flex: none; }
 .matriz .nota { grid-column: 1 / -1; margin-top: -10px; }
 @media (min-width: 17.01em) { .toque em { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 17em) { .matriz { grid-template-columns: 1fr; row-gap: 8px; } .matriz .canal-titulo, .matriz .esquina { display: none; } .toque { width: 100%; justify-content: flex-start; } .matriz > div:not(.esquina) { margin-top: 20px; } }
+
+/* Tanda 4 (35 a 38). Solo clases nuevas: 15 a 34 no las usan */
+.cabeza { display: flex; align-items: center; gap: 20px; }
+/* Las hojas de ../../hojas.svg, en la esquina. Sustituyen a la pluma */
+.zona > svg.hojas { position: absolute; right: 0; top: 0; pointer-events: none; fill: var(--morado-oscuro); fill-opacity: .25; }
+/* El dia es el ancla: numero grande a la izquierda y, a su lado, lo de ese dia */
+.dia { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; }
+.dia > .d { display: flex; flex-direction: column; padding-top: 12px; }
+.semana { font: 500 .9375rem/1.3125rem Inter, system-ui, sans-serif; letter-spacing: 0; color: var(--tinta-suave); }
+.cita { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-radius: var(--recta); }
+.cita .f, .cita .ayuda { display: block; }
+.cita.open, .cita.asks { padding: 14px 14px 14px 18px; }
+.cita.open { background: var(--gris); }
+.cita.asks { background: var(--lila); }
+.estado { display: flex; align-items: flex-start; gap: 8px; margin-top: 6px; font-weight: 600; font-size: .9375rem; line-height: 1.3125rem; }
+.estado .i { height: 1.3125rem !important; }
+.estado.suelto { margin-top: 0; font-weight: 400; color: var(--tinta-suave); }
+.mes-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-inline: 12px; text-align: center; }
+.mes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 4px; padding-inline: 12px; }
+.mes .letra { padding: 8px 0; text-align: center; font-weight: 600; font-size: .9375rem; color: var(--tinta-suave); }
+.mes button { min-height: 52px; min-width: 0; padding: 8px 0 6px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; border-radius: var(--recta); }
+.mes .lleno { font-weight: 700; }
+.mes .hoy { background: var(--gris); }
+.mes .hoy .n { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.mes .sigue { background: var(--lila); border-radius: 0 8px 8px 0; }
+.mes .elegido { background: var(--morado); color: var(--blanco); }
+.mes .elegido.empieza { border-radius: 8px 0 0 8px; }
+.marcas { display: flex; gap: 3px; height: 10px; }
+.marcas svg { width: 10px; height: 10px; fill: var(--morado); }
+.elegido .marcas svg { fill: var(--blanco); }
+.cita, .dia, .hijo-fila { color: var(--tinta); }
+.enlace > .i { margin-right: 8px; }
+.cartel { display: flex; align-items: center; gap: 10px; align-self: flex-start; padding: 12px 18px; border-radius: var(--recta); background: var(--morado-oscuro); font-weight: 600; }
+.datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 8px; }
+.datos > div { padding: 16px 18px; border-radius: 12px; background: var(--gris); }
+.datos dt { font-size: .9375rem; line-height: 1.3125rem; color: var(--tinta-suave); }
+.enlace-ics { padding: 14px 16px; border-radius: 8px; background: var(--blanco); font-size: .9375rem; overflow-wrap: anywhere; }
+@media (max-width: 17em) { .dia { grid-template-columns: 1fr; } .dia > .d { flex-direction: row; align-items: baseline; gap: 10px; padding-top: 0; } .hijo-fila { flex-wrap: wrap; } .hijo-fila > .crece { flex-basis: 60%; } .cita > .i:last-child { display: none; } }
