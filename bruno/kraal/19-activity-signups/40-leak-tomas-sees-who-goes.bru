@@ -1,0 +1,24 @@
+meta {
+  name: Leak: Tomás sees who goes
+  type: http
+  seq: 40
+}
+
+get {
+  url: {{url}}/v1/kraal/activities/{{trip}}/signups
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 12.
+}

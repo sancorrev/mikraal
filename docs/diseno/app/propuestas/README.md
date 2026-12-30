@@ -313,9 +313,9 @@ Para repetir solo estas capturas: `node fuente/capturar.cjs pantallas 390 16 2 "
 
 ## Datos que faltan en el contrato
 
-**Dibujado, y hay que añadirlo antes de programar.** Son campos nuevos, sin romper nada:
+**Dibujado, y ya añadido (S423):**
 
-- **Calendario:** `FamilyCalendarActivity` no trae la fecha límite ni si sigue abierta («Plazo hasta el 10 nov»), y `FamilyCalendarMember` no trae la autorización («Falta firmar otra vez»).
+- **Calendario:** la fecha límite y si sigue abierta («Plazo hasta el 10 nov»), y la autorización de cada hijo («Falta firmar otra vez»).
 
 **Sin dibujar, porque no llega:**
 

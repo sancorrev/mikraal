@@ -35,13 +35,24 @@ public interface Activities {
 
     // --- Family ---
 
-    /** @param signupStatus one of {@link ActivitySignups}, or null if they never signed up */
-    record CalendarMember(Notices.Member member, String signupStatus) {
+    /**
+     * @param canSignUp     whether the account can act for them here
+     * @param signupStatus  one of {@link ActivitySignups}, or null if they never signed up
+     * @param authorization whether it is signed, or null if there is nothing to sign
+     */
+    record CalendarMember(Notices.Member member, boolean canSignUp, String signupStatus, String authorization) {
     }
 
-    /** @param members of the account, those it is for */
+    /** @param until the last day to sign up, or null if it is until it starts */
+    record CalendarSignUp(boolean open, LocalDate until) {
+    }
+
+    /**
+     * @param signUp  null if it takes no sign-ups
+     * @param members of the account, those it is for
+     */
     record CalendarActivity(UUID id, long version, String type, String status, String title, boolean allSections,
-                            List<Notices.Section> sections, Dates dates, String place, boolean takesSignups,
+                            List<Notices.Section> sections, Dates dates, String place, CalendarSignUp signUp,
                             List<CalendarMember> members) {
     }
 
@@ -135,4 +146,15 @@ public interface Activities {
 
     /** The authorization, as the families will read it or read it now. */
     List<Wordings> wordings(UUID id);
+
+    /** What the authorization says. {@code activityId}: the one being edited, or null. */
+    record Unsaved(UUID activityId, String title, Dates dates, String place, String authorizationDetails) {
+    }
+
+    /** @param signaturesToRepeat those that count today and would not if it were saved like this */
+    record Preview(List<Wordings> texts, int signaturesToRepeat) {
+    }
+
+    /** The authorization with what is being written. Saves nothing. */
+    Preview preview(Unsaved unsaved);
 }

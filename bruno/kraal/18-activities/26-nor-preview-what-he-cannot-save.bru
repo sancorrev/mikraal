@@ -1,0 +1,28 @@
+meta {
+  name: Nor preview what he cannot save
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/authorization-preview
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  { "title": "Bruno: otra ruta (muestra)", "dates": { "startDate": "{{route_date}}", "endDate": "{{route_date}}" }, "place": "Valle Inventado" }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  Whoever prepares no activities previews none. Package 12.
+}

@@ -22,8 +22,9 @@ class ICalendarTest {
     private static String write(String title, String place, String status, Activities.Dates dates) {
         return ICalendar.write("Grupo; de prueba", new Activities.Calendar(ZoneId.of("Europe/Madrid"),
                 List.of(new Activities.CalendarActivity(ID, 3, "outing", status, title, false,
-                        List.of(new Notices.Section(ID, "Tropa Inventada", "troop")), dates, place, true,
-                        List.of(new Activities.CalendarMember(new Notices.Member(ID, "Nombre Inventado", false), "accepted"))))), NOW);
+                        List.of(new Notices.Section(ID, "Tropa Inventada", "troop")), dates, place,
+                        new Activities.CalendarSignUp(true, null),
+                        List.of(new Activities.CalendarMember(new Notices.Member(ID, "Nombre Inventado", false), true, "accepted", "signed"))))), NOW);
     }
 
     private static String unfolded(String s) {

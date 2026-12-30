@@ -52,12 +52,22 @@ class ActivityRulesTest {
 
     @Test
     void only_what_the_family_authorizes_has_to_be_signed_again() {
+        assertThat(signsAgain(content("outing", "Otra", List.of(), DATES, "Sierra", new Conditions(null, 500, 3, null, null, null)))).isFalse();
+        assertThat(signsAgain(content("outing", "Salida", List.of(), DATES, "Playa", FREE))).isTrue();
+        assertThat(signsAgain(content("outing", "Salida", List.of(), DATES, "Sierra", new Conditions(null, null, null, null, null, "Con baño"))))
+                .isTrue();
+    }
+
+    private static boolean signsAgain(Content after) {
         Content before = ActivityRules.checked(content("outing", "Salida", List.of(), DATES, "Sierra", FREE), s -> true);
-        assertThat(ActivityRules.sameAuthorized(before, ActivityRules.checked(content("outing", "Otra", List.of(), DATES, "Sierra",
-                new Conditions(null, 500, 3, null, null, null)), s -> true))).isTrue();
-        assertThat(ActivityRules.sameAuthorized(before, ActivityRules.checked(content("outing", "Salida", List.of(), DATES, "Playa", FREE),
-                s -> true))).isFalse();
-        assertThat(ActivityRules.sameAuthorized(before, ActivityRules.checked(content("outing", "Salida", List.of(), DATES, "Sierra",
-                new Conditions(null, null, null, null, null, "Con baño")), s -> true))).isFalse();
+        return !ActivityRules.sameAuthorized(ActivityRules.Authorized.of(before), ActivityRules.Authorized.of(ActivityRules.checked(after, s -> true)));
+    }
+
+    @Test
+    void what_the_authorization_says_has_the_same_limits_before_saving_it() {
+        ActivityRules.Authorized a = ActivityRules.checked(new ActivityRules.Authorized(" Salida ", DATES, " Sierra ", "  "));
+        assertThat(a).isEqualTo(new ActivityRules.Authorized("Salida", DATES, "Sierra", null));
+        assertThat(catchThrowableOfType(BusinessError.class, () -> ActivityRules.checked(new ActivityRules.Authorized(null, null, "x".repeat(201),
+                "x".repeat(2001)))).details().get("fields")).isEqualTo(List.of("title", "startDate", "endDate", "place", "authorizationDetails"));
     }
 }

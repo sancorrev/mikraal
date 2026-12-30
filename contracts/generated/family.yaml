@@ -3937,6 +3937,8 @@ components:
           type: string
         takesSignups:
           type: boolean
+        signUp:
+          $ref: "#/components/schemas/FamilyCalendarSignUp"
         members:
           type: array
           items:
@@ -3949,6 +3951,7 @@ components:
         - id
         - name
         - isMe
+        - canSignUp
       properties:
         id:
           type: string
@@ -3958,8 +3961,27 @@ components:
         isMe:
           type: boolean
           description: The account's own person (holder)
+        canSignUp:
+          type: boolean
+          description: "Whether this account can act for them here: it has the right to sign. False if the activity takes no sign-ups"
         signupStatus:
           $ref: "#/components/schemas/ActivitySignupStatus"
+        authorization:
+          $ref: "#/components/schemas/ActivitySignupAuthorization"
+    FamilyCalendarSignUp:
+      x-public: family
+      type: object
+      description: Only if it takes sign-ups. Its price and its places are in the activity.
+      required:
+        - open
+      properties:
+        open:
+          type: boolean
+          description: Whether it is still time to sign up, by the server's clock. Not whether there are places
+        until:
+          type: string
+          format: date
+          description: The last day to sign up, included. Without it, until it starts
     FamilyChangeRequest:
       x-public: family
       type: object

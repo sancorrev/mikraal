@@ -1,0 +1,28 @@
+meta {
+  name: Nor be published
+  type: http
+  seq: 55
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{route}}/publish
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "version": 5 }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq activity-cancelled
+}
+
+docs {
+  Package 12.
+}

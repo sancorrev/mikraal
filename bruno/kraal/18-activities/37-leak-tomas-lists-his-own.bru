@@ -1,0 +1,30 @@
+meta {
+  name: Leak: Tomás lists his own
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{url}}/v1/kraal/activities?from={{route_from}}&to={{route_to}}&status=published
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.managesFor.allSections: eq true
+}
+
+tests {
+  test("never Brezo's", function () {
+    expect(res.body.activities.map((a) => a.id)).to.not.include(bru.getVar("route"));
+  });
+}
+
+docs {
+  Package 12.
+}

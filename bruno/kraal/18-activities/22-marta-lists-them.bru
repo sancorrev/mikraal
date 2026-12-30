@@ -1,0 +1,32 @@
+meta {
+  name: Marta lists them
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{url}}/v1/kraal/activities?from={{route_from}}&to={{route_to}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.managesFor.allSections: eq true
+}
+
+tests {
+  test("with the route and the council of the seed", function () {
+    const ids = res.body.activities.map((a) => a.id);
+    expect(ids).to.include(bru.getVar("route"));
+    expect(ids).to.include("019af232-b302-7b02-8b22-2b3c4d5e6f02");
+  });
+}
+
+docs {
+  Package 12.
+}

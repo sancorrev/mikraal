@@ -1,0 +1,24 @@
+meta {
+  name: Irene cannot offer it
+  type: http
+  seq: 34
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{trip}}/signups/{{trip_mario}}/offer
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  Coordinator of the troop: this one is for the whole group. Package 12.
+}

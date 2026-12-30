@@ -323,7 +323,7 @@ class ActivitySignupsJdbc implements ActivitySignups {
             NoticeAudiences.PersonName p = Objects.requireNonNull(names.get(s.memberId()));
             Families.Section section = sectionOf.containsKey(s.memberId()) ? sections.get(sectionOf.get(s.memberId())) : null;
             return new Entry(s.id(), s.memberId(), p.name(), p.surnames(),
-                    section == null ? null : new Notices.Section(section.id(), section.name(), section.type()), s.status(),
+                    section(section), s.status(),
                     SignupData.authorization(s, a), SignupData.complete(s, a), s.origin(), s.createdAt(), s.offeredUntil(),
                     records.get(s.memberId()));
         }).sorted(Comparator.comparingInt(ActivitySignupsJdbc::rank)
@@ -344,6 +344,33 @@ class ActivitySignupsJdbc implements ActivitySignups {
 
     private Entry entry(UUID id, ActivityData.Row a) {
         return entries(List.of(db.tx().readOnly(() -> signups.find(id)).orElseThrow()), a).get(0);
+    }
+
+    @Override
+    public List<Candidate> candidates(UUID activityId) {
+        ActivityWorkers.Worker w = workers.me();
+        ZoneId zone = zone();
+        Set<UUID> taken = new HashSet<>();
+        ActivityData.Row a = db.tx().readOnly(() -> {
+            ActivityData.Row row = seen(w, activityId, false);
+            signups.live(activityId).forEach(s -> taken.add(s.memberId()));
+            return row;
+        });
+        if (Activities.CANCELLED.equals(a.status()) || ActivityTimes.finished(a.content().dates(), zone, clock.instant())) {
+            return List.of();
+        }
+        // Only those of the active group are in a section here: the account may be a scouter in another.
+        Map<UUID, UUID> sectionOf = groups.sectionsOf(permissions.objectsWith(w.account(), Relations.SIGN_UP_ON_THE_SPOT, "member"));
+        Set<UUID> sees = permissions.membersWith(w.account(), Relations.VIEW_IN_KRAAL, sectionOf.keySet());
+        List<UUID> members = sees.stream().filter(m -> !taken.contains(m) && a.isFor(sectionOf.get(m))).toList();
+        Map<UUID, Families.Section> sections = groups.sections(members.stream().map(sectionOf::get).distinct().toList());
+        return groups.people(members).values().stream()
+                .map(p -> new Candidate(p.personId(), p.name(), p.surnames(), section(sections.get(sectionOf.get(p.personId())))))
+                .sorted(Comparator.comparing(Candidate::surnames).thenComparing(Candidate::name).thenComparing(Candidate::memberId)).toList();
+    }
+
+    private static Notices.Section section(Families.Section s) {
+        return s == null ? null : new Notices.Section(s.id(), s.name(), s.type());
     }
 
     @Override

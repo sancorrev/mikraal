@@ -1,0 +1,25 @@
+meta {
+  name: Marta cancels the route
+  type: http
+  seq: 52
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{route}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq cancelled
+  res.body.cancelledAt: isString
+}
+
+docs {
+  Package 12.
+}

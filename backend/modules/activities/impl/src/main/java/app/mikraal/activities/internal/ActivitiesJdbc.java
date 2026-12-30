@@ -4,6 +4,7 @@ import app.mikraal.access.api.Forbidden;
 import app.mikraal.activities.api.Activities;
 import app.mikraal.activities.api.Notices;
 import app.mikraal.groups.api.ActivityAuthorizations;
+import app.mikraal.groups.api.DocumentReview;
 import app.mikraal.groups.api.Families;
 import app.mikraal.groups.api.Groups;
 import app.mikraal.groups.api.NoticeAudiences;
@@ -113,18 +114,25 @@ class ActivitiesJdbc implements Activities {
             List<ActivityData.Row> rows = data.visible(from, to, follower);
             Map<UUID, Families.Section> sections = sectionsOf(rows);
             SignupData.Current current = signups.current(rows.stream().map(ActivityData.Row::id).toList(), List.of(all.memberIds()));
-            return new Calendar(zone, rows.stream().map(a -> brief(a, sections, all, current)).toList());
+            return new Calendar(zone, rows.stream().map(a -> brief(a, sections, all, current, zone)).toList());
         });
     }
 
-    private static CalendarActivity brief(ActivityData.Row a, Map<UUID, Families.Section> sections, ActivityFollowers.Follower follower,
-                                          SignupData.Current current) {
+    private CalendarActivity brief(ActivityData.Row a, Map<UUID, Families.Section> sections, ActivityFollowers.Follower follower,
+                                   SignupData.Current current, ZoneId zone) {
         Content c = a.content();
+        CalendarSignUp signUp = c.signUp() == null ? null : new CalendarSignUp(closed(a, zone) == null, c.signUp().until());
         return new CalendarActivity(a.id(), a.version(), c.type(), a.status(), c.title(), c.allSections(), sections(a, sections), c.dates(),
-                c.place(), c.signUp() != null, follower.calledTo(a, current.signedUp(a.id())).stream().map(m -> {
+                c.place(), signUp, follower.calledTo(a, current.signedUp(a.id())).stream().map(m -> {
                     SignupData.Row s = current.of(a.id(), m.id());
-                    return new CalendarMember(member(m), s == null ? null : s.status());
+                    return new CalendarMember(member(m), signUp != null && follower.canSign().contains(m.id()), s == null ? null : s.status(),
+                            s == null ? null : SignupData.authorization(s, a));
                 }).toList());
+    }
+
+    /** Why it is no longer time to sign up for one that takes sign-ups; null if it still is. */
+    private String closed(ActivityData.Row a, ZoneId zone) {
+        return ActivityTimes.closed(a.status(), a.content().dates(), a.content().signUp().until(), zone, clock.instant());
     }
 
     /** One the family sees, and how its members are signed up. */
@@ -149,10 +157,9 @@ class ActivitiesJdbc implements Activities {
         ZoneId zone = zone();
         Map<UUID, List<String>> signers = c.signUp() == null ? Map.of() : authorizations.whoCanSign(v.called());
         NoticeAudiences.PersonName author = a.author() == null ? null : groups.people(List.of(a.author())).get(a.author());
-        SignUp signUp = c.signUp() == null ? null : new SignUp(ActivityTimes.closed(a.status(), c.dates(), c.signUp().until(), zone,
-                clock.instant()), c.signUp().until(), c.signUp().priceCents(), c.signUp().places(), v.counts().free(c),
-                !v.counts().room(c, 1), c.signUp().waitlist());
-        return new Shown(brief(a, sectionsOf(List.of(a)), follower, v.current()), c.description(), c.whatToBring(), zone, sender(author),
+        SignUp signUp = c.signUp() == null ? null : new SignUp(closed(a, zone), c.signUp().until(), c.signUp().priceCents(),
+                c.signUp().places(), v.counts().free(c), !v.counts().room(c, 1), c.signUp().waitlist());
+        return new Shown(brief(a, sectionsOf(List.of(a)), follower, v.current(), zone), c.description(), c.whatToBring(), zone, sender(author),
                 signUp, follower.members().stream().map(m -> called(m, v, zone, follower, signers)).toList());
     }
 
@@ -365,19 +372,21 @@ class ActivitiesJdbc implements Activities {
         if (after.signUp() == null) {
             return null;
         }
-        if (a.text() != null && terms(a.content()).equals(terms(after))) {
-            return a.text();
+        ActivityRules.Authorized now = ActivityRules.Authorized.of(after);
+        if (a.text() == null) {
+            return text(authorizations.publish(a.id(), terms(now), false));
         }
-        return text(authorizations.publish(a.id(), terms(after), a.text() != null && !ActivityRules.sameAuthorized(a.content(), after)));
+        ActivityRules.Authorized before = ActivityRules.Authorized.of(a.content());
+        return now.equals(before) ? a.text() : text(authorizations.publish(a.id(), terms(now), !ActivityRules.sameAuthorized(before, now)));
     }
 
     static ActivityData.Text text(ActivityAuthorizations.Version v) {
         return new ActivityData.Text(v.id(), v.number(), v.lowestValid());
     }
 
-    static ActivityAuthorizations.Terms terms(Content c) {
-        return new ActivityAuthorizations.Terms(c.title(), c.dates().startDate(), c.dates().startTime(), c.dates().endDate(),
-                c.dates().endTime(), c.place(), c.signUp().authorizationDetails());
+    static ActivityAuthorizations.Terms terms(ActivityRules.Authorized a) {
+        return new ActivityAuthorizations.Terms(a.title(), a.dates().startDate(), a.dates().startTime(), a.dates().endDate(),
+                a.dates().endTime(), a.place(), a.details());
     }
 
     private static List<String> changes(ActivityData.Row a, Content after, ActivityData.Text text) {
@@ -417,7 +426,7 @@ class ActivitiesJdbc implements Activities {
             if (!late.isEmpty()) {
                 throw ActivityRules.invalid(late);
             }
-            data.publish(id, c.signUp() == null ? null : text(authorizations.publish(id, terms(c), false)), clock.instant());
+            data.publish(id, c.signUp() == null ? null : text(authorizations.publish(id, terms(ActivityRules.Authorized.of(c)), false)), clock.instant());
             outbox.publish(Event.of("activities.activity-published.v1", Map.of("activityId", id.toString(), "type", c.type(),
                     "allSections", c.allSections(), "sectionIds", c.sectionIds().stream().map(UUID::toString).toList(),
                     "takesSignups", c.signUp() != null)));
@@ -457,7 +466,26 @@ class ActivitiesJdbc implements Activities {
         if (a.content().signUp() == null) {
             throw notFound();
         }
-        return (a.text() == null ? authorizations.preview(terms(a.content())) : authorizations.wordings(a.text().id())).stream()
-                .map(t -> new Wordings(t.language(), t.guardian(), t.adult(), t.onBehalf())).toList();
+        return wordings(a.text() == null ? authorizations.preview(terms(ActivityRules.Authorized.of(a.content())))
+                : authorizations.wordings(a.text().id()));
+    }
+
+    private static List<Wordings> wordings(List<DocumentReview.Wordings> texts) {
+        return texts.stream().map(t -> new Wordings(t.language(), t.guardian(), t.adult(), t.onBehalf())).toList();
+    }
+
+    @Override
+    public Preview preview(Unsaved u) {
+        ActivityWorkers.Worker w = workers.me();
+        if (u.activityId() == null && !w.managesAny()) {
+            throw new Forbidden();
+        }
+        ActivityRules.Authorized now = ActivityRules.checked(new ActivityRules.Authorized(u.title(), u.dates(), u.place(), u.authorizationDetails()));
+        int signatures = u.activityId() == null ? 0 : db.tx().readOnly(() -> {
+            ActivityData.Row a = managed(w, u.activityId(), false);
+            return a.text() == null || ActivityRules.sameAuthorized(ActivityRules.Authorized.of(a.content()), now) ? 0
+                    : signups.counts(a.id()).signed();
+        });
+        return new Preview(wordings(authorizations.preview(terms(now))), signatures);
     }
 }

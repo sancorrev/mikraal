@@ -1,0 +1,19 @@
+meta {
+  name: No session: whom to sign up
+  type: http
+  seq: 44
+}
+
+get {
+  url: {{url}}/v1/kraal/activities/{{trip}}/signup-candidates
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 12.
+}

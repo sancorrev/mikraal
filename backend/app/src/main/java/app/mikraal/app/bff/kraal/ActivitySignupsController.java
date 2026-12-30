@@ -16,7 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController("kraalActivitySignupsController")
 class ActivitySignupsController {
 
-    record ActivitySignupSummary(int accepted, int incomplete, int authorizationPending, int offered, int waiting, Integer freePlaces) {
+    record ActivitySignupSummary(int accepted, int incomplete, int authorizationPending, int toSign, int offered, int waiting,
+                                 Integer freePlaces) {
     }
 
     record ActivitySignupMember(UUID id, String name, String surnames) {
@@ -25,6 +26,12 @@ class ActivitySignupsController {
     record KraalActivitySignup(UUID id, ActivitySignupMember member, NoticesController.NoticeSection section, String status,
                                String authorization, boolean complete, String origin, Instant requestedAt, Instant offeredUntil,
                                String healthRecord) {
+    }
+
+    record ActivitySignupCandidate(UUID id, String name, String surnames, NoticesController.NoticeSection section) {
+    }
+
+    record ActivitySignupCandidates(List<ActivitySignupCandidate> members) {
     }
 
     record ActivityReminder(int families, Instant lastRemindedAt) {
@@ -57,6 +64,12 @@ class ActivitySignupsController {
         });
     }
 
+    @GetMapping(path = "/v1/kraal/activities/{id}/signup-candidates", produces = "application/json")
+    ActivitySignupCandidates candidates(@PathVariable UUID id) {
+        return new ActivitySignupCandidates(signups.candidates(id).stream()
+                .map(c -> new ActivitySignupCandidate(c.memberId(), c.name(), c.surnames(), NoticesController.section(c.section()))).toList());
+    }
+
     @PostMapping(path = "/v1/kraal/activities/{id}/remind", produces = "application/json")
     ActivityReminderResult remind(@PathVariable UUID id) {
         ActivityReminders.Result r = reminders.remind(id);
@@ -74,7 +87,8 @@ class ActivitySignupsController {
     }
 
     static ActivitySignupSummary summary(ActivitySignups.Summary s) {
-        return new ActivitySignupSummary(s.accepted(), s.incomplete(), s.authorizationPending(), s.offered(), s.waiting(), s.freePlaces());
+        return new ActivitySignupSummary(s.accepted(), s.incomplete(), s.authorizationPending(), s.toSign(), s.offered(), s.waiting(),
+                s.freePlaces());
     }
 
     private static KraalActivitySignup view(ActivitySignups.Entry e) {

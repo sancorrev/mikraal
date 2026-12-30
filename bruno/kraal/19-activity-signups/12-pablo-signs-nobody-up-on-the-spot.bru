@@ -1,0 +1,24 @@
+meta {
+  name: Pablo signs nobody up on the spot
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{url}}/v1/kraal/activities/{{trip}}/signup-candidates
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.members: length 0
+}
+
+docs {
+  He sees everyone, and is no scouter. Package 12.
+}

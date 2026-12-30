@@ -1,0 +1,24 @@
+meta {
+  name: Raúl does not see a draft
+  type: http
+  seq: 33
+}
+
+get {
+  url: {{url}}/v1/kraal/activities/{{section_route}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 12.
+}

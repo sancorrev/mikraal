@@ -1,0 +1,29 @@
+meta {
+  name: Lucía can no longer be chosen
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{url}}/v1/kraal/activities/{{trip}}/signup-candidates
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("not her", function () {
+    expect(res.body.members.map((m) => m.name)).to.not.include("Lucía");
+  });
+}
+
+docs {
+  She already has a sign-up. Package 12.
+}

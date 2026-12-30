@@ -31,10 +31,11 @@ Está montado con los componentes reales de `web/kraal` y datos inventados. Los 
 
 ## Datos que faltan en el contrato
 
-**Dibujado, y hay que añadirlo antes de programar.** Son datos nuevos, sin romper nada:
+**Dibujado, y ya añadido (S423):**
 
-- **Cuántas firmas faltan** en `ActivitySignupSummary`. Hoy `incomplete` mezcla firma y pago: en una actividad con precio contaría a todos hasta el paquete 13. También lo necesita un scouter, que no recibe a los de otras secciones.
-- **Ver la autorización antes de guardar.** Hoy solo se puede ver la de una actividad guardada. Si no se añade, la vista previa dirá que se actualiza al guardar.
+- **Cuántas firmas faltan:** `toSign` en `ActivitySignupSummary`, sin contar el pago. También lo recibe un scouter, que no ve a los de otras secciones.
+- **La autorización antes de guardar,** con cuántas firmas dejarían de valer. Se pide cuando hay título, fechas y lugar.
+- **A quién se puede inscribir en el momento.**
 
 **Depende del paquete 13:** la columna del pago, y «completas».
 

@@ -1,0 +1,34 @@
+meta {
+  name: Pablo sees them without their health
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{url}}/v1/kraal/activities/{{trip}}/signups
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const of = (name) => res.body.signups.find((s) => s.member.name === name);
+
+  test("not even whether there is a record", function () {
+    expect(of("Lucía")).to.not.have.property("healthRecord");
+  });
+  test("nor whom to remind: Pablo does not manage the activity", function () {
+    expect(res.body).to.not.have.property("reminder");
+  });
+}
+
+docs {
+  Package 12.
+}

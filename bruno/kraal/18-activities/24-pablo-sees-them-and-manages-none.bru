@@ -1,0 +1,32 @@
+meta {
+  name: Pablo sees them and manages none
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{url}}/v1/kraal/activities?from={{route_from}}&to={{route_to}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.managesFor.allSections: eq false
+  res.body.managesFor.sections.length: eq 0
+}
+
+tests {
+  test("none of them", function () {
+    expect(res.body.activities.length).to.be.greaterThan(0);
+    expect(res.body.activities.every((a) => !a.canManage)).to.equal(true);
+  });
+}
+
+docs {
+  The secretary. Package 12.
+}

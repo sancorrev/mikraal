@@ -1,0 +1,28 @@
+meta {
+  name: The same sign-up again
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{trip}}/signups
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+body:json {
+  { "id": "{{trip_lucia}}", "memberId": "{{id_lucia}}" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq authorization-pending
+}
+
+docs {
+  Idempotent by id. Package 12.
+}

@@ -55,7 +55,7 @@ Solo el servidor. Las pantallas de la app y de la web, y los próximos eventos e
 **Dónde está.** Módulo `activities`: `ActivitiesJdbc` (preparar, publicar, cambiar, cancelar y el calendario), `CalendarLinksJdbc`,
 `SignupData` (lecturas) y `SignupBook` (pasos de una inscripción), `ActivityNews` (qué se dice), `ActivityRelevance` (si sigue siendo
 verdad al salir y si puede esperar a la mañana), `ActivityRemindersJdbc` y `ActivitiesPendingProvider`. La firma es de `groups`
-(`ActivityAuthorizations`), llamada de forma síncrona. Decisiones S395 a S415.
+(`ActivityAuthorizations`), llamada de forma síncrona. Decisiones S395 a S415 y S423.
 
 **Contrato:** `activities.yaml` (familia: calendario, actividad, enlace, autorización, inscripción, espera y cancelar; kraal: actividades,
 inscritos, ofrecer plaza y recordar) y tres clases de pendiente nuevas en el inicio. **Migraciones:** `V6` a `V8` de `activities`.
@@ -79,7 +79,19 @@ inscritos, ofrecer plaza y recordar) y tres clases de pendiente nuevas en el ini
 | Fuga entre grupos, permisos y sin sesión | `neither_a_family_nor_nobody_nor_another_group`, `only_whoever_manages_the_activity_reminds_and_while_there_is_time`, `IsolationAndSeedTest`; Bruno, en las cuatro carpetas |
 | Los avisos no dicen qué actividad, ni dónde, ni quién | `NotificationTemplatesTest`, `a_new_activity_is_told_once_to_the_families_it_calls_without_saying_which_one`; Bruno `journeys/11-waiting-list` |
 
-**Resultados (30 dic 2026).** `make test`: 737 pruebas del backend, 0 fallos y 0 saltadas. Webs: 451 pruebas (48 comunes, 159 de la app
+**Lo que pedían las pantallas (S423, 30 dic 2026).** Solo se añade, sin cambiar nada de lo que había:
+
+| Para | Qué | Prueba |
+|---|---|---|
+| Calendario de la familia | `signUp` (si está abierto y hasta cuándo), `authorization` y `canSignUp` de cada hijo | `ActivitySignupsTest`, `ActivityFlowTest`; Bruno `family/14-activities/06` |
+| Inscritos del kraal | `toSign`: con plaza y sin firma, sin contar el pago | `ActivitySignupsTest`; Bruno `kraal/19-activity-signups` |
+| Crear y editar | `POST /v1/kraal/activities/authorization-preview`: el texto de lo que aún no se ha guardado y cuántas firmas dejarían de valer | `whoever_prepares_one_reads_the_authorization_before_saving_it`, `what_the_authorization_says_has_the_same_limits_before_saving_it`; Bruno `kraal/18-activities` |
+| Inscribir en el momento | `GET /v1/kraal/activities/{id}/signup-candidates`: a quién puede inscribir quien mira | `a_scouter_chooses_among_theirs_who_are_not_in_it_yet`; Bruno `kraal/19-activity-signups` |
+
+Con esto, `make test`: 742 pruebas del backend, 0 fallos y 0 saltadas. `make bruno` dos veces seguidas en verde (1643 peticiones, 863
+pruebas y 3126 comprobaciones en cada pasada) y `make bruno-coverage`: 190 de 190 operaciones con petición.
+
+**Resultados del cierre del servidor (30 dic 2026).** `make test`: 737 pruebas del backend, 0 fallos y 0 saltadas. Webs: 451 pruebas (48 comunes, 159 de la app
 y 244 del kraal) y comprobación de tipos en verde. `make bruno` dos veces seguidas en verde (1627 peticiones, 854 pruebas y 3095 comprobaciones en cada pasada) y `make bruno-coverage`: 187 de
 187 operaciones con petición. La primera pasada encontró cinco peticiones de `kraal/17-workspace` y una de `journeys/16-both-webs` que
 esperaban el menú del kraal sin «actividades», el destino que añadió la parte 1; se pusieron al día.

@@ -54,6 +54,12 @@ abstract class ActivityFlowTest extends NotificationFlowTest {
         return submit("PUT", KRAAL + "/" + id, token, "{\"version\":" + version + "," + fields + "}");
     }
 
+    /** The authorization with what is being written. {@code activity}: the one being edited, or null. */
+    HttpResponse<String> preview(String token, UUID activity, String title, String dates, String place) throws Exception {
+        return submit("POST", KRAAL + "/authorization-preview", token, "{" + (activity == null ? "" : "\"activityId\":\"" + activity + "\",")
+                + "\"title\":\"" + title + "\"," + dates + ",\"place\":\"" + place + "\"}");
+    }
+
     HttpResponse<String> publish(String token, JsonNode activity) throws Exception {
         return submit("POST", KRAAL + "/" + id(activity) + "/publish", token, "{\"version\":" + activity.path("version").asLong() + "}");
     }

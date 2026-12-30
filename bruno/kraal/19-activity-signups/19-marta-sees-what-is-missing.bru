@@ -1,0 +1,38 @@
+meta {
+  name: Marta sees what is missing
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{url}}/v1/kraal/activities/{{trip}}/signups
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.summary.accepted: eq 0
+  res.body.summary.authorizationPending: eq 1
+  res.body.summary.toSign: eq 1
+  res.body.summary.freePlaces: eq 0
+  res.body.reminder.families: eq 1
+}
+
+tests {
+  const of = (name) => res.body.signups.find((s) => s.member.name === name);
+
+  test("Lucía, of the troop, still to sign", function () {
+    expect(of("Lucía").section.name).to.equal("Tropa");
+    expect(of("Lucía").authorization).to.equal("to-sign");
+    expect(["filled", "missing"]).to.include(of("Lucía").healthRecord);
+  });
+}
+
+docs {
+  Package 12.
+}

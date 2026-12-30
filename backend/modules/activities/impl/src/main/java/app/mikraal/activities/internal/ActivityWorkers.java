@@ -30,6 +30,10 @@ class ActivityWorkers {
             return managesEverything || (!allSections && !sections.isEmpty() && managed.keySet().containsAll(sections));
         }
 
+        boolean managesAny() {
+            return managesEverything || !managed.isEmpty();
+        }
+
         boolean manages(ActivityData.Row a) {
             return manages(a.content().allSections(), a.content().sectionIds());
         }

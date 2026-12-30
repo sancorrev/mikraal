@@ -1,0 +1,28 @@
+meta {
+  name: Leak: Tomás previews a change of it
+  type: http
+  seq: 40
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/authorization-preview
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  { "activityId": "{{route}}", "title": "Bruno: ruta larga (muestra)", "dates": { "startDate": "{{route_date}}", "startTime": "10:00", "endDate": "{{route_date}}" }, "place": "Valle Inventado" }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 12.
+}

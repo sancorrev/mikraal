@@ -59,6 +59,7 @@ class ActivitySignupsTest extends SignupFlowTest {
         assertThat(memberOf(seen, f.stays()).path("signup").path("status").asString()).isEqualTo("accepted");
         JsonNode day = ok(calendar(mother, in(0), in(30), null)).path("activities").get(0);
         assertThat(day.path("members").get(0).path("signupStatus").asString()).isEqualTo("accepted");
+        assertThat(day.path("members").get(0).path("authorization").asString()).isEqualTo("signed");
     }
 
     @Test
@@ -70,7 +71,9 @@ class ActivitySignupsTest extends SignupFlowTest {
         assertThat(status(s)).isEqualTo("accepted");
         assertThat(s.path("complete").asBoolean()).isFalse();
         assertThat(events(g, "signup-accepted.v1").get(0).replace(" ", "")).contains("\"priceCents\":2500");
-        assertThat(signups(coordinator(g), id(a)).path("summary").path("incomplete").asInt()).isEqualTo(1);
+        JsonNode summary = signups(coordinator(g), id(a)).path("summary");
+        assertThat(summary.path("incomplete").asInt()).isEqualTo(1);
+        assertThat(summary.path("toSign").asInt()).as("It lacks the money, not the signature").isZero();
     }
 
     @Test
@@ -437,12 +440,14 @@ class ActivitySignupsTest extends SignupFlowTest {
         JsonNode summary = signups(cubs, id(a)).path("summary");
         assertThat(summary.path("accepted").asInt()).isZero();
         assertThat(summary.path("authorizationPending").asInt()).isEqualTo(1);
+        assertThat(summary.path("toSign").asInt()).isEqualTo(1);
         assertThat(summary.path("freePlaces").asInt()).isEqualTo(1);
 
         // It started, and the family signs from home.
         goTo(today(MADRID), MADRID, 11, 0);
         JsonNode mine = mine(mother, id(a), f.stays());
         assertThat(mine.path("authorization").asString()).isEqualTo("to-sign");
+        assertThat(inCalendar(mother, a, f.stays()).path("authorization").asString()).isEqualTo("to-sign");
         assertThat(status(ok(authorize(mother, id(a), mine)))).isEqualTo("accepted");
         assertThat(events(g, "signup-accepted.v1")).hasSize(1);
 
@@ -477,6 +482,58 @@ class ActivitySignupsTest extends SignupFlowTest {
         problem(onTheSpot(session(g.cubsCoordinator(), g.id()), id(draft), f.stays()), 404, "not-found");
     }
 
+    @Test
+    void a_scouter_chooses_among_theirs_who_are_not_in_it_yet() throws Exception {
+        Group g = group(3);
+        UUID signed = g.families().get(0).stays();
+        UUID waits = g.families().get(1).stays();
+        UUID left = g.families().get(2).stays();
+        UUID scout = g.families().get(0).moves();
+        toSection(g, scout, g.troop());
+        JsonNode a = published(g, outing("Salida", forAll(), dates(in(3), in(3)), "\"places\":2"));
+        String cubs = session(g.cubsCoordinator(), g.id());
+        assertThat(candidates(cubs, id(a))).contains(signed, waits, left).doesNotContain(scout);
+        ok(signUp(mother(g, 0), id(a), signed));
+        JsonNode over = only(ok(signUp(mother(g, 2), id(a), left)));
+        ok(wait(mother(g, 1), id(a), waits));
+        assertThat(candidates(cubs, id(a))).doesNotContain(signed, waits, left);
+        ok(leave(mother(g, 2), id(over)));
+        assertThat(candidates(cubs, id(a))).as("Whoever left can go after all").contains(left);
+
+        JsonNode first = ok(get(KRAAL + "/" + id(a) + "/signup-candidates", cubs)).path("members").get(0);
+        assertThat(first.propertyNames()).containsExactlyInAnyOrder("id", "name", "surnames", "section");
+        assertThat(first.path("section").path("name").asString()).isEqualTo("Manada");
+        assertThat(candidates(session(g.troopCoordinator(), g.id()), id(a))).containsExactly(scout);
+        // Whoever signs nobody up has nobody to choose, though they see them all.
+        assertThat(candidates(session(g.secretary(), g.id()), id(a))).isEmpty();
+        assertThat(candidates(coordinator(g), id(a))).isEmpty();
+        // Of one for the cubs, the troop's scouter sees nothing.
+        JsonNode ofTheCubs = published(g, outing("De la manada", forSection(g.cubs()), dates(in(4), in(4)), ""));
+        problem(get(KRAAL + "/" + id(ofTheCubs) + "/signup-candidates", session(g.troopCoordinator(), g.id())), 404, "not-found");
+
+        problem(get(KRAAL + "/" + id(a) + "/signup-candidates", mother(g, 0)), 403, "forbidden");
+        problem(get(KRAAL + "/" + id(a) + "/signup-candidates", coordinator(group(1))), 404, "not-found");
+        assertThat(get(KRAAL + "/" + id(a) + "/signup-candidates", null).statusCode()).isEqualTo(401);
+
+        goTo(in(3), MADRID, 18, 0);
+        assertThat(candidates(session(g.cubsCoordinator(), g.id()), id(a))).as("It is over").isEmpty();
+    }
+
+    private List<UUID> candidates(String token, UUID activity) throws Exception {
+        List<UUID> r = new ArrayList<>();
+        ok(get(KRAAL + "/" + activity + "/signup-candidates", token)).path("members").forEach(m -> r.add(id(m)));
+        return r;
+    }
+
+    private JsonNode inCalendar(String token, JsonNode activity, UUID member) throws Exception {
+        for (JsonNode a : ok(calendar(token, in(-1), in(30), null)).path("activities")) {
+            if (a.path("id").equals(activity.path("id"))) {
+                return memberOf(a, member);
+            }
+        }
+        throw new AssertionError("Not in the calendar");
+    }
+
     // --- What changes afterwards -------------------------------------------------------------------------------
 
     @Test
@@ -491,12 +548,23 @@ class ActivitySignupsTest extends SignupFlowTest {
         ok(edit(coordinator, id(a), 2, fields.formatted("Otro título")));
         assertThat(mine(mother, id(a), f.stays()).path("authorization").asString()).isEqualTo("signed");
         problem(authorizeWith(mother, id(s), Ids.newId(), authorization(mother, id(a), f.stays())), 409, "activity-signup-not-open");
+        // Before saving, it says how many signatures would stop counting: none for the title, that one for the place.
+        assertThat(ok(preview(coordinator, id(a), "Un tercer título", dates(in(20), in(21)), PLACE)).path("signaturesToRepeat").asInt()).isZero();
+        JsonNode unsaved = ok(preview(coordinator, id(a), "Otro título", dates(in(20), in(21)), " Otro lugar "));
+        assertThat(unsaved.path("signaturesToRepeat").asInt()).isEqualTo(1);
+        assertThat(mine(mother, id(a), f.stays()).path("authorization").asString()).as("It saves nothing").isEqualTo("signed");
         ok(edit(coordinator, id(a), 3, fields.formatted("Otro título").replace(PLACE, "Otro lugar")));
+        assertThat(ok(get(KRAAL + "/" + id(a) + "/authorization", coordinator)).path("texts")).isEqualTo(unsaved.path("texts"));
+        assertThat(ok(preview(coordinator, id(a), "Otro título", dates(in(20), in(21)), "Un tercer lugar")).path("signaturesToRepeat").asInt())
+                .as("It already has to be signed again").isZero();
         JsonNode again = mine(mother, id(a), f.stays());
         assertThat(status(again)).isEqualTo("accepted");
         assertThat(again.path("authorization").asString()).isEqualTo("to-sign-again");
         assertThat(again.path("complete").asBoolean()).isFalse();
-        assertThat(signups(coordinator, id(a)).path("summary").path("incomplete").asInt()).isEqualTo(1);
+        assertThat(inCalendar(mother, a, f.stays()).path("authorization").asString()).isEqualTo("to-sign-again");
+        JsonNode summary = signups(coordinator, id(a)).path("summary");
+        assertThat(summary.path("incomplete").asInt()).isEqualTo(1);
+        assertThat(summary.path("toSign").asInt()).isEqualTo(1);
         // Also after the last day to sign up.
         goTo(in(15), MADRID);
         JsonNode signed = ok(authorize(mother, id(a), again));

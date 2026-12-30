@@ -67,8 +67,9 @@ class SignupData {
         }
     }
 
-    record Counts(int accepted, int incomplete, int authorizationPending, int offered, int waiting) {
-        static final Counts NONE = new Counts(0, 0, 0, 0, 0);
+    /** @param outdated of the accepted ones, those who signed something that changed later */
+    record Counts(int accepted, int incomplete, int outdated, int authorizationPending, int offered, int waiting) {
+        static final Counts NONE = new Counts(0, 0, 0, 0, 0, 0);
 
         int taken() {
             return accepted + authorizationPending + offered;
@@ -85,8 +86,14 @@ class SignupData {
             return free == null || (waiting == 0 && free >= how);
         }
 
+        /** Those whose signature counts. */
+        int signed() {
+            return accepted - outdated;
+        }
+
         ActivitySignups.Summary summary(Activities.Content c) {
-            return new ActivitySignups.Summary(accepted, incomplete, authorizationPending, offered, waiting, free(c));
+            return new ActivitySignups.Summary(accepted, incomplete, authorizationPending, authorizationPending + outdated, offered, waiting,
+                    free(c));
         }
     }
 
@@ -167,13 +174,14 @@ class SignupData {
         db.jdbc().sql("""
                 select a.id, count(*) filter (where s.status = 'accepted') accepted,
                   count(*) filter (where s.status = 'accepted' and (s.authorization_version < a.authorization_min_version or a.price_cents > 0)) incomplete,
+                  count(*) filter (where s.status = 'accepted' and s.authorization_version < a.authorization_min_version) outdated,
                   count(*) filter (where s.status = 'authorization-pending') pending, count(*) filter (where s.status = 'place-offered') offered,
                   count(*) filter (where s.status = 'waiting') waiting
                 from activity a join activity_signup s on s.activity_id = a.id
                 where a.id = any(?) group by a.id""").param(activities.toArray(UUID[]::new))
                 .query(rs -> {
-                    r.put(rs.getObject("id", UUID.class), new Counts(rs.getInt("accepted"), rs.getInt("incomplete"), rs.getInt("pending"),
-                            rs.getInt("offered"), rs.getInt("waiting")));
+                    r.put(rs.getObject("id", UUID.class), new Counts(rs.getInt("accepted"), rs.getInt("incomplete"), rs.getInt("outdated"),
+                            rs.getInt("pending"), rs.getInt("offered"), rs.getInt("waiting")));
                 });
         return r;
     }

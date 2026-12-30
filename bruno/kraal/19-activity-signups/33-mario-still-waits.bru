@@ -1,0 +1,26 @@
+meta {
+  name: Mario still waits
+  type: http
+  seq: 33
+}
+
+get {
+  url: {{url}}/v1/kraal/activities/{{trip}}/signups
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.summary.waiting: eq 1
+  res.body.summary.offered: eq 0
+  res.body.summary.freePlaces: eq 1
+}
+
+docs {
+  Package 12.
+}

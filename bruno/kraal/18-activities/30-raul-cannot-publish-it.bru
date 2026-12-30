@@ -1,0 +1,28 @@
+meta {
+  name: Raúl cannot publish it
+  type: http
+  seq: 30
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{route}}/publish
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+body:json {
+  { "version": 4 }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  Package 12.
+}

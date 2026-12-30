@@ -130,6 +130,9 @@ class ActivitiesTest extends ActivityFlowTest {
         assertThat(called.path("reason").asString()).isEqualTo("missing-right");
         assertThat(called.path("whoCanSign")).hasSize(1);
         assertThat(called.path("whoCanSign").get(0).asString()).startsWith("Padre 0");
+        JsonNode day = month(mother).path("activities").get(0);
+        assertThat(memberOf(day, f.stays()).path("canSignUp").asBoolean()).isFalse();
+        assertThat(day.path("signUp").propertyNames()).as("What it costs is in the activity").containsExactly("open");
         JsonNode other = memberOf(seen, f.moves());
         assertThat(other.path("called").asBoolean()).isFalse();
         assertThat(other.path("reason").asString()).isEqualTo("other-section");
@@ -163,7 +166,12 @@ class ActivitiesTest extends ActivityFlowTest {
         // Already the next day in Madrid; not yet in the Canary Islands.
         goTo(day.minusDays(1), CANARY, 23, 30);
         assertThat(family(mother, id(a)).path("signUp").path("open").asBoolean()).isTrue();
+        JsonNode inCalendar = ok(calendar(mother, day, day, null)).path("activities").get(0);
+        assertThat(inCalendar.path("signUp").path("open").asBoolean()).isTrue();
+        assertThat(inCalendar.path("signUp").path("until").asString()).isEqualTo(day.minusDays(1).toString());
+        assertThat(memberOf(inCalendar, g.families().get(0).stays()).path("canSignUp").asBoolean()).isTrue();
         goTo(day, CANARY, 0, 0);
+        assertThat(ok(calendar(mother, day, day, null)).path("activities").get(0).path("signUp").path("open").asBoolean()).isFalse();
         JsonNode closed = family(mother, id(a)).path("signUp");
         assertThat(closed.path("open").asBoolean()).isFalse();
         assertThat(closed.path("closedReason").asString()).isEqualTo("deadline-passed");
@@ -212,6 +220,28 @@ class ActivitiesTest extends ActivityFlowTest {
         JsonNode onBehalf = authorization(mother(g, 0), id(a), f.moves());
         assertThat(onBehalf.path("wording").asString()).isEqualTo("on-behalf");
         assertThat(onBehalf.path("text").asString()).isEqualTo(preview.get(0).path("onBehalf").asString());
+    }
+
+    @Test
+    void whoever_prepares_one_reads_the_authorization_before_saving_it() throws Exception {
+        Group g = group(1);
+        String coordinator = coordinator(g);
+        String dates = dates(in(9), in(10));
+        JsonNode unsaved = ok(preview(coordinator, null, "Acampada", dates, PLACE));
+        assertThat(unsaved.path("signaturesToRepeat").asInt()).isZero();
+        assertThat(unsaved.path("texts").get(0).path("guardian").asString()).contains("BORRADOR").contains("Acampada").contains(PLACE);
+        JsonNode a = ok(prepare(coordinator, outing("Acampada", forSection(g.cubs()), dates, "")));
+        assertThat(ok(get(KRAAL + "/" + id(a) + "/authorization", coordinator)).path("texts")).isEqualTo(unsaved.path("texts"));
+        assertThat(ok(preview(coordinator, id(a), "Acampada", dates, "Otro lugar")).path("signaturesToRepeat").asInt()).as("A draft").isZero();
+        wrong(preview(coordinator, null, " ", dates(in(9), in(8)), ""), "title", "endDate", "place");
+
+        // Whoever prepares some section's, a new one; and only theirs to edit.
+        ok(preview(session(g.troopCoordinator(), g.id()), null, "Acampada", dates, PLACE));
+        problem(preview(session(g.troopCoordinator(), g.id()), id(a), "Acampada", dates, PLACE), 404, "not-found");
+        ok(preview(session(g.cubsCoordinator(), g.id()), id(a), "Acampada", dates, PLACE));
+        ok(publish(coordinator, a));
+        problem(preview(session(g.secretary(), g.id()), id(a), "Acampada", dates, PLACE), 403, "forbidden");
+        problem(preview(session(g.secretary(), g.id()), null, "Acampada", dates, PLACE), 403, "forbidden");
     }
 
     @Test
@@ -416,11 +446,13 @@ class ActivitiesTest extends ActivityFlowTest {
         String mother = app.mikraal.app.testing.Tokens.withSecondFactor(g.families().get(0).mother().subject(), sid());
         ok(submit("PUT", "/v1/session/context", mother, "{\"groupId\":\"" + g.id() + "\"}"));
         for (HttpResponse<String> r : List.of(get(KRAAL + range, mother), get(KRAAL + "/" + id, mother), prepare(mother, fields),
-                edit(mother, id, 2, fields), publish(mother, a), cancel(mother, id), get(KRAAL + "/" + id + "/authorization", mother))) {
+                edit(mother, id, 2, fields), publish(mother, a), cancel(mother, id), get(KRAAL + "/" + id + "/authorization", mother),
+                preview(mother, null, "Otra", dates(in(3), in(3)), PLACE), preview(mother, id, "Otra", dates(in(3), in(3)), PLACE))) {
             problem(r, 403, "forbidden");
         }
         for (HttpResponse<String> r : List.of(get(KRAAL + range, null), get(KRAAL + "/" + id, null), prepare(null, fields),
                 edit(null, id, 2, fields), publish(null, a), cancel(null, id), get(KRAAL + "/" + id + "/authorization", null),
+                preview(null, null, "Otra", dates(in(3), in(3)), PLACE),
                 calendar(null, in(0), in(9), null), app("GET", FAMILY + "/" + id, null, null),
                 app("GET", FAMILY + "/" + id + "/authorization?memberId=" + g.families().get(0).stays(), null, null),
                 app("GET", "/v1/family/calendar-link", null, null), app("POST", "/v1/family/calendar-link", null, null),
@@ -430,7 +462,7 @@ class ActivitiesTest extends ActivityFlowTest {
         String there = coordinator(other);
         assertThat(titles(ok(get(KRAAL + range, there)))).isEmpty();
         for (HttpResponse<String> r : List.of(get(KRAAL + "/" + id, there), edit(there, id, 2, fields), publish(there, a), cancel(there, id),
-                get(KRAAL + "/" + id + "/authorization", there))) {
+                get(KRAAL + "/" + id + "/authorization", there), preview(there, id, "Otra", dates(in(3), in(3)), PLACE))) {
             problem(r, 404, "not-found");
         }
         problem(prepare(there, general("Otra", forSection(g.cubs()), dates(in(3), in(3)))), 400, "invalid-request");

@@ -1,0 +1,25 @@
+meta {
+  name: Raúl opens his section's
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{url}}/v1/kraal/activities/{{route}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.canManage: eq false
+  res.body.status: eq published
+}
+
+docs {
+  Scouter of the troop. Package 12.
+}

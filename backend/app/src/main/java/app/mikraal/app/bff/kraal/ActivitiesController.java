@@ -54,6 +54,12 @@ class ActivitiesController {
     record ActivityAuthorizationPreview(List<ActivityAuthorizationWordings> texts) {
     }
 
+    record UnsavedActivityAuthorization(UUID activityId, String title, ActivityDates dates, String place, String authorizationDetails) {
+    }
+
+    record UnsavedActivityAuthorizationPreview(List<ActivityAuthorizationWordings> texts, int signaturesToRepeat) {
+    }
+
     private final Activities activities;
 
     ActivitiesController(Activities activities) {
@@ -99,11 +105,21 @@ class ActivitiesController {
 
     @GetMapping(path = "/v1/kraal/activities/{id}/authorization", produces = "application/json")
     ActivityAuthorizationPreview authorization(@PathVariable UUID id) {
-        return new ActivityAuthorizationPreview(activities.wordings(id).stream()
-                .map(w -> new ActivityAuthorizationWordings(w.language(), w.guardian(), w.adult(), w.onBehalf())).toList());
+        return new ActivityAuthorizationPreview(texts(activities.wordings(id)));
+    }
+
+    @PostMapping(path = "/v1/kraal/activities/authorization-preview", consumes = "application/json", produces = "application/json")
+    UnsavedActivityAuthorizationPreview preview(@RequestBody UnsavedActivityAuthorization b) {
+        Activities.Preview p = activities.preview(new Activities.Unsaved(b.activityId(), b.title(), b.dates() == null ? null : b.dates().read(),
+                b.place(), b.authorizationDetails()));
+        return new UnsavedActivityAuthorizationPreview(texts(p.texts()), p.signaturesToRepeat());
     }
 
     // --- mapping ---
+
+    private static List<ActivityAuthorizationWordings> texts(List<Activities.Wordings> all) {
+        return all.stream().map(w -> new ActivityAuthorizationWordings(w.language(), w.guardian(), w.adult(), w.onBehalf())).toList();
+    }
 
     private static BusinessError invalid(String field) {
         return new BusinessError("invalid-request", 400, Map.of("fields", List.of(field)));

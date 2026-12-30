@@ -80,7 +80,7 @@ class ActivitiesSeeder implements Seeder {
                         LocalDate.parse(a.text("end_date")), time(a, "end_time")), text(a, "place"), signUp), s -> true);
         CurrentContext.with(Context.ofAccount(author, g.id("id")), () -> db.tx().inGroup(() -> {
             if (activities.insert(id, c, author, ids(g.list("people")).get(a.text("author")), clock.instant())) {
-                activities.publish(id, signUp == null ? null : ActivitiesJdbc.text(authorizations.publish(id, ActivitiesJdbc.terms(c), false)),
+                activities.publish(id, signUp == null ? null : ActivitiesJdbc.text(authorizations.publish(id, ActivitiesJdbc.terms(ActivityRules.Authorized.of(c)), false)),
                         clock.instant());
                 ActivityData.Row published = activities.find(id, false).orElseThrow();
                 for (Seed.Node s : a.list("signed_up")) {

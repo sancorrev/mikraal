@@ -1,0 +1,33 @@
+meta {
+  name: Raúl sees whom he can sign up
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}/v1/kraal/activities/{{trip}}/signup-candidates
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("only his troop, and only who they are", function () {
+    expect(res.body.members.map((m) => m.name)).to.include("Lucía");
+    for (const m of res.body.members) {
+      expect(m.section.name).to.equal("Tropa");
+      expect(Object.keys(m).sort()).to.eql(["id", "name", "section", "surnames"]);
+    }
+  });
+}
+
+docs {
+  Those of the sections where he is a scouter who are not in it. Package 12.
+}

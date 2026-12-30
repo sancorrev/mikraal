@@ -1,0 +1,35 @@
+meta {
+  name: Marta previews another place before saving it
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/authorization-preview
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "activityId": "{{route}}", "title": "Bruno: ruta larga (muestra)", "dates": { "startDate": "{{route_date}}", "startTime": "10:00", "endDate": "{{route_date}}" }, "place": "Valle Inventado" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.signaturesToRepeat: eq 0
+}
+
+tests {
+  test("with what is being written", function () {
+    const t = res.body.texts.find((x) => x.language === "es-ES");
+    for (const w of [t.guardian, t.adult, t.onBehalf]) expect(w).to.contain("Valle Inventado");
+  });
+}
+
+docs {
+  Saves nothing. Nobody has signed it, so no signature would have to be repeated. Package 12.
+}

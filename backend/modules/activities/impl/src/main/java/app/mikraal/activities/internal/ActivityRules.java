@@ -25,6 +25,13 @@ final class ActivityRules {
             Activities.COUNCIL);
     private static final Set<String> WAITLISTS = Set.of(Activities.BY_ARRIVAL, Activities.BY_COORDINATION);
 
+    /** What the authorization says of an activity. {@code details} can be null. */
+    record Authorized(String title, Dates dates, String place, String details) {
+        static Authorized of(Content c) {
+            return new Authorized(c.title(), c.dates(), c.place(), c.signUp().authorizationDetails());
+        }
+    }
+
     private ActivityRules() {
     }
 
@@ -42,10 +49,7 @@ final class ActivityRules {
         if (c.type() == null || !TYPES.contains(c.type())) {
             wrong.add("type");
         }
-        String title = line(c.title(), 120, "title", wrong);
-        if (title == null && !wrong.contains("title")) {
-            wrong.add("title");
-        }
+        String title = required(line(c.title(), 120, "title", wrong), "title", wrong);
         String description = text(c.description(), 4000, "description", wrong);
         String whatToBring = text(c.whatToBring(), 2000, "whatToBring", wrong);
         String place = line(c.place(), 200, "place", wrong);
@@ -60,13 +64,33 @@ final class ActivityRules {
             wrong.add("signUp");
         }
         // The authorization names it.
-        if (signUp != null && place == null && !wrong.contains("place")) {
-            wrong.add("place");
+        if (signUp != null) {
+            required(place, "place", wrong);
         }
         if (!wrong.isEmpty()) {
             throw invalid(wrong);
         }
         return new Content(c.type(), title, description, whatToBring, c.allSections(), List.copyOf(sections), c.dates(), place, signUp);
+    }
+
+    /** Only what the authorization says, with the limits it has when the activity is saved. */
+    static Authorized checked(Authorized a) {
+        List<String> wrong = new ArrayList<>();
+        String title = required(line(a.title(), 120, "title", wrong), "title", wrong);
+        dates(a.dates(), wrong);
+        String place = required(line(a.place(), 200, "place", wrong), "place", wrong);
+        String details = text(a.details(), 2000, "authorizationDetails", wrong);
+        if (!wrong.isEmpty()) {
+            throw invalid(wrong);
+        }
+        return new Authorized(title, a.dates(), place, details);
+    }
+
+    private static String required(String s, String field, List<String> wrong) {
+        if (s == null && !wrong.contains(field)) {
+            wrong.add(field);
+        }
+        return s;
     }
 
     private static void dates(Dates d, List<String> wrong) {
@@ -138,9 +162,9 @@ final class ActivityRules {
     }
 
     /** Whether what a family authorizes is still the same: the title only names it. */
-    static boolean sameAuthorized(Content before, Content after) {
-        return before.dates().equals(after.dates()) && Objects.equals(before.place(), after.place())
-                && Objects.equals(before.signUp().authorizationDetails(), after.signUp().authorizationDetails());
+    static boolean sameAuthorized(Authorized before, Authorized after) {
+        return before.dates().equals(after.dates()) && before.place().equals(after.place())
+                && Objects.equals(before.details(), after.details());
     }
 
     private static String line(String s, int max, String field, List<String> wrong) {

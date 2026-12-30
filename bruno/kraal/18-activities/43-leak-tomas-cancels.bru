@@ -1,0 +1,24 @@
+meta {
+  name: Leak: Tomás cancels
+  type: http
+  seq: 43
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{route}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 12.
+}

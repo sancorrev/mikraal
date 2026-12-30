@@ -1,0 +1,24 @@
+meta {
+  name: Offering it again changes nothing
+  type: http
+  seq: 36
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{trip}}/signups/{{trip_mario}}/offer
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq place-offered
+}
+
+docs {
+  Package 12.
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Ana cancels Lucía's sign-up
+  type: http
+  seq: 32
+}
+
+post {
+  url: {{url}}/v1/family/activity-signups/{{trip_other}}/cancel
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq cancelled
+}
+
+docs {
+  Setup: a free place, that waits for the coordination. Package 12.
+}

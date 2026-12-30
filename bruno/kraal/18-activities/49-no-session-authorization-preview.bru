@@ -1,0 +1,23 @@
+meta {
+  name: No session: authorization preview
+  type: http
+  seq: 49
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/authorization-preview
+  body: json
+  auth: none
+}
+
+body:json {
+  { "title": "Bruno: otra ruta (muestra)", "dates": { "startDate": "{{route_date}}", "endDate": "{{route_date}}" }, "place": "Valle Inventado" }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 12.
+}

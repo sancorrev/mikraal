@@ -1,0 +1,28 @@
+meta {
+  name: Irene cannot prepare one for the cubs
+  type: http
+  seq: 34
+}
+
+post {
+  url: {{url}}/v1/kraal/activities
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_coordinator}}
+}
+
+body:json {
+  { "id": "{{refused}}", "type": "outing", "title": "Bruno: ruta (muestra)", "allSections": false, "sectionIds": ["019af232-b204-7688-b85f-7714e898a703"], "dates": { "startDate": "{{route_date}}", "startTime": "10:00", "endDate": "{{route_date}}" }, "place": "Sierra Inventada", "signUp": { "until": "{{route_until}}", "priceCents": 1500, "places": 8, "waitlist": "coordination", "offerHours": 24 } }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  Package 12.
+}

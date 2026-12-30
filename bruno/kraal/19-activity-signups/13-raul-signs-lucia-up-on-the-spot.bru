@@ -1,0 +1,32 @@
+meta {
+  name: Raúl signs Lucía up on the spot
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{trip}}/signups
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_troop_scouter}}
+}
+
+body:json {
+  { "id": "{{trip_lucia}}", "memberId": "{{id_lucia}}" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq authorization-pending
+  res.body.authorization: eq to-sign
+  res.body.origin: eq kraal
+  res.body.complete: eq false
+  res.body.member.name: eq Lucía
+}
+
+docs {
+  Scouter of the troop. She does not count until her family signs, and her place is kept. Package 12.
+}

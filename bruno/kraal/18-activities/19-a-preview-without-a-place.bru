@@ -1,0 +1,29 @@
+meta {
+  name: A preview without a place
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/authorization-preview
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "title": "Bruno: otra ruta (muestra)", "dates": { "startDate": "{{route_date}}", "endDate": "{{route_date}}" }, "place": "" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+  res.body.fields[0]: eq place
+}
+
+docs {
+  The authorization names it. Package 12.
+}

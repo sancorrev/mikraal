@@ -1,0 +1,23 @@
+meta {
+  name: No session: edit
+  type: http
+  seq: 47
+}
+
+put {
+  url: {{url}}/v1/kraal/activities/{{route}}
+  body: json
+  auth: none
+}
+
+body:json {
+  { "version": 4, "type": "outing", "title": "Bruno: ruta (muestra)", "allSections": false, "sectionIds": ["019af232-b205-7355-8064-6c220aedf656"], "dates": { "startDate": "{{route_date}}", "startTime": "10:00", "endDate": "{{route_date}}" }, "place": "Sierra Inventada", "signUp": { "until": "{{route_until}}", "priceCents": 1500, "places": 8, "waitlist": "coordination", "offerHours": 24 } }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 12.
+}

@@ -64,9 +64,10 @@ public interface ActivitySignups {
     /**
      * Of the whole activity.
      *
+     * @param toSign     with a place and without their family's signature, for the first time or again
      * @param freePlaces null if there is no limit
      */
-    record Summary(int accepted, int incomplete, int authorizationPending, int offered, int waiting, Integer freePlaces) {
+    record Summary(int accepted, int incomplete, int authorizationPending, int toSign, int offered, int waiting, Integer freePlaces) {
     }
 
     /**
@@ -82,6 +83,12 @@ public interface ActivitySignups {
 
     /** The members the account sees in the kraal, first those who lack something. */
     Listed list(UUID activityId);
+
+    record Candidate(UUID memberId, String name, String surnames, Notices.Section section) {
+    }
+
+    /** Whom the account can sign up on the spot, whether or not there is a place left. */
+    List<Candidate> candidates(UUID activityId);
 
     /** Idempotent by its id. */
     Entry signUpOnTheSpot(UUID activityId, Item item);

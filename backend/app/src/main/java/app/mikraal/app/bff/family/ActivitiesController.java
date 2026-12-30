@@ -29,10 +29,13 @@ class ActivitiesController {
 
     record FamilyCalendarActivity(UUID id, long version, String type, String status, String title, boolean allSections,
                                   List<NoticesController.NoticeSection> sections, ActivityDates dates, String place, boolean takesSignups,
-                                  List<FamilyCalendarMember> members) {
+                                  FamilyCalendarSignUp signUp, List<FamilyCalendarMember> members) {
     }
 
-    record FamilyCalendarMember(UUID id, String name, boolean isMe, String signupStatus) {
+    record FamilyCalendarSignUp(boolean open, LocalDate until) {
+    }
+
+    record FamilyCalendarMember(UUID id, String name, boolean isMe, boolean canSignUp, String signupStatus, String authorization) {
     }
 
     record FamilyCalendar(String timeZone, List<FamilyCalendarActivity> activities) {
@@ -73,10 +76,7 @@ class ActivitiesController {
     @GetMapping(path = "/v1/family/calendar", produces = "application/json")
     FamilyCalendar calendar(@RequestParam LocalDate from, @RequestParam LocalDate to, @RequestParam(required = false) UUID memberId) {
         Activities.Calendar c = activities.calendar(from, to, memberId);
-        return new FamilyCalendar(c.timeZone().getId(), c.activities().stream().map(a -> new FamilyCalendarActivity(a.id(), a.version(),
-                a.type(), a.status(), a.title(), a.allSections(), sections(a), ActivityDates.of(a.dates()), a.place(), a.takesSignups(),
-                a.members().stream().map(m -> new FamilyCalendarMember(m.member().id(), m.member().name(), m.member().isMe(),
-                        m.signupStatus())).toList())).toList());
+        return new FamilyCalendar(c.timeZone().getId(), c.activities().stream().map(ActivitiesController::inCalendar).toList());
     }
 
     @GetMapping(path = "/v1/family/activities/{id}", produces = "application/json")
@@ -118,6 +118,14 @@ class ActivitiesController {
 
     private static List<NoticesController.NoticeSection> sections(Activities.CalendarActivity a) {
         return a.sections().stream().map(s -> new NoticesController.NoticeSection(s.id(), s.name(), s.type())).toList();
+    }
+
+    private static FamilyCalendarActivity inCalendar(Activities.CalendarActivity a) {
+        Activities.CalendarSignUp u = a.signUp();
+        return new FamilyCalendarActivity(a.id(), a.version(), a.type(), a.status(), a.title(), a.allSections(), sections(a),
+                ActivityDates.of(a.dates()), a.place(), u != null, u == null ? null : new FamilyCalendarSignUp(u.open(), u.until()),
+                a.members().stream().map(m -> new FamilyCalendarMember(m.member().id(), m.member().name(), m.member().isMe(),
+                        m.canSignUp(), m.signupStatus(), m.authorization())).toList());
     }
 
     private static FamilyActivityMember member(Activities.Called c) {

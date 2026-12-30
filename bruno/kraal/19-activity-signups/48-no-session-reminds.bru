@@ -1,0 +1,19 @@
+meta {
+  name: No session: reminds
+  type: http
+  seq: 48
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{trip}}/remind
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 12.
+}

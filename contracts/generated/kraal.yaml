@@ -394,6 +394,39 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/activities/authorization-preview:
+    post:
+      operationId: previewUnsavedActivityAuthorization
+      x-public: kraal
+      x-package: "12"
+      tags:
+        - activities
+      summary: The authorization as the families would read it with what is being written
+      description: |
+        Saves nothing. For whoever can prepare activities; with `activityId`, for whoever manages that one. If it is published,
+        `signaturesToRepeat` says how many signatures would stop counting if it were saved like this: the dates, the place or
+        the details changed. Their places are kept.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UnsavedActivityAuthorization"
+      responses:
+        "200":
+          description: Texts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnsavedActivityAuthorizationPreview"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /v1/kraal/activities/{id}:
     get:
       operationId: viewActivity
@@ -618,6 +651,38 @@ paths:
         "404":
           $ref: "#/components/responses/Problem"
         "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/activities/{id}/signup-candidates:
+    get:
+      operationId: listActivitySignupCandidates
+      x-public: kraal
+      x-package: "12"
+      tags:
+        - activities
+      summary: Whom this account can sign up on the spot
+      description: |
+        Those the activity is for, of the sections where the account is a scouter, who are not signed up, waiting nor offered a
+        place. Empty for whoever signs nobody up on the spot, and once the activity is over or cancelled. It does not say whether
+        there is a place left: that is in `summary`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Members
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivitySignupCandidates"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
   /v1/kraal/activities/{id}/signups:
     get:
@@ -3868,6 +3933,35 @@ components:
         - to-sign
         - to-sign-again
       description: "`to-sign-again`: what was authorized changed after it was signed"
+    ActivitySignupCandidate:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - name
+        - surnames
+        - section
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        surnames:
+          type: string
+        section:
+          $ref: "#/components/schemas/NoticeSection"
+    ActivitySignupCandidates:
+      x-public: kraal
+      type: object
+      required:
+        - members
+      properties:
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivitySignupCandidate"
+          description: By surname
     ActivitySignupMember:
       x-public: kraal
       type: object
@@ -3906,6 +4000,7 @@ components:
         - accepted
         - incomplete
         - authorizationPending
+        - toSign
         - offered
         - waiting
       properties:
@@ -3916,6 +4011,9 @@ components:
           description: Of the accepted ones, those who still lack something
         authorizationPending:
           type: integer
+        toSign:
+          type: integer
+          description: Those with a place whose family still has to sign, for the first time or again. Not the offered ones, which nobody accepted yet
         offered:
           type: integer
         waiting:
@@ -7796,6 +7894,47 @@ components:
           items:
             $ref: "#/components/schemas/TrackedMember"
           description: In name order; for the secretary only those who do not continue or were withdrawn
+    UnsavedActivityAuthorization:
+      x-public: kraal
+      type: object
+      description: What the authorization says of an activity. The same limits as when it is saved.
+      required:
+        - title
+        - dates
+        - place
+      properties:
+        activityId:
+          type: string
+          format: uuid
+          description: The one being edited; without it, a new one
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        dates:
+          $ref: "#/components/schemas/ActivityDates"
+        place:
+          type: string
+          minLength: 1
+          maxLength: 200
+        authorizationDetails:
+          type: string
+          maxLength: 2000
+    UnsavedActivityAuthorizationPreview:
+      x-public: kraal
+      type: object
+      required:
+        - texts
+        - signaturesToRepeat
+      properties:
+        texts:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityAuthorizationWordings"
+        signaturesToRepeat:
+          type: integer
+          minimum: 0
+          description: Signatures that count today and would not if it were saved like this. 0 if it is not published
     UpdateReminder:
       x-public: kraal
       type: object
