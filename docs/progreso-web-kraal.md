@@ -96,6 +96,7 @@ producción ni siquiera son rutas.
 | Pedir un documento (`lib/roster/asking.ts`) y firmas de la ficha | `web/kraal/components/roster` |
 | Tutores y personas adultas, sacados del Censo, e invitaciones | `web/kraal/lib/families` y `components/families` |
 | Peticiones de vínculo | `web/kraal/lib/link-requests` y `components/link-requests` |
+| Actividades (12), **sin pantallas todavía**: cliente, cómo se dice cada una, borrador del formulario y datos de mentira | `web/kraal/lib/activities` y `lib/fake/activities.ts` |
 | Ajustes, enlace y QR (`lib/settings/qr.ts`, dibujado en el navegador) | `web/kraal/lib/settings` y `components/settings` |
 | Lo que solo se ofrece a algunos, según los destinos que da el servidor | `web/kraal/lib/workspace/offers.ts` y `components/frame/OnlyFor.tsx` |
 | Textos a medio escribir, solo en memoria | `web/kraal/components/frame/Drafts.tsx` |

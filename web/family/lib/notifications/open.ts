@@ -1,3 +1,4 @@
+import { activityPlace, CALENDAR } from "../activities/places";
 import { homeApi } from "../home/client";
 import { pendingPlace } from "../home/describe";
 import { announcementPlace, noticePlace, NOTICES } from "../notices/places";
@@ -7,7 +8,7 @@ import { everybody } from "../whose";
 /** Where the service worker leaves what a notification is about, after `#`: it never reaches a server. */
 export const OPEN = "/abrir";
 
-const SCREENS = ["home", "notice", "announcement", "enrollment", "child", "document", "signature", "update-period", "renewal"] as const;
+const SCREENS = ["home", "notice", "announcement", "enrollment", "child", "document", "signature", "update-period", "renewal", "activity"] as const;
 type Screen = (typeof SCREENS)[number];
 export interface Opened {
   screen: Screen;
@@ -52,6 +53,9 @@ export async function placeOf({ screen, referenceId: id }: Opened): Promise<stri
       return id ? noticePlace(id) : NOTICES;
     case "announcement":
       return id ? announcementPlace(id) : NOTICES;
+    // It opens the activity, that says what is asked: a notification says it to every guardian, and not all can sign.
+    case "activity":
+      return id ? activityPlace(id) : CALENDAR;
     case "enrollment":
       return id ? `/solicitud/seguir/${id}` : HOME;
     case "update-period":

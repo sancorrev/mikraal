@@ -22,7 +22,7 @@ export function routeChanged(pathname: string) {
 }
 
 /** Whether the previous page of this tab is one of the app's places, and not signing in or an address opened from outside. */
-const cameFromInside = () => /^\/(inicio|avisos|familia|firmar|entregar|revisar|renovar|invitaciones)(\/|$)/.test(visited[visited.length - 2] ?? "");
+const cameFromInside = () => /^\/(inicio|avisos|calendario|familia|firmar|entregar|revisar|renovar|invitaciones)(\/|$)/.test(visited[visited.length - 2] ?? "");
 
 type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => Promise<void>) => { finished: Promise<void> };
@@ -67,7 +67,7 @@ function replaced(navigate: () => void) {
   navigate();
 }
 
-const pathOf = (href: string) => href.split(/[?#]/)[0];
+const pathOf = (href: string) => href.split(/[?#]/)[0]!;
 
 export function useStepNav() {
   const router = useRouter();
@@ -79,8 +79,13 @@ export function useStepNav() {
         slide("back", () => (visited[visited.length - 2] === pathOf(href) ? router.back() : router.push(href))),
       /** Closing something opened from several places: to where the person was, or to [href] if they came from outside. */
       leave: (href: string) => (cameFromInside() ? router.back() : replaced(() => router.replace(href))),
-      /** To a page in particular, that takes the place of this one: with the browser's own «back» if that is where it leads. */
-      land: (href: string) => (visited[visited.length - 2] === pathOf(href) ? router.back() : replaced(() => router.replace(href))),
+      /** To a page in particular, that takes the place of this one: with the browser's own «back» if that, or `other`, is where it leads. */
+      land: (href: string, other?: string) => {
+        const before = visited[visited.length - 2];
+        // Without a page before, there is no «back» inside the app.
+        if (before !== undefined && (before === pathOf(href) || before === other)) router.back();
+        else replaced(() => router.replace(href));
+      },
       change,
       /** Without leaving the page in history (14: there is no going back to the form). */
       replace: (href: string, direction: "forward" | "back" = "forward") => slide(direction, () => replaced(() => router.replace(href))),

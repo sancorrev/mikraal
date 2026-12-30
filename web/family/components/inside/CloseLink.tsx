@@ -10,9 +10,10 @@ const plain = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !
 
 /**
  * The cross of 18, 19 and 22, or an arrow: a real link that goes back to where the person was, or to `href` if they came
- * from outside. `label` names a place in particular, and then it always leads there.
+ * from outside. `label` names a place in particular, and then it always leads there: to `also`, if that is the way it is
+ * seen by whoever came from it.
  */
-export function CloseLink({ href, onLight, back, label }: { href: string; onLight?: boolean; back?: boolean; label?: MessageKey }) {
+export function CloseLink({ href, onLight, back, label, also }: { href: string; onLight?: boolean; back?: boolean; label?: MessageKey; also?: string }) {
   const t = useT();
   const nav = useStepNav();
   return (
@@ -23,7 +24,7 @@ export function CloseLink({ href, onLight, back, label }: { href: string; onLigh
       onClick={(e) => {
         if (!plain(e)) return;
         e.preventDefault();
-        if (label) nav.land(href);
+        if (label) nav.land(href, also);
         else nav.leave(href);
       }}
     >

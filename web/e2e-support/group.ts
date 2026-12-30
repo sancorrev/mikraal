@@ -309,6 +309,30 @@ export async function pinAnnouncement(title: string, text: string) {
   };
 }
 
+const activities = (id = "", action = "") => `${BACKEND}/v1/kraal/activities${id && `/${id}`}${action}`;
+const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
+/** What the group's coordination does with an outing of the troop. Whoever publishes one cancels it. */
+export async function publishOuting(title: string, signUp: { places?: number; priceCents?: number } = {}) {
+  const id = uuidv7();
+  const marta = () => staff(BREZO.coordinator);
+  const content = {
+    type: "outing", title, allSections: false, sectionIds: [BREZO.troop], dates: { startDate: inDays(30), startTime: "09:00", endDate: inDays(30), endTime: "18:00" }, place: "Molinos de Peña Alta",
+    signUp: { until: inDays(20), waitlist: "coordination", ...signUp },
+  };
+  let now = await call<{ version: number }>("POST", activities(), await marta(), { ...content, id });
+  now = await call("POST", activities(id, "/publish"), await marta(), { version: now.version });
+  return {
+    id,
+    movedTo: async (place: string) => {
+      now = await call("PUT", activities(id), await marta(), { ...content, place, version: now.version });
+    },
+    signUpOnTheSpot: async (memberId: string) => call("POST", activities(id, "/signups"), await staff(RAUL), { id: uuidv7(), memberId }),
+    offerPlaceTo: async (signupId: string) => call("POST", activities(id, `/signups/${signupId}/offer`), await marta()),
+    cancel: async () => call("POST", activities(id, "/cancel"), await marta()),
+  };
+}
+
 /** The group's coordination stops asking for a document, by its name. What a test creates is not left asking the seed's families. */
 export async function archiveType(name: string) {
   const marta = await staff(BREZO.coordinator);

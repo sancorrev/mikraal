@@ -1,0 +1,91 @@
+/* 35 to 38. Measures from docs/diseno/app/propuestas/fuente/propuestas.css. */
+
+/* The day is the anchor: its number at the left, and what there is that day hangs from it once. */
+.days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+.day { display: grid; grid-template-columns: max(52px, 2.75rem) minmax(0, 1fr); gap: 12px; }
+.date { display: flex; flex-direction: column; padding-top: 12px; }
+.weekday { color: var(--color-tinta-suave); font: 500 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.ofDay { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+
+.activity {
+  display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; color: var(--color-tinta); text-decoration: none; transition: transform 120ms;
+  border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control);
+}
+.activity:active { transform: scale(.97); }
+.open, .asks { padding: 14px 14px 14px 18px; }
+.open { background: var(--color-gris); }
+.asks { background: var(--color-lila); }
+.text { flex: 1 1 auto; min-width: 0; }
+.title { display: block; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; overflow-wrap: break-word; }
+.detail { display: block; color: var(--color-tinta-suave); font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; overflow-wrap: break-word; }
+.asks .detail { color: var(--color-tinta); }
+.state { display: flex; align-items: flex-start; gap: 8px; margin-top: 6px; font: 600 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.state > svg, .soft > svg { height: 1.3125rem; }
+.soft { display: flex; align-items: flex-start; gap: 8px; color: var(--color-tinta-suave); font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+
+/* The purple top of these screens: the way back and its name, and below what it is about. */
+.top { gap: 22px; padding-bottom: 28px; }
+.back { display: flex; align-items: center; gap: 20px; }
+.backName { flex: 1 1 auto; min-width: 0; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; overflow-wrap: break-word; }
+.heading { display: flex; flex-direction: column; gap: 14px; }
+.close { gap: 12px; }
+.strong { font: 500 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.sign {
+  display: flex; align-items: center; gap: 10px; align-self: flex-start; padding: 12px 18px; background: var(--color-morado-oscuro);
+  border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control); font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif;
+}
+
+/* What there is under it. */
+.body { display: flex; flex-direction: column; gap: 30px; padding-top: 28px; padding-bottom: 32px; font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.block { display: flex; flex-direction: column; gap: 12px; }
+.facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.fact { display: flex; align-items: flex-start; gap: 10px; overflow-wrap: anywhere; }
+.fact > svg { height: 1.5rem; }
+.pair { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 8px; }
+.pair > div { padding: 16px 14px; border-radius: var(--radio-tarjeta); background: var(--color-gris); }
+.pair dt { color: var(--color-tinta-suave); font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.pair dd { margin: 0; }
+.card { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: var(--radio-tarjeta); background: var(--color-gris); }
+.lila { background: var(--color-lila); }
+.semibold { font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.said { white-space: pre-line; overflow-wrap: break-word; }
+
+.people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.withPlace { gap: 8px; }
+.person { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 0; }
+.going { min-height: 76px; padding: 12px 16px 12px 12px; border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control); background: var(--color-gris); }
+.link {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; text-align: left;
+  font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px;
+}
+
+/* The action, always at hand. A signature goes after its text, and is never fixed: package 06 asks for it. */
+.foot {
+  position: sticky; bottom: 0; display: flex; flex-direction: column; gap: 10px; margin-top: auto; background: var(--color-blanco);
+  padding: 16px var(--espacio-margen) max(28px, calc(env(safe-area-inset-bottom) + 8px));
+}
+.afterText { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding: 0 var(--espacio-margen) max(28px, calc(env(safe-area-inset-bottom) + 8px)); }
+.total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; padding-top: 14px; font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.reading { display: flex; flex-direction: column; gap: 14px; font: 400 1.125rem/1.75rem var(--font-inter), system-ui, sans-serif; white-space: pre-line; overflow-wrap: break-word; }
+.form { display: flex; flex-direction: column; gap: 26px; padding: calc(24px + env(safe-area-inset-top)) var(--espacio-margen) 12px; font: 400 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.marks { display: flex; flex-direction: column; gap: 4px; }
+.marks > button { min-height: 60px; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+/* A row without anything before its text. */
+.rows > li > button { padding-left: 20px; }
+
+@media (max-height: 34em) { .foot { position: static; } }
+@container app (max-width: 17em) {
+  .day { grid-template-columns: minmax(0, 1fr); }
+  .date { flex-direction: row; align-items: baseline; gap: 10px; padding-top: 0; }
+  .person { flex-wrap: wrap; }
+  .person > .text { flex-basis: 60%; }
+  .activity > svg:last-child { display: none; }
+  .foot { position: static; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .activity { transition: none; }
+  .activity:active { transform: none; }
+}
+/* What is old is said first, before the content. */
+.stale { padding-top: 20px; }

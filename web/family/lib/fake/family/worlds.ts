@@ -1,3 +1,4 @@
+import type { ActivityDates, ActivityType, SignupAuthorization, SignupStatus } from "../../activities/types";
 import type { Right } from "../../children/types";
 import type { Address, DataChange } from "../../data-changes/types";
 import type { Authorization } from "../../me/types";
@@ -75,6 +76,31 @@ export interface FakeAnnouncement extends Pick<FamilyAnnouncement, "id" | "versi
   confirmed?: { version: number; at: string };
 }
 
+/** An activity of the group, as it is kept. Without sections, for the whole group; without `signUp`, nobody signs up. */
+export interface FakeActivity {
+  id: string;
+  version: number;
+  type: ActivityType;
+  status: "published" | "cancelled";
+  title: string;
+  sections?: SectionSummary[];
+  dates: ActivityDates;
+  place?: string;
+  description?: string;
+  whatToBring?: string;
+  /** `others`, the places other families have. */
+  signUp?: { until?: string; priceCents: number; places?: number; others?: number; waitlist?: "arrival" | "coordination"; someoneWaits?: boolean };
+  signups: FakeSignup[];
+}
+export interface FakeSignup {
+  id: string;
+  memberId: string;
+  status: SignupStatus;
+  authorization?: SignupAuthorization;
+  offeredUntil?: string;
+  signatureId?: string;
+}
+
 export interface World {
   groups: { id: string; name: string }[];
   activeGroupId?: string;
@@ -96,6 +122,9 @@ export interface World {
   renewal?: FakeRenewal;
   notices: FakeNotice[];
   announcements: FakeAnnouncement[];
+  activities: FakeActivity[];
+  /** When the link to have the calendar elsewhere was made, if there is one. */
+  calendarLink?: string;
   /** What the invented phone lets do, and what the person answers when it asks (34). */
   phone: Permission;
   phoneAnswer: Permission;
@@ -213,7 +242,7 @@ const PREFERENCES: Preference[] = TOPICS.map((type) => ({ type, push: true, emai
 const CHOSEN = PREFERENCES.map((p) => (p.type === "reminders" ? { ...p, push: false, email: false } : p.type === "membership" ? { ...p, push: false } : p));
 const noticesByPush = PREFERENCES.map((p) => (p.type === "notices" ? { ...p, email: false } : p));
 const empty = (): World => ({
-  groups: [], children: [], types: [], requests: [], signatures: [], texts: {}, dataChanges: {}, health: {}, healthOpened: new Set(), updatePeriods: [], notices: [], announcements: [], invitations: [], closedInvitations: { ...CLOSED_INVITATIONS }, failing: [], today: "2026-11-16", uploads: new Map(),
+  groups: [], children: [], types: [], requests: [], signatures: [], texts: {}, dataChanges: {}, health: {}, healthOpened: new Set(), updatePeriods: [], notices: [], announcements: [], activities: [], invitations: [], closedInvitations: { ...CLOSED_INVITATIONS }, failing: [], today: "2026-11-16", uploads: new Map(),
   phone: "no-key", phoneAnswer: "allowed", devices: new Set(), preferences: PREFERENCES.map((p) => ({ ...p })),
 });
 const inBrezo = (changes: Partial<World>): World => ({
@@ -354,6 +383,59 @@ const noticed = (changes: Partial<World> = {}) =>
     notices: [troopNotice(), cubsNotice()], announcements: [camp(), assembly(), past(0), past(1)], ...changes,
   });
 
+/** The examples of 35 to 38, on the same day. */
+export const ACTIVITIES = { cubs: id(751), troop: id(752), outing: id(753), assembly: id(754), planetarium: id(755), route: id(756), party: id(757), sale: id(758), christmas: id(759) };
+const MARIO_TOO = [NORA, MARIO];
+let signupNumber = 0;
+const signup = (memberId: string, status: SignupStatus = "accepted", authorization: SignupAuthorization | undefined = status === "accepted" ? "signed" : undefined): FakeSignup => ({
+  id: id(770 + (signupNumber++ % 100)), memberId, status, ...(authorization ? { authorization } : {}),
+});
+const activity = (a: Omit<FakeActivity, "version" | "status" | "signups"> & Partial<Pick<FakeActivity, "status" | "signups">>): FakeActivity => ({ version: 1, status: "published", signups: [], ...a });
+const oneDay = (day: string, startTime: string, endTime?: string): ActivityDates => ({ startDate: day, startTime, endDate: day, ...(endTime ? { endTime } : {}) });
+
+const outing = (changes: Partial<FakeActivity> = {}) => activity({
+  id: ACTIVITIES.outing, type: "outing", title: "Acampada de otoño", sections: [MANADA, TROPA], place: "Refugio de La Calzada",
+  dates: { startDate: "2026-11-14", startTime: "09:00", endDate: "2026-11-15", endTime: "13:00" },
+  description: "Dos días en el pinar: raid por patrullas, cocina en grupo y velada junto al refugio.",
+  whatToBring: "Saco de dormir, linterna, cantimplora, ropa de abrigo y la comida del sábado.",
+  signUp: { until: "2026-11-10", priceCents: 1800, places: 40, others: 28 }, ...changes,
+});
+const route = (signups: FakeSignup[], others = 20): FakeActivity => activity({
+  id: ACTIVITIES.route, type: "outing", title: "Ruta de los molinos", sections: [TROPA], place: "Molinos de Peña Alta", dates: oneDay("2026-11-28", "09:00", "18:00"), whatToBring: "Botas, agua y la comida.",
+  signUp: { until: "2026-11-24", priceCents: 0, places: 20, others }, signups,
+});
+const meetings = () => [
+  activity({ id: ACTIVITIES.cubs, type: "meeting", title: "Reunión de Manada", sections: [MANADA], place: "Local del grupo", dates: oneDay("2026-11-07", "11:00", "13:00") }),
+  activity({ id: ACTIVITIES.troop, type: "meeting", title: "Reunión de Tropa", sections: [TROPA], place: "Local del grupo", dates: oneDay("2026-11-07", "16:30", "18:30"), whatToBring: "La pañoleta y ropa cómoda." }),
+];
+const planned = (): FakeActivity[] => [
+  ...meetings(),
+  outing(),
+  activity({ id: ACTIVITIES.assembly, type: "general", title: "Asamblea de familias", place: "Local del grupo", dates: oneDay("2026-11-20", "18:30") }),
+  activity({
+    id: ACTIVITIES.planetarium, type: "outing", title: "Visita al planetario", sections: [MANADA], place: "Planetario municipal", dates: oneDay("2026-11-21", "10:00", "14:00"),
+    signUp: { until: "2026-11-04", priceCents: 600, places: 24, others: 20 }, signups: [signup(MARIO, "authorization-pending", "to-sign")],
+  }),
+  route([signup(NORA, "place-offered", "to-sign")], 19),
+  activity({
+    id: ACTIVITIES.party, type: "general", title: "Fiesta de invierno", place: "Polideportivo del barrio", dates: oneDay("2026-12-12", "17:00"), signUp: { priceCents: 0 }, signups: MARIO_TOO.map((m) => signup(m)),
+  }),
+  activity({ id: ACTIVITIES.sale, type: "general", status: "cancelled", title: "Rastrillo solidario", place: "Plaza del mercado", dates: oneDay("2026-12-13", "10:00", "14:00") }),
+  activity({
+    id: ACTIVITIES.christmas, type: "camp", title: "Campamento de Navidad", sections: [MANADA, TROPA], place: "Albergue El Robledal",
+    dates: { startDate: "2026-12-26", startTime: "10:00", endDate: "2026-12-29", endTime: "17:00" }, signUp: { until: "2026-12-10", priceCents: 6500, places: 50, others: 30 },
+    signups: MARIO_TOO.map((m) => signup(m, "accepted", "to-sign-again")),
+  }),
+];
+/** Nothing else pending, so that what the activities ask for is what is seen. */
+const active = (activities: FakeActivity[], changes: Partial<World> = {}) =>
+  inBrezo({
+    requests: [approvedCard(NORA), identityOf(NORA), approvedCard(MARIO), identityOf(MARIO)], signatures: [...noraSigned(), ...marioSigned()], today: DAY_OF_NOTICES, activities, ...changes,
+  });
+/** With the outing in a state of its own, and the rest of the month as it is. */
+const withOuting = (changes: Partial<FakeActivity>, world: Partial<World> = {}) => active(planned().map((a) => (a.id === ACTIVITIES.outing ? outing(changes) : a)), world);
+const withRoute = (signups: FakeSignup[]) => active(planned().map((a) => (a.id === ACTIVITIES.route ? route(signups) : a)));
+
 const WORLDS: Record<FamilyName, () => World> = {
   "sin-grupo": empty,
   familia: usual,
@@ -447,6 +529,22 @@ const WORLDS: Record<FamilyName, () => World> = {
     ...WORLDS.titular(), today: DAY_OF_NOTICES, announcements: [camp({ sections: undefined }), assembly()],
     notices: [{ ...troopNotice(), section: HOLDER.section, text: "El viernes nos vemos en el local a las 19:00 para preparar el raid." }],
   }),
+  actividades: () => active(planned()),
+  "actividades-con-plaza": () => withOuting({ signups: [signup(NORA)] }),
+  "actividades-los-dos": () => withOuting({ signups: [signup(NORA), signup(MARIO)] }),
+  "actividades-completa": () => withRoute([]),
+  "actividades-los-dos-esperan": () => withOuting({ signUp: { until: "2026-11-10", priceCents: 1800, places: 40, others: 40 } }),
+  "actividades-en-espera": () => withRoute([signup(NORA, "waiting")]),
+  "actividades-cerradas": () => withOuting({}, { today: "2026-11-11" }),
+  "actividades-sin-permiso": () => withOuting({}, { children: [{ ...CHILDREN[0]!, myRights: SERGIO_RIGHTS }] }),
+  "actividades-vacio": () => active([]),
+  "actividades-de-uno": () => active([planned()[1]!]),
+  // The holder is also a guardian of the others: each one signs a different text.
+  "actividades-titular": () => ({
+    ...WORLDS.titular(), today: DAY_OF_NOTICES,
+    activities: [outing({ sections: [HOLDER.section] }), { ...route([signup(SOFIA, "place-offered", "to-sign")], 19), sections: [HOLDER.section] }, ...planned().filter((a) => a.id === ACTIVITIES.assembly)],
+  }),
+  "actividades-titular-con-hijos": () => active([outing({ sections: undefined })], { holder: structuredClone(HOLDER) }),
   invitacion: () => ({ ...empty(), invitations: [invitation(901, BREZO, CHILDREN)] }),
   "invitacion-titular": () => ({
     ...empty(),

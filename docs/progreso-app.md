@@ -13,7 +13,7 @@ Lo lleva quien ejecuta [docs/prompts/app-entrada.md](prompts/app-entrada.md). Si
 | 7 | Dentro, parte 2: 20 a 23 y la ficha propia | Hecho y aprobado el 29 dic 2026 |
 | 8 | Dentro, parte 3: 27 a 31 (salud, cambios de datos y revisar los datos) | Hecho y aprobado el 29 dic 2026 (S314) |
 | 9 | Renovación (32), avisos, tablón y notificaciones (33 y 34) | Hecho, con visto bueno. Falta probar una notificación de verdad |
-| 10 | Calendario y actividades (35 a 38) | **Diseño aprobado.** Sin programar. [Tanda 4](diseno/app/propuestas/README.md#tanda-4-35-a-38-calendario-y-actividades) |
+| 10 | Calendario y actividades (35 a 38) | Hecho el 30 dic 2026, con el diseño ya aprobado. Falta la web del kraal para poder publicarlo |
 
 ## Cómo se arranca
 
@@ -443,6 +443,39 @@ Pantallas 32 a 34, con datos del backend. Lo decidido está en [decisiones-abier
 **Resultados (29 dic 2026, Chromium):** 973 pruebas con datos de mentira y 57 contra el backend real, 8 de ellas nuevas, todas en verde.
 La web del kraal, 279 y 21. Además, 362 pruebas de funciones sueltas entre las dos webs y lo común. Han cambiado 110 capturas de referencia
 que ya existían: 109 por la barra de tres y la fila «Cómo te avisamos», y una, `24-retirar-letra-200`, por S348.
+
+## Dentro de la app, parte 5 (30 dic 2026)
+
+Pantallas 35 a 38, con datos del backend. Lo decidido está en [decisiones-abiertas.md](decisiones-abiertas.md): S418, S419, S423 y S424.
+
+**Dónde está cada cosa**
+
+- `app/(inside)/calendario`: la lista, el mes (`mes`), el enlace (`enlace`) y la actividad (`[id]`), con `inscribir`, `firmar` y `cancelar`.
+- `app/(inside)/inicio/Next.tsx`: «Lo próximo» del inicio.
+- `lib/activities`: el cliente, las fechas, qué se dice de cada actividad y qué hacer con cada error.
+- `components/inside/activities`: el día con sus actividades, los datos con icono y lo que sale al terminar.
+- En `/simulador`, «Familia» tiene doce situaciones nuevas: las que empiezan por «Actividades».
+
+**Cómo se comporta**
+
+- **Nadie sale marcado al inscribir.** Dos hijos con el mismo texto son una firma y una petición, y entran los dos o ninguno.
+- Si se pierde la respuesta, volver a pulsar envía lo mismo y nadie queda inscrito dos veces.
+- Si algo cambia mientras se lee, no se firma: se enseña otra vez desde arriba y hay que volver a marcar.
+- Si queda sitio para menos, la familia elige quién va y quién espera. Si no queda ninguno, ofrece la lista de espera.
+- Una notificación abre la actividad; un pendiente del inicio, la pantalla donde se responde.
+- El enlace del calendario se enseña una vez, solo en memoria. El navegador no guarda nada de las actividades.
+- Los números de los titulares pierden el ancho fijo, como en el diseño aprobado. Afecta a toda la app.
+
+**Falta en el contrato o en el backend:** lo que ya decía el diseño. Qué ha cambiado cuando se pide firmar otra vez, la copia de la
+autorización firmada, cuándo se canceló una actividad y el puesto en la lista de espera.
+
+**Sin comprobar:** Safari, lectores de pantalla y móviles reales; abrir el enlace en Google, Apple y Outlook; y que una persona inscriba
+a dos hijos en menos de un minuto. El pago llega con el paquete 13.
+
+**Resultados (30 dic 2026, Chromium):** 1115 pruebas con datos de mentira, 142 de ellas nuevas (114 son capturas), y 61 contra el
+backend real, 4 nuevas. Además, 187 pruebas de funciones sueltas en la app y 48 en lo común. La pasada contra el backend destapó que
+las actividades canceladas llenaban «Lo próximo»: corregido, y repetidas después las del inicio y las actividades, no la batería
+entera. Ha cambiado una captura anterior, `23-elegir-grupo-letra-200`: el nombre del grupo cabe ahora en una línea.
 
 ## Pendiente o sin comprobar
 

@@ -8,13 +8,13 @@ export interface HomeMember {
 }
 
 export interface HomeReference {
-  /** The document type, or the enrollment application. */
+  /** The document type, the enrollment application, the announcement or the activity. */
   id: string;
   name: string;
 }
 
 export interface HomeTarget {
-  /** document, signature, enrollment, health, data-change, update-period, renewal or announcement; more may come. */
+  /** document, signature, enrollment, health, data-change, update-period, renewal, announcement or activity; more may come. */
   screen: string;
   memberIds: string[];
   referenceId?: string | null;

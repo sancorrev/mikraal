@@ -309,6 +309,8 @@ Para repetir solo estas capturas: `node fuente/capturar.cjs pantallas 390 16 2 "
 - **38. El enlace se enseña una vez** y avisa de que es personal. «Abrir en mi calendario» solo sale donde el sistema lo abre (iPhone, iPad y Mac).
 - Nada dice «inscrito» ni «inscrita»: el grupo no guarda el género. Se dice «Tiene plaza».
 
+**Programadas el 30 de diciembre de 2026.** En qué se apartan del dibujo: S424 en [decisiones-abiertas.md](../../../decisiones-abiertas.md).
+
 **Componentes nuevos:** día con sus actividades · mes · dato con icono · par de datos · persona con su estado y acción · cabecera de actividad · total antes de firmar.
 
 ## Datos que faltan en el contrato

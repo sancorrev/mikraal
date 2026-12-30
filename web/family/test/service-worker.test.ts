@@ -85,6 +85,12 @@ describe("pressing it", () => {
       expect(to).toMatch(/^\/abrir#screen=(home|notice)$/);
     }
   });
+  it("a notification of an activity opens it, without saying which one in what is shown", async () => {
+    const w = worker();
+    await w.push(said({ kind: "activity-published", screen: "activity", groupId: GROUP, referenceId: NOTICE }));
+    expect(w.shown[0]!.options.data.address).toBe(`/abrir#screen=activity&groupId=${GROUP}&referenceId=${NOTICE}`);
+    expect(readOpened(new URL(w.shown[0]!.options.data.address, "https://app.example").hash)).toEqual({ screen: "activity", groupId: GROUP, referenceId: NOTICE });
+  });
   it("uses a window that is open, but not one where somebody may be writing", async () => {
     const moved: string[] = [];
     const window = (path: string, works = true): Window => ({

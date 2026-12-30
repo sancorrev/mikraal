@@ -21,6 +21,17 @@ export const ASSEMBLY = id(702);
 export const TROOP_NOTICE = id(711);
 export const CUBS_NOTICE = id(712);
 
+/** 35 to 38: the activities of lib/fake/family, and where each one is. */
+export const OUTING = id(753);
+export const PLANETARIUM = id(755);
+export const ROUTE = id(756);
+export const SALE = id(758);
+export const CHRISTMAS = id(759);
+export const TROOP_MEETING = id(752);
+export const activityAt = (activity: string, rest = "") => `/calendario/${activity}${rest}`;
+/** What the group, or time, does with an activity meanwhile. */
+export const meanwhile = (page: Page, activity: { id: string; free?: number; place?: string; cancel?: boolean; close?: boolean; expire?: boolean }) => call(page, "POST", "/v1/dev/family", { activity });
+
 export const SOFIA = id(3);
 /** Sofía's parents, who may act on her behalf. */
 export const ANA = id(23);

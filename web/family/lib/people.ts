@@ -24,3 +24,7 @@ export const fullName = (g: Named) => `${g.name} ${g.surnames}`.trim();
 /** «Nora y Mario», in the language the texts are really in. */
 export const joinNames = (locale: Locale, names: readonly string[]) =>
   new Intl.ListFormat(documentLanguage(locale), { type: "conjunction" }).format(names);
+
+/** «Nora o Mario». */
+export const eitherOf = (locale: Locale, names: readonly string[]) =>
+  new Intl.ListFormat(documentLanguage(locale), { type: "disjunction" }).format(names);

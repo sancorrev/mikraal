@@ -33,6 +33,8 @@ export type InstallWay = "prompt" | "iphone" | "none";
 
 export const isInstalled = () => matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
 export const isIphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+/** An iPhone, an iPad or a Mac: their calendar opens a `webcal:` link. */
+export const hasAppleCalendar = () => isIphone() || /Mac/.test(navigator.platform);
 
 export function installWay(): InstallWay {
   if (isInstalled()) return "none";

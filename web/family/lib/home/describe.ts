@@ -1,4 +1,5 @@
 import type { MessageKey } from "@mikraal/common/i18n";
+import { answerPlace } from "../activities/places";
 import { STEPS } from "../enrollment/steps";
 import { ME } from "../me/types";
 import { announcementPlace } from "../notices/places";
@@ -26,6 +27,9 @@ const PENDING: Record<string, RowText> = {
   "update-confirmation": { title: "home.kind.update", detail: "home.update", button: "home.open" },
   renewal: { title: "home.kind.renewal", button: "home.renew" },
   "reading-confirmation": { title: "home.kind.announcement", detail: "home.reading", button: "home.open" },
+  "activity-place-offered": { title: "home.kind.activity", detail: "activity.offered", button: "home.seePlace" },
+  "activity-to-sign": { title: "home.kind.activity", detail: "activity.toSign", button: "home.readAndSign" },
+  "activity-to-sign-again": { title: "home.kind.activity", detail: "activity.toSignAgain", button: "home.readAndSign" },
   "enrollment-draft": { title: "home.kind.enrollment", detail: "home.halfDone", button: "application.resume" },
 };
 const UNKNOWN: RowText = { title: "home.kind.unknown", detail: "home.unknown", button: "home.open" };
@@ -51,6 +55,7 @@ const AREAS: Record<string, MessageKey> = {
   renewal: "home.area.renewal",
   board: "home.area.board",
   invitations: "home.area.invitations",
+  activities: "home.area.activities",
 };
 export const areaName = (key: string): MessageKey => AREAS[key] ?? "home.area.other";
 
@@ -70,6 +75,7 @@ function placeOf(target: HomeTarget, document: (memberId: string, typeId: string
   if (screen === "update-period" && referenceId) return `/revisar/${referenceId}`;
   if (screen === "renewal") return RENEWAL;
   if (screen === "health" && first) return `/familia/${target.forMe ? ME : first}/salud`;
+  if (screen === "activity" && referenceId) return answerPlace(referenceId);
   if (screen === "announcement" && referenceId) return announcementPlace(referenceId);
   return "/inicio";
 }

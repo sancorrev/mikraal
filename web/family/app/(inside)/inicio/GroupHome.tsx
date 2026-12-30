@@ -15,6 +15,7 @@ import { homeApi } from "@/lib/home/client";
 import { areaName } from "@/lib/home/describe";
 import type { FamilyHome } from "@/lib/home/types";
 import { FeaturedPending, Hands, PendingRow, Pinned } from "./rows";
+import { type LoadedNext, Next, useNext } from "./Next";
 import { useLocalDraft } from "./useLocalDraft";
 import u from "@/components/inside/inside.module.css";
 import s from "./home.module.css";
@@ -35,6 +36,7 @@ export function GroupHome({ group }: { group: InsideGroup }) {
   const t = useT();
   const [person, setPerson] = useState<string>();
   const home = useLoaded(person ?? ALL, () => homeApi.view(person), { watch: true });
+  const next = useNext(person);
   const { data } = home;
   const { know } = useUnread();
   const board = data && !data.selectedMemberId ? data.board : undefined;
@@ -57,7 +59,7 @@ export function GroupHome({ group }: { group: InsideGroup }) {
   }
   return (
     <WithBar busy={home.loading}>
-      <Loaded group={group} home={data} person={person} onPerson={setPerson} loading={home.loading} at={home.at} error={home.error} reload={home.reload} />
+      <Loaded group={group} home={data} person={person} onPerson={setPerson} loading={home.loading} at={home.at} error={home.error} reload={home.reload} next={next} />
     </WithBar>
   );
 }
@@ -72,6 +74,7 @@ function Loaded(props: {
   at?: string;
   error?: unknown;
   reload: () => void;
+  next: LoadedNext;
 }) {
   const { home, person } = props;
   const t = useT();
@@ -154,6 +157,7 @@ function Loaded(props: {
           </Section>
         )}
         {onlyHere && <ButtonLink href={onlyHere.step} kind="secondary">{t("application.resume")}</ButtonLink>}
+        <Next of={props.next} person={person} known={home.unavailable.includes("activities")} />
         {home.board && <Pinned board={home.board} />}
         <Hands items={home.inGroupHands} />
       </div>

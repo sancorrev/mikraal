@@ -19,7 +19,7 @@
 /* Titles. As the headline of 02 to 13, with big text they grow at half the pace of the rest, up to what lets a long word fit. */
 .title {
   display: block; margin: 0; font-family: var(--texto-titular-fuente); font-weight: 700; letter-spacing: -0.035em; text-wrap: balance; overflow-wrap: break-word;
-  font-variation-settings: "opsz" var(--texto-titular-opsz); font-variant-numeric: tabular-nums; white-space: pre-line;
+  font-variation-settings: "opsz" var(--texto-titular-opsz); white-space: pre-line;
 }
 .t52 { font-size: min(calc(1.625rem + 26px), 17vw); line-height: .98; }
 .t44 { font-size: min(calc(var(--texto-titular-tamano) / 2 + 22px), 15vw); line-height: .98; }

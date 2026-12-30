@@ -35,6 +35,9 @@ describe("the text to read", () => {
   it("joins the lines the source cut, and keeps paragraphs and lists", () => {
     expect(paragraphs("Uno y\ndos.\n\nTres:\n- cuatro\n- cinco\n")).toEqual(["Uno y dos.", "Tres:\n- cuatro\n- cinco"]);
   });
+  it("a line with its own label starts a line, as the day and the place of an activity", () => {
+    expect(paragraphs("Empieza: sábado, 9:00\nTermina: domingo, 13:00\nLugar: Refugio de\nLa Calzada")).toEqual(["Empieza: sábado, 9:00\nTermina: domingo, 13:00\nLugar: Refugio de La Calzada"]);
+  });
   it("never changes a word", () => {
     const words = (t: string) => t.split(/\s+/).filter(Boolean);
     const original = "BORRADOR · Texto.\n\nAutorizo que «mi hijo»\n  aparezca (web,\nredes).\n\n\nFin.";

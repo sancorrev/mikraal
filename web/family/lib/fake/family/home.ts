@@ -1,6 +1,7 @@
 import type { FamilyHome, HomeInReview, HomeMember, HomePendingItem } from "../../home/types";
 import { list as enrollments } from "../enrollments";
 import { Problem } from "../server";
+import { activitiesToAnswer } from "./activities";
 import { homeBoard, toConfirm } from "./board";
 import { openChangeOf } from "./data-changes";
 import { documentOf } from "./documents";
@@ -10,7 +11,7 @@ import { updatePeriods } from "./update-periods";
 import { activeChildren, myName, personWith, worldOf } from "./state";
 
 /** What each kind weighs in the queue of the example. The real order is the backend's. */
-const ORDER = ["renewal", "update-confirmation", "document-rejected", "document-expired", "signature-pending", "reading-confirmation", "document-missing", "enrollment-draft"];
+const ORDER = ["activity-place-offered", "renewal", "update-confirmation", "document-rejected", "document-expired", "signature-pending", "activity-to-sign", "activity-to-sign-again", "reading-confirmation", "document-missing", "enrollment-draft"];
 
 /** viewFamilyHome: from the real state each time, joining the same document of several children in one row. */
 export function home(sessionId: string | undefined, memberId?: string): FamilyHome {
@@ -68,6 +69,7 @@ export function home(sessionId: string | undefined, memberId?: string): FamilyHo
     const target = { screen: "renewal", memberIds: unfinished.map((m) => m.member.id), referenceId: renewing.roundId, forMe: unfinished.every((m) => m.isMe) };
     rows.set(renewing.roundId, { kind: "renewal", members, reference: null, deadline: renewing.deadline, overdue: false, mandatory: true, since: null, target });
   }
+  if (!w.failing.includes("activities")) for (const item of activitiesToAnswer(sessionId, memberId)) rows.set(`${item.kind}/${item.reference?.id}/${item.target.forMe}`, item);
   if (!w.failing.includes("board")) {
     for (const a of toConfirm(sessionId, memberId)) {
       const target = { screen: "announcement", memberIds: a.members.map((m) => m.id), referenceId: a.id, forMe: a.members.every((m) => m.isMe) };
