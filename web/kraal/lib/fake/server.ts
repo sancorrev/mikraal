@@ -1,4 +1,5 @@
 import type { Schemas } from "../api/client";
+import { activityOperations } from "./activities";
 import { dataChangeOperations, dataChangesOf } from "./data-changes";
 import { documentTypeOperations } from "./document-types";
 import { healthChangesOf, healthOperations } from "./health";
@@ -276,13 +277,14 @@ const OPERATIONS: Operations = {
   ...periodOperations,
   ...familyOperations,
   ...settingsOperations,
+  ...activityOperations,
 };
 
-const UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/;
+const UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
 /** What can be asked with no session, as in the real server. */
 const OPEN = /^\/v1\/(session|files\/content)/;
 
-export function answer(method: string, path: string, request: Omit<FakeRequest, "id">): FakeAnswer {
+export function answer(method: string, path: string, request: Omit<FakeRequest, "id" | "subId">): FakeAnswer {
   const { scenario } = request;
   if (scenario === "error") throw new FakeProblem(500, "internal-error");
   if (isClosed(scenario) && !OPEN.test(path)) {
@@ -293,5 +295,6 @@ export function answer(method: string, path: string, request: Omit<FakeRequest, 
   }
   const operation = OPERATIONS[`${method} ${path.replace(UUID, "{id}")}`];
   if (!operation) throw new FakeProblem(404, "not-found");
-  return operation({ ...request, id: UUID.exec(path)?.[0] ?? "" });
+  const [id = "", subId = ""] = path.match(UUID) ?? [];
+  return operation({ ...request, id, subId });
 }

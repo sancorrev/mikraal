@@ -1,4 +1,5 @@
 import type { Schemas } from "../api/client";
+import { fakeActivities, type FakeActivity } from "./activities";
 import { fakeDataChanges, type FakeDataChange } from "./data-changes";
 import { fakeDocumentTypes, type FakeDocumentType } from "./document-types";
 import { fakeReviews } from "./documents";
@@ -24,6 +25,7 @@ export interface World {
   healthChanges: FakeHealthChange[];
   periods: FakePeriod[];
   linkRequests: FakeLinkRequest[];
+  activities: FakeActivity[];
   settings: FakeSettings;
   /** In `overtaken`, whether a colleague has already changed the settings. */
   wasOvertaken?: boolean;
@@ -49,6 +51,7 @@ export function worldOf(id: string): World {
     healthChanges: fakeHealthChanges(),
     periods: fakePeriods(),
     linkRequests: fakeLinkRequests(),
+    activities: fakeActivities(),
     settings: fakeSettings(),
     activeGroupId: FAKE_GROUP.id,
   };

@@ -19,6 +19,8 @@ interface Reach {
   families?: true;
   /** Whether they change what each guardian can do. */
   rights?: true;
+  /** Whose activities they see, whose they prepare and whom they sign up on the spot. */
+  activities?: { sees: "all" | readonly string[]; manages?: "all" | readonly string[]; signsUp?: readonly string[] };
   /** Areas with no screen yet: only their number. */
   others: readonly Schemas["SummaryArea"][];
 }
@@ -54,7 +56,7 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
     surnames: "Ibáñez",
     email: "marta.ibanez@example.com",
     roles: [{ role: "group_coordinator" }],
-    destinations: ["applications", "roster", "families", "documents", "communication", "settings"],
+    destinations: ["applications", "roster", "families", "documents", "communication", "activities", "settings"],
     reach: {
       roster: "all",
       enrollments: "all",
@@ -65,6 +67,7 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
       periods: true,
       families: true,
       rights: true,
+      activities: { sees: "all", manages: "all" },
       others: [
         { key: "renewal-not-continuing", count: 1, oldestSince: "2026-11-04T18:20:00Z", inbox: { name: "renewal-not-continuing", filter: {} } },
       ],
@@ -75,16 +78,16 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
     surnames: "Pardo",
     email: "nuria.pardo@example.com",
     roles: [{ role: "section_coordinator", section: TROOP }],
-    destinations: ["applications", "roster", "documents", "communication"],
-    reach: { roster: [TROOP.id], enrollments: [TROOP.id], medical: [TROOP.id], health: [TROOP.id], others: [] },
+    destinations: ["applications", "roster", "documents", "communication", "activities"],
+    reach: { roster: [TROOP.id], enrollments: [TROOP.id], medical: [TROOP.id], health: [TROOP.id], activities: { sees: [TROOP.id], manages: [TROOP.id] }, others: [] },
   },
   secretary: {
     name: "Irene",
     surnames: "Soto",
     email: "irene.soto@example.com",
     roles: [{ role: "secretary" }],
-    destinations: ["applications", "roster", "families", "documents", "communication"],
-    reach: { roster: "all", administrative: "all", dataChanges: "all", periods: true, families: true, others: [] },
+    destinations: ["applications", "roster", "families", "documents", "communication", "activities"],
+    reach: { roster: "all", administrative: "all", dataChanges: "all", periods: true, families: true, activities: { sees: "all" }, others: [] },
   },
   treasurer: {
     name: "Óscar",
@@ -99,8 +102,8 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
     surnames: "Morales",
     email: "alba.morales@example.com",
     roles: [{ role: "scouter", section: TROOP }],
-    destinations: ["roster", "documents", "communication"],
-    reach: { roster: [TROOP.id], others: [] },
+    destinations: ["roster", "documents", "communication", "activities"],
+    reach: { roster: [TROOP.id], activities: { sees: [TROOP.id], signsUp: [TROOP.id] }, others: [] },
   },
 };
 

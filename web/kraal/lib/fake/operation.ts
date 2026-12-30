@@ -10,6 +10,8 @@ export interface FakeRequest {
   world: World;
   /** The `{id}` of the path. */
   id: string;
+  /** The second one, in the paths that have two. */
+  subId: string;
   query: URLSearchParams;
   body: unknown;
   origin: string;
