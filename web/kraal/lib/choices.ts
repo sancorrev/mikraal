@@ -4,6 +4,13 @@ export interface Choice {
   name: string;
 }
 
+/** One of the options of a filter or of an answer. */
+export interface Option<Id extends string> {
+  id: Id;
+  label: string;
+  count?: number;
+}
+
 export const EVERY = "all";
 
 /** Each one once, in the order they appear. */

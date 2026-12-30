@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, open, recordRequests, simulate, waiting } from "./helpers";
+import { areaPicker, chooseFilter, enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, open, recordRequests, simulate, waiting } from "./helpers";
 
 // Package 03 on the kraal's web: who can come into the app, invitations and requests to be linked. All invented.
 
@@ -18,7 +18,7 @@ test("says whom each one sees and how they are in the app, with no request for e
   await expect(row(page, "Mayor de edad")).toContainText(/Sofía Navarro Gil.*Mayor de edad.*Su propia ficha.*Con cuenta.*Ha confirmado/);
   expect(asked(/GET .*\/members\//)).toBe(0);
 
-  await page.getByRole("radio", { name: /^Sin invitar/ }).or(page.getByRole("button", { name: /^Sin invitar/ })).first().click();
+  await chooseFilter(page, "Estado de la app", "Sin invitar");
   await expect(row(page, "Rosa Rey")).toBeVisible();
   await expect(row(page, "Ana Campos")).toHaveCount(0);
 });
@@ -114,7 +114,7 @@ test("if they have just come in, it is said and what was written stays", async (
 test("a request to be linked says it proves nothing, invites nobody by itself, and is answered", async ({ page }) => {
   const asked = recordRequests(page);
   await open(page, "vinculos");
-  await expect(page.getByRole("navigation", { name: "Tipos de solicitud" }).getByRole("link", { name: /Peticiones de vínculo\s*2/ })).toBeVisible();
+  await expect(areaPicker(page)).toHaveText(/Peticiones de vínculo\s*2$/);
   await waiting(page, "Vega Montes Rey").click();
   await expect(page.getByText(/Que alguien lo diga no prueba nada/)).toBeVisible();
   await expect(page.getByText("Vega Montes Rey · Castores")).toBeVisible();

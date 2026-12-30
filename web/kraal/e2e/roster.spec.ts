@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, HEALTH_WORDS, open, recordRequests, simulate, watchForLeaks } from "./helpers";
+import { chooseFilter, enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, HEALTH_WORDS, open, recordRequests, simulate, watchForLeaks } from "./helpers";
 
 // The least of the roster (03) that the health record (07) and the reviews (08) need.
 
@@ -20,7 +20,7 @@ test("looking for somebody, by name and by section, without leaving the name in 
   await page.getByRole("searchbox", { name: "Buscar por nombre" }).fill("lucia");
   await expect(rows(page)).toHaveCount(1);
   await expect(page).toHaveURL(/\/censo$/);
-  await page.getByRole("button", { name: "Manada", exact: true }).click();
+  await chooseFilter(page, "Sección", "Manada");
   await expect(page.getByText("Nadie coincide")).toBeVisible();
   await page.getByRole("searchbox").fill("");
   await expect(rows(page)).toHaveText([/Leo Castillo/, /Noa Ferrer/]);

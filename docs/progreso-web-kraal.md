@@ -116,7 +116,7 @@ producción ni siquiera son rutas.
 7. **Otra persona a la vez:** el contrato no lleva versión al cambiar un tipo, publicar un texto o guardar los ajustes. Se pregunta
    justo antes de guardar y, si algo cambió, se dice y lo escrito se pone encima (`rebased`).
 8. **Correos y direcciones de las familias:** solo en la ficha y en el diálogo de invitar, y solo para quien gestiona familias.
-9. Si es otra clase de solicitud, una entrada en `lib/requests/areas.ts`: con eso sale su pestaña y la campana lleva a ella.
+9. Si es otra clase de solicitud, una entrada en `lib/requests/areas.ts`: con eso sale en el desplegable «Tipo de solicitud» y la campana lleva a ella.
 
 ## El acceso
 
@@ -148,6 +148,32 @@ El fallo del contrato (S203) está corregido y el generador de tipos ya no lo co
 Sustituye al aspecto de la app (S205). Las reglas están en [guia-web-kraal.md](diseno/guia-web-kraal.md) y los valores en
 [tokens-kraal.json](diseno/tokens-kraal.json). Aprobado en tres pantallas y extendido a las demás, con las capturas de referencia
 renovadas.
+
+## Filtros (S420, 30 de diciembre de 2026)
+
+A petición del usuario: demasiados botones para filtrar. Ahora hay **un control por criterio**, con la regla en la
+[guía](diseno/guia-web-kraal.md). Botones a la vista, antes y después:
+
+| Pantalla | Antes | Ahora |
+|---|---|---|
+| Solicitudes: Inscripciones | 10 | 2 |
+| Lista de espera, Cambios de salud y Cambios de datos | 9 | 2 |
+| Documentos por revisar | 12 | 3 |
+| Peticiones de vínculo | 6 | 1 |
+| Censo | 7 | 2 |
+| Familias | 5 | 1 |
+| Tipos de documento | 2 | 1 |
+| Una revisión de datos | uno por sección | 1 |
+| Escribir un texto para firmar | uno por idioma y lector | 2 |
+
+- `FilterSelect` y `FilterToggle`, en `components`; el tipo de solicitud, en `components/requests/AreaPicker.tsx`. Los tres comparten
+  `components/ui/picker.tsx`. `AnswerChips` queda solo para contestar en formularios.
+- Con el teclado: se abre con Intro, se recorre con flechas, Inicio y Fin, y al cerrar se vuelve al control.
+- Quien llega con la dirección de una bandeja que no es suya ve «Tipo de solicitud Elegir» y puede ir a las suyas.
+- En las pruebas, `chooseFilter` y `goToArea` (`e2e/pickers.ts`).
+- **Comprobado:** `e2e/filters.spec.ts` (cuántos controles hay en cada pantalla, teclado, axe con la lista abierta, claro y oscuro,
+  1440 y 360) y, contra el servidor real, las pruebas de acceso, solicitudes y salud. **Sin comprobar:** lector de pantalla, Safari y
+  móviles reales.
 
 ## Inicio (S394, 30 de diciembre de 2026)
 

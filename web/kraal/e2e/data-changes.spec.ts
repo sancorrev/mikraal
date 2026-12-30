@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, open, recordRequests, simulate, waiting } from "./helpers";
+import { areaPicker, chooseFilter, enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, open, openAreas, recordRequests, simulate, waiting } from "./helpers";
 
 // Package 08, from the side of the kraal.
 
@@ -87,7 +87,7 @@ test("approving goes to the next one, says it, lowers the counts, and a double p
   expect(count(resolution)).toBe(1);
   await expect(heading(page, "Iker Prieto")).toBeVisible();
   await expect(page.locator(":focus")).toContainText("Iker Prieto");
-  await expect(page.getByRole("link", { name: /^Cambios de datos/ })).toContainText("2");
+  await expect(areaPicker(page)).toHaveText(/Cambios de datos\s*2$/);
 });
 
 test("if somebody resolves it first, it says who in the dialog, keeps what was written and goes on", async ({ page }) => {
@@ -109,13 +109,13 @@ test("if somebody resolves it first, it says who in the dialog, keeps what was w
 
 test("the filter by section, and only for whoever answers them", async ({ page }) => {
   await open(page, "datos");
-  await page.getByRole("button", { name: "Manada", exact: true }).click();
+  await chooseFilter(page, "Sección", "Manada");
   await expect(waiting(page, "Leo Castillo")).toBeVisible();
   await expect(waiting(page, "Lucía Herrero")).toHaveCount(0);
   await simulate(page, { persona: "section-coordinator" });
   await page.goto("/solicitudes/documentos");
   await expect(waiting(page, "Lucía Herrero")).toBeVisible();
-  await expect(page.getByRole("link", { name: /Cambios de datos/ })).toHaveCount(0);
+  await expect((await openAreas(page)).filter({ hasText: "Cambios de datos" })).toHaveCount(0);
 });
 
 test("all of it with the keyboard, and the focus returns where it was", async ({ page }) => {

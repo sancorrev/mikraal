@@ -7,7 +7,8 @@ import { BrandPanel } from "@/components/BrandPanel";
 import { DataTable, type Column } from "@/components/DataTable";
 import { DoneNotice } from "@/components/DoneNotice";
 import { Facts } from "@/components/Facts";
-import { FilterChips } from "@/components/FilterChips";
+import { FilterSelect } from "@/components/FilterSelect";
+import { FilterToggle } from "@/components/FilterToggle";
 import { KraalPage } from "@/components/frame/KraalPage";
 import { Meter } from "@/components/Meter";
 import { QuietMosaic } from "@/components/mosaic/QuietMosaic";
@@ -17,7 +18,7 @@ import { SearchField } from "@/components/SearchField";
 import { Section } from "@/components/Section";
 import { StateMessage } from "@/components/states/StateMessage";
 import { StatusChip, type Status } from "@/components/StatusChip";
-import { Toolbar, ToolbarDivider } from "@/components/Toolbar";
+import { Toolbar } from "@/components/Toolbar";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -112,22 +113,21 @@ const COLUMNS: Column<Signup>[] = [
   { id: "on", header: "Inscripción", width: 13, cell: ({ on, origin }) => <>{shortDay(on)}{origin === "kraal" && <span className="text-ink-soft">, por el kraal</span>}</> },
 ];
 
-type Which = "all" | "unsigned";
 function Signups({ activity }: { activity: Activity }) {
   const { sees } = useViewer();
-  const [which, setWhich] = useState<Which>("all");
+  const [isOnlyUnsigned, setIsOnlyUnsigned] = useState(false);
   const [section, setSection] = useState("every");
   const [written, setWritten] = useState("");
   const theirs = placed(activity).filter((s) => !sees || s.section === sees);
   const lacking = theirs.filter(({ authorization }) => authorization !== "signed");
-  const shown = (which === "all" ? [...lacking, ...theirs.filter((s) => !lacking.includes(s))] : lacking).filter((s) => (section === "every" || s.section === section) && s.name.toLowerCase().includes(written.trim().toLowerCase()));
+  const shown = (isOnlyUnsigned ? lacking : [...lacking, ...theirs.filter((s) => !lacking.includes(s))]).filter((s) => (section === "every" || s.section === section) && s.name.toLowerCase().includes(written.trim().toLowerCase()));
   const sections = [...new Set(theirs.map((s) => s.section))];
   return (
     <div className="flex flex-col gap-4 compact:gap-3">
       <Toolbar>
         <SearchField label="Buscar por nombre" value={written} onChange={setWritten} className="compact:w-sidebar-width" />
-        <FilterChips label="Firma" options={[{ id: "all", label: "Todas", count: theirs.length }, { id: "unsigned", label: "Sin firmar", count: lacking.length }]} value={which} onChange={setWhich} />
-        {sections.length > 1 && <><ToolbarDivider /><FilterChips label="Sección" options={[{ id: "every", label: "Todas las secciones" }, ...sections.map((name) => ({ id: name, label: name }))]} value={section} onChange={setSection} /></>}
+        {sections.length > 1 && <FilterSelect label="Sección" every="every" options={[{ id: "every", label: "Todas" }, ...sections.map((name) => ({ id: name, label: name }))]} value={section} onChange={setSection} />}
+        <FilterToggle label="Sin firmar" count={lacking.length} isOn={isOnlyUnsigned} onChange={setIsOnlyUnsigned} />
       </Toolbar>
       {shown.length === 0
         ? <Card><StateMessage icon={Search} title={theirs.length ? "Nadie así" : "Todavía no hay nadie"} text={theirs.length ? "Prueba con otro nombre o quita el filtro." : "Cuando una familia inscriba a alguien, saldrá aquí."} /></Card>

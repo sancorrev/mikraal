@@ -15,7 +15,6 @@ import { RequestsPage } from "../requests/RequestsPage";
 import { ReviewTray, type TrayItem } from "../review/ReviewTray";
 import { ResourceView } from "../states/ResourceView";
 import { useTexts, useTextsLocale } from "../Texts";
-import { Toolbar, ToolbarDivider } from "../Toolbar";
 import { DocumentDetail } from "./DocumentDetail";
 
 /** The documents the families have sent and this person reviews. */
@@ -42,7 +41,16 @@ export function DocumentsPage() {
   };
 
   return (
-    <RequestsPage area="documents" outcome={queue.outcome}>
+    <RequestsPage
+      area="documents"
+      outcome={queue.outcome}
+      filters={
+        <>
+          <ChoiceFilter label={t("requests.section")} every={t("requests.everySection")} choices={sections} value={bySection} onChange={choose(setSection)} />
+          <ChoiceFilter label={t("documents.type")} every={t("documents.everyType")} choices={types} value={byType} onChange={choose(setType)} />
+        </>
+      }
+    >
       <ResourceView
         resource={inbox}
         onRetry={reload}
@@ -52,20 +60,11 @@ export function DocumentsPage() {
         }}
       >
         {() => (
-          <div className="flex flex-col gap-6 desktop:gap-4">
-            {(sections.length > 1 || types.length > 1) && (
-              <Toolbar>
-                <ChoiceFilter label={t("requests.section")} every={t("requests.everySection")} choices={sections} value={bySection} onChange={choose(setSection)} />
-                {sections.length > 1 && types.length > 1 && <ToolbarDivider />}
-                <ChoiceFilter label={t("documents.type")} every={t("documents.everyType")} choices={types} value={byType} onChange={choose(setType)} />
-              </Toolbar>
+          <DocumentsTray items={shown} openId={queue.openId} onOpen={queue.open}>
+            {queue.openId && (
+              <DocumentDetail id={queue.openId} onSettled={(id, text) => queue.settle(id, text, shown.map((one) => one.id))} />
             )}
-            <DocumentsTray items={shown} openId={queue.openId} onOpen={queue.open}>
-              {queue.openId && (
-                <DocumentDetail id={queue.openId} onSettled={(id, text) => queue.settle(id, text, shown.map((one) => one.id))} />
-              )}
-            </DocumentsTray>
-          </div>
+          </DocumentsTray>
         )}
       </ResourceView>
     </RequestsPage>

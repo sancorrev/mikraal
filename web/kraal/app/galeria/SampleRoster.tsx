@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { DataTable, type Column } from "@/components/DataTable";
-import { FilterChips } from "@/components/FilterChips";
+import { FilterSelect } from "@/components/FilterSelect";
 import { StatusChip } from "@/components/StatusChip";
+import { Toolbar } from "@/components/Toolbar";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import type { Selection } from "@/lib/selection";
@@ -30,7 +31,7 @@ const COLUMNS: readonly Column<SampleMember>[] = [
   { id: "app", header: "App de familias", width: 11, cell: ({ app }) => <StatusChip {...app} /> },
 ];
 
-const ALL = "Todas las secciones";
+const ALL = "Todas";
 const SECTIONS = ["Castores", "Manada", "Tropa", "Esculta", "Clan"] as const;
 const inSection = (section: string) => SAMPLE_MEMBERS.filter((m) => section === ALL || m.section === section);
 
@@ -41,12 +42,15 @@ export function SampleRoster({ initial = [] }: { initial?: readonly string[] }) 
   const rows = useMemo(() => inSection(section), [section]);
   return (
     <div className="flex flex-col gap-4">
-      <FilterChips
-        label="Sección"
-        options={[{ id: ALL, label: ALL }, ...SECTIONS.map((s) => ({ id: s as string, label: s, count: inSection(s).length }))]}
-        value={section}
-        onChange={setSection}
-      />
+      <Toolbar>
+        <FilterSelect
+          label="Sección"
+          every={ALL}
+          options={[{ id: ALL, label: ALL }, ...SECTIONS.map((s) => ({ id: s as string, label: s, count: inSection(s).length }))]}
+          value={section}
+          onChange={setSection}
+        />
+      </Toolbar>
       <DataTable
         label="Educandos"
         rows={rows}

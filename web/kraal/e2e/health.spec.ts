@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, HEALTH_WORDS, open, recordRequests, simulate, waiting, watchForLeaks } from "./helpers";
+import { areaPicker, enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, goToArea, HEALTH_WORDS, open, openAreas, recordRequests, simulate, waiting, watchForLeaks } from "./helpers";
 
 // Package 07, from the side of the kraal. Each opening is written down by the server: here they are counted.
 
@@ -89,7 +89,7 @@ test.describe("opening", () => {
     await simulate(page, { persona: "secretary" });
     await page.goto(LUCIA);
     await expect(page.getByText("Este cambio ya no espera respuesta, o tu cargo no puede verlo.")).toBeVisible();
-    await expect(page.getByRole("link", { name: /Cambios de salud/ })).toHaveCount(0);
+    await expect((await openAreas(page)).filter({ hasText: "Cambios de salud" })).toHaveCount(0);
     await expect(opener(page)).toHaveCount(0);
     expect(count(OPENINGS)).toBe(0);
   });
@@ -99,7 +99,7 @@ test.describe("opening", () => {
     await open(page, "salud");
     await expect(waiting(page, "Iker Prieto")).toBeVisible();
     await expect(waiting(page, "Leo Castillo")).toHaveCount(0);
-    await expect(page.getByRole("link", { name: /Cambios de salud/ })).toContainText("2");
+    await expect(areaPicker(page)).toHaveText(/Cambios de salud\s*2$/);
   });
 });
 
@@ -115,7 +115,7 @@ test.describe("it goes away", () => {
     expect(await healthInView(page)).toBe(false);
     await opener(page).click();
     await expect(page.getByText("Has abierto datos de salud:")).toBeVisible();
-    await page.locator("main").getByRole("link", { name: /^Documentos/ }).click();
+    await goToArea(page, "Documentos");
     await expect(page.getByRole("heading", { level: 1, name: "Documentos" })).toBeVisible();
     expect(await healthInView(page)).toBe(false);
   });
@@ -182,7 +182,7 @@ test.describe("answering", () => {
     await expect(heading(page, "Leo Castillo")).toBeVisible();
     // The next one waits to be opened.
     await expect(opener(page)).toBeVisible();
-    await expect(page.getByRole("link", { name: /^Cambios de salud/ })).toContainText("2");
+    await expect(areaPicker(page)).toHaveText(/Cambios de salud\s*2$/);
   });
 
   test("adjusting: it says the family will see it, asks for a real correction and sends only what was corrected", async ({ page }) => {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { areaPicker, goToArea } from "../e2e/pickers";
 import {
   ANA,
   codeAtProvider,
@@ -25,7 +26,7 @@ const LISTS = { Inscripciones: "submitted", "Lista de espera": "waitlisted" } as
  */
 async function visit(page: Page, name: keyof typeof LISTS) {
   const answered = page.waitForResponse((r) => r.url().endsWith(`/v1/kraal/enrollments?status=${LISTS[name]}`));
-  await page.getByRole("link", { name: new RegExp(`^${name}`) }).click();
+  await goToArea(page, name);
   expect((await answered).status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
@@ -79,7 +80,7 @@ test("after two hours without use it is over: nothing stays on screen, and signi
   await moveClock(119);
   await visit(page, "Inscripciones");
   await moveClock(119 + 122);
-  await page.getByRole("link", { name: /^Lista de espera/ }).click();
+  await goToArea(page, "Lista de espera");
   await isOver(page);
   await resetClock();
   await signIn(page, IRENE);
@@ -88,7 +89,7 @@ test("after two hours without use it is over: nothing stays on screen, and signi
 
 test("ten hours after signing in it is over, however much it is used", async ({ page }) => {
   await openAs(page, IRENE, "/solicitudes/inscripciones");
-  await expect(page.getByRole("link", { name: /^Lista de espera/ })).toBeVisible();
+  await expect(areaPicker(page)).toBeVisible();
   for (const [turn, minutes] of [100, 200, 300, 400, 500, 595].entries()) {
     await moveClock(minutes);
     await visit(page, turn % 2 === 0 ? "Lista de espera" : "Inscripciones");

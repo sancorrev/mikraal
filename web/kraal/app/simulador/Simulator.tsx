@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { FilterChips, type FilterOption } from "@/components/FilterChips";
+import { AnswerChips } from "@/components/AnswerChips";
+import type { Option } from "@/lib/choices";
 import { PERSONA_COOKIE, SCENARIO_COOKIE, type PersonaId, type Scenario } from "@/lib/fake/simulation";
 
-const PEOPLE: readonly FilterOption<PersonaId>[] = [
+const PEOPLE: readonly Option<PersonaId>[] = [
   { id: "group-coordinator", label: "Coordinación de grupo" },
   { id: "section-coordinator", label: "Coordinación de sección" },
   { id: "secretary", label: "Secretaría" },
@@ -13,7 +14,7 @@ const PEOPLE: readonly FilterOption<PersonaId>[] = [
   { id: "scouter", label: "Scouter sin cargo" },
 ];
 
-const ANSWERS: readonly FilterOption<Scenario>[] = [
+const ANSWERS: readonly Option<Scenario>[] = [
   { id: "normal", label: "Normal" },
   { id: "slow", label: "Lento (2,5 s)" },
   { id: "error", label: "Falla" },
@@ -40,14 +41,14 @@ export function Simulator(props: { initialPersona: PersonaId; initialScenario: S
       <h1 className="text-title">Datos de prueba</h1>
       <p>La web usa datos inventados. Lo que ve cada cargo es un ejemplo, no una decisión sobre permisos.</p>
       <h2 className="text-heading">Quién trabaja</h2>
-      <FilterChips
+      <AnswerChips
         label="Quién trabaja"
         options={PEOPLE}
         value={persona}
         onChange={(id) => (remember(PERSONA_COOKIE, id), setPersona(id))}
       />
       <h2 className="text-heading">Cómo responde</h2>
-      <FilterChips
+      <AnswerChips
         label="Cómo responde"
         options={ANSWERS}
         value={scenario}

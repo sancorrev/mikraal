@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, open, recordRequests, simulate, waiting } from "./helpers";
+import { chooseFilter, enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, goToArea, open, openAreas, recordRequests, simulate, waiting } from "./helpers";
 
 // Package 04, from the side of the kraal.
 
@@ -33,7 +33,7 @@ test("whoever decides no applications does not see them, not even with the addre
   await simulate(page, { persona: "secretary" });
   await page.goto("/solicitudes");
   await expect(page).toHaveURL(/\/solicitudes\/documentos$/);
-  await expect(page.getByRole("link", { name: /Inscripciones/ })).toHaveCount(0);
+  await expect((await openAreas(page)).filter({ hasText: "Inscripciones" })).toHaveCount(0);
   await page.goto("/solicitudes/inscripciones");
   await expect(page.locator("main").getByRole("alert")).toBeVisible();
   await expect(page.getByText(HUGO)).toHaveCount(0);
@@ -75,7 +75,7 @@ test("over the cap, admitting asks for an express confirmation; then it goes to 
 
 test("filtering by a section, the next one is of that section, and when it runs out it goes on with the rest", async ({ page }) => {
   await open(page, "inscripciones");
-  await page.getByRole("button", { name: /^Clan/ }).click();
+  await chooseFilter(page, "Sección", "Clan");
   for (const [name, next] of [["Martín Ferrer Costa", "Inés Prado Luna"], ["Inés Prado Luna", "Olivia Marín Soler"]] as const) {
     await review(page, name);
     await page.getByRole("button", { name: "Poner en lista de espera" }).click();
@@ -152,7 +152,7 @@ test("putting somebody on the waiting list moves them there", async ({ page }) =
   await page.getByRole("button", { name: "Poner en lista de espera" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Poner en lista de espera" }).click();
   await expect(page.getByText("La solicitud de Olivia Marín Soler está en lista de espera.")).toBeVisible();
-  await page.getByRole("link", { name: /^Lista de espera/ }).click();
+  await goToArea(page, "Lista de espera");
   await expect(waiting(page, "Olivia Marín Soler")).toBeVisible();
 });
 

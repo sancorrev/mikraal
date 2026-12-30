@@ -3,8 +3,8 @@
 import { useId } from "react";
 import type { Choice } from "@/lib/choices";
 import { toggled } from "@/lib/selection";
+import { AnswerChips } from "./AnswerChips";
 import { CheckboxRow } from "./CheckboxRow";
-import { FilterChips } from "./FilterChips";
 import { Missing } from "./Missing";
 import { useTexts } from "./Texts";
 
@@ -29,8 +29,7 @@ export function SectionsField({ label, sections, isForAll, sectionIds, missing, 
   return (
     <div data-field="sections" className="flex flex-col gap-3 compact:gap-2">
       <p className="text-strong">{label}</p>
-      <FilterChips
-        look="answer"
+      <AnswerChips
         label={label}
         options={[{ id: "all", label: t("sections.all") }, { id: "some", label: t("sections.some") }]}
         value={isForAll ? "all" : "some"}

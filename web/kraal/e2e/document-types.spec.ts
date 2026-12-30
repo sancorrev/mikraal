@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectNoAxeProblems, expectNoSidewaysScroll, enlargeText, open, recordRequests, simulate, TYPES } from "./helpers";
+import { chooseFilter, enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, filter, open, recordRequests, simulate, TYPES } from "./helpers";
 
 // Packages 05 and 06, from the group's side: what is asked of the families and the texts they sign.
 
@@ -18,7 +18,7 @@ const goTo = (page: Page, name: string) => page.getByRole("navigation", { name: 
 
 async function write(page: Page, words: string) {
   for (const wording of WORDINGS) {
-    await chip(page, wording).click();
+    await chooseFilter(page, "Quién lo lee", wording);
     await text(page).fill(`${words} · ${wording}`);
   }
 }
@@ -82,7 +82,7 @@ test("one to be signed, from nothing: created, written, seen as the family will 
   await expect(preview(page).getByRole("button")).toHaveCount(0);
   // Clan has adults: the other two wordings are asked for, going to them.
   await publish(page).click();
-  await expect(chip(page, "Mayor de edad")).toHaveAttribute("aria-pressed", "true");
+  await expect(filter(page, "Quién lo lee")).toContainText("Mayor de edad");
   await write(page, "Autorizo");
   await publish(page).click();
   // The first version has nobody to ask again.
@@ -117,23 +117,23 @@ test("a new version: whether to sign again starts unmarked and says what it mean
 
 test("what is written is not lost by changing the language, leaving the page or a refusal", async ({ page }) => {
   await open(page, "texto");
-  await chip(page, "Catalán").click();
+  await chooseFilter(page, "Idioma", "Catalán");
   await expect(preview(page)).toContainText("En Catalán no hay texto: se lee en Castellano.");
   await text(page).fill("Text inventat");
-  await chip(page, "Castellano").click();
+  await chooseFilter(page, "Idioma", "Castellano");
   await text(page).fill("BORRADOR cambiado");
   await goTo(page, "Derechos de imagen");
   await page.getByRole("link", { name: "Escribir otra versión" }).click();
   await expect(page.getByText("Has recuperado un texto sin publicar.")).toBeVisible();
   await expect(text(page)).toHaveValue("BORRADOR cambiado");
-  await chip(page, "Catalán").click();
+  await chooseFilter(page, "Idioma", "Catalán");
   await expect(text(page)).toHaveValue("Text inventat");
   await text(page).fill("");
   await publish(page).click();
   await dialog(page).getByRole("button", { name: "Publicar texto" }).click();
   await expect(dialog(page).getByRole("alert")).toContainText("es un borrador y no se puede publicar");
   await page.keyboard.press("Escape");
-  await chip(page, "Castellano").click();
+  await chooseFilter(page, "Idioma", "Castellano");
   await expect(text(page)).toHaveValue("BORRADOR cambiado");
   await chip(page, "Descartarlo").click();
   await expect(text(page)).toHaveValue(/^BORRADOR · Texto de muestra/);

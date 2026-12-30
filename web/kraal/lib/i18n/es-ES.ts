@@ -228,9 +228,11 @@ export const esES = {
   "sections.some": "Solo a algunas",
   "sections.title": "Secciones",
 
+  "requests.area": "Tipo de solicitud",
   "requests.areas": "Tipos de solicitud",
+  "requests.chooseArea": "Elegir",
   "requests.section": "Sección",
-  "requests.everySection": "Todas las secciones",
+  "requests.everySection": "Todas",
   "requests.empty.title": "Nada por responder",
   "requests.empty.none": "Ahora no hay solicitudes que tu cargo tenga que responder.",
 
@@ -309,8 +311,8 @@ export const esES = {
 
   "documents.list": "Documentos por revisar",
   "documents.empty": "Cuando una familia envíe un documento, aparecerá aquí.",
-  "documents.type": "Tipo de documento",
-  "documents.everyType": "Todos los tipos",
+  "documents.type": "Documento",
+  "documents.everyType": "Todos",
   "documents.first": "Primera entrega",
   "documents.replaces": "Sustituye al actual",
   "documents.of": "{document} de {name}",
@@ -476,8 +478,6 @@ export const esES = {
   "roster.noSection": "Sin sección",
   "roster.nobody": "No consta nadie",
 
-  "roster.pending": "Documentación",
-  "roster.pending.every": "Todos",
   "roster.pending.only": "Documentación pendiente",
   "roster.selected.one": "1 seleccionado",
   "roster.selected.many": "{count} seleccionados",
@@ -805,9 +805,7 @@ export const esES = {
   "types.one": "Documento",
   "types.intro": "Lo que el grupo pide a las familias. Lo que entregan se revisa en Solicitudes.",
   "types.readOnly": "Lo que el grupo pide a las familias. Lo cambian la secretaría y la coordinación de grupo.",
-  "types.shelf": "Qué documentos",
-  "types.shelf.used": "En uso",
-  "types.shelf.archived": "Archivados",
+  "types.archived.only": "Archivados",
   "types.list.used": "Documentos en uso",
   "types.list.archived": "Documentos archivados",
   "types.empty.title": "Aún no pides ningún documento",

@@ -5,7 +5,7 @@ import { EMPTY_CONTACT, EMPTY_ITEM, LIMITS, withAnswer, withExtra } from "@/lib/
 import { answerOf, extraOf, fieldIdOf, isDetail, isList, type BlockId, type ExtraBlock } from "@/lib/health/blocks";
 import type { HealthAnswer, HealthContent, HealthField } from "@/lib/health/types";
 import { relationshipText } from "@/lib/relationship";
-import { FilterChips } from "../FilterChips";
+import { AnswerChips } from "../AnswerChips";
 import { TextField } from "../TextField";
 import { useTexts } from "../Texts";
 import { Button } from "../ui/button";
@@ -64,7 +64,7 @@ function Written({ block, content, onChange, gapId }: EditorProps & { block: Blo
 function AnswerChoice({ label, value, onChange }: { label: string; value: HealthAnswer; onChange: (answer: HealthAnswer) => void }) {
   const t = useTexts();
   const options = (["yes", "no", "unanswered"] as const).map((id) => ({ id, label: t(`health.${id}`) }));
-  return <FilterChips look="answer" label={label} options={options} value={value} onChange={onChange} />;
+  return <AnswerChips label={label} options={options} value={value} onChange={onChange} />;
 }
 
 /** The answer to a question of the group that is a text. Left empty, it stays unanswered. */
@@ -120,8 +120,7 @@ function MedicationEditor({ content, onChange, gapId }: EditorProps) {
           <TextField label={t("health.schedule")} isLong maxLength={LIMITS.schedule} value={schedule} onChange={(value) => change({ schedule: value })} />
           <div className="flex flex-col gap-2">
             <p className="text-small">{t("health.carriesIt")}</p>
-            <FilterChips
-              look="answer"
+            <AnswerChips
               label={t("health.carriesIt")}
               options={(["yes", "no"] as const).map((id) => ({ id, label: t(`health.${id}`) }))}
               value={carriesIt ? "yes" : "no"}

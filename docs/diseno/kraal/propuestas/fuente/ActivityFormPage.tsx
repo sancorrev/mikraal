@@ -8,7 +8,7 @@ import { ChoiceField, SelectField } from "@/components/ChoiceField";
 import { DoneNotice } from "@/components/DoneNotice";
 import { Facts } from "@/components/Facts";
 import { FamilyFrame, FamilyView } from "@/components/FamilyView";
-import { FilterChips } from "@/components/FilterChips";
+import { AnswerChips } from "@/components/AnswerChips";
 import { FormPanel } from "@/components/FormPanel";
 import { KraalPage } from "@/components/frame/KraalPage";
 import { Notice } from "@/components/Notice";
@@ -129,7 +129,7 @@ export function Preview({ activity }: { activity: Activity }) {
   if (activity.kind === "council") return <Notice><p>Las familias no verán nada de esto.</p></Notice>;
   return (
     <FamilyView icon={Smartphone} title="Así lo verán las familias">
-      {terms && <FilterChips look="answer" label="Qué ver" options={[{ id: "activity", label: "La actividad" }, { id: "authorization", label: "La autorización" }]} value={side} onChange={setSide} />}
+      {terms && <AnswerChips label="Qué ver" options={[{ id: "activity", label: "La actividad" }, { id: "authorization", label: "La autorización" }]} value={side} onChange={setSide} />}
       {terms && side === "authorization" ? (
         <FamilyFrame>{authorizationText(activity).map((text) => <p key={text} className="whitespace-pre-line">{text}</p>)}</FamilyFrame>
       ) : (

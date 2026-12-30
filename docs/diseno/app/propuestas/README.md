@@ -288,9 +288,9 @@ Para repetir solo estas capturas: `node fuente/capturar.cjs pantallas 390 16 2 "
 |---|---|---|
 | 35 | Inicio con «Lo próximo» | `35-inicio` |
 | 35 | Calendario: lista, por meses y vacío | `35-calendario`, `35-mes`, `35-vacio` |
-| 36 | Una actividad, según cómo esté | `36-actividad`, `-con-plaza`, `-completa`, `-en-espera`, `-sin-derecho`, `-cerrada`, `-reunion`, `-cancelada` |
-| 37 | Inscribir y firmar | `37-inscribir`, `37-inscribir-elegidos` |
-| 37 | Qué ha pasado | `37-hecho`, `-uno`, `-plaza`, `-kraal`, `-otra-vez`, `37-agotadas`, `37-en-espera` |
+| 36 | Una actividad, según cómo esté | `36-actividad`, `-con-plaza`, `-con-plaza-los-dos`, `-completa`, `-en-espera`, `-sin-derecho`, `-cerrada`, `-reunion`, `-cancelada` |
+| 37 | Inscribir y firmar | `37-inscribir`, `-uno`, `-elegidos`, `-resto` |
+| 37 | Qué ha pasado | `37-hecho`, `-nora`, `-uno`, `-plaza`, `-kraal`, `-otra-vez`, `37-agotadas`, `37-en-espera` |
 | 37 | La familia tiene que responder | `37-plaza`, `37-en-el-momento`, `37-otra-vez` |
 | 37 | Cancelar | `37-cancelar` |
 | 38 | Llevarlo a Google, Apple u Outlook | `38-enlace`, `38-listo`, `38-activo` |
@@ -302,10 +302,10 @@ Para repetir solo estas capturas: `node fuente/capturar.cjs pantallas 390 16 2 "
 - **35. El fondo dice si te toca:** lila, espera tu respuesta; gris, puedes responder; sin fondo, solo para saberlo. Siempre con palabra.
 - **35. Por meses:** cada actividad es una hoja del mosaico bajo el día, y lo que dura varios, una banda. Al tocar un día se ve debajo.
 - **36. Arriba, qué, cuándo y para quién.** Después, lo que cambia la decisión, según el estado: tu familia, las plazas o el plazo. A quien no está convocado se le dice por qué.
-- **37. Inscribir es una sola pantalla:** quién va, el texto, el total y firmar. Nadie sale marcado. El botón va después del texto y dice por quién firmas (S419).
+- **37. Inscribir es una sola pantalla:** quién va, el texto, el total y firmar. Nadie sale marcado y **cada hijo se marca por separado**: tocar a uno no cambia a los demás. El total y el botón cambian con quién va; el botón va después del texto y dice por quién firmas (S419). Si solo queda uno sin plaza, no se pregunta quién va.
 - **37. Si las plazas se acaban al firmar,** no entra nadie a medias: se elige quién va y quién espera.
 - **37. Plaza ofrecida, inscripción del kraal y firmar otra vez** son la misma pantalla con otra cabecera.
-- **37. Cancelar** dice qué pasa con la plaza y con el dinero, y si se puede volver.
+- **37. Cancelar** es de una sola persona: las demás conservan su plaza. Dice qué pasa con la plaza y con el dinero, y si se puede volver.
 - **38. El enlace se enseña una vez** y avisa de que es personal. «Abrir en mi calendario» solo sale donde el sistema lo abre (iPhone, iPad y Mac).
 - Nada dice «inscrito» ni «inscrita»: el grupo no guarda el género. Se dice «Tiene plaza».
 
@@ -328,7 +328,8 @@ Para repetir solo estas capturas: `node fuente/capturar.cjs pantallas 390 16 2 "
 
 ## Comprobado en la tanda 4
 
-- **Tamaños:** las 28 pantallas a 390 y 360 con letra normal, y a 390 con letra al 200 %. Sin cortes y con todo lo pulsable de 48 o más.
+- **Quién va:** marcar y desmarcar a cada uno, con el dedo y con el teclado, y seguir el recorrido de uno solo, de los dos y de quien queda. Antes, tocar a uno marcaba a los dos (corregido el 30 de diciembre).
+- **Tamaños:** todas las pantallas a 390 y 360 con letra normal, y a 390 con letra al 200 %. Sin cortes y con todo lo pulsable de 48 o más.
 - **Lo ya aprobado:** las 164 capturas de 15 a 34 salen idénticas con los estilos nuevos.
 
 **Sin comprobar:** lector de pantalla, móviles reales, otros idiomas y que inscribir a dos hijos lleve menos de un minuto. Sin dibujar: carga, error y sin conexión, que usan los componentes que ya hay, y el titular («tú»). Los nombres de los menús de Google y Outlook en `38-listo` están escritos sin probarlos.

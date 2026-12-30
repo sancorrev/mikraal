@@ -15,7 +15,7 @@ import type { Selection } from "@/lib/selection";
 import { useResource } from "@/lib/use-resource";
 import { DataTable, type Column } from "../DataTable";
 import { DoneNotice } from "../DoneNotice";
-import { FilterChips } from "../FilterChips";
+import { FilterSelect } from "../FilterSelect";
 import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
 import { OnlyManagers } from "../frame/OnlyManagers";
@@ -126,8 +126,9 @@ function People({ members, onChanged }: { members: readonly RosterMember[]; onCh
     <div className="flex flex-col gap-4">
       <Toolbar>
         <SearchField label={t("families.search")} value={written} onChange={setWritten} className="compact:max-w-[22rem] compact:min-w-sidebar-width compact:flex-1" />
-        <FilterChips
+        <FilterSelect
           label={t("families.state")}
+          every="every"
           options={[
             { id: "every", label: t("families.state.every") },
             ...STATES.map((id) => ({ id, label: t(`member.app.${id}`), count: people.filter(({ appState }) => appState === id).length })),

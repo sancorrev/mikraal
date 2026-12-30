@@ -7,13 +7,14 @@ import { NEW_TYPE, typeHref } from "@/lib/document-types/routes";
 import type { DocumentType } from "@/lib/document-types/types";
 import { managesFamilies } from "@/lib/workspace/offers";
 import { DataTable, type Column } from "../DataTable";
-import { FilterChips } from "../FilterChips";
+import { FilterToggle } from "../FilterToggle";
 import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
 import { ResourceView } from "../states/ResourceView";
 import { StateMessage } from "../states/StateMessage";
 import { StatusChip } from "../StatusChip";
 import { useTexts } from "../Texts";
+import { Toolbar } from "../Toolbar";
 import { Card } from "../ui/card";
 import { isSigned, sectionsText, typeStatus } from "./texts";
 import { useTypes } from "./use-types";
@@ -47,15 +48,9 @@ function Types({ types, sections }: { types: readonly DocumentType[]; sections: 
   return (
     <div className="flex flex-col gap-4">
       {archived.length > 0 && (
-        <FilterChips
-          label={t("types.shelf")}
-          options={[
-            { id: "used", label: t("types.shelf.used"), count: types.length - archived.length },
-            { id: "archived", label: t("types.shelf.archived"), count: archived.length },
-          ]}
-          value={shelf}
-          onChange={setChosen}
-        />
+        <Toolbar>
+          <FilterToggle label={t("types.archived.only")} count={archived.length} isOn={shelf === "archived"} onChange={(isOn) => setChosen(isOn ? "archived" : "used")} />
+        </Toolbar>
       )}
       {rows.length === 0 ? (
         <Card>

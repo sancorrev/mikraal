@@ -3,13 +3,13 @@
 import { CalendarDays, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { DataTable, type Column } from "@/components/DataTable";
-import { FilterChips } from "@/components/FilterChips";
+import { FilterSelect } from "@/components/FilterSelect";
 import { KraalPage } from "@/components/frame/KraalPage";
 import { Meter } from "@/components/Meter";
 import { SearchField } from "@/components/SearchField";
 import { StateMessage } from "@/components/states/StateMessage";
 import { StatusChip } from "@/components/StatusChip";
-import { Toolbar, ToolbarDivider } from "@/components/Toolbar";
+import { Toolbar } from "@/components/Toolbar";
 import { Card } from "@/components/ui/card";
 import { dayNumber, daysBetween, forWhom, howItGoes, inLine, KINDS, monthName, placed, plural, SECTIONS, shortDay, TODAY, useActivities, useViewer, weekday, type Activity } from "./data";
 
@@ -32,8 +32,8 @@ export function ActivitiesPage() {
       <div className="flex flex-col gap-4 compact:gap-3">
         <Toolbar>
           <SearchField label="Buscar una actividad" value={written} onChange={setWritten} className="compact:w-sidebar-width" />
-          <FilterChips
-            label="Cuáles"
+          <FilterSelect
+            label="Actividades"
             options={[
               { id: "next", label: "Próximas", count: of("next").length },
               ...(canManage ? [{ id: "drafts" as const, label: "Borradores", count: of("drafts").length }] : []),
@@ -42,12 +42,7 @@ export function ActivitiesPage() {
             value={which}
             onChange={setWhich}
           />
-          {!sees && (
-            <>
-              <ToolbarDivider />
-              <FilterChips label="Sección" options={[{ id: EVERY, label: "Todas las secciones" }, ...SECTIONS.map((name) => ({ id: name, label: name }))]} value={section} onChange={setSection} />
-            </>
-          )}
+          {!sees && <FilterSelect label="Sección" every={EVERY} options={[{ id: EVERY, label: "Todas" }, ...SECTIONS.map((name) => ({ id: name, label: name }))]} value={section} onChange={setSection} />}
         </Toolbar>
         {shown.length === 0 ? (
           <Card>

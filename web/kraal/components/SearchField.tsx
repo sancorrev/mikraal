@@ -13,7 +13,7 @@ interface SearchFieldProps {
 /** Looks among what is already on screen. The browser does not suggest what was looked for before. */
 export function SearchField({ label, value, onChange, className }: SearchFieldProps) {
   return (
-    <div className={cn("relative", className)}>
+    <div className={cn("relative w-full", className)}>
       <Search aria-hidden="true" strokeWidth={1.75} className="pointer-events-none absolute inset-y-0 left-3 my-auto size-icon-md text-ink-soft compact:size-icon-sm" />
       <Input type="search" aria-label={label} placeholder={label} autoComplete="off" value={value} onChange={(event) => onChange(event.target.value)} className="pl-12 compact:pl-8" />
     </div>

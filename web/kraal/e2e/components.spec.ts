@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open } from "./helpers";
+import { chooseFilter, open } from "./helpers";
 
 test("the table, only with the keyboard: select one, all, act and clear", async ({ page }) => {
   await open(page, "censo");
@@ -22,7 +22,7 @@ test("the table, only with the keyboard: select one, all, act and clear", async 
 
 test("only what is in view counts as selected when filtering", async ({ page }) => {
   await open(page, "censo");
-  await page.getByRole("button", { name: /^Tropa/ }).click();
+  await chooseFilter(page, "Sección", "Tropa");
   await expect(page.getByRole("row")).toHaveCount(4);
   await expect(page.getByRole("group", { name: "Acciones para la selección" })).toContainText("1 educando seleccionado");
 });

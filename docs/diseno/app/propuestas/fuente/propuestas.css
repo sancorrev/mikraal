@@ -123,6 +123,7 @@ svg { flex: none; }
 .marca { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; font-weight: 600; }
 .casilla { width: 28px; height: 28px; flex: none; border-radius: 8px 8px 0 8px; background: var(--gris-control); color: var(--blanco); display: flex; align-items: center; justify-content: center; }
 [aria-checked=true] > .casilla { background: var(--morado); }
+[aria-checked=false] > .casilla > svg { visibility: hidden; }
 .conmutador { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 60px; padding: 6px 0; font-weight: 600; }
 .via { width: 56px; height: 34px; flex: none; padding: 4px; border-radius: 17px; background: var(--gris-control); display: flex; }
 .via::after { content: ""; width: 26px; height: 26px; border-radius: 50%; background: var(--blanco); }

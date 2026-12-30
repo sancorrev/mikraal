@@ -17,7 +17,7 @@ import { useResource } from "@/lib/use-resource";
 import { ChoiceFilter } from "../ChoiceFilter";
 import { DataTable, type Column } from "../DataTable";
 import { DoneNotice } from "../DoneNotice";
-import { FilterChips } from "../FilterChips";
+import { FilterToggle } from "../FilterToggle";
 import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
 import { CurrentPeriod } from "../periods/CurrentPeriod";
@@ -26,7 +26,7 @@ import { ResourceView } from "../states/ResourceView";
 import { StateMessage } from "../states/StateMessage";
 import { StatusChip, type StatusKind } from "../StatusChip";
 import { useTexts } from "../Texts";
-import { Toolbar, ToolbarDivider } from "../Toolbar";
+import { Toolbar } from "../Toolbar";
 import { Avatar } from "../ui/avatar";
 import { Card } from "../ui/card";
 import { AskDocument } from "./AskDocument";
@@ -59,19 +59,17 @@ export function RosterPage() {
   );
 }
 
-type Papers = "every" | "pending";
-
 function Members({ all, onChanged }: { all: readonly RosterMember[]; onChanged: () => void }) {
   const t = useTexts();
   const { summary } = useFrame();
-  const [papers, setPapers] = useState<Papers>("every");
+  const [isOnlyPending, setIsOnlyPending] = useState(false);
   const [selected, setSelected] = useState<Selection>(new Set());
   const [done, setDone] = useState<string>();
   const [written, setWritten] = useState("");
   const [section, setSection] = useState(EVERY);
   const sections = choicesOf(all.map((member) => member.section));
   const chosen = inUse(section, sections);
-  const shown = all.filter((member) => (chosen === EVERY || member.section?.id === chosen) && (papers === "every" || isPending(member)) && isNamed(member, written));
+  const shown = all.filter((member) => (chosen === EVERY || member.section?.id === chosen) && (!isOnlyPending || isPending(member)) && isNamed(member, written));
   const count = shown.length === 1 ? t("roster.one") : t("roster.count", { count: shown.length });
 
   return (
@@ -79,16 +77,7 @@ function Members({ all, onChanged }: { all: readonly RosterMember[]; onChanged: 
       <Toolbar>
         <SearchField label={t("roster.search")} value={written} onChange={setWritten} className="compact:w-sidebar-width" />
         <ChoiceFilter label={t("requests.section")} every={t("requests.everySection")} choices={sections} value={chosen} onChange={setSection} />
-        <ToolbarDivider />
-        <FilterChips
-          label={t("roster.pending")}
-          options={[
-            { id: "every", label: t("roster.pending.every") },
-            { id: "pending", label: t("roster.pending.only"), count: all.filter(isPending).length },
-          ]}
-          value={papers}
-          onChange={setPapers}
-        />
+        <FilterToggle label={t("roster.pending.only")} count={all.filter(isPending).length} isOn={isOnlyPending} onChange={setIsOnlyPending} />
       </Toolbar>
       <DoneNotice text={done} />
       <p role="status" className="sr-only">{count}</p>

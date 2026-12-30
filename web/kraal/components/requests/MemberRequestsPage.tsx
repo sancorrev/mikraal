@@ -66,33 +66,36 @@ export function MemberRequestsPage<T extends MemberRequest>({ area, load, listLa
   });
 
   return (
-    <RequestsPage area={area} outcome={queue.outcome}>
+    <RequestsPage
+      area={area}
+      outcome={queue.outcome}
+      filters={
+        <ChoiceFilter
+          label={t("requests.section")}
+          every={t("requests.everySection")}
+          choices={sections}
+          value={chosen}
+          onChange={(id) => {
+            setSection(id);
+            queue.open(undefined);
+          }}
+        />
+      }
+    >
       <ResourceView
         resource={inbox}
         onRetry={reload}
         empty={{ when: () => queue.waiting.length === 0 && !openId, show: <NothingWaiting text={emptyText} /> }}
       >
         {() => (
-          <div className="flex flex-col gap-6 desktop:gap-4">
-            <ChoiceFilter
-              label={t("requests.section")}
-              every={t("requests.everySection")}
-              choices={sections}
-              value={chosen}
-              onChange={(id) => {
-                setSection(id);
-                queue.open(undefined);
-              }}
-            />
-            <ReviewTray label={listLabel} groups={[{ id: EVERY, items: shown.map(row) }]} openId={openId} onOpen={queue.open}>
-              {openId &&
-                children({
-                  id: openId,
-                  request: queue.waiting.find(({ id }) => id === openId),
-                  onSettled: (text) => queue.settle(openId, text, shown.map(({ id }) => id)),
-                })}
-            </ReviewTray>
-          </div>
+          <ReviewTray label={listLabel} groups={[{ id: EVERY, items: shown.map(row) }]} openId={openId} onOpen={queue.open}>
+            {openId &&
+              children({
+                id: openId,
+                request: queue.waiting.find(({ id }) => id === openId),
+                onSettled: (text) => queue.settle(openId, text, shown.map(({ id }) => id)),
+              })}
+          </ReviewTray>
         )}
       </ResourceView>
     </RequestsPage>

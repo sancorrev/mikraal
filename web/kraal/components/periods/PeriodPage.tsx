@@ -19,6 +19,7 @@ import { PageLayout } from "../PageLayout";
 import { Section } from "../Section";
 import { ResourceView } from "../states/ResourceView";
 import { useTexts, useTextsLocale } from "../Texts";
+import { Toolbar } from "../Toolbar";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
 import { Answer } from "./Answer";
@@ -76,7 +77,9 @@ function Loaded({ tracking, onChanged }: { tracking: Tracking; onChanged: () => 
           </>
         }
       >
-        <ChoiceFilter label={t("requests.section")} every={t("requests.everySection")} choices={sections} value={chosen} onChange={setSection} />
+        <Toolbar>
+          <ChoiceFilter label={t("requests.section")} every={t("requests.everySection")} choices={sections} value={chosen} onChange={setSection} />
+        </Toolbar>
         <Section level={2} title={`${t("periods.pending")} (${pending.length})`}>
           {pending.length === 0 ? (
             <p>{t(period.open ? "periods.pending.none" : "periods.pending.noneClosed")}</p>

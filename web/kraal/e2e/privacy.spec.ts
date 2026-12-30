@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open, SCREEN_NAMES, SCREENS, waiting, watchForLeaks } from "./helpers";
+import { chooseFilter, open, SCREEN_NAMES, SCREENS, waiting, watchForLeaks } from "./helpers";
 
 test("no page or answer can be kept in a cache", async ({ request }) => {
   for (const path of [...SCREEN_NAMES.map((n) => SCREENS[n].path), "/fake/v1/accounts/me", "/fake/v1/kraal/summary"]) {
@@ -63,7 +63,7 @@ test("a text that is being written is nowhere in the browser but on the screen",
   await page.getByLabel("Nombre").fill("Zarzaparrilla");
   await open(page, "texto");
   await page.locator("main").getByRole("textbox").fill("Palabrejas sin publicar");
-  await page.getByRole("button", { name: "Catalán" }).click();
+  await chooseFilter(page, "Idioma", "Catalán");
   await page.getByRole("navigation", { name: "Ruta" }).getByRole("link", { name: "Derechos de imagen" }).click();
   await page.getByRole("link", { name: "Escribir otra versión" }).click();
   await expect(page.locator("main").getByRole("textbox")).toHaveValue("Palabrejas sin publicar");

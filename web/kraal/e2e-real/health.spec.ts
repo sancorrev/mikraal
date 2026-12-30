@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { healthSeenBy, oneMedicine, openingsSeenBy, sendHealth } from "../../e2e-support/family";
 import { approveHealth, newFamily, newFamilyOf } from "../../e2e-support/group";
+import { openAreas } from "../e2e/pickers";
 import { addressesOf, IRENE, keptInBrowser, NOTHING_KEPT, openAs, PABLO } from "./helpers";
 
 // Package 07 in the kraal web, against the real backend. Every test brings its own family, and the medicines do not exist.
@@ -93,7 +94,7 @@ test("the secretary's does not see the health, not even with the address, and le
   await openAs(page, PABLO, `/solicitudes/salud/${id}`);
   await expect(page.getByText("Este cambio ya no espera respuesta, o tu cargo no puede verlo.")).toBeVisible();
   await expect(opener(page)).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Cambios de salud/ })).toHaveCount(0);
+  await expect((await openAreas(page)).filter({ hasText: "Cambios de salud" })).toHaveCount(0);
   const addresses = addressesOf(page);
   await page.goto(`/censo/${iria!.id}`);
   const block = page.getByRole("region", { name: "Datos de salud" });

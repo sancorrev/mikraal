@@ -1,7 +1,8 @@
 "use client";
 
 import { useId } from "react";
-import { FilterChips, type FilterOption } from "./FilterChips";
+import type { Option } from "@/lib/choices";
+import { AnswerChips } from "./AnswerChips";
 import { Field, FieldLabel } from "./ui/field";
 import { Select } from "./ui/select";
 
@@ -9,7 +10,7 @@ interface ChoiceFieldProps<Id extends string> {
   label: string;
   /** What the choice means, under it. */
   help?: string;
-  options: readonly FilterOption<Id>[];
+  options: readonly Option<Id>[];
   value: Id;
   onChange: (id: Id) => void;
 }
@@ -19,7 +20,7 @@ export function ChoiceField<Id extends string>({ label, help, ...choice }: Choic
   return (
     <div className="flex flex-col gap-3 compact:gap-2">
       <p className="text-strong">{label}</p>
-      <FilterChips look="answer" label={label} {...choice} />
+      <AnswerChips label={label} {...choice} />
       {help && <p className="text-small text-ink-soft">{help}</p>}
     </div>
   );

@@ -2,13 +2,14 @@
 
 import { shortDate } from "@mikraal/common/formats";
 import { useCallback, useState } from "react";
+import { EVERY, inUse } from "@/lib/choices";
 import { enrollments } from "@/lib/enrollments";
 import { bySection, type SectionQueue } from "@/lib/enrollments/by-section";
 import type { InboxEnrollment, WaitingStatus } from "@/lib/enrollments/types";
 import { REQUEST_AREAS } from "@/lib/requests/areas";
 import { useQueue } from "@/lib/requests/use-queue";
 import { useResource } from "@/lib/use-resource";
-import { FilterChips } from "../FilterChips";
+import { ChoiceFilter } from "../ChoiceFilter";
 import { useFrame } from "../frame/FrameContext";
 import { NothingWaiting } from "../requests/NothingWaiting";
 import { RequestsPage } from "../requests/RequestsPage";
@@ -19,7 +20,6 @@ import { EnrollmentDetail } from "./EnrollmentDetail";
 import { noticeMarks, placesText } from "./texts";
 
 const AREAS = { submitted: "enrollments", waitlisted: "waitlist" } as const;
-const EVERY_SECTION = "all";
 const NO_SECTION = "none";
 const sectionKey = ({ place }: SectionQueue) => place?.section.id ?? NO_SECTION;
 
@@ -28,7 +28,7 @@ export function EnrollmentsPage({ status }: { status: WaitingStatus }) {
   const t = useTexts();
   const { refreshSummary } = useFrame();
   const [inbox, reload] = useResource(useCallback((signal: AbortSignal) => enrollments.inbox(status, signal), [status]));
-  const [chosen, setChosen] = useState<string>(EVERY_SECTION);
+  const [chosen, setChosen] = useState(EVERY);
   const area = AREAS[status];
   const loaded = inbox.status === "ready" ? inbox.data : undefined;
   const queue = useQueue(REQUEST_AREAS[area], loaded?.enrollments ?? [], () => {
@@ -37,50 +37,46 @@ export function EnrollmentsPage({ status }: { status: WaitingStatus }) {
     refreshSummary();
   });
   const sections = loaded ? bySection({ ...loaded, enrollments: [...queue.waiting] }) : [];
-  const isFiltering = sections.some((section) => sectionKey(section) === chosen);
-  const shown = isFiltering ? sections.filter((section) => sectionKey(section) === chosen) : sections;
-  const inView = shown.flatMap((section) => section.enrollments.map(({ id }) => id));
+  const choices = sections.map((one) => ({ id: sectionKey(one), name: one.place?.section.name ?? t("enrollments.noSection"), count: one.enrollments.length }));
+  const section = inUse(chosen, choices);
+  const shown = sections.filter((one) => section === EVERY || sectionKey(one) === section);
+  const inView = shown.flatMap((one) => one.enrollments.map(({ id }) => id));
 
   return (
-    <RequestsPage area={area} outcome={queue.outcome}>
+    <RequestsPage
+      area={area}
+      outcome={queue.outcome}
+      filters={
+        <ChoiceFilter
+          label={t("requests.section")}
+          every={t("requests.everySection")}
+          choices={choices}
+          value={section}
+          onChange={(id) => {
+            setChosen(id);
+            queue.open(undefined);
+          }}
+        />
+      }
+    >
       <ResourceView
         resource={inbox}
         onRetry={reload}
         empty={{ when: () => sections.length === 0 && !queue.openId, show: <NothingWaiting text={t(`enrollments.empty.${status}`)} /> }}
       >
         {({ sections: occupancy }) => (
-          <div className="flex flex-col gap-6 desktop:gap-4">
-            {sections.length > 1 && (
-              <FilterChips
-                label={t("requests.section")}
-                value={isFiltering ? chosen : EVERY_SECTION}
-                options={[
-                  { id: EVERY_SECTION, label: t("requests.everySection") },
-                  ...sections.map((section) => ({
-                    id: sectionKey(section),
-                    label: section.place?.section.name ?? t("enrollments.noSection"),
-                    count: section.enrollments.length,
-                  })),
-                ]}
-                onChange={(id) => {
-                  setChosen(id);
-                  queue.open(undefined);
-                }}
+          <SectionsTray sections={shown} openId={queue.openId} onOpen={queue.open}>
+            {queue.openId && (
+              <EnrollmentDetail
+                id={queue.openId}
+                occupancy={occupancy}
+                inList={queue.waiting}
+                onOpen={queue.open}
+                onSettled={(id, text) => queue.settle(id, text, inView)}
+                onSectionFull={reload}
               />
             )}
-            <SectionsTray sections={shown} openId={queue.openId} onOpen={queue.open}>
-              {queue.openId && (
-                <EnrollmentDetail
-                  id={queue.openId}
-                  occupancy={occupancy}
-                  inList={queue.waiting}
-                  onOpen={queue.open}
-                  onSettled={(id, text) => queue.settle(id, text, inView)}
-                  onSectionFull={reload}
-                />
-              )}
-            </SectionsTray>
-          </div>
+          </SectionsTray>
         )}
       </ResourceView>
     </RequestsPage>

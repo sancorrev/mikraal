@@ -51,8 +51,8 @@ Entrar, sesión cerrada o sin usar, entrada fallida, falta el segundo paso, cuen
 
 | | Escritorio (768 px o más y ratón) | Con el dedo, a cualquier ancho |
 |---|---|---|
-| Botón y campo | 36 | 48 |
-| Filtro y acción dentro de una fila o de un aviso | 28 | 48 |
+| Botón, campo y filtro | 36 | 48 |
+| Opción de una lista que se abre y acción dentro de una fila o de un aviso | 28 | 48 |
 | Respuesta de una decisión | 36 | 60 |
 | Fila de tabla | 44 | 56 |
 
@@ -86,11 +86,17 @@ Cada persona ve los destinos que su cargo permite.
 ## Patrones
 
 - **Inicio:** un bloque morado con el saludo y las cifras; debajo, a la izquierda lo que espera respuesta y las plazas, y a la derecha la revisión abierta y los accesos directos. Cada cifra lleva a donde se ve una a una. Lo que no se ha podido contar se dice, nunca sale como cero. Si falla un panel, los demás siguen. Eventos y cuotas entran con sus paquetes ([S390](../decisiones-abiertas.md)).
-- **Bandeja de revisión:** una superficie partida por una línea, con la lista a la izquierda (lo más antiguo primero) y el detalle a la derecha. Al resolver una, se abre la siguiente. Filtros por tipo y sección.
+- **Bandeja de revisión:** una superficie partida por una línea, con la lista a la izquierda (lo más antiguo primero) y el detalle a la derecha. Al resolver una, se abre la siguiente. Encima, en una línea, el tipo de solicitud y sus filtros.
 - **Detalle y ficha:** lo principal a la izquierda; el resumen, el estado y las acciones, en una columna a la derecha. Sin sitio para las dos (ventana estrecha o letra al 200 %), una debajo de otra.
 - **Comparar un cambio:** valor actual y valor propuesto, uno al lado del otro, con lo que cambia marcado con palabra y no solo con color. Acciones: «Aprobar cambio», «Ajustar y aprobar», «Rechazar». Rechazar exige un motivo, que lee la familia: se avisa de ello junto al campo.
 - **Tabla:** una superficie continua con líneas entre filas, no una tarjeta por fila. La acción de cada fila, discreta. Los estados no se salen de su columna: se corta el detalle, que se ve entero en la ficha. Al elegir filas, la barra de la selección ocupa el sitio de la cabecera, y nada se mueve. En el móvil, cada fila es la lista de sus datos.
 - **Búsqueda y filtros:** juntos, en una sola línea sobre la tabla. El nombre del buscador se lee dentro del campo y lo dicen los lectores de pantalla.
+- **Un control por criterio, nunca un botón por opción** ([S420](../decisiones-abiertas.md)):
+  - **Desplegable** (`FilterSelect`) para sección, estado, tipo o idioma: dice el criterio y lo elegido, «Sección Todas». Las opciones, con su cantidad si se sabe, solo se ven al abrirlo. Con algo elegido, el control queda gris y con el borde más marcado.
+  - **Interruptor** (`FilterToggle`) para lo que es sí o no: «Documentación pendiente 4». Encendido lleva además una marca.
+  - **El tipo de solicitud** es igual por fuera, pero sus opciones son enlaces a las otras bandejas. Va el primero, separado por una línea.
+  - Si solo hay una opción, no sale nada.
+  - Los botones a la vista (`AnswerChips`) son solo para contestar en un formulario, con dos o tres respuestas.
 - **Aviso:** una franja con su icono, su texto y, al final, un botón pequeño.
 - **Datos de salud:** nunca en tablas, bandejas ni buscadores. Solo en la ficha, tras abrir el bloque, con el aviso de que la consulta queda registrada.
 

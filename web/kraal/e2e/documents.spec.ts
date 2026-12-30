@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, open, recordRequests, simulate, waiting } from "./helpers";
+import { areaPicker, enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, open, recordRequests, simulate, waiting } from "./helpers";
 
 // Package 05, from the side of the kraal.
 
@@ -93,7 +93,7 @@ test("approving goes to the next one, says it, and a double press sends it once"
   expect(count(/approve/)).toBe(1);
   await expect(page.getByRole("heading", { level: 2, name: /Iker Prieto/ })).toBeVisible();
   await expect(page.locator(":focus")).toContainText("Iker Prieto");
-  await expect(page.locator("main").getByRole("link", { name: /^Documentos/ })).toContainText("2");
+  await expect(areaPicker(page)).toHaveText(/Documentos\s*2$/);
 });
 
 test("an answer that arrives late does not take away the one opened meanwhile, nor what is being written", async ({ page }) => {

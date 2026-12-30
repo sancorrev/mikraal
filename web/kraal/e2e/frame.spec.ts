@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { PersonaId, Scenario } from "../lib/fake/simulation";
-import { open, recordRequests, SAMPLES, simulate, waiting } from "./helpers";
+import { goToArea, open, recordRequests, SAMPLES, simulate, waiting } from "./helpers";
 
 const SEEN: Record<PersonaId, string[]> = {
   "group-coordinator": ["Solicitudes", "Censo", "Familias", "Documentos", "Comunicación", "Ajustes del grupo"],
@@ -122,7 +122,7 @@ test("the bell says how many there are, what they are, and leads to what can be 
 test("the menu and the bell ask for what is pending only once", async ({ page }) => {
   const count = recordRequests(page);
   await open(page, "inscripciones");
-  await page.locator("main").getByRole("link", { name: /^Documentos/ }).click();
+  await goToArea(page, "Documentos");
   await expect(waiting(page, "Lucía Herrero")).toBeVisible();
   expect(count(/kraal\/summary/)).toBe(1);
   expect(count(/kraal\/workspace/)).toBe(1);

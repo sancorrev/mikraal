@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { applicationsSeenBy, deliver, documentOf, documentSeenBy } from "../../e2e-support/family";
 import { apply, approveRequest, newFamily, newMother } from "../../e2e-support/group";
+import { goToArea } from "../e2e/pickers";
 import { addressesOf, IRENE, keptInBrowser, MARTA, NOTHING_KEPT, openAs } from "./helpers";
 
 // Packages 04 and 05 in the kraal web, against the real backend. Every test brings its own family.
@@ -138,6 +139,6 @@ test("whoever only coordinates a section does not see the others, not even with 
   await page.getByRole("button", { name: "Poner en lista de espera" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Poner en lista de espera" }).click();
   await expect(page.getByText(/está en lista de espera\.$/)).toBeVisible();
-  await page.getByRole("link", { name: /^Lista de espera/ }).click();
+  await goToArea(page, "Lista de espera");
   await expect(page.getByRole("button", { name: new RegExp(`Tropera ${mother.surnames}`) })).toBeVisible();
 });
