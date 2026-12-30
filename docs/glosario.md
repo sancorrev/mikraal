@@ -202,6 +202,18 @@ aquí antes de usarlo.
 | actividad nueva / cambiada / cancelada (al avisar) | activity published / changed / cancelled | `kind: activity-published`, `activity-changed`, `activity-cancelled`; `ActivityNews` |
 | plaza ofrecida / por firmar / recordatorio (al avisar) | place offered / to sign / reminder | `kind: activity-place-offered`, `activity-to-sign`, `activity-reminder` |
 | pendientes de una actividad en el inicio | activity pending items | `activity-to-sign`, `activity-to-sign-again`, `activity-place-offered`; pantalla `activity` |
+| pago / cuota / pago individual | payment / fee / individual payment | `treasury.payment` (`kind`: `fee`, `activity`, `individual`); `treasury.fee`; `/v1/family/payments`, `/v1/kraal/payments`, `/v1/kraal/fees` |
+| plazo | instalment | `instalment: { position, of }`; `treasury.fee_instalment` |
+| pendiente / en revisión / rechazado / pagado / anulado | pending / in-review / rejected / paid / cancelled | `status`; `PaymentStateMachine`. Vencido: `overdue`, se calcula |
+| referencia (concepto de la transferencia) | payment reference | `reference`; `PaymentReference` |
+| justificante | proof | `treasury.proof`; `…/payments/{id}/proofs` |
+| recibo | receipt | `treasury.receipt`; `…/payments/{id}/receipt`. Nunca «invoice» |
+| no pedir un pago (perdonarlo) | waive | `treasury.payment-waived.v1` |
+| devolución | refund | `treasury.refund`; `…/payments/{id}/refund` (`refunded`, `not-refunded`) |
+| cuenta del grupo / titular | group account / holder | `treasury.group_account`; `/v1/kraal/treasury-settings`; `…/group-accounts/{id}/acknowledge` |
+| descuento por hermanos | sibling discount | `siblingDiscount`; `twoPercent`, `threeOrMorePercent` |
+| plan de pagos / por confirmar / ajustar | payment plan / proposed / adjust | `treasury.payment_plan`; `/v1/kraal/payment-plans` |
+| pendientes de un pago en el inicio | payment pending items | `payment-to-send`, `payment-rejected`, `payment-in-review`; pantalla `payment` |
 | semilla | seed | `make seed` |
 | outbox | outbox | |
 | auditoría | audit | |
@@ -379,6 +391,12 @@ aquí antes de usarlo.
 | oferta-de-plaza-caducada | activity-offer-expired |
 | inscripcion-no-admite-el-cambio | activity-signup-not-open |
 | proveedor-de-correo-sin-respuesta | email-provider-unavailable |
+| pago-no-admite-el-cambio | payment-not-open |
+| falta-la-cuenta-del-grupo | group-account-missing |
+| hay-que-volver-a-entrar | sign-in-again-required |
+| nada-que-devolver | refund-not-due |
+| plan-de-pagos-cambiado | payment-plan-changed |
+| plan-de-pagos-no-abierto | payment-plan-not-open |
 
 ## Eventos
 
@@ -418,3 +436,13 @@ aquí antes de usarlo.
 | `actividades.actividad-cancelada.v1` | `activities.activity-cancelled.v1` |
 | `actividades.inscripcion-aceptada.v1` | `activities.signup-accepted.v1` (con la firma y el precio) |
 | `actividades.inscripcion-cancelada.v1` | `activities.signup-cancelled.v1` (con el motivo) |
+| `tesoreria.pagos-pedidos.v1` | `treasury.payments-requested.v1` (educando y sus pagos) |
+| `tesoreria.pago-verificado.v1` | `treasury.payment-verified.v1` |
+| `tesoreria.pago-perdonado.v1` | `treasury.payment-waived.v1` |
+| `tesoreria.pago-rechazado.v1` | `treasury.payment-rejected.v1` (sin el motivo) |
+| `tesoreria.pago-no-pendiente.v1` | `treasury.payment-no-longer-due.v1` |
+| `tesoreria.pago-vencido.v1` | `treasury.payment-overdue.v1` |
+| `tesoreria.recibo-emitido.v1` | `treasury.receipt-issued.v1` |
+| `tesoreria.devolucion-pendiente.v1` | `treasury.refund-due.v1` |
+| `tesoreria.plan-pagos-propuesto.v1` | `treasury.payment-plan-proposed.v1` |
+| `tesoreria.cuenta-del-grupo-cambiada.v1` | `treasury.group-account-changed.v1` (sin el número) |

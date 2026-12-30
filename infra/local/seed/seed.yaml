@@ -196,6 +196,20 @@ groups:
         end_time: "20:00"
         place: "Local del grupo"
         author: marta
+    # Package 13: the group's account (the numbers are the standard's own examples), a fee in two parts, a plan the treasury has
+    # not confirmed and payments in each state.
+    treasury:
+      author: elena
+      account: { id: 019af232-b311-7011-8011-000000000011, holder: "Grupo Scout Brezo 214", iban: ES9121000418450200051332, acknowledged_by: ana }
+      sibling_discount: { id: 019af232-b312-7012-8012-000000000012, two: "10", three_or_more: "20" }
+      fee: { id: 019af232-b313-7013-8013-000000000013, title: "Cuota de ronda (muestra)", amount_cents: "18000", due_dates: ["2027-01-31", "2027-04-30"] }
+      plan: { id: 019af232-b314-7014-8014-000000000014, member: hugo }
+      payments:
+        - { id: 019af232-b315-7015-8015-000000000015, member: lucia, position: "1", discount_percent: "10", status: pending }
+        - { id: 019af232-b316-7016-8016-000000000016, member: mario, position: "1", discount_percent: "10", status: in-review, proof: { id: 019af232-b317-7017-8017-000000000017, sender: javier } }
+        - { id: 019af232-b318-7018-8018-000000000018, member: mario, title: "Fular (muestra)", amount_cents: "900", due_date: "2027-01-15", status: paid, proof: { id: 019af232-b319-7019-8019-000000000019, sender: ana } }
+        - { id: 019af232-b31a-701a-801a-00000000001a, member: lucia, title: "Salida de otoño (muestra)", amount_cents: "1500", due_date: "2026-11-20", status: paid, refund: activity-cancelled, proof: { id: 019af232-b31b-701b-801b-00000000001b, sender: ana } }
+
   - key: drago
     id: 019af232-b225-70da-92cb-9038314e15ad
     name: "Grupo Scout Drago 77"
@@ -332,6 +346,18 @@ groups:
         sign_up: { until: "2027-05-01", price_cents: "0", places: "12" }
         author: tomas
         signed_up: [{ id: 019af232-b305-7e05-8e25-5e6f7a8b9c05, member: noa }]
+    # Package 13: the group's account (the numbers are the standard's own examples), a fee in two parts, a plan the treasury has
+    # not confirmed and payments in each state.
+    treasury:
+      author: tomas
+      account: { id: 019af232-b321-7021-8021-000000000021, holder: "Grupo Scout Drago 77", iban: ES7921000813610123456789, acknowledged_by: ivan }
+      sibling_discount: { id: 019af232-b322-7022-8022-000000000022, two: "10", three_or_more: "20" }
+      fee: { id: 019af232-b323-7023-8023-000000000023, title: "Cuota de ronda (muestra)", amount_cents: "18000", due_dates: ["2027-01-31", "2027-04-30"] }
+      plan: { id: 019af232-b324-7024-8024-000000000024, member: aday }
+      payments:
+        - { id: 019af232-b325-7025-8025-000000000025, member: noa, position: "1", status: pending }
+        - { id: 019af232-b326-7026-8026-000000000026, member: noa, title: "Fular (muestra)", amount_cents: "900", due_date: "2027-01-15", status: paid, proof: { id: 019af232-b327-7027-8027-000000000027, sender: ivan } }
+        - { id: 019af232-b328-7028-8028-000000000028, member: noa, title: "Salida de otoño (muestra)", amount_cents: "1500", due_date: "2026-11-20", status: paid, refund: activity-cancelled, proof: { id: 019af232-b329-7029-8029-000000000029, sender: ivan } }
 
 # Accounts: one per person across the platform. idp_subject is the user id in the local Keycloak.
 # Those with a position also have the second factor (TOTP) with the seed's test secret.

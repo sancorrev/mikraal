@@ -1,0 +1,33 @@
+meta {
+  name: Ana signs Mario up
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{url}}/v1/family/activities/{{j09}}/signups
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "versionId": "{{j09_version}}", "language": "{{j09_language}}", "wording": "{{j09_wording}}", "sha256": "{{j09_sha256}}", "items": [{ "id": "{{j09_mario}}", "memberId": "{{id_mario}}" }] }
+}
+
+assert {
+  res.status: eq 200
+  res.body.signups[0].status: eq accepted
+  res.body.signups[0].complete: eq false
+}
+
+docs {
+  Signed, but still to pay. Package 13.
+}

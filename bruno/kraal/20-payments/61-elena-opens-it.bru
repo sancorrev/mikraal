@@ -1,0 +1,25 @@
+meta {
+  name: Elena opens it
+  type: http
+  seq: 61
+}
+
+get {
+  url: {{url}}/v1/kraal/payment-plans/{{k_plan}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq proposed
+  res.body.siblings: eq 0
+}
+
+docs {
+  Package 13.
+}

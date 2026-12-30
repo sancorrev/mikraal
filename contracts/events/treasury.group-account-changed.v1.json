@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "treasury.group-account-changed.v1",
+  "description": "The account the families transfer to changed (package 13). Without the account.",
+  "type": "object",
+  "required": [
+    "groupAccountId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "groupAccountId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

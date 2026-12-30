@@ -105,6 +105,17 @@ class NotificationAudiencesJdbc implements NotificationAudiences {
         return db.tx().inGroup(() -> holding("group-coordinator", null));
     }
 
+    @Override
+    public Set<UUID> treasury(UUID memberId) {
+        return db.tx().inGroup(() -> {
+            if (reads.person(memberId).isEmpty()) {
+                return Set.of();
+            }
+            Set<UUID> r = holding("treasurer", null);
+            return r.isEmpty() ? holding("group-coordinator", null) : r;
+        });
+    }
+
     private Set<UUID> holding(String position, UUID section) {
         Timestamp now = reads.now();
         List<UUID> people = db.jdbc().sql("""

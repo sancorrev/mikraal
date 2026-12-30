@@ -1,2 +1,2 @@
-/** Public interface of the treasury module. Empty in package 00: filled by the packages that use it. */
+/** Public interface of the treasury module (package 13): what other modules and the BFFs can ask of it. */
 package app.mikraal.treasury.api;

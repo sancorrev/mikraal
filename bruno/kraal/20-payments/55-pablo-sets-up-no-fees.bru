@@ -1,0 +1,28 @@
+meta {
+  name: Pablo sets up no fees
+  type: http
+  seq: 55
+}
+
+post {
+  url: {{url}}/v1/kraal/fees
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  { "id": "{{k_other}}", "title": "Bruno: cuota (muestra)", "amountCents": 10001, "allSections": false, "sectionIds": ["019af232-b202-7a41-8c97-3ad86a33c211"], "dueDates": ["{{k_first_day}}", "{{k_second_day}}"], "siblingDiscount": true }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  Package 13.
+}

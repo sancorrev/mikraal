@@ -1,0 +1,30 @@
+meta {
+  name: Ana sees it paid
+  type: http
+  seq: 35
+}
+
+get {
+  url: {{url}}/v1/family/payments/{{fp}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.payment.status: eq paid
+  res.body.receipt.number: matches ^\d{4}-\d{4}$
+  res.body.canSend: eq false
+}
+
+docs {
+  Package 13.
+}

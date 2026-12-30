@@ -9,7 +9,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Instant;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -57,7 +59,7 @@ class ContextFilter extends OncePerRequestFilter {
             reject(res, org.springframework.http.HttpStatus.FORBIDDEN, SECOND_FACTOR_CODE);
             return;
         }
-        Context context = new Context(s.accountId().orElse(null), s.tenantId().orElse(null), null);
+        Context context = new Context(s.accountId().orElse(null), s.tenantId().orElse(null), null, signedInAt(token.getToken()));
         try {
             CurrentContext.with(context, () -> {
                 try {
@@ -73,6 +75,11 @@ class ContextFilter extends OncePerRequestFilter {
         } catch (EnvelopeServlet e) {
             throw (ServletException) e.getCause();
         }
+    }
+
+    /** The standard {@code auth_time} claim: renewing the token does not move it. */
+    private static Instant signedInAt(Jwt jwt) {
+        return jwt.getClaim("auth_time") instanceof Number seconds ? Instant.ofEpochSecond(seconds.longValue()) : jwt.getClaimAsInstant("auth_time");
     }
 
     private static final class EnvelopeServlet extends RuntimeException {

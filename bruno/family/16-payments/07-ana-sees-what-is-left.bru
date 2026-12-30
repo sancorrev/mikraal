@@ -1,0 +1,40 @@
+meta {
+  name: Ana sees what is left
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/family/payments
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the new one, with its day and without the reference", function () {
+    const p = res.body.toPay.find((x) => x.id === bru.getVar("fp"));
+    expect(p.amountCents).to.eql(1250);
+    expect(p.member.name).to.eql("Lucía");
+    expect(p.overdue).to.eql(false);
+    expect(res.body.toPayCents).to.be.at.least(1250);
+  });
+  test("nothing internal", function () {
+    for (const w of ["adjust", "createdBy", "iban"]) expect(JSON.stringify(res.body)).to.not.contain(w);
+  });
+}
+
+docs {
+  Package 13.
+}

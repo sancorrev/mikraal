@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "treasury.payment-verified.v1",
+  "description": "The treasury found the money in the group's account: the payment is paid (package 13).",
+  "type": "object",
+  "required": [
+    "paymentId",
+    "memberId",
+    "kind"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "paymentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "fee",
+        "activity",
+        "individual"
+      ]
+    },
+    "signupId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The signup it was for, if it was of an activity"
+    }
+  }
+}

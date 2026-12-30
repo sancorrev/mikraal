@@ -1,0 +1,29 @@
+meta {
+  name: Ana sends a better one
+  type: http
+  seq: 37
+}
+
+post {
+  url: {{url}}/v1/family/payments/{{kp}}/proofs/{{kp_second}}/send
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.payment.status: eq in-review
+  res.body.canSend: eq false
+}
+
+docs {
+  Package 13.
+}

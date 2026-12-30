@@ -1,0 +1,28 @@
+meta {
+  name: Carmen does not open the proof
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{url}}/v1/family/payments/{{fp}}/proofs/{{fp_proof}}/link
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 13.
+}

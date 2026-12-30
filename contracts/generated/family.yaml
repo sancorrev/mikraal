@@ -1576,6 +1576,39 @@ paths:
           $ref: "#/components/responses/Problem"
         "426":
           $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/group-accounts/{id}/acknowledge:
+    post:
+      operationId: acknowledgeGroupAccount
+      x-public: family
+      x-package: "13"
+      tags:
+        - treasury
+      summary: Say that I saw that the group's account changed
+      description: |
+        For this account only. Idempotent. `not-found` if it is not the current one.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Done
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
   /v1/family/groups:
     get:
       operationId: searchGroups
@@ -2239,6 +2272,265 @@ paths:
         "401":
           $ref: "#/components/responses/Problem"
         "403":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/payments:
+    get:
+      operationId: listMyPayments
+      x-public: family
+      x-package: "13"
+      tags:
+        - treasury
+      summary: What my family has to pay, what is being checked and what is paid
+      description: |
+        Only of the members the account may pay for (the `pay` right, or being the holder): of the others nothing is said, not even
+        that there is something. `toPay` comes soonest first, `inReview` the last one sent first and `history` by round, newest
+        first. A proof sent in time does not become overdue because the treasury takes long to look at it. `memberId` filters by one
+        of them (403 `missing-right` without the right, 404 `not-found` if the account does not follow that member). Never cached.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: memberId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Only this member's
+      responses:
+        "200":
+          description: What my family has to pay
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyPaymentsOverview"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/payments/{id}:
+    get:
+      operationId: viewMyPayment
+      x-public: family
+      x-package: "13"
+      tags:
+        - treasury
+      summary: One payment, with what is needed to make the transfer
+      description: |
+        `reference` is what has to be written in the transfer, exactly: it never changes. `account` comes only while there is
+        something to pay, and is null if the group has not said where yet: then nothing can be sent. `account.changed` says that it
+        is not the one this family knew: the app highlights it until `acknowledge`. A cancelled payment is `not-found`.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyPaymentDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/payments/{id}/proofs:
+    post:
+      operationId: startPaymentProof
+      x-public: family
+      x-package: "13"
+      tags:
+        - treasury
+      summary: Get where to upload the proof of a transfer
+      description: |
+        A photo or a PDF, of at most 10 MB, that the device uploads to `uploadUrl`. Idempotent by `id`. Nothing is sent to the
+        treasury until `send`; what is not sent is deleted a day later. 409 `payment-not-open` if the payment waits for nothing from
+        the family and `group-account-missing` if the group has no account.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewProofFile"
+      responses:
+        "200":
+          description: Get where to upload the proof of a transfer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProofUpload"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "413":
+          $ref: "#/components/responses/Problem"
+        "415":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/payments/{id}/proofs/{proofId}/link:
+    get:
+      operationId: paymentProofFamilyLink
+      x-public: family
+      x-package: "13"
+      tags:
+        - treasury
+      summary: Open the proof I sent
+      description: |
+        Only one's own: it can carry the bank details of whoever paid, so the other guardian knows that it was sent and when, but does
+        not see it (404 `not-found`). The link expires in minutes.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: proofId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Open the proof I sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileLink"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/payments/{id}/proofs/{proofId}/send:
+    post:
+      operationId: sendPaymentProof
+      x-public: family
+      x-package: "13"
+      tags:
+        - treasury
+      summary: Send the proof to the treasury
+      description: |
+        What was uploaded is checked and the payment stays in review. Idempotent. A file that is not what it says to be is deleted and
+        answers `file-type-not-allowed`: another one is uploaded, with a new id.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: proofId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Send the proof to the treasury
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyPaymentDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "413":
+          $ref: "#/components/responses/Problem"
+        "415":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/payments/{id}/receipt:
+    get:
+      operationId: myPaymentReceipt
+      x-public: family
+      x-package: "13"
+      tags:
+        - treasury
+      summary: The receipt of a payment, as a PDF
+      description: |
+        Once it is paid; until then, `not-found`. Answers with `Cache-Control: no-store`.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The receipt
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
           $ref: "#/components/responses/Problem"
         "426":
           $ref: "#/components/responses/UnsupportedVersion"
@@ -4378,6 +4670,18 @@ components:
           type: string
           format: date-time
           description: Server time of this answer, for the offline copy
+    FamilyInstalment:
+      x-public: family
+      type: object
+      description: Which one of how many
+      required:
+        - position
+        - of
+      properties:
+        position:
+          type: integer
+        of:
+          type: integer
     FamilyNotice:
       x-public: family
       type: object
@@ -4423,6 +4727,173 @@ components:
           type: integer
         hasMore:
           type: boolean
+    FamilyPayment:
+      x-public: family
+      type: object
+      required:
+        - id
+        - member
+        - kind
+        - title
+        - amountCents
+        - dueDate
+        - status
+        - overdue
+      properties:
+        id:
+          type: string
+          format: uuid
+        member:
+          $ref: "#/components/schemas/PaymentMember"
+        kind:
+          type: string
+          enum:
+            - fee
+            - activity
+            - individual
+        title:
+          type: string
+        instalment:
+          $ref: "#/components/schemas/FamilyInstalment"
+        amountCents:
+          type: integer
+          description: In cents of euro
+        dueDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum:
+            - pending
+            - in-review
+            - paid
+            - rejected
+        overdue:
+          type: boolean
+          description: It is to be paid and its day passed
+        sentAt:
+          type: string
+          format: date-time
+        paidAt:
+          type: string
+          format: date-time
+        activityId:
+          type: string
+          format: uuid
+          description: The activity it is of, if it is of one
+    FamilyPaymentDetail:
+      x-public: family
+      type: object
+      required:
+        - payment
+        - reference
+        - baseCents
+        - siblingDiscountCents
+        - proofs
+        - canSend
+      properties:
+        payment:
+          $ref: "#/components/schemas/FamilyPayment"
+        reference:
+          type: string
+          description: What to write in the transfer, exactly
+        baseCents:
+          type: integer
+          description: In cents of euro
+        siblingDiscountCents:
+          type: integer
+          description: In cents of euro
+        account:
+          $ref: "#/components/schemas/PaymentAccount"
+        proofs:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyProof"
+        receipt:
+          $ref: "#/components/schemas/FamilyReceipt"
+        canSend:
+          type: boolean
+    FamilyPaymentRound:
+      x-public: family
+      type: object
+      required:
+        - id
+        - name
+        - payments
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        payments:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyPayment"
+    FamilyPaymentsOverview:
+      x-public: family
+      type: object
+      required:
+        - toPayCents
+        - toPay
+        - inReview
+        - history
+      properties:
+        toPayCents:
+          type: integer
+          description: In cents of euro
+        toPay:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyPayment"
+        inReview:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyPayment"
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyPaymentRound"
+    FamilyProof:
+      x-public: family
+      type: object
+      required:
+        - id
+        - status
+        - sentAt
+        - sentByMe
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - sent
+            - accepted
+            - rejected
+        sentAt:
+          type: string
+          format: date-time
+        sentByMe:
+          type: boolean
+          description: Only then it can be opened
+        familyMessage:
+          type: string
+          description: Why another one is needed
+    FamilyReceipt:
+      x-public: family
+      type: object
+      required:
+        - number
+        - issuedAt
+      properties:
+        number:
+          type: string
+          description: Such as 2026-0001
+        issuedAt:
+          type: string
+          format: date-time
     FamilyRenewal:
       x-public: family
       type: object
@@ -5126,7 +5597,7 @@ components:
       properties:
         kind:
           type: string
-          description: document-in-review, health-in-review, data-change-in-review or enrollment-in-review
+          description: document-in-review, health-in-review, data-change-in-review, payment-in-review or enrollment-in-review
         members:
           type: array
           items:
@@ -5187,7 +5658,7 @@ components:
       properties:
         kind:
           type: string
-          description: document-missing, document-expired, document-rejected, signature-pending, update-confirmation (review the data in an update period; no reference, the period in target.referenceId, its deadline in deadline), renewal (renew for the next round; no reference, the round in target.referenceId, the renewal deadline in deadline), reading-confirmation (an announcement that asks to confirm it was read; its title in reference, its date in deadline), activity-to-sign (the kraal signed the member up on the spot and the authorization is not signed), activity-to-sign-again (what was authorized changed), activity-place-offered (a place to accept; the last day in deadline, the exact time in the activity), the three with the activity's title in reference, or enrollment-draft; later packages add more
+          description: document-missing, document-expired, document-rejected, signature-pending, update-confirmation (review the data in an update period; no reference, the period in target.referenceId, its deadline in deadline), renewal (renew for the next round; no reference, the round in target.referenceId, the renewal deadline in deadline), reading-confirmation (an announcement that asks to confirm it was read; its title in reference, its date in deadline), activity-to-sign (the kraal signed the member up on the spot and the authorization is not signed), activity-to-sign-again (what was authorized changed), activity-place-offered (a place to accept; the last day in deadline, the exact time in the activity), the three with the activity's title in reference, payment-to-send (to transfer and send the proof; its day in deadline), payment-rejected (another proof is needed), both with the payment's title in reference, or enrollment-draft; later packages add more
         members:
           type: array
           items:
@@ -5622,6 +6093,31 @@ components:
           $ref: "#/components/schemas/HealthContent"
         declaration:
           $ref: "#/components/schemas/SignedHealthDeclaration"
+    NewProofFile:
+      x-public: family
+      type: object
+      required:
+        - id
+        - mimeType
+        - size
+      properties:
+        id:
+          type: string
+          format: uuid
+        mimeType:
+          type: string
+          enum:
+            - application/pdf
+            - image/jpeg
+            - image/png
+        size:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 10485760
+        name:
+          type: string
+          maxLength: 200
     NewSignatures:
       x-public: family
       type: object
@@ -5796,6 +6292,46 @@ components:
         or cancelled. `resolutions`: news of my own requests and applications. `requests`: something new the group asks for (a document, a text
         to sign, reviewing data, the renewal, authorizing an activity or accepting the place it offers). `reminders`: something still to do, a
         document about to expire or the reminder of an announcement. `membership`: a change of section, a withdrawal or coming of age.
+    PaymentAccount:
+      x-public: family
+      type: object
+      required:
+        - id
+        - holder
+        - iban
+        - since
+        - changed
+      properties:
+        id:
+          type: string
+          format: uuid
+        holder:
+          type: string
+        iban:
+          type: string
+          description: Without spaces
+        since:
+          type: string
+          format: date-time
+        changed:
+          type: boolean
+          description: It is not the one this family knew, and this account has not said yet that it saw it
+    PaymentMember:
+      x-public: family
+      type: object
+      required:
+        - id
+        - name
+        - isMe
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        isMe:
+          type: boolean
+          description: The account's own person (holder)
     PendingInvitation:
       x-public: common
       type: object
@@ -5851,6 +6387,31 @@ components:
           type: string
           description: Identifier to find an internal error in the log.
       additionalProperties: true
+    ProofUpload:
+      x-public: family
+      type: object
+      required:
+        - id
+        - uploadUrl
+        - method
+        - headers
+        - expiresAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        uploadUrl:
+          type: string
+          format: uri
+        method:
+          type: string
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
     PushKeys:
       x-public: family
       type: object
@@ -6736,3 +7297,9 @@ x-error-codes:
   activity-signup-not-open:
     status: 409
     description: The signup is not in a state that allows it (detail `signupStatus`, the current one). It is read again.
+  payment-not-open:
+    status: 409
+    description: The payment is not in a state that allows it (detail `paymentStatus`, the current one). It is read again.
+  group-account-missing:
+    status: 409
+    description: The group has not said which account to transfer to, so nothing can be paid or asked for yet. The treasury sets it in the settings.

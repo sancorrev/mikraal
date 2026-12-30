@@ -41,3 +41,13 @@ other type without a group goes to `platform.event_errors`.
 | `groups.document-expiring.v1` | 11 | group |
 | `groups.renewal-reminder-requested.v1` | 11 | group |
 | `groups.update-reminder-requested.v1` | 11 | group |
+| `treasury.payments-requested.v1` | 13 | group |
+| `treasury.payment-verified.v1` | 13 | group |
+| `treasury.payment-waived.v1` | 13 | group |
+| `treasury.payment-rejected.v1` | 13 | group |
+| `treasury.receipt-issued.v1` | 13 | group |
+| `treasury.payment-no-longer-due.v1` | 13 | group |
+| `treasury.payment-overdue.v1` | 13 | group |
+| `treasury.refund-due.v1` | 13 | group |
+| `treasury.payment-plan-proposed.v1` | 13 | group |
+| `treasury.group-account-changed.v1` | 13 | group |

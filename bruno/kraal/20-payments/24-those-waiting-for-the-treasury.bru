@@ -1,0 +1,31 @@
+meta {
+  name: Those waiting for the treasury
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{url}}/v1/kraal/payments?status=in-review
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the first one sent goes first", function () {
+    const at = res.body.payments.map((p) => p.sentAt);
+    expect(at).to.eql([...at].sort());
+    expect(res.body.payments.some((p) => p.id === bru.getVar("kp"))).to.eql(true);
+  });
+}
+
+docs {
+  Package 13.
+}

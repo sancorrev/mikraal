@@ -1,0 +1,28 @@
+meta {
+  name: Verifying the one that was rejected
+  type: http
+  seq: 38
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/{{kp}}/verify
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "proofId": "{{kp_first}}" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq payment-not-open
+}
+
+docs {
+  Package 13.
+}

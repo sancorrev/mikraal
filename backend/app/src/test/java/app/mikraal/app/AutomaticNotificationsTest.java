@@ -855,9 +855,15 @@ class AutomaticNotificationsTest extends NotificationFlowTest {
         data.put("lastDay", today(MADRID).toString());
         data.put("accountIds", List.of(account));
         data.put("outsideSectionAge", true);
+        data.put("paymentId", Ids.newId().toString());
+        data.put("paymentIds", List.of(Ids.newId().toString()));
+        data.put("planId", Ids.newId().toString());
         EventConsumer c = consumers.stream().filter(x -> CONSUMER.equals(x.name())).findFirst().orElseThrow();
-        assertThat(c.types()).hasSize(18);
+        assertThat(c.types()).hasSize(26);
         for (String t : c.types()) {
+            if ("treasury.group-account-changed.v1".equals(t)) {
+                continue; // It is about nobody: PaymentsTest checks who is told.
+            }
             CurrentContext.with(Context.system(b.id()), () -> c.module().tx().inGroupNew(() -> {
                 c.process(new EventReceived(Ids.newId(), t, 1, b.id(), Instant.now(), JSON.valueToTree(data)));
                 return null;

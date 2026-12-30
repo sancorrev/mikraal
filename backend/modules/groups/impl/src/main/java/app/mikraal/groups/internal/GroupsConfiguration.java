@@ -288,6 +288,11 @@ class GroupsConfiguration {
     }
 
     @Bean
+    app.mikraal.groups.api.BillableMembers billableMembers(@Qualifier("groupsDb") ModuleDb db, Reads reads) {
+        return new BillableMembersJdbc(db, reads);
+    }
+
+    @Bean
     app.mikraal.groups.api.NotificationAudiences notificationAudiences(@Qualifier("groupsDb") ModuleDb db, Reads reads,
             Accounts accounts, DocumentData documents, RenewalsJdbc renewals, UpdatePeriodsJdbc periods) {
         return new NotificationAudiencesJdbc(db, reads, accounts, documents, renewals, periods);

@@ -1,0 +1,34 @@
+meta {
+  name: Ana downloads the receipt
+  type: http
+  seq: 36
+}
+
+get {
+  url: {{url}}/v1/family/payments/{{fp}}/receipt
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("a PDF that is not kept", function () {
+    expect(res.getHeader("content-type")).to.contain("application/pdf");
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+  });
+}
+
+docs {
+  Package 13.
+}

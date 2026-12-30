@@ -1,0 +1,28 @@
+meta {
+  name: The same id for something else
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{url}}/v1/kraal/payments
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "id": "{{kp}}", "memberId": "{{id_lucia}}", "title": "Bruno: saco (muestra)", "amountCents": 2001, "dueDate": "{{kp_due}}" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq conflict
+}
+
+docs {
+  Package 13.
+}

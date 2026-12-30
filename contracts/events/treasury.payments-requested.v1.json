@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "treasury.payments-requested.v1",
+  "description": "A family has something new to pay (package 13): asked of it, or because its plan was confirmed. Without titles nor amounts.",
+  "type": "object",
+  "required": [
+    "memberId",
+    "paymentIds"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "paymentIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  }
+}

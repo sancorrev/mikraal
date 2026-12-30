@@ -1,0 +1,40 @@
+meta {
+  name: A number that does not add up
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{url}}/v1/kraal/treasury-settings/accounts/{{k_other}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "holder": "Grupo Scout Brezo 214", "iban": "ES9121000418450200051333" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  bru.setVar("k_other", uuid7());
+}
+
+docs {
+  Package 13.
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "treasury.refund-due.v1",
+  "description": "Something already paid is not going to happen (package 13): the treasury has to decide whether to refund it.",
+  "type": "object",
+  "required": [
+    "paymentId",
+    "memberId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "paymentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+meta {
+  name: Marta's groups
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}/v1/accounts/me/contexts
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("group_brezo", res.body.contexts[0].groupId);
+}
+
+docs {
+  Setup. Package 13.
+}

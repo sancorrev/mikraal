@@ -1981,6 +1981,104 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/fees:
+    get:
+      operationId: listFees
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: The payments set up for many, newest first
+      description: |
+        `members` is how many it was asked of, and `askedCents` and `paidCents` how much, without what was cancelled.
+      responses:
+        "200":
+          description: The payments set up for many
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fees"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createFee
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: Set up a payment for many
+      description: |
+        For the open round. The parts always add up to the total: with cents left over, the first ones are larger. It is asked at once
+        of every member of those sections, and of whoever comes later, only what is still to come. With `siblingDiscount`, less is
+        asked of whoever has siblings in the group. Whoever has a plan to confirm gets it added there. Idempotent by `id`. 409
+        `group-account-missing` while the group has no account and `no-open-round` without a round.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewFee"
+      responses:
+        "200":
+          description: Set up a payment for many
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fee"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/fees/{id}/close:
+    post:
+      operationId: closeFee
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: Stop applying a fee to whoever comes later
+      description: |
+        With `cancelUnpaid`, what nobody has sent a proof of is cancelled too. Idempotent.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeeClosing"
+      responses:
+        "200":
+          description: Stop applying a fee to whoever comes later
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fee"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /v1/kraal/files/{id}/link:
     get:
       operationId: kraalFileLink
@@ -2761,6 +2859,559 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/payment-members:
+    get:
+      operationId: listPaymentMembers
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: Whom a payment can be asked of
+      description: |
+        The members who are in some section today, by surnames. Only names and sections: the treasury does not need the roster.
+      responses:
+        "200":
+          description: Whom a payment can be asked of
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayingMembers"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/payment-plans:
+    get:
+      operationId: listPaymentPlans
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: The plans of new members, to confirm
+      description: |
+        Whoever has waited longest first. The family sees none of this until it is confirmed.
+      responses:
+        "200":
+          description: The plans of new members
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentPlans"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/payment-plans/{id}:
+    get:
+      operationId: viewPaymentPlan
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: One plan
+      description: |
+        Also once confirmed or cancelled.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentPlan"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: adjustPaymentPlan
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: Change what a plan asks for
+      description: |
+        Only the lines that come: what is asked for (0 leaves it out) and when. `reason` is kept and only the kraal reads it. 409
+        `payment-plan-changed` if somebody else changed it and `payment-plan-not-open` if it is no longer to be confirmed.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentPlanAdjustment"
+      responses:
+        "200":
+          description: Change what a plan asks for
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentPlan"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/payment-plans/{id}/confirm:
+    post:
+      operationId: confirmPaymentPlan
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: Confirm a plan
+      description: |
+        Its payments are created and the family sees them and is told. `version` is the one that was looked at. Idempotent. 409
+        `payment-plan-changed` if it is not, and `group-account-missing` while the group has no account.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentPlanConfirmation"
+      responses:
+        "200":
+          description: Confirm a plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentPlan"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/payments:
+    get:
+      operationId: listGroupPayments
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: The group's payments
+      description: |
+        `status` is one of the payment's, or `overdue` (to pay, and its day passed) or `refund-due` (paid, for something that is not
+        going to happen). Those in review come with whoever has waited longest first; the paid ones, the last first; the rest, by
+        their day. `search` looks in the person's name, the title and the reference, with or without hyphens. Pages of 50: with
+        `hasMore`, ask again with `before` = the last `id`.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - pending
+              - in-review
+              - paid
+              - rejected
+              - cancelled
+              - overdue
+              - refund-due
+          description: Which ones
+        - name: memberId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Only this member's
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+          description: A name, a title or a reference
+        - name: before
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: The last payment of the previous page
+      responses:
+        "200":
+          description: The group's payments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalPayments"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createPayment
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: Ask one family for a payment
+      description: |
+        For a member who is in some section today. The family sees it at once and is told. Idempotent by `id`; with the same id and
+        other content, 409 `conflict`. 409 `group-account-missing` while the group has no account and `no-open-round` without a round.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewPayment"
+      responses:
+        "200":
+          description: Ask one family for a payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalPaymentDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/payments-summary:
+    get:
+      operationId: paymentsSummary
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: How the group's payments are going
+      description: |
+        Only for whoever handles the group's money: the treasury and the group coordination, like everything else here. `overdue` is
+        part of `toPay`.
+      responses:
+        "200":
+          description: How the group's payments are going
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentsSummary"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/payments/{id}:
+    get:
+      operationId: viewGroupPayment
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: One payment, with its proofs and its steps
+      description: |
+        `proofs` are those that reached the treasury, newest first. `adjustmentReason` is only for the kraal.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalPaymentDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/payments/{id}/cancel:
+    post:
+      operationId: cancelPayment
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: Stop asking for a payment
+      description: |
+        Only while the family has sent nothing (409 `payment-not-open`): a proof always gets its answer first. The family stops seeing
+        it. If it was of an activity, the member still goes: it counts as settled. Idempotent.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Stop asking for a payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalPaymentDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/payments/{id}/proofs/{proofId}/link:
+    get:
+      operationId: paymentProofKraalLink
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: Open a proof
+      description: |
+        Audited. The link expires in minutes.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: proofId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Open a proof
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileLink"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/payments/{id}/receipt:
+    get:
+      operationId: groupPaymentReceipt
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: The receipt of a payment, as a PDF
+      description: |
+        Once it is paid; until then, `not-found`. Answers with `Cache-Control: no-store`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The receipt
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/payments/{id}/refund:
+    post:
+      operationId: settleRefund
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: Write down what was done with a refund
+      description: |
+        mikraal moves no money: it only keeps what the treasury says it did. The payment and its receipt stay as they were. 409
+        `refund-not-due` if there is nothing to refund or something else was already written down.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefundSettlement"
+      responses:
+        "200":
+          description: Write down what was done with a refund
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalPaymentDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/payments/{id}/reject:
+    post:
+      operationId: rejectPaymentProof
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: Ask for another proof
+      description: |
+        `familyMessage` says why, and the family reads it. Idempotent. If what it was for ended meanwhile, the payment is cancelled
+        instead. 409 `payment-not-open` if it is not in review.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProofRejection"
+      responses:
+        "200":
+          description: Ask for another proof
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalPaymentDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/payments/{id}/verify:
+    post:
+      operationId: verifyPayment
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: Mark as paid, because the money is in the account
+      description: |
+        Issues the receipt, numbered by group and year without gaps, and tells the family. `proofId` is the proof that was looked at.
+        Idempotent. If what it was for ended meanwhile, a refund is left to settle. 409 `payment-not-open` if it is not in review.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProofVerification"
+      responses:
+        "200":
+          description: Mark as paid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalPaymentDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /v1/kraal/rounds:
     get:
       operationId: listRounds
@@ -3297,6 +3948,103 @@ paths:
           $ref: "#/components/responses/Problem"
         "403":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/treasury-settings:
+    get:
+      operationId: viewTreasurySettings
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: The group's account and its sibling discount
+      description: |
+        `account` is null while the group has none: until then nobody can pay.
+      responses:
+        "200":
+          description: The group's account and its sibling discount
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupTreasurySettings"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/treasury-settings/accounts/{id}:
+    put:
+      operationId: changeGroupAccount
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: Change the account the families transfer to
+      description: |
+        The previous one is kept. The person has to have signed in a few minutes ago: otherwise, 403 `sign-in-again-required`, and the
+        web asks the provider to identify them again. The whole group coordination is told by email, the families see it highlighted
+        and it is audited. Idempotent by its id, which the web generates.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewGroupAccount"
+      responses:
+        "200":
+          description: Change the account the families transfer to
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupTreasurySettings"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/treasury-settings/sibling-discount:
+    put:
+      operationId: changeSiblingDiscount
+      x-public: kraal
+      x-package: "13"
+      tags:
+        - treasury
+      summary: Change what is taken off for siblings
+      description: |
+        For each one of them, when there are two or three or more in the group (two members are siblings if they share a guardian). It
+        applies to what is asked from now on.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SiblingDiscountChange"
+      responses:
+        "200":
+          description: Change what is taken off for siblings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupTreasurySettings"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /v1/kraal/update-periods:
     get:
       operationId: listUpdatePeriods
@@ -3473,9 +4221,9 @@ paths:
 
         `destinations` is worked out by the server with the same rule that protects each list, in the order of the menu:
         `applications` (enrollments or changes to review: whoever opens either of the two inboxes), `roster`,
-        `families`, `documents`, `communication` (notices sent or the board: either of the two), `activities` and
-        `settings`. The web only shows them and never works them out from the roles. It can be empty: the treasurer has
-        nothing yet.
+        `families`, `documents`, `communication` (notices sent or the board: either of the two), `activities`,
+        `payments` (the treasury and the group coordination) and `settings`. The web only shows them and never works them out
+        from the roles. It can be empty.
 
         403 `not-linked-to-group` if the person has no current position in that group, even if they are family there; 409
         `no-active-group` if none is chosen.
@@ -4958,6 +5706,96 @@ components:
         - admitted
         - rejected
         - withdrawn
+    Fee:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - title
+        - amountCents
+        - allSections
+        - sections
+        - roundName
+        - instalments
+        - siblingDiscount
+        - status
+        - members
+        - askedCents
+        - paidCents
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        amountCents:
+          type: integer
+          description: In cents of euro
+        allSections:
+          type: boolean
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentSection"
+        roundName:
+          type: string
+        instalments:
+          type: array
+          items:
+            $ref: "#/components/schemas/FeeInstalment"
+        siblingDiscount:
+          type: boolean
+        status:
+          type: string
+          enum:
+            - active
+            - closed
+        members:
+          type: integer
+        askedCents:
+          type: integer
+          format: int64
+        paidCents:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+    FeeClosing:
+      x-public: kraal
+      type: object
+      required:
+        - cancelUnpaid
+      properties:
+        cancelUnpaid:
+          type: boolean
+    FeeInstalment:
+      x-public: kraal
+      type: object
+      required:
+        - position
+        - dueDate
+        - amountCents
+      properties:
+        position:
+          type: integer
+        dueDate:
+          type: string
+          format: date
+        amountCents:
+          type: integer
+          description: In cents of euro
+    Fees:
+      x-public: kraal
+      type: object
+      required:
+        - fees
+      properties:
+        fees:
+          type: array
+          items:
+            $ref: "#/components/schemas/Fee"
     FieldDecision:
       x-public: common
       type: object
@@ -4999,6 +5837,26 @@ components:
         - child
         - self
       description: "`child`: for a son or daughter (also from 18 to 21). `self`: for the person themselves, from 18 to 21."
+    GroupAccount:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - holder
+        - iban
+        - since
+      properties:
+        id:
+          type: string
+          format: uuid
+        holder:
+          type: string
+        iban:
+          type: string
+          description: Without spaces
+        since:
+          type: string
+          format: date-time
     GroupContext:
       x-public: common
       type: object
@@ -5067,6 +5925,16 @@ components:
             $ref: "#/components/schemas/SectionOccupancy"
         preview:
           $ref: "#/components/schemas/KraalPublicProfile"
+    GroupTreasurySettings:
+      x-public: kraal
+      type: object
+      required:
+        - siblingDiscount
+      properties:
+        account:
+          $ref: "#/components/schemas/GroupAccount"
+        siblingDiscount:
+          $ref: "#/components/schemas/SiblingDiscount"
     Health:
       x-public: common
       type: object
@@ -6004,6 +6872,18 @@ components:
             - adjusted
         reviewedBy:
           $ref: "#/components/schemas/PersonName"
+    KraalInstalment:
+      x-public: kraal
+      type: object
+      description: Which one of how many
+      required:
+        - position
+        - of
+      properties:
+        position:
+          type: integer
+        of:
+          type: integer
     KraalInvitation:
       x-public: kraal
       type: object
@@ -6096,6 +6976,143 @@ components:
             $ref: "#/components/schemas/KraalNotice"
         hasMore:
           type: boolean
+    KraalPayment:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - member
+        - kind
+        - title
+        - amountCents
+        - dueDate
+        - status
+        - overdue
+        - reference
+      properties:
+        id:
+          type: string
+          format: uuid
+        member:
+          $ref: "#/components/schemas/PayingMember"
+        kind:
+          type: string
+          enum:
+            - fee
+            - activity
+            - individual
+        title:
+          type: string
+        instalment:
+          $ref: "#/components/schemas/KraalInstalment"
+        amountCents:
+          type: integer
+          description: In cents of euro
+        dueDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum:
+            - pending
+            - in-review
+            - paid
+            - rejected
+            - cancelled
+        overdue:
+          type: boolean
+        reference:
+          type: string
+        sentAt:
+          type: string
+          format: date-time
+        paidAt:
+          type: string
+          format: date-time
+        refund:
+          $ref: "#/components/schemas/PaymentRefund"
+    KraalPaymentDetail:
+      x-public: kraal
+      type: object
+      required:
+        - payment
+        - baseCents
+        - siblingDiscountCents
+        - proofs
+        - steps
+      properties:
+        payment:
+          $ref: "#/components/schemas/KraalPayment"
+        baseCents:
+          type: integer
+          description: In cents of euro
+        siblingDiscountCents:
+          type: integer
+          description: In cents of euro
+        adjustmentReason:
+          type: string
+        activityId:
+          type: string
+          format: uuid
+        verifiedCents:
+          type: integer
+          description: In cents of euro
+        proofs:
+          type: array
+          items:
+            $ref: "#/components/schemas/KraalProof"
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentStep"
+        receipt:
+          $ref: "#/components/schemas/KraalReceipt"
+    KraalPayments:
+      x-public: kraal
+      type: object
+      required:
+        - payments
+        - hasMore
+      properties:
+        payments:
+          type: array
+          items:
+            $ref: "#/components/schemas/KraalPayment"
+        hasMore:
+          type: boolean
+    KraalProof:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - status
+        - mimeType
+        - sentAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - sent
+            - accepted
+            - rejected
+        mimeType:
+          type: string
+        sentAt:
+          type: string
+          format: date-time
+        name:
+          type: string
+          description: Of whoever sent it
+        surnames:
+          type: string
+        reviewedAt:
+          type: string
+          format: date-time
+        familyMessage:
+          type: string
     KraalPublicProfile:
       x-public: kraal
       type: object
@@ -6137,6 +7154,18 @@ components:
                 type: integer
               maxAge:
                 type: integer
+    KraalReceipt:
+      x-public: kraal
+      type: object
+      required:
+        - number
+        - issuedAt
+      properties:
+        number:
+          type: string
+        issuedAt:
+          type: string
+          format: date-time
     KraalRound:
       x-public: kraal
       type: object
@@ -6245,7 +7274,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/SummaryArea"
-          description: "Only the areas the person decides, in a fixed order: enrollments, waitlist, link-requests, documents, health, data-changes, renewal-not-continuing"
+          description: "Only the areas the person decides, in a fixed order: enrollments, waitlist, link-requests, documents, health, data-changes, renewal-not-continuing, payments"
         complete:
           type: boolean
           description: Every area answered
@@ -6863,6 +7892,62 @@ components:
             - permanent
         mandatory:
           type: boolean
+    NewFee:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - title
+        - amountCents
+        - allSections
+        - sectionIds
+        - dueDates
+        - siblingDiscount
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        amountCents:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+          description: In cents of euro
+        allSections:
+          type: boolean
+        sectionIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Empty if it is for the whole group
+        dueDates:
+          type: array
+          minItems: 1
+          maxItems: 12
+          items:
+            type: string
+            format: date
+          description: One for each part, in order and all different
+        siblingDiscount:
+          type: boolean
+    NewGroupAccount:
+      x-public: kraal
+      type: object
+      required:
+        - holder
+        - iban
+      properties:
+        holder:
+          type: string
+          minLength: 1
+          maxLength: 70
+        iban:
+          type: string
+          description: With or without spaces; its check digits are looked at
     NewNotice:
       x-public: kraal
       type: object
@@ -6881,6 +7966,35 @@ components:
           type: string
           minLength: 1
           maxLength: 2000
+    NewPayment:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - memberId
+        - title
+        - amountCents
+        - dueDate
+      properties:
+        id:
+          type: string
+          format: uuid
+        memberId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        amountCents:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+          description: In cents of euro
+        dueDate:
+          type: string
+          format: date
+          description: Today or later, by the group's clock
     NewRound:
       x-public: kraal
       type: object
@@ -7042,6 +8156,281 @@ components:
           type: string
         surnames:
           type: string
+    PayingMember:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - name
+        - surnames
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        surnames:
+          type: string
+        section:
+          $ref: "#/components/schemas/PaymentSection"
+    PayingMembers:
+      x-public: kraal
+      type: object
+      required:
+        - members
+      properties:
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/PayingMember"
+    PaymentPlan:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - version
+        - status
+        - member
+        - siblings
+        - lines
+        - totalCents
+        - proposedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum:
+            - proposed
+            - confirmed
+            - cancelled
+        member:
+          $ref: "#/components/schemas/PayingMember"
+        siblings:
+          type: integer
+          description: How many the member has in the group
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentPlanLine"
+        totalCents:
+          type: integer
+          description: In cents of euro
+        adjustmentReason:
+          type: string
+        proposedAt:
+          type: string
+          format: date-time
+    PaymentPlanAdjustment:
+      x-public: kraal
+      type: object
+      required:
+        - version
+        - reason
+        - lines
+      properties:
+        version:
+          type: integer
+          format: int64
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentPlanLineChange"
+    PaymentPlanConfirmation:
+      x-public: kraal
+      type: object
+      required:
+        - version
+      properties:
+        version:
+          type: integer
+          format: int64
+    PaymentPlanLine:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - title
+        - dueDate
+        - baseCents
+        - siblingDiscountCents
+        - amountCents
+        - adjusted
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        instalment:
+          $ref: "#/components/schemas/KraalInstalment"
+        dueDate:
+          type: string
+          format: date
+        baseCents:
+          type: integer
+          description: In cents of euro
+        siblingDiscountCents:
+          type: integer
+          description: In cents of euro
+        amountCents:
+          type: integer
+          description: What will be asked for; 0 leaves it out
+        adjusted:
+          type: boolean
+    PaymentPlanLineChange:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - amountCents
+        - dueDate
+      properties:
+        id:
+          type: string
+          format: uuid
+        amountCents:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        dueDate:
+          type: string
+          format: date
+    PaymentPlans:
+      x-public: kraal
+      type: object
+      required:
+        - plans
+      properties:
+        plans:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentPlan"
+    PaymentRefund:
+      x-public: kraal
+      type: object
+      required:
+        - reason
+        - since
+      properties:
+        reason:
+          type: string
+          enum:
+            - signup-cancelled
+            - activity-cancelled
+            - activity-free
+            - member-withdrawn
+        since:
+          type: string
+          format: date-time
+        outcome:
+          type: string
+          enum:
+            - refunded
+            - not-refunded
+          description: What the treasury did; without it, it is still to be settled
+        settledAt:
+          type: string
+          format: date-time
+    PaymentSection:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - name
+        - type
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          type: string
+          enum:
+            - squirrels
+            - beavers
+            - cubs
+            - troop
+            - ventures
+            - rovers
+    PaymentStep:
+      x-public: kraal
+      type: object
+      required:
+        - to
+        - actor
+        - at
+      properties:
+        from:
+          type: string
+          enum:
+            - pending
+            - in-review
+            - paid
+            - rejected
+            - cancelled
+        to:
+          type: string
+          enum:
+            - pending
+            - in-review
+            - paid
+            - rejected
+            - cancelled
+        actor:
+          type: string
+          enum:
+            - family
+            - kraal
+            - system
+        reason:
+          type: string
+          enum:
+            - signup-cancelled
+            - activity-cancelled
+            - activity-free
+            - member-withdrawn
+            - fee-closed
+        at:
+          type: string
+          format: date-time
+    PaymentsSummary:
+      x-public: kraal
+      type: object
+      required:
+        - toPay
+        - toPayCents
+        - overdue
+        - overdueCents
+        - inReview
+        - refundsDue
+        - plansToConfirm
+      properties:
+        toPay:
+          type: integer
+        toPayCents:
+          type: integer
+          format: int64
+        overdue:
+          type: integer
+        overdueCents:
+          type: integer
+          format: int64
+        inReview:
+          type: integer
+        refundsDue:
+          type: integer
+        plansToConfirm:
+          type: integer
     PendingHealthChange:
       x-public: kraal
       type: object
@@ -7192,6 +8581,29 @@ components:
           type: string
           description: Identifier to find an internal error in the log.
       additionalProperties: true
+    ProofRejection:
+      x-public: kraal
+      type: object
+      required:
+        - proofId
+        - familyMessage
+      properties:
+        proofId:
+          type: string
+          format: uuid
+        familyMessage:
+          type: string
+          minLength: 1
+          maxLength: 500
+    ProofVerification:
+      x-public: kraal
+      type: object
+      required:
+        - proofId
+      properties:
+        proofId:
+          type: string
+          format: uuid
     RecordGuardian:
       x-public: kraal
       type: object
@@ -7223,6 +8635,17 @@ components:
           description: Set by the adult member themselves; the coordination no longer changes them
         appState:
           $ref: "#/components/schemas/AppState"
+    RefundSettlement:
+      x-public: kraal
+      type: object
+      required:
+        - outcome
+      properties:
+        outcome:
+          type: string
+          enum:
+            - refunded
+            - not-refunded
     RefusedConsent:
       x-public: kraal
       type: object
@@ -7674,6 +9097,34 @@ components:
                 minimum: 0
                 maximum: 500
                 description: Without a value the section has no cap
+    SiblingDiscount:
+      x-public: kraal
+      type: object
+      description: Percentages for each one of the siblings
+      required:
+        - twoPercent
+        - threeOrMorePercent
+      properties:
+        twoPercent:
+          type: integer
+        threeOrMorePercent:
+          type: integer
+    SiblingDiscountChange:
+      x-public: kraal
+      type: object
+      required:
+        - twoPercent
+        - threeOrMorePercent
+      properties:
+        twoPercent:
+          type: integer
+          minimum: 0
+          maximum: 90
+        threeOrMorePercent:
+          type: integer
+          minimum: 0
+          maximum: 90
+          description: Not less than for two
     SignInRedirect:
       x-public: common
       type: object
@@ -7711,7 +9162,7 @@ components:
       properties:
         key:
           type: string
-          description: enrollments, waitlist, link-requests, documents, health, data-changes or renewal-not-continuing (members who do not continue in the open renewal, for the secretary to handle; more with later packages)
+          description: enrollments, waitlist, link-requests, documents, health, data-changes or renewal-not-continuing (members who do not continue in the open renewal, for the secretary to handle) or payments (proofs to look at, the treasury and the group coordination)
         count:
           type: integer
           minimum: 0
@@ -7733,7 +9184,7 @@ components:
       properties:
         name:
           type: string
-          description: enrollments (GET /v1/kraal/enrollments), link-requests, documents (GET /v1/kraal/change-requests), health (GET /v1/kraal/health-change-requests) data-changes (GET /v1/kraal/data-change-requests) or renewal-tracking (GET /v1/kraal/rounds/{roundId}/tracking)
+          description: enrollments (GET /v1/kraal/enrollments), link-requests, documents (GET /v1/kraal/change-requests), health (GET /v1/kraal/health-change-requests) data-changes (GET /v1/kraal/data-change-requests) renewal-tracking (GET /v1/kraal/rounds/{roundId}/tracking) or payments (GET /v1/kraal/payments)
         filter:
           type: object
           additionalProperties:
@@ -8002,6 +9453,7 @@ components:
         - documents
         - communication
         - activities
+        - payments
         - settings
     WorkspaceGroup:
       x-public: kraal
@@ -8206,7 +9658,7 @@ x-error-codes:
     description: The update period is over (its deadline passed or the group closed it). The answers given are kept.
   no-open-round:
     status: 409
-    description: The group has no open round to renew from, so a next round cannot be planned yet.
+    description: The group has no open round to renew from, so a next round cannot be planned yet, and there is no round to ask for a payment in (package 13).
   round-overlaps:
     status: 409
     description: The round's dates overlap another round of the group (detail `roundId`). Cancelled rounds do not count.
@@ -8279,3 +9731,21 @@ x-error-codes:
   activity-signup-not-open:
     status: 409
     description: The signup is not in a state that allows it (detail `signupStatus`, the current one). It is read again.
+  payment-not-open:
+    status: 409
+    description: The payment is not in a state that allows it (detail `paymentStatus`, the current one). It is read again.
+  group-account-missing:
+    status: 409
+    description: The group has not said which account to transfer to, so nothing can be paid or asked for yet. The treasury sets it in the settings.
+  sign-in-again-required:
+    status: 403
+    description: To change the group's account, the person has to have signed in a few minutes ago (detail `maxAgeSeconds`). The web asks the provider to identify them again and repeats the request with the same id.
+  refund-not-due:
+    status: 409
+    description: There is nothing to refund for that payment, or something else was already written down.
+  payment-plan-changed:
+    status: 409
+    description: The plan changed since it was read (detail `version`, the current one). It is read again before adjusting or confirming; nothing was saved.
+  payment-plan-not-open:
+    status: 409
+    description: The plan was already confirmed or cancelled (detail `planStatus`).

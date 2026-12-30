@@ -43,7 +43,8 @@ public final class SyntheticGroups {
     }
 
     public record Group(UUID id, String name, ZoneId zone, LocalDate start, UUID cubs, UUID troop, UUID open, UUID planned,
-                        Adult coordinator, Adult secretary, Adult cubsCoordinator, Adult troopCoordinator, List<Family> families) {
+                        Adult coordinator, Adult secretary, Adult treasurer, Adult cubsCoordinator, Adult troopCoordinator,
+                        List<Family> families) {
     }
 
     private final Map<String, PreparedStatement> statements = new LinkedHashMap<>();
@@ -89,7 +90,7 @@ public final class SyntheticGroups {
         UUID[] ids = groups.stream().map(Group::id).toArray(UUID[]::new);
         List<UUID> accounts = new ArrayList<>();
         for (Group g : groups) {
-            List.of(g.coordinator(), g.secretary(), g.cubsCoordinator(), g.troopCoordinator()).forEach(a -> accounts.add(a.account()));
+            List.of(g.coordinator(), g.secretary(), g.treasurer(), g.cubsCoordinator(), g.troopCoordinator()).forEach(a -> accounts.add(a.account()));
             g.families().forEach(f -> accounts.add(f.mother().account()));
         }
         try (Connection c = TestDatabase.superuser(TestDatabase.url()); Statement s = c.createStatement()) {
@@ -136,10 +137,12 @@ public final class SyntheticGroups {
         FgaObject group = FgaObject.group(g);
         Adult coordinator = adult(g, "Coordina");
         Adult secretary = adult(g, "Secretaría");
+        Adult treasurer = adult(g, "Tesorería");
         Adult cubsCoordinator = adult(g, "Manada");
         Adult troopCoordinator = adult(g, "Tropa");
         position(g, coordinator, "group-coordinator", null, Relations.COORDINATOR, group);
         position(g, secretary, "secretary", null, Relations.SECRETARY, group);
+        position(g, treasurer, "treasurer", null, Relations.TREASURY, group);
         position(g, cubsCoordinator, "section-coordinator", cubs, Relations.COORDINATOR, FgaObject.section(cubs));
         position(g, troopCoordinator, "section-coordinator", troop, Relations.COORDINATOR, FgaObject.section(troop));
         tuples.add(Tuple.of(group, Relations.GROUP, FgaObject.section(cubs)));
@@ -171,7 +174,7 @@ public final class SyntheticGroups {
                 from groups.document_text_wording w join groups.document_text x on x.id = w.text_id
                 join groups.document_type t on t.id = x.document_type_id
                 where w.tenant_id = ? and t.document_class = 'read-and-sign' and t.key is not null""", g, g, BREZO);
-        return new Group(g, name, zone, start, cubs, troop, open, planned, coordinator, secretary, cubsCoordinator, troopCoordinator, all);
+        return new Group(g, name, zone, start, cubs, troop, open, planned, coordinator, secretary, treasurer, cubsCoordinator, troopCoordinator, all);
     }
 
     private static final UUID BREZO = SeedData.group("brezo");

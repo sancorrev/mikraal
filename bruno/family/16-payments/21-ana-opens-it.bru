@@ -1,0 +1,25 @@
+meta {
+  name: Ana opens it
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{fp_link}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("it is not kept by the browser", function () {
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+  });
+}
+
+docs {
+  Package 13.
+}

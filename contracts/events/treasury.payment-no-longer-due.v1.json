@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "treasury.payment-no-longer-due.v1",
+  "description": "A payment no longer waits for the family (package 13): a proof was sent or it was cancelled. What was about to be told of it no longer applies.",
+  "type": "object",
+  "required": [
+    "paymentId",
+    "memberId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "paymentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

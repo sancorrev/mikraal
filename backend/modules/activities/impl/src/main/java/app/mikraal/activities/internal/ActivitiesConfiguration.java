@@ -198,6 +198,18 @@ class ActivitiesConfiguration {
         return t;
     }
 
+    // --- The treasury module (package 13) ---
+
+    @Bean
+    app.mikraal.activities.api.ActivityCharges activityCharges(@Qualifier("activitiesDb") ModuleDb db, ActivityData activities, SignupData signups) {
+        return new ActivityChargesJdbc(db, activities, signups);
+    }
+
+    @Bean
+    SettledSignups settledSignups(@Qualifier("activitiesDb") ModuleDb db, Clock clock) {
+        return new SettledSignups(db, clock);
+    }
+
     @Bean
     WithdrawnMembers withdrawnMembers(@Qualifier("activitiesDb") ModuleDb db, ActivitySignupsJdbc signups) {
         return new WithdrawnMembers(db, signups);

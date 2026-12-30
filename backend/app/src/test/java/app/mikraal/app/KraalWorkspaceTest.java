@@ -54,6 +54,7 @@ class KraalWorkspaceTest extends IntegrationTest {
         LISTS.put("documents", List.of("/v1/kraal/document-types"));
         LISTS.put("communication", List.of("/v1/kraal/notices", "/v1/kraal/announcements"));
         LISTS.put("activities", List.of("/v1/kraal/activities?from=2027-01-01&to=2027-12-31"));
+        LISTS.put("payments", List.of("/v1/kraal/payments", "/v1/kraal/fees", "/v1/kraal/payment-plans"));
         LISTS.put("settings", List.of("/v1/kraal/settings"));
     }
 
@@ -115,12 +116,12 @@ class KraalWorkspaceTest extends IntegrationTest {
 
     @Test
     void each_position_is_offered_exactly_what_its_lists_let_in() throws Exception {
-        offers(seeded("marta", "brezo"), "applications", "roster", "families", "documents", "communication", "activities", "settings");
+        offers(seeded("marta", "brezo"), "applications", "roster", "families", "documents", "communication", "activities", "payments", "settings");
         offers(seeded("pablo", "brezo"), "applications", "roster", "families", "documents", "communication", "activities");
         offers(seeded("irene", "brezo"), "applications", "roster", "documents", "communication", "activities");
         offers(seeded("raul", "brezo"), "roster", "documents", "communication", "activities");
-        offers(seeded("elena", "brezo"));
-        offers(seeded("tomas", "drago"), "applications", "roster", "families", "documents", "communication", "activities", "settings");
+        offers(seeded("elena", "brezo"), "payments");
+        offers(seeded("tomas", "drago"), "applications", "roster", "families", "documents", "communication", "activities", "payments", "settings");
         offers(seeded("carmen", "drago"), "roster", "documents", "communication", "activities");
     }
 
@@ -128,7 +129,7 @@ class KraalWorkspaceTest extends IntegrationTest {
     void also_in_a_group_that_has_just_started_without_members() throws Exception {
         Group g = SyntheticGroups.create(permissions, 1, 0, LocalDate.now(CANARY).plusDays(30), CANARY).getFirst();
         created.add(g);
-        offers(session(g.coordinator().subject(), g.id()), "applications", "roster", "families", "documents", "communication", "activities", "settings");
+        offers(session(g.coordinator().subject(), g.id()), "applications", "roster", "families", "documents", "communication", "activities", "payments", "settings");
         offers(session(g.secretary().subject(), g.id()), "applications", "roster", "families", "documents", "communication", "activities");
         offers(session(g.cubsCoordinator().subject(), g.id()), "applications", "roster", "documents", "communication", "activities");
     }
@@ -142,7 +143,7 @@ class KraalWorkspaceTest extends IntegrationTest {
         Adult secretaryThere = there.secretary();
         alsoTreasurer(secretaryThere, here);
         String token = session(secretaryThere.subject(), here.id());
-        offers(token);
+        offers(token, "payments");
         JsonNode w = workspace(token);
         assertThat(w.path("group").path("id").asString()).isEqualTo(here.id().toString());
         assertThat(w.path("roles").toString()).isEqualTo("[{\"role\":\"treasurer\"}]");

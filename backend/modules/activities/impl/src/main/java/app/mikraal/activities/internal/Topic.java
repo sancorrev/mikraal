@@ -13,7 +13,9 @@ enum Topic {
     /** What waits for the section's coordination: by email and without preferences. Not a type of the family's API. */
     REVIEW(null, false),
     /** That the group's mailbox needs attention. On its own, so that it is never lost among what waits for a review. */
-    MAILBOX(null, false);
+    MAILBOX(null, false),
+    /** That the account the families transfer to changed (package 13). */
+    ACCOUNT(null, false);
 
     private final String type;
     private final boolean canSilence;

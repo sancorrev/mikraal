@@ -1,0 +1,27 @@
+meta {
+  name: Ana says she saw the account
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{url}}/v1/family/group-accounts/{{fp_account}}/acknowledge
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  Package 13.
+}

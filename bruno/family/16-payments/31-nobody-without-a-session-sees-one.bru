@@ -1,0 +1,23 @@
+meta {
+  name: Nobody without a session sees one
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{url}}/v1/family/payments/{{fp}}
+  body: none
+  auth: none
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 13.
+}

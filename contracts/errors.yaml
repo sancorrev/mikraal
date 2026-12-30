@@ -331,7 +331,7 @@ codes:
     status: 409
     audience: kraal
     package: "10"
-    description: The group has no open round to renew from, so a next round cannot be planned yet.
+    description: The group has no open round to renew from, so a next round cannot be planned yet, and there is no round to ask for a payment in (package 13).
   round-overlaps:
     status: 409
     audience: kraal
@@ -492,3 +492,33 @@ codes:
     audience: common
     package: "12"
     description: The signup is not in a state that allows it (detail `signupStatus`, the current one). It is read again.
+  payment-not-open:
+    status: 409
+    audience: common
+    package: "13"
+    description: The payment is not in a state that allows it (detail `paymentStatus`, the current one). It is read again.
+  group-account-missing:
+    status: 409
+    audience: common
+    package: "13"
+    description: The group has not said which account to transfer to, so nothing can be paid or asked for yet. The treasury sets it in the settings.
+  sign-in-again-required:
+    status: 403
+    audience: kraal
+    package: "13"
+    description: To change the group's account, the person has to have signed in a few minutes ago (detail `maxAgeSeconds`). The web asks the provider to identify them again and repeats the request with the same id.
+  refund-not-due:
+    status: 409
+    audience: kraal
+    package: "13"
+    description: There is nothing to refund for that payment, or something else was already written down.
+  payment-plan-changed:
+    status: 409
+    audience: kraal
+    package: "13"
+    description: The plan changed since it was read (detail `version`, the current one). It is read again before adjusting or confirming; nothing was saved.
+  payment-plan-not-open:
+    status: 409
+    audience: kraal
+    package: "13"
+    description: The plan was already confirmed or cancelled (detail `planStatus`).

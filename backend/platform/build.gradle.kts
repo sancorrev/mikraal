@@ -20,6 +20,7 @@ dependencies {
     implementation("software.amazon.awssdk:url-connection-client")
     implementation("org.eclipse.angus:angus-mail")
     implementation(libs.snakeyaml)
+    implementation(libs.pdfbox)
 
     testFixturesApi(platform(libs.spring.boot.bom))
     testFixturesApi(platform(libs.testcontainers.bom))

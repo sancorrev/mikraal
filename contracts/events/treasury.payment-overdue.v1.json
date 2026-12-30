@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "treasury.payment-overdue.v1",
+  "description": "The day of a payment passed without a proof (package 13). Once for each payment and day set.",
+  "type": "object",
+  "required": [
+    "paymentId",
+    "memberId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "paymentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

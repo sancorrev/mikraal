@@ -1,0 +1,30 @@
+meta {
+  name: Elena sees it waiting
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{url}}/v1/kraal/summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("her only area", function () {
+    expect(res.body.areas.map((a) => a.key)).to.eql(["payments"]);
+    expect(res.body.areas[0].count).to.be.at.least(1);
+  });
+}
+
+docs {
+  Package 13.
+}

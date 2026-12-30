@@ -1774,9 +1774,9 @@ paths:
 
         `destinations` is worked out by the server with the same rule that protects each list, in the order of the menu:
         `applications` (enrollments or changes to review: whoever opens either of the two inboxes), `roster`,
-        `families`, `documents`, `communication` (notices sent or the board: either of the two), `activities` and
-        `settings`. The web only shows them and never works them out from the roles. It can be empty: the treasurer has
-        nothing yet.
+        `families`, `documents`, `communication` (notices sent or the board: either of the two), `activities`,
+        `payments` (the treasury and the group coordination) and `settings`. The web only shows them and never works them out
+        from the roles. It can be empty.
 
         403 `not-linked-to-group` if the person has no current position in that group, even if they are family there; 409
         `no-active-group` if none is chosen.
@@ -3879,7 +3879,7 @@ components:
       type: object
       required: [kind, members, overdue, mandatory, target]
       properties:
-        kind: { type: string, description: "document-missing, document-expired, document-rejected, signature-pending, update-confirmation (review the data in an update period; no reference, the period in target.referenceId, its deadline in deadline), renewal (renew for the next round; no reference, the round in target.referenceId, the renewal deadline in deadline), reading-confirmation (an announcement that asks to confirm it was read; its title in reference, its date in deadline), activity-to-sign (the kraal signed the member up on the spot and the authorization is not signed), activity-to-sign-again (what was authorized changed), activity-place-offered (a place to accept; the last day in deadline, the exact time in the activity), the three with the activity's title in reference, or enrollment-draft; later packages add more" }
+        kind: { type: string, description: "document-missing, document-expired, document-rejected, signature-pending, update-confirmation (review the data in an update period; no reference, the period in target.referenceId, its deadline in deadline), renewal (renew for the next round; no reference, the round in target.referenceId, the renewal deadline in deadline), reading-confirmation (an announcement that asks to confirm it was read; its title in reference, its date in deadline), activity-to-sign (the kraal signed the member up on the spot and the authorization is not signed), activity-to-sign-again (what was authorized changed), activity-place-offered (a place to accept; the last day in deadline, the exact time in the activity), the three with the activity's title in reference, payment-to-send (to transfer and send the proof; its day in deadline), payment-rejected (another proof is needed), both with the payment's title in reference, or enrollment-draft; later packages add more" }
         members: { type: array, items: { $ref: "#/components/schemas/HomeMember" } }
         reference: { oneOf: [{ $ref: "#/components/schemas/HomeReference" }, { type: "null" }] }
         deadline: { type: [string, "null"], format: date, description: In the group's time zone }
@@ -3892,7 +3892,7 @@ components:
       type: object
       required: [kind, members, since, target]
       properties:
-        kind: { type: string, description: "document-in-review, health-in-review, data-change-in-review or enrollment-in-review" }
+        kind: { type: string, description: "document-in-review, health-in-review, data-change-in-review, payment-in-review or enrollment-in-review" }
         members: { type: array, items: { $ref: "#/components/schemas/HomeMember" } }
         reference: { oneOf: [{ $ref: "#/components/schemas/HomeReference" }, { type: "null" }], description: Never for health }
         since: { type: string, format: date-time, description: When it was sent }
@@ -3932,13 +3932,13 @@ components:
     WorkspaceDestination:
       x-public: kraal
       type: string
-      enum: [applications, roster, families, documents, communication, activities, settings]
+      enum: [applications, roster, families, documents, communication, activities, payments, settings]
     KraalSummary:
       x-public: kraal
       type: object
       required: [areas, complete, unavailable, generatedAt]
       properties:
-        areas: { type: array, items: { $ref: "#/components/schemas/SummaryArea" }, description: "Only the areas the person decides, in a fixed order: enrollments, waitlist, link-requests, documents, health, data-changes, renewal-not-continuing" }
+        areas: { type: array, items: { $ref: "#/components/schemas/SummaryArea" }, description: "Only the areas the person decides, in a fixed order: enrollments, waitlist, link-requests, documents, health, data-changes, renewal-not-continuing, payments" }
         complete: { type: boolean, description: Every area answered }
         unavailable: { type: array, items: { type: string }, description: Areas that failed }
         generatedAt: { type: string, format: date-time }
@@ -3947,7 +3947,7 @@ components:
       type: object
       required: [key, count, inbox]
       properties:
-        key: { type: string, description: "enrollments, waitlist, link-requests, documents, health, data-changes or renewal-not-continuing (members who do not continue in the open renewal, for the secretary to handle; more with later packages)" }
+        key: { type: string, description: "enrollments, waitlist, link-requests, documents, health, data-changes or renewal-not-continuing (members who do not continue in the open renewal, for the secretary to handle) or payments (proofs to look at, the treasury and the group coordination)" }
         count: { type: integer, minimum: 0 }
         oldestSince: { type: [string, "null"], format: date-time, description: When the oldest one was sent; null with nothing }
         inbox: { $ref: "#/components/schemas/SummaryInbox" }
@@ -3957,7 +3957,7 @@ components:
       required: [name, filter]
       description: The inbox that lists them, and the query parameters that filter it
       properties:
-        name: { type: string, description: "enrollments (GET /v1/kraal/enrollments), link-requests, documents (GET /v1/kraal/change-requests), health (GET /v1/kraal/health-change-requests) data-changes (GET /v1/kraal/data-change-requests) or renewal-tracking (GET /v1/kraal/rounds/{roundId}/tracking)" }
+        name: { type: string, description: "enrollments (GET /v1/kraal/enrollments), link-requests, documents (GET /v1/kraal/change-requests), health (GET /v1/kraal/health-change-requests) data-changes (GET /v1/kraal/data-change-requests) renewal-tracking (GET /v1/kraal/rounds/{roundId}/tracking) or payments (GET /v1/kraal/payments)" }
         filter: { type: object, additionalProperties: { type: string }, description: "For example {\"status\": \"submitted\"}" }
     SectionCapacity:
       x-public: kraal

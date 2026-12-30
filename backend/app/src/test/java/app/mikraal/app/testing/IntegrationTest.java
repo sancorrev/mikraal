@@ -30,6 +30,7 @@ import org.testcontainers.openfga.OpenFGAContainer;
             "mikraal.activities.notifications.interval-ms=0",
             "mikraal.activities.board.interval-ms=0",
             "mikraal.activities.offers.interval-ms=0",
+            "mikraal.treasury.overdue.interval-ms=0",
             "mikraal.email.mailbox.google.client-id=" + FakeMailProviders.CLIENT_ID,
             "mikraal.email.mailbox.google.client-secret=" + FakeMailProviders.CLIENT_SECRET,
             "mikraal.email.mailbox.microsoft.client-id=" + FakeMailProviders.CLIENT_ID,

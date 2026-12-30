@@ -1,0 +1,24 @@
+meta {
+  name: Elena cancels it
+  type: http
+  seq: 50
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/{{kp_mistake}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.payment.status: eq cancelled
+}
+
+docs {
+  Package 13.
+}

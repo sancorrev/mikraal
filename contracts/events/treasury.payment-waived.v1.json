@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "treasury.payment-waived.v1",
+  "description": "The treasury stopped asking for the payment of a signup that goes on (package 13): it counts as settled.",
+  "type": "object",
+  "required": [
+    "paymentId",
+    "memberId",
+    "signupId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "paymentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "signupId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

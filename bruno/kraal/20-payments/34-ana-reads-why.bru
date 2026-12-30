@@ -1,0 +1,30 @@
+meta {
+  name: Ana reads why
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{url}}/v1/family/payments/{{kp}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.payment.status: eq rejected
+  res.body.proofs[0].familyMessage: eq No se lee la fecha
+  res.body.reference: eq {{kp_ref}}
+}
+
+docs {
+  Package 13.
+}

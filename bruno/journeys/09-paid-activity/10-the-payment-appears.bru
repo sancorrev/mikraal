@@ -1,0 +1,46 @@
+meta {
+  name: The payment appears
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{url}}/v1/family/payments
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  const axios = require("axios");
+  for (let i = 0; i < 40; i++) {
+    const r = await axios.get(`${bru.getEnvVar("url")}/v1/family/payments`, { headers: { Authorization: `Bearer ${bru.getVar("token_ana")}`, "Mikraal-App": "1.0.0" } }).catch(() => null);
+    if (r && (r.data.toPay.find((x) => x.title.startsWith("Bruno: raquetas") && x.member.id === bru.getVar("id_mario")))) break;
+    await bru.sleep(500);
+  }
+}
+
+script:post-response {
+  bru.setVar("j09_payment", res.body.toPay.find((x) => x.title.startsWith("Bruno: raquetas") && x.member.id === bru.getVar("id_mario")).id);
+}
+
+tests {
+  test("what the outing costs", function () {
+    expect(res.body.toPay.find((x) => x.title.startsWith("Bruno: raquetas") && x.member.id === bru.getVar("id_mario")).amountCents).to.eql(1500);
+  });
+}
+
+docs {
+  It arrives with an event. Package 13.
+}

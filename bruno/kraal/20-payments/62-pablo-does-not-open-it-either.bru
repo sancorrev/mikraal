@@ -1,0 +1,24 @@
+meta {
+  name: Pablo does not open it either
+  type: http
+  seq: 62
+}
+
+get {
+  url: {{url}}/v1/kraal/payment-plans/{{k_plan}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  Package 13.
+}

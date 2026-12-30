@@ -1,0 +1,32 @@
+meta {
+  name: There is one waiting already
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{url}}/v1/family/payments/{{fp}}/proofs
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "id": "{{fp_bad}}", "mimeType": "application/pdf", "size": 464, "name": "justificante.pdf" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq payment-not-open
+}
+
+docs {
+  Package 13.
+}

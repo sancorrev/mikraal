@@ -61,7 +61,8 @@ class KraalSummaryTest extends IntegrationTest {
             "documents", new String[] {"/v1/kraal/change-requests", "changeRequests", "submittedAt"},
             "health", new String[] {"/v1/kraal/health-change-requests", "changeRequests", "submittedAt"},
             "data-changes", new String[] {"/v1/kraal/data-change-requests", "changeRequests", "submittedAt"},
-            "renewal-tracking", new String[] {"/v1/kraal/rounds/{roundId}/tracking", "sections", "decidedAt"});
+            "renewal-tracking", new String[] {"/v1/kraal/rounds/{roundId}/tracking", "sections", "decidedAt"},
+            "payments", new String[] {"/v1/kraal/payments", "payments", "sentAt"});
 
     @Autowired
     TestSetup.TestReviewQueue testQueue;
@@ -246,7 +247,7 @@ class KraalSummaryTest extends IntegrationTest {
         // Who decides what (S50, S55, S76, S86), always in the same order.
         assertThat(areas(summary(marta)).keySet())
                 .containsExactly("enrollments", "waitlist", "link-requests", "documents", "health", "data-changes",
-                        "renewal-not-continuing");
+                        "renewal-not-continuing", "payments");
         assertThat(areas(summary(pablo)).keySet())
                 .containsExactly("link-requests", "documents", "data-changes", "renewal-not-continuing");
         assertThat(areas(summary(irene)).keySet()).containsExactly("enrollments", "waitlist", "documents", "health");
@@ -331,21 +332,21 @@ class KraalSummaryTest extends IntegrationTest {
         String noSecondFactor = Tokens.of(SeedData.subject("marta"), sid());
         set(noSecondFactor, BREZO);
         problem(call("GET", "/v1/kraal/summary", noSecondFactor, null), 403, "second-factor-required");
-        // The treasurer and a scouter decide nothing here: an empty list, which is not «nothing pending» of an area.
-        for (String who : List.of("elena", "raul")) {
-            JsonNode s = summary(session(who, BREZO));
-            assertThat(s.path("areas").size()).as(who).isZero();
-            assertThat(s.path("complete").asBoolean()).isTrue();
-        }
+        // A scouter decides nothing here: an empty list, which is not «nothing pending» of an area.
+        JsonNode s = summary(session("raul", BREZO));
+        assertThat(s.path("areas").size()).isZero();
+        assertThat(s.path("complete").asBoolean()).isTrue();
+        // The treasurer, only the money.
+        assertThat(areas(summary(session("elena", BREZO))).keySet()).containsExactly("payments");
     }
 
     /** The areas each position of the seed decides (S50, S55, S76, S86, S108), in the order they are shown. */
     static final Map<String, List<String>> AREAS = Map.of(
             "group-coordinator", List.of("enrollments", "waitlist", "link-requests", "documents", "health", "data-changes",
-                    "renewal-not-continuing"),
+                    "renewal-not-continuing", "payments"),
             "secretary", List.of("link-requests", "documents", "data-changes", "renewal-not-continuing"),
             "section-coordinator", List.of("enrollments", "waitlist", "documents", "health"),
-            "treasurer", List.of(),
+            "treasurer", List.of("payments"),
             "scouter", List.of());
 
     static JsonNode withoutTime(JsonNode summary) {

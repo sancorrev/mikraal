@@ -1,0 +1,23 @@
+meta {
+  name: Nobody without a session sends a proof
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{url}}/v1/family/payments/{{fp}}/proofs/{{fp_proof}}/send
+  body: none
+  auth: none
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 13.
+}

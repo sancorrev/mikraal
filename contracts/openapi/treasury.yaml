@@ -1,10 +1,980 @@
 openapi: 3.1.0
 info:
   title: mikraal · treasury module
-  version: 0.1.0
-  description: Operations of the treasury module. Empty in package 00; each package adds its own before the code.
+  version: 0.2.0
+  description: |
+    Payments by bank transfer (package 13). mikraal never touches the money: the family transfers to the group's account,
+    writes the payment's reference and sends a proof; the treasury looks at its account and says whether it arrived. Then there
+    is a receipt, which is only that.
+
+    A payment is `pending`, `in-review` (a proof was sent), `paid` or `rejected` (another proof is needed), or `cancelled` if
+    nobody asks for it any more. That it is overdue follows from its day and is not a state. It comes from a fee (set up for
+    many, perhaps in parts), from an activity somebody signed up for, or is asked of one family.
+
+    Amounts are in cents of euro. They are seen by whoever may pay for the member and by whoever handles the group's money
+    (treasury and group coordination), and never leave the server in a notification or an email.
 security:
   - oidc: []
-paths: {}
+paths:
+  /v1/family/payments:
+    get:
+      operationId: listMyPayments
+      x-public: family
+      x-package: "13"
+      tags: [treasury]
+      summary: What my family has to pay, what is being checked and what is paid
+      description: |
+        Only of the members the account may pay for (the `pay` right, or being the holder): of the others nothing is said, not even
+        that there is something. `toPay` comes soonest first, `inReview` the last one sent first and `history` by round, newest
+        first. A proof sent in time does not become overdue because the treasury takes long to look at it. `memberId` filters by one
+        of them (403 `missing-right` without the right, 404 `not-found` if the account does not follow that member). Never cached.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: memberId, in: query, required: false, schema: { type: string, format: uuid }, description: "Only this member's" }
+      responses:
+        "200": { description: What my family has to pay, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyPaymentsOverview" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/payments/{id}:
+    get:
+      operationId: viewMyPayment
+      x-public: family
+      x-package: "13"
+      tags: [treasury]
+      summary: One payment, with what is needed to make the transfer
+      description: |
+        `reference` is what has to be written in the transfer, exactly: it never changes. `account` comes only while there is
+        something to pay, and is null if the group has not said where yet: then nothing can be sent. `account.changed` says that it
+        is not the one this family knew: the app highlights it until `acknowledge`. A cancelled payment is `not-found`.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: One payment, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyPaymentDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/payments/{id}/proofs:
+    post:
+      operationId: startPaymentProof
+      x-public: family
+      x-package: "13"
+      tags: [treasury]
+      summary: Get where to upload the proof of a transfer
+      description: |
+        A photo or a PDF, of at most 10 MB, that the device uploads to `uploadUrl`. Idempotent by `id`. Nothing is sent to the
+        treasury until `send`; what is not sent is deleted a day later. 409 `payment-not-open` if the payment waits for nothing from
+        the family and `group-account-missing` if the group has no account.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewProofFile" } } }
+      responses:
+        "200": { description: Get where to upload the proof of a transfer, content: { application/json: { schema: { $ref: "#/components/schemas/ProofUpload" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/payments/{id}/proofs/{proofId}/send:
+    post:
+      operationId: sendPaymentProof
+      x-public: family
+      x-package: "13"
+      tags: [treasury]
+      summary: Send the proof to the treasury
+      description: |
+        What was uploaded is checked and the payment stays in review. Idempotent. A file that is not what it says to be is deleted and
+        answers `file-type-not-allowed`: another one is uploaded, with a new id.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: proofId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Send the proof to the treasury, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyPaymentDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/payments/{id}/proofs/{proofId}/link:
+    get:
+      operationId: paymentProofFamilyLink
+      x-public: family
+      x-package: "13"
+      tags: [treasury]
+      summary: Open the proof I sent
+      description: |
+        Only one's own: it can carry the bank details of whoever paid, so the other guardian knows that it was sent and when, but does
+        not see it (404 `not-found`). The link expires in minutes.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: proofId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Open the proof I sent, content: { application/json: { schema: { $ref: "#/components/schemas/FileLink" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/payments/{id}/receipt:
+    get:
+      operationId: myPaymentReceipt
+      x-public: family
+      x-package: "13"
+      tags: [treasury]
+      summary: The receipt of a payment, as a PDF
+      description: |
+        Once it is paid; until then, `not-found`. Answers with `Cache-Control: no-store`.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: The receipt, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/group-accounts/{id}/acknowledge:
+    post:
+      operationId: acknowledgeGroupAccount
+      x-public: family
+      x-package: "13"
+      tags: [treasury]
+      summary: Say that I saw that the group's account changed
+      description: |
+        For this account only. Idempotent. `not-found` if it is not the current one.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Done }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/kraal/payments-summary:
+    get:
+      operationId: paymentsSummary
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: How the group's payments are going
+      description: |
+        Only for whoever handles the group's money: the treasury and the group coordination, like everything else here. `overdue` is
+        part of `toPay`.
+      responses:
+        "200": { description: How the group's payments are going, content: { application/json: { schema: { $ref: "#/components/schemas/PaymentsSummary" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/payments:
+    get:
+      operationId: listGroupPayments
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: The group's payments
+      description: |
+        `status` is one of the payment's, or `overdue` (to pay, and its day passed) or `refund-due` (paid, for something that is not
+        going to happen). Those in review come with whoever has waited longest first; the paid ones, the last first; the rest, by
+        their day. `search` looks in the person's name, the title and the reference, with or without hyphens. Pages of 50: with
+        `hasMore`, ask again with `before` = the last `id`.
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string, enum: [pending, in-review, paid, rejected, cancelled, overdue, refund-due] }, description: "Which ones" }
+        - { name: memberId, in: query, required: false, schema: { type: string, format: uuid }, description: "Only this member's" }
+        - { name: search, in: query, required: false, schema: { type: string, maxLength: 100 }, description: "A name, a title or a reference" }
+        - { name: before, in: query, required: false, schema: { type: string, format: uuid }, description: "The last payment of the previous page" }
+      responses:
+        "200": { description: The group's payments, content: { application/json: { schema: { $ref: "#/components/schemas/KraalPayments" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createPayment
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: Ask one family for a payment
+      description: |
+        For a member who is in some section today. The family sees it at once and is told. Idempotent by `id`; with the same id and
+        other content, 409 `conflict`. 409 `group-account-missing` while the group has no account and `no-open-round` without a round.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewPayment" } } }
+      responses:
+        "200": { description: Ask one family for a payment, content: { application/json: { schema: { $ref: "#/components/schemas/KraalPaymentDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/payment-members:
+    get:
+      operationId: listPaymentMembers
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: Whom a payment can be asked of
+      description: |
+        The members who are in some section today, by surnames. Only names and sections: the treasury does not need the roster.
+      responses:
+        "200": { description: Whom a payment can be asked of, content: { application/json: { schema: { $ref: "#/components/schemas/PayingMembers" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/payments/{id}:
+    get:
+      operationId: viewGroupPayment
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: One payment, with its proofs and its steps
+      description: |
+        `proofs` are those that reached the treasury, newest first. `adjustmentReason` is only for the kraal.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: One payment, content: { application/json: { schema: { $ref: "#/components/schemas/KraalPaymentDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/payments/{id}/verify:
+    post:
+      operationId: verifyPayment
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: Mark as paid, because the money is in the account
+      description: |
+        Issues the receipt, numbered by group and year without gaps, and tells the family. `proofId` is the proof that was looked at.
+        Idempotent. If what it was for ended meanwhile, a refund is left to settle. 409 `payment-not-open` if it is not in review.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProofVerification" } } }
+      responses:
+        "200": { description: Mark as paid, content: { application/json: { schema: { $ref: "#/components/schemas/KraalPaymentDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/payments/{id}/reject:
+    post:
+      operationId: rejectPaymentProof
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: Ask for another proof
+      description: |
+        `familyMessage` says why, and the family reads it. Idempotent. If what it was for ended meanwhile, the payment is cancelled
+        instead. 409 `payment-not-open` if it is not in review.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ProofRejection" } } }
+      responses:
+        "200": { description: Ask for another proof, content: { application/json: { schema: { $ref: "#/components/schemas/KraalPaymentDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/payments/{id}/cancel:
+    post:
+      operationId: cancelPayment
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: Stop asking for a payment
+      description: |
+        Only while the family has sent nothing (409 `payment-not-open`): a proof always gets its answer first. The family stops seeing
+        it. If it was of an activity, the member still goes: it counts as settled. Idempotent.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Stop asking for a payment, content: { application/json: { schema: { $ref: "#/components/schemas/KraalPaymentDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/payments/{id}/refund:
+    post:
+      operationId: settleRefund
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: Write down what was done with a refund
+      description: |
+        mikraal moves no money: it only keeps what the treasury says it did. The payment and its receipt stay as they were. 409
+        `refund-not-due` if there is nothing to refund or something else was already written down.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/RefundSettlement" } } }
+      responses:
+        "200": { description: Write down what was done with a refund, content: { application/json: { schema: { $ref: "#/components/schemas/KraalPaymentDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/payments/{id}/proofs/{proofId}/link:
+    get:
+      operationId: paymentProofKraalLink
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: Open a proof
+      description: |
+        Audited. The link expires in minutes.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: proofId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Open a proof, content: { application/json: { schema: { $ref: "#/components/schemas/FileLink" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/payments/{id}/receipt:
+    get:
+      operationId: groupPaymentReceipt
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: The receipt of a payment, as a PDF
+      description: |
+        Once it is paid; until then, `not-found`. Answers with `Cache-Control: no-store`.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: The receipt, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/fees:
+    get:
+      operationId: listFees
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: The payments set up for many, newest first
+      description: |
+        `members` is how many it was asked of, and `askedCents` and `paidCents` how much, without what was cancelled.
+      responses:
+        "200": { description: The payments set up for many, content: { application/json: { schema: { $ref: "#/components/schemas/Fees" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createFee
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: Set up a payment for many
+      description: |
+        For the open round. The parts always add up to the total: with cents left over, the first ones are larger. It is asked at once
+        of every member of those sections, and of whoever comes later, only what is still to come. With `siblingDiscount`, less is
+        asked of whoever has siblings in the group. Whoever has a plan to confirm gets it added there. Idempotent by `id`. 409
+        `group-account-missing` while the group has no account and `no-open-round` without a round.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewFee" } } }
+      responses:
+        "200": { description: Set up a payment for many, content: { application/json: { schema: { $ref: "#/components/schemas/Fee" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/fees/{id}/close:
+    post:
+      operationId: closeFee
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: Stop applying a fee to whoever comes later
+      description: |
+        With `cancelUnpaid`, what nobody has sent a proof of is cancelled too. Idempotent.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FeeClosing" } } }
+      responses:
+        "200": { description: Stop applying a fee to whoever comes later, content: { application/json: { schema: { $ref: "#/components/schemas/Fee" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/payment-plans:
+    get:
+      operationId: listPaymentPlans
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: The plans of new members, to confirm
+      description: |
+        Whoever has waited longest first. The family sees none of this until it is confirmed.
+      responses:
+        "200": { description: The plans of new members, content: { application/json: { schema: { $ref: "#/components/schemas/PaymentPlans" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/payment-plans/{id}:
+    get:
+      operationId: viewPaymentPlan
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: One plan
+      description: |
+        Also once confirmed or cancelled.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: One plan, content: { application/json: { schema: { $ref: "#/components/schemas/PaymentPlan" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: adjustPaymentPlan
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: Change what a plan asks for
+      description: |
+        Only the lines that come: what is asked for (0 leaves it out) and when. `reason` is kept and only the kraal reads it. 409
+        `payment-plan-changed` if somebody else changed it and `payment-plan-not-open` if it is no longer to be confirmed.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PaymentPlanAdjustment" } } }
+      responses:
+        "200": { description: Change what a plan asks for, content: { application/json: { schema: { $ref: "#/components/schemas/PaymentPlan" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/payment-plans/{id}/confirm:
+    post:
+      operationId: confirmPaymentPlan
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: Confirm a plan
+      description: |
+        Its payments are created and the family sees them and is told. `version` is the one that was looked at. Idempotent. 409
+        `payment-plan-changed` if it is not, and `group-account-missing` while the group has no account.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PaymentPlanConfirmation" } } }
+      responses:
+        "200": { description: Confirm a plan, content: { application/json: { schema: { $ref: "#/components/schemas/PaymentPlan" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/treasury-settings:
+    get:
+      operationId: viewTreasurySettings
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: The group's account and its sibling discount
+      description: |
+        `account` is null while the group has none: until then nobody can pay.
+      responses:
+        "200": { description: The group's account and its sibling discount, content: { application/json: { schema: { $ref: "#/components/schemas/GroupTreasurySettings" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/treasury-settings/accounts/{id}:
+    put:
+      operationId: changeGroupAccount
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: Change the account the families transfer to
+      description: |
+        The previous one is kept. The person has to have signed in a few minutes ago: otherwise, 403 `sign-in-again-required`, and the
+        web asks the provider to identify them again. The whole group coordination is told by email, the families see it highlighted
+        and it is audited. Idempotent by its id, which the web generates.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewGroupAccount" } } }
+      responses:
+        "200": { description: Change the account the families transfer to, content: { application/json: { schema: { $ref: "#/components/schemas/GroupTreasurySettings" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/treasury-settings/sibling-discount:
+    put:
+      operationId: changeSiblingDiscount
+      x-public: kraal
+      x-package: "13"
+      tags: [treasury]
+      summary: Change what is taken off for siblings
+      description: |
+        For each one of them, when there are two or three or more in the group (two members are siblings if they share a guardian). It
+        applies to what is asked from now on.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SiblingDiscountChange" } } }
+      responses:
+        "200": { description: Change what is taken off for siblings, content: { application/json: { schema: { $ref: "#/components/schemas/GroupTreasurySettings" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
 components:
-  schemas: {}
+  schemas:
+    PaymentMember:
+      x-public: family
+      type: object
+      required: [id, name, isMe]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        isMe: { type: boolean, description: "The account's own person (holder)" }
+    FamilyInstalment:
+      x-public: family
+      type: object
+      description: "Which one of how many"
+      required: [position, of]
+      properties:
+        position: { type: integer }
+        of: { type: integer }
+    FamilyPayment:
+      x-public: family
+      type: object
+      required: [id, member, kind, title, amountCents, dueDate, status, overdue]
+      properties:
+        id: { type: string, format: uuid }
+        member: { $ref: "#/components/schemas/PaymentMember" }
+        kind: { type: string, enum: [fee, activity, individual] }
+        title: { type: string }
+        instalment: { $ref: "#/components/schemas/FamilyInstalment" }
+        amountCents: { type: integer, description: "In cents of euro" }
+        dueDate: { type: string, format: date }
+        status: { type: string, enum: [pending, in-review, paid, rejected] }
+        overdue: { type: boolean, description: "It is to be paid and its day passed" }
+        sentAt: { type: string, format: date-time }
+        paidAt: { type: string, format: date-time }
+        activityId: { type: string, format: uuid, description: "The activity it is of, if it is of one" }
+    FamilyPaymentRound:
+      x-public: family
+      type: object
+      required: [id, name, payments]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        payments: { type: array, items: { $ref: "#/components/schemas/FamilyPayment" } }
+    FamilyPaymentsOverview:
+      x-public: family
+      type: object
+      required: [toPayCents, toPay, inReview, history]
+      properties:
+        toPayCents: { type: integer, description: "In cents of euro" }
+        toPay: { type: array, items: { $ref: "#/components/schemas/FamilyPayment" } }
+        inReview: { type: array, items: { $ref: "#/components/schemas/FamilyPayment" } }
+        history: { type: array, items: { $ref: "#/components/schemas/FamilyPaymentRound" } }
+    PaymentAccount:
+      x-public: family
+      type: object
+      required: [id, holder, iban, since, changed]
+      properties:
+        id: { type: string, format: uuid }
+        holder: { type: string }
+        iban: { type: string, description: "Without spaces" }
+        since: { type: string, format: date-time }
+        changed: { type: boolean, description: "It is not the one this family knew, and this account has not said yet that it saw it" }
+    FamilyProof:
+      x-public: family
+      type: object
+      required: [id, status, sentAt, sentByMe]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [sent, accepted, rejected] }
+        sentAt: { type: string, format: date-time }
+        sentByMe: { type: boolean, description: "Only then it can be opened" }
+        familyMessage: { type: string, description: "Why another one is needed" }
+    FamilyReceipt:
+      x-public: family
+      type: object
+      required: [number, issuedAt]
+      properties:
+        number: { type: string, description: "Such as 2026-0001" }
+        issuedAt: { type: string, format: date-time }
+    FamilyPaymentDetail:
+      x-public: family
+      type: object
+      required: [payment, reference, baseCents, siblingDiscountCents, proofs, canSend]
+      properties:
+        payment: { $ref: "#/components/schemas/FamilyPayment" }
+        reference: { type: string, description: "What to write in the transfer, exactly" }
+        baseCents: { type: integer, description: "In cents of euro" }
+        siblingDiscountCents: { type: integer, description: "In cents of euro" }
+        account: { $ref: "#/components/schemas/PaymentAccount" }
+        proofs: { type: array, items: { $ref: "#/components/schemas/FamilyProof" } }
+        receipt: { $ref: "#/components/schemas/FamilyReceipt" }
+        canSend: { type: boolean }
+    NewProofFile:
+      x-public: family
+      type: object
+      required: [id, mimeType, size]
+      properties:
+        id: { type: string, format: uuid }
+        mimeType: { type: string, enum: [application/pdf, image/jpeg, image/png] }
+        size: { type: integer, format: int64, minimum: 1, maximum: 10485760 }
+        name: { type: string, maxLength: 200 }
+    ProofUpload:
+      x-public: family
+      type: object
+      required: [id, uploadUrl, method, headers, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        uploadUrl: { type: string, format: uri }
+        method: { type: string }
+        headers: { type: object, additionalProperties: { type: string } }
+        expiresAt: { type: string, format: date-time }
+    PaymentSection:
+      x-public: kraal
+      type: object
+      required: [id, name, type]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { type: string, enum: [squirrels, beavers, cubs, troop, ventures, rovers] }
+    PayingMember:
+      x-public: kraal
+      type: object
+      required: [id, name, surnames]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        surnames: { type: string }
+        section: { $ref: "#/components/schemas/PaymentSection" }
+    PayingMembers:
+      x-public: kraal
+      type: object
+      required: [members]
+      properties:
+        members: { type: array, items: { $ref: "#/components/schemas/PayingMember" } }
+    KraalInstalment:
+      x-public: kraal
+      type: object
+      description: "Which one of how many"
+      required: [position, of]
+      properties:
+        position: { type: integer }
+        of: { type: integer }
+    PaymentRefund:
+      x-public: kraal
+      type: object
+      required: [reason, since]
+      properties:
+        reason: { type: string, enum: [signup-cancelled, activity-cancelled, activity-free, member-withdrawn] }
+        since: { type: string, format: date-time }
+        outcome: { type: string, enum: [refunded, not-refunded], description: "What the treasury did; without it, it is still to be settled" }
+        settledAt: { type: string, format: date-time }
+    KraalPayment:
+      x-public: kraal
+      type: object
+      required: [id, member, kind, title, amountCents, dueDate, status, overdue, reference]
+      properties:
+        id: { type: string, format: uuid }
+        member: { $ref: "#/components/schemas/PayingMember" }
+        kind: { type: string, enum: [fee, activity, individual] }
+        title: { type: string }
+        instalment: { $ref: "#/components/schemas/KraalInstalment" }
+        amountCents: { type: integer, description: "In cents of euro" }
+        dueDate: { type: string, format: date }
+        status: { type: string, enum: [pending, in-review, paid, rejected, cancelled] }
+        overdue: { type: boolean }
+        reference: { type: string }
+        sentAt: { type: string, format: date-time }
+        paidAt: { type: string, format: date-time }
+        refund: { $ref: "#/components/schemas/PaymentRefund" }
+    KraalPayments:
+      x-public: kraal
+      type: object
+      required: [payments, hasMore]
+      properties:
+        payments: { type: array, items: { $ref: "#/components/schemas/KraalPayment" } }
+        hasMore: { type: boolean }
+    PaymentsSummary:
+      x-public: kraal
+      type: object
+      required: [toPay, toPayCents, overdue, overdueCents, inReview, refundsDue, plansToConfirm]
+      properties:
+        toPay: { type: integer }
+        toPayCents: { type: integer, format: int64 }
+        overdue: { type: integer }
+        overdueCents: { type: integer, format: int64 }
+        inReview: { type: integer }
+        refundsDue: { type: integer }
+        plansToConfirm: { type: integer }
+    KraalProof:
+      x-public: kraal
+      type: object
+      required: [id, status, mimeType, sentAt]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [sent, accepted, rejected] }
+        mimeType: { type: string }
+        sentAt: { type: string, format: date-time }
+        name: { type: string, description: "Of whoever sent it" }
+        surnames: { type: string }
+        reviewedAt: { type: string, format: date-time }
+        familyMessage: { type: string }
+    PaymentStep:
+      x-public: kraal
+      type: object
+      required: [to, actor, at]
+      properties:
+        from: { type: string, enum: [pending, in-review, paid, rejected, cancelled] }
+        to: { type: string, enum: [pending, in-review, paid, rejected, cancelled] }
+        actor: { type: string, enum: [family, kraal, system] }
+        reason: { type: string, enum: [signup-cancelled, activity-cancelled, activity-free, member-withdrawn, fee-closed] }
+        at: { type: string, format: date-time }
+    KraalReceipt:
+      x-public: kraal
+      type: object
+      required: [number, issuedAt]
+      properties:
+        number: { type: string }
+        issuedAt: { type: string, format: date-time }
+    KraalPaymentDetail:
+      x-public: kraal
+      type: object
+      required: [payment, baseCents, siblingDiscountCents, proofs, steps]
+      properties:
+        payment: { $ref: "#/components/schemas/KraalPayment" }
+        baseCents: { type: integer, description: "In cents of euro" }
+        siblingDiscountCents: { type: integer, description: "In cents of euro" }
+        adjustmentReason: { type: string }
+        activityId: { type: string, format: uuid }
+        verifiedCents: { type: integer, description: "In cents of euro" }
+        proofs: { type: array, items: { $ref: "#/components/schemas/KraalProof" } }
+        steps: { type: array, items: { $ref: "#/components/schemas/PaymentStep" } }
+        receipt: { $ref: "#/components/schemas/KraalReceipt" }
+    NewPayment:
+      x-public: kraal
+      type: object
+      required: [id, memberId, title, amountCents, dueDate]
+      properties:
+        id: { type: string, format: uuid }
+        memberId: { type: string, format: uuid }
+        title: { type: string, minLength: 1, maxLength: 100 }
+        amountCents: { type: integer, minimum: 1, maximum: 1000000, description: In cents of euro }
+        dueDate: { type: string, format: date, description: "Today or later, by the group's clock" }
+    ProofVerification:
+      x-public: kraal
+      type: object
+      required: [proofId]
+      properties:
+        proofId: { type: string, format: uuid }
+    ProofRejection:
+      x-public: kraal
+      type: object
+      required: [proofId, familyMessage]
+      properties:
+        proofId: { type: string, format: uuid }
+        familyMessage: { type: string, minLength: 1, maxLength: 500 }
+    RefundSettlement:
+      x-public: kraal
+      type: object
+      required: [outcome]
+      properties:
+        outcome: { type: string, enum: [refunded, not-refunded] }
+    FeeInstalment:
+      x-public: kraal
+      type: object
+      required: [position, dueDate, amountCents]
+      properties:
+        position: { type: integer }
+        dueDate: { type: string, format: date }
+        amountCents: { type: integer, description: "In cents of euro" }
+    Fee:
+      x-public: kraal
+      type: object
+      required: [id, title, amountCents, allSections, sections, roundName, instalments, siblingDiscount, status, members, askedCents, paidCents, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        amountCents: { type: integer, description: "In cents of euro" }
+        allSections: { type: boolean }
+        sections: { type: array, items: { $ref: "#/components/schemas/PaymentSection" } }
+        roundName: { type: string }
+        instalments: { type: array, items: { $ref: "#/components/schemas/FeeInstalment" } }
+        siblingDiscount: { type: boolean }
+        status: { type: string, enum: [active, closed] }
+        members: { type: integer }
+        askedCents: { type: integer, format: int64 }
+        paidCents: { type: integer, format: int64 }
+        createdAt: { type: string, format: date-time }
+    Fees:
+      x-public: kraal
+      type: object
+      required: [fees]
+      properties:
+        fees: { type: array, items: { $ref: "#/components/schemas/Fee" } }
+    NewFee:
+      x-public: kraal
+      type: object
+      required: [id, title, amountCents, allSections, sectionIds, dueDates, siblingDiscount]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string, minLength: 1, maxLength: 100 }
+        amountCents: { type: integer, minimum: 1, maximum: 1000000, description: In cents of euro }
+        allSections: { type: boolean }
+        sectionIds: { type: array, items: { type: string, format: uuid }, description: Empty if it is for the whole group }
+        dueDates: { type: array, minItems: 1, maxItems: 12, items: { type: string, format: date }, description: "One for each part, in order and all different" }
+        siblingDiscount: { type: boolean }
+    FeeClosing:
+      x-public: kraal
+      type: object
+      required: [cancelUnpaid]
+      properties:
+        cancelUnpaid: { type: boolean }
+    PaymentPlanLine:
+      x-public: kraal
+      type: object
+      required: [id, title, dueDate, baseCents, siblingDiscountCents, amountCents, adjusted]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        instalment: { $ref: "#/components/schemas/KraalInstalment" }
+        dueDate: { type: string, format: date }
+        baseCents: { type: integer, description: "In cents of euro" }
+        siblingDiscountCents: { type: integer, description: "In cents of euro" }
+        amountCents: { type: integer, description: "What will be asked for; 0 leaves it out" }
+        adjusted: { type: boolean }
+    PaymentPlan:
+      x-public: kraal
+      type: object
+      required: [id, version, status, member, siblings, lines, totalCents, proposedAt]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, format: int64 }
+        status: { type: string, enum: [proposed, confirmed, cancelled] }
+        member: { $ref: "#/components/schemas/PayingMember" }
+        siblings: { type: integer, description: "How many the member has in the group" }
+        lines: { type: array, items: { $ref: "#/components/schemas/PaymentPlanLine" } }
+        totalCents: { type: integer, description: "In cents of euro" }
+        adjustmentReason: { type: string }
+        proposedAt: { type: string, format: date-time }
+    PaymentPlans:
+      x-public: kraal
+      type: object
+      required: [plans]
+      properties:
+        plans: { type: array, items: { $ref: "#/components/schemas/PaymentPlan" } }
+    PaymentPlanLineChange:
+      x-public: kraal
+      type: object
+      required: [id, amountCents, dueDate]
+      properties:
+        id: { type: string, format: uuid }
+        amountCents: { type: integer, minimum: 0, maximum: 1000000 }
+        dueDate: { type: string, format: date }
+    PaymentPlanAdjustment:
+      x-public: kraal
+      type: object
+      required: [version, reason, lines]
+      properties:
+        version: { type: integer, format: int64 }
+        reason: { type: string, minLength: 1, maxLength: 500 }
+        lines: { type: array, items: { $ref: "#/components/schemas/PaymentPlanLineChange" } }
+    PaymentPlanConfirmation:
+      x-public: kraal
+      type: object
+      required: [version]
+      properties:
+        version: { type: integer, format: int64 }
+    GroupAccount:
+      x-public: kraal
+      type: object
+      required: [id, holder, iban, since]
+      properties:
+        id: { type: string, format: uuid }
+        holder: { type: string }
+        iban: { type: string, description: "Without spaces" }
+        since: { type: string, format: date-time }
+    SiblingDiscount:
+      x-public: kraal
+      type: object
+      description: "Percentages for each one of the siblings"
+      required: [twoPercent, threeOrMorePercent]
+      properties:
+        twoPercent: { type: integer }
+        threeOrMorePercent: { type: integer }
+    GroupTreasurySettings:
+      x-public: kraal
+      type: object
+      required: [siblingDiscount]
+      properties:
+        account: { $ref: "#/components/schemas/GroupAccount" }
+        siblingDiscount: { $ref: "#/components/schemas/SiblingDiscount" }
+    NewGroupAccount:
+      x-public: kraal
+      type: object
+      required: [holder, iban]
+      properties:
+        holder: { type: string, minLength: 1, maxLength: 70 }
+        iban: { type: string, description: "With or without spaces; its check digits are looked at" }
+    SiblingDiscountChange:
+      x-public: kraal
+      type: object
+      required: [twoPercent, threeOrMorePercent]
+      properties:
+        twoPercent: { type: integer, minimum: 0, maximum: 90 }
+        threeOrMorePercent: { type: integer, minimum: 0, maximum: 90, description: Not less than for two }

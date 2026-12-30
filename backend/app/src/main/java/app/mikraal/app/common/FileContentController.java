@@ -2,6 +2,7 @@ package app.mikraal.app.common;
 
 import app.mikraal.activities.api.Announcements;
 import app.mikraal.groups.api.DocumentFiles;
+import app.mikraal.treasury.api.PaymentFiles;
 import java.nio.charset.StandardCharsets;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
@@ -24,16 +25,20 @@ class FileContentController {
 
     private final DocumentFiles files;
     private final Announcements announcements;
+    private final PaymentFiles payments;
 
-    FileContentController(DocumentFiles files, Announcements announcements) {
+    FileContentController(DocumentFiles files, Announcements announcements, PaymentFiles payments) {
         this.files = files;
         this.announcements = announcements;
+        this.payments = payments;
     }
 
     @GetMapping(path = "/v1/files/content")
     ResponseEntity<byte[]> open(@RequestParam String token) {
-        // The link says which file, not whose: an announcement's attachment (package 11) or a family's document.
-        Content f = announcements.open(token).map(a -> new Content(a.content(), a.mimeType(), a.name())).orElseGet(() -> {
+        // The link says which file, not whose: an announcement's attachment (package 11), the proof of a payment (package 13)
+        // or a family's document.
+        Content f = announcements.open(token).map(a -> new Content(a.content(), a.mimeType(), a.name()))
+                .or(() -> payments.open(token).map(p -> new Content(p.content(), p.mimeType(), p.name()))).orElseGet(() -> {
             DocumentFiles.Opened d = files.open(token);
             return new Content(d.content(), d.mimeType(), d.name());
         });

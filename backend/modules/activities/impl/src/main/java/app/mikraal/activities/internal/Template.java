@@ -40,6 +40,12 @@ enum Template {
     ACTIVITY_TO_SIGN("activity-to-sign", Topic.REQUESTS, Audience.FAMILY, "activity", Set.of(Field.GROUP)),
     ACTIVITY_REMINDER("activity-reminder", Topic.REMINDERS, Audience.FAMILY, "activity", Set.of(Field.GROUP)),
 
+    /** About paying (package 13): never how much nor for what. The first one can be of several payments of the same member. */
+    PAYMENT_REQUESTED("payment-requested", Topic.REQUESTS, Audience.FAMILY, "payments", Set.of(Field.GROUP)),
+    PAYMENT_REJECTED("payment-rejected", Topic.RESOLUTIONS, Audience.FAMILY, "payment", Set.of(Field.GROUP)),
+    PAYMENT_VERIFIED("payment-verified", Topic.RESOLUTIONS, Audience.FAMILY, "payment", Set.of(Field.GROUP)),
+    PAYMENT_OVERDUE("payment-overdue", Topic.REMINDERS, Audience.FAMILY, "payment", Set.of(Field.GROUP)),
+
     CAME_OF_AGE("came-of-age", Topic.MEMBERSHIP, Audience.FAMILY, "child", Set.of(Field.GROUP)),
     MEMBER_WITHDRAWN("member-withdrawn", Topic.MEMBERSHIP, Audience.FAMILY, "child", Set.of(Field.GROUP)),
     SECTION_CHANGED("section-changed", Topic.MEMBERSHIP, Audience.FAMILY, "child", Set.of(Field.GROUP, Field.SECTION)),
@@ -50,6 +56,12 @@ enum Template {
 
     /** The provider stopped accepting the group's mailbox. It leaves from mikraal's address, never from that one. */
     EMAIL_ACCOUNT_DISCONNECTED("email-account-disconnected", Topic.MAILBOX, Audience.COORDINATION, null, Set.of(Field.GROUP)),
+
+    /** To the treasury (package 13). */
+    PAYMENT_PLAN_TO_CONFIRM("payment-plan-to-confirm", Topic.REVIEW, Audience.COORDINATION, null, Set.of(Field.GROUP)),
+    REFUND_TO_SETTLE("refund-to-settle", Topic.REVIEW, Audience.COORDINATION, null, Set.of(Field.GROUP)),
+    /** To the whole group coordination: if none of them did it, the families are about to transfer to somebody else. */
+    GROUP_ACCOUNT_CHANGED("group-account-changed", Topic.ACCOUNT, Audience.COORDINATION, null, Set.of(Field.GROUP)),
 
     /** Not queued: what leaves when several of a topic go together. */
     SEVERAL("several", null, Audience.FAMILY, "home", Set.of(Field.GROUP)),
@@ -133,9 +145,12 @@ enum Template {
         return audience == Audience.COORDINATION ? Set.of(EMAIL) : Set.of(PUSH, EMAIL);
     }
 
-    /** Everything but a scouter's notice to their section: it waits for the morning and goes with others of its topic. */
+    /**
+     * Everything but a scouter's notice to their section and the change of the group's account, which may be a fraud: it waits
+     * for the morning and goes with others of its topic.
+     */
     boolean automatic() {
-        return this != NOTICE;
+        return this != NOTICE && this != GROUP_ACCOUNT_CHANGED;
     }
 
     /** The one that stands for several of this one's topic. */

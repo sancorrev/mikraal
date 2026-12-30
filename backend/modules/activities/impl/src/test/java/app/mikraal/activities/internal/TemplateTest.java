@@ -52,9 +52,9 @@ class TemplateTest {
     }
 
     @Test
-    void only_a_scouters_notice_leaves_at_any_hour_and_on_its_own() {
+    void only_a_scouters_notice_and_a_change_of_account_leave_at_any_hour_and_on_their_own() {
         for (Template t : Template.values()) {
-            assertThat(t.automatic()).as(t.kind()).isEqualTo(t != Template.NOTICE);
+            assertThat(t.automatic()).as(t.kind()).isEqualTo(t != Template.NOTICE && t != Template.GROUP_ACCOUNT_CHANGED);
             assertThat(t.several().audience() == Template.Audience.COORDINATION).as(t.kind())
                     .isEqualTo(t.audience() == Template.Audience.COORDINATION);
         }

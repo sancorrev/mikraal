@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "treasury.payment-rejected.v1",
+  "description": "The proof of a payment was not good and another one is needed (package 13). Without the reason, which only the family reads in the app.",
+  "type": "object",
+  "required": [
+    "paymentId",
+    "memberId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "paymentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

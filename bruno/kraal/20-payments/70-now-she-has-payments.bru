@@ -1,0 +1,24 @@
+meta {
+  name: Now she has payments
+  type: http
+  seq: 70
+}
+
+get {
+  url: {{url}}/v1/kraal/payments?memberId={{k_new}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.payments.length: gte 2
+}
+
+docs {
+  Package 13.
+}

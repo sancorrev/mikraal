@@ -1,0 +1,33 @@
+meta {
+  name: Only those of Lucia
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}/v1/family/payments?memberId={{id_lucia}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("only hers", function () {
+    expect(res.body.toPay.every((p) => p.member.id === bru.getVar("id_lucia"))).to.eql(true);
+  });
+}
+
+docs {
+  Package 13.
+}

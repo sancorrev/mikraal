@@ -37,8 +37,8 @@ Cada petición lleva un bloque `docs` con qué hace, quién puede usarla y qué 
 | 06 | Ficha de salud: envío con la declaración, la coordinación corrige una dosis y la familia ve qué cambió, registro de consultas, cambio sin revisar con aviso y aprobación, con un push genérico que no dice que sea de la ficha (11); la secretaría no puede abrirla |
 | 07 | Periodo de actualización: recordatorio genérico, «Todo sigue igual» para dos hijos con las fichas de salud abiertas y, en otro periodo, con cambios (la ficha abierta antes del periodo no cuenta); el inicio muestra «datos por confirmar» hasta responder (09) |
 | 08 | Renovación de una educanda con dos tutores: la madre la empieza, el padre recibe «cambió» con lo que tenía cargado, recarga y la termina (ficha abierta antes de confirmarla, firmas de la ronda nueva, también de la madre); el inicio se queda sin la fila y la coordinación la ve renovada |
-| 09 | Rover de 19 años: se gestiona solo, su familia también actúa por él, responde él mismo a sus derechos de imagen y le retira la firma |
-| 10 | Actividad de pago: inscripción, firma, justificante, verificación y recibo |
+| 09 | Actividad de pago: inscripción y firma, el pago aparece en el inicio, justificante, verificación, la inscripción queda completa y recibo; se cancela y la tesorería anota la devolución (13) |
+| 10 | Rover de 19 años: se gestiona solo, su familia también actúa por él, responde él mismo a sus derechos de imagen y le retira la firma |
 | 11 | Lista de espera de una actividad y plaza ofrecida: push de cada paso sin decir qué actividad es, la plaza aparece en el inicio con su plazo, la familia firma y acepta; cambia el lugar, la coordinación se lo recuerda una vez al día y firma de nuevo; el grupo la cancela |
 | 12 | Aviso a una sección: a quién llega, push en el móvil de la madre y correo al padre, los dos genéricos, lectura en la app y totales para el scouter. Después, un anuncio que sale de la cuenta de correo del grupo, su lectura confirmada, y esa cuenta que deja de funcionar: el correo sigue saliendo de mikraal y la coordinación recibe el aviso |
 | 13 | Descargar los datos, pedir la baja y eliminar la cuenta |
@@ -88,6 +88,9 @@ Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un re
 - Los anuncios de `family/13-board`, `kraal/15-board` y `journeys/12-notice-to-a-section` se retiran al final, y
   `kraal/16-email-account` y el recorrido dejan el grupo sin cuenta de correo. Usan el proveedor `local`, que no llama a
   nadie: el código `local-ok` conecta una que funciona y `local-revoked`, una que falla al enviar. No existe fuera de local.
+- `kraal/20-payments` cambia la cuenta de Brezo por la misma, así que hay que ejecutarlo antes de diez minutos desde la entrada
+  (S431). Cierra la cuota que crea y tramita la baja de la educanda que registra. Los pagos de `family/16-payments` y del recorrido 09
+  acaban pagados.
 - Las actividades que crean `kraal/18-activities`, `kraal/19-activity-signups`, `family/15-activity-signups` y
   `journeys/11-waiting-list` se cancelan al final, porque no se pueden borrar: siguen en el calendario como canceladas. Las
   de la semilla solo se leen.

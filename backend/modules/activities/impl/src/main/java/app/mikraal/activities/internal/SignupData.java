@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 class SignupData {
 
     record Row(UUID id, UUID activityId, UUID memberId, String status, String origin, UUID signatureId, Integer authorizationVersion,
-               Instant offeredUntil, Instant createdAt, Instant updatedAt) {
+               Instant offeredUntil, Instant createdAt, Instant updatedAt, boolean paymentSettled) {
         boolean live() {
             return ActivitySignupStateMachine.live(status);
         }
@@ -99,7 +99,7 @@ class SignupData {
 
     private static final String COLUMNS = """
             select s.id, s.activity_id, s.member_id, s.status, s.origin, s.signature_id, s.authorization_version, s.offered_until, s.created_at,
-              s.updated_at\s""";
+              s.updated_at, s.payment_settled_at\s""";
     private static final String FIELDS = COLUMNS + "from activity_signup s ";
     static final String LIVE = "('accepted', 'waiting', 'place-offered', 'authorization-pending')";
 
@@ -122,9 +122,9 @@ class SignupData {
         };
     }
 
-    /** The same rule as {@link #counts}. With a price, not until the payments (package 13) say it is paid. */
+    /** The same rule as {@link #counts}. With a price, not until the treasury module (package 13) says it is paid. */
     static boolean complete(Row s, ActivityData.Row a) {
-        return ActivitySignups.SIGNED.equals(authorization(s, a)) && a.content().signUp().priceCents() == 0;
+        return ActivitySignups.SIGNED.equals(authorization(s, a)) && (a.content().signUp().priceCents() == 0 || s.paymentSettled());
     }
 
     /** What the kraal signed up on the spot can still be answered while the activity lasts; the rest, until it starts. */
@@ -173,7 +173,8 @@ class SignupData {
         Map<UUID, Counts> r = new HashMap<>();
         db.jdbc().sql("""
                 select a.id, count(*) filter (where s.status = 'accepted') accepted,
-                  count(*) filter (where s.status = 'accepted' and (s.authorization_version < a.authorization_min_version or a.price_cents > 0)) incomplete,
+                  count(*) filter (where s.status = 'accepted' and (s.authorization_version < a.authorization_min_version
+                    or (a.price_cents > 0 and s.payment_settled_at is null))) incomplete,
                   count(*) filter (where s.status = 'accepted' and s.authorization_version < a.authorization_min_version) outdated,
                   count(*) filter (where s.status = 'authorization-pending') pending, count(*) filter (where s.status = 'place-offered') offered,
                   count(*) filter (where s.status = 'waiting') waiting
@@ -236,6 +237,7 @@ class SignupData {
         return new Row(rs.getObject("id", UUID.class), rs.getObject("activity_id", UUID.class), rs.getObject("member_id", UUID.class),
                 rs.getString("status"), rs.getString("origin"), rs.getObject("signature_id", UUID.class),
                 (Integer) rs.getObject("authorization_version"), until == null ? null : until.toInstant(),
-                rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("updated_at").toInstant());
+                rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("updated_at").toInstant(),
+                rs.getTimestamp("payment_settled_at") != null);
     }
 }

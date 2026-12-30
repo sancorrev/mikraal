@@ -1,0 +1,28 @@
+meta {
+  name: The account is no longer new to her
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}/v1/family/payments/{{fp}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.account.changed: eq false
+}
+
+docs {
+  Package 13.
+}

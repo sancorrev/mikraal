@@ -1,0 +1,44 @@
+package app.mikraal.activities.internal;
+
+import app.mikraal.platform.db.ModuleDb;
+import app.mikraal.platform.outbox.EventConsumer;
+import app.mikraal.platform.outbox.EventReceived;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.util.Set;
+import java.util.UUID;
+
+/** Package 13. A signup whose price is paid, or that the treasury decided not to ask for, no longer lacks it. */
+class SettledSignups implements EventConsumer {
+
+    private final ModuleDb db;
+    private final Clock clock;
+
+    SettledSignups(ModuleDb db, Clock clock) {
+        this.db = db;
+        this.clock = clock;
+    }
+
+    @Override
+    public String name() {
+        return "activities.settled-signups";
+    }
+
+    @Override
+    public Set<String> types() {
+        return Set.of("treasury.payment-verified.v1", "treasury.payment-waived.v1");
+    }
+
+    @Override
+    public ModuleDb module() {
+        return db;
+    }
+
+    @Override
+    public void process(EventReceived event) {
+        if (event.data().hasNonNull("signupId")) {
+            db.jdbc().sql("update activity_signup set payment_settled_at = ? where id = ? and payment_settled_at is null")
+                    .params(Timestamp.from(clock.instant()), UUID.fromString(event.data().path("signupId").asString())).update();
+        }
+    }
+}

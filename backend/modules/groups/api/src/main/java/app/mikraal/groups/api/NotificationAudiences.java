@@ -51,6 +51,9 @@ public interface NotificationAudiences {
     /** The accounts of the group coordination. */
     Set<UUID> groupCoordination();
 
+    /** Package 13. Who handles the money of that member's group: its treasury, or the group coordination if it has nobody. */
+    Set<UUID> treasury(UUID memberId);
+
     /** Whether that change of a record is still waiting for the coordination. */
     boolean awaitsCoordination(UUID changeRequestId);
 

@@ -1,0 +1,28 @@
+meta {
+  name: Carmen does not see it
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{url}}/v1/family/payments/{{fp}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 13.
+}

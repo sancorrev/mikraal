@@ -42,7 +42,10 @@ class AutomaticNotifications implements EventConsumer {
                 "groups.document-requested.v1", "groups.text-published.v1", "groups.document-expiring.v1",
                 "groups.update-period-opened.v1", "groups.update-reminder-requested.v1", "groups.round-opened.v1",
                 "groups.renewal-reminder-requested.v1", "groups.member-came-of-age.v1", "groups.person-withdrawn.v1",
-                "groups.member-section-changed.v1", "groups.health-change-submitted.v1", "groups.member-data-changed.v1");
+                "groups.member-section-changed.v1", "groups.health-change-submitted.v1", "groups.member-data-changed.v1",
+                "treasury.payments-requested.v1", "treasury.payment-rejected.v1", "treasury.payment-verified.v1", "treasury.payment-overdue.v1",
+                "treasury.payment-no-longer-due.v1", "treasury.payment-plan-proposed.v1", "treasury.refund-due.v1",
+                "treasury.group-account-changed.v1");
     }
 
     @Override
@@ -127,6 +130,21 @@ class AutomaticNotifications implements EventConsumer {
                     tell(Template.SECTION_TO_REVIEW, "section-to-review/" + id(d, "changeRequestId"), member, null, coordination(member));
                 }
             }
+            case "treasury.payments-requested.v1" -> {
+                UUID member = id(d, "memberId");
+                tell(Template.PAYMENT_REQUESTED, "payments/" + id(d.path("paymentIds").get(0)), member, null, families(List.of(member)));
+            }
+            case "treasury.payment-rejected.v1" -> payment(Template.PAYMENT_REJECTED, "payment-rejected/" + event.id(), d);
+            case "treasury.payment-verified.v1" -> payment(Template.PAYMENT_VERIFIED, "payment-verified/" + id(d, "paymentId"), d);
+            case "treasury.payment-overdue.v1" -> payment(Template.PAYMENT_OVERDUE, "payment-overdue/" + event.id(), d);
+            case "treasury.payment-no-longer-due.v1" -> notifications.withdraw(Set.of(Template.PAYMENT_REJECTED, Template.PAYMENT_OVERDUE),
+                    id(d, "paymentId"));
+            case "treasury.payment-plan-proposed.v1" -> treasury(Template.PAYMENT_PLAN_TO_CONFIRM, id(d, "planId"), id(d, "memberId"));
+            case "treasury.refund-due.v1" -> treasury(Template.REFUND_TO_SETTLE, id(d, "paymentId"), id(d, "memberId"));
+            case "treasury.group-account-changed.v1" -> {
+                UUID account = id(d, "groupAccountId");
+                tell(Template.GROUP_ACCOUNT_CHANGED, "group-account/" + account, account, null, nobodyIn(audiences.groupCoordination()));
+            }
             default -> throw new IllegalArgumentException("Unknown event type");
         }
     }
@@ -135,6 +153,21 @@ class AutomaticNotifications implements EventConsumer {
     private void resolved(JsonNode d) {
         UUID member = id(d, "memberId");
         tell(Template.REQUEST_RESOLVED, "request-resolved/" + id(d, "changeRequestId"), member, null, families(List.of(member)));
+    }
+
+    private void payment(Template template, String key, JsonNode d) {
+        tell(template, key, id(d, "paymentId"), null, families(List.of(id(d, "memberId"))));
+    }
+
+    private void treasury(Template template, UUID reference, UUID member) {
+        tell(template, template.kind() + "/" + reference, reference, null, nobodyIn(audiences.treasury(member)));
+    }
+
+    /** About no member. */
+    private static Map<UUID, Set<UUID>> nobodyIn(Set<UUID> accounts) {
+        Map<UUID, Set<UUID>> r = new HashMap<>();
+        accounts.forEach(a -> r.put(a, Set.of()));
+        return r;
     }
 
     private void tell(Template template, String key, UUID reference, UUID section, Map<UUID, Set<UUID>> to) {
@@ -164,6 +197,10 @@ class AutomaticNotifications implements EventConsumer {
     }
 
     private static UUID id(JsonNode d, String field) {
-        return UUID.fromString(d.path(field).asString());
+        return id(d.path(field));
+    }
+
+    private static UUID id(JsonNode n) {
+        return UUID.fromString(n.asString());
     }
 }

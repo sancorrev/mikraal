@@ -1,0 +1,28 @@
+meta {
+  name: Leak: nor its account
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{url}}/v1/family/group-accounts/{{fp_account}}/acknowledge
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 13.
+}

@@ -34,6 +34,9 @@ type group
     define manage_activities: coordinator
     # See every activity of the group, its councils included, and who is signed up: also the secretary.
     define view_activities: secretary or coordinator
+    # The group's money (package 13): its account, the fees, the payments and their proofs. The treasury and the group
+    # coordination; the secretary does not.
+    define manage_payments: treasurer or coordinator
 
 type section
   relations

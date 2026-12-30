@@ -1,6 +1,6 @@
 # Permission model tests: docker run --rm -v "$PWD":/m openfga/cli model test --tests /m/model.fga.yaml
 # PermissionModelTest also runs them on every build.
-name: mikraal permission model (packages 00, 03, 04, 05, 07, 08, 10, 11 and 12)
+name: mikraal permission model (packages 00, 03, 04, 05, 07, 08, 10, 11, 12 and 13)
 model_file: ./model.fga
 
 tuples:
@@ -416,3 +416,32 @@ tests:
       - user: "account:tomas"
         object: "member:lucia"
         assertions: { follow_activities: false, sign_up_on_the_spot: false }
+  - name: the treasury and the group coordination handle the money, and nobody else (package 13)
+    check:
+      - user: "account:elena"
+        object: "group:brezo"
+        assertions: { manage_payments: true }
+      - user: "account:marta"
+        object: "group:brezo"
+        assertions: { manage_payments: true }
+      - user: "account:pablo"
+        object: "group:brezo"
+        assertions: { manage_payments: false }
+      - user: "account:irene"
+        object: "group:brezo"
+        assertions: { manage_payments: false }
+      - user: "account:raul"
+        object: "group:brezo"
+        assertions: { manage_payments: false }
+      - user: "account:ana"
+        object: "group:brezo"
+        assertions: { manage_payments: false }
+      - user: "account:tomas"
+        object: "group:brezo"
+        assertions: { manage_payments: false }
+      - user: "account:javier"
+        object: "member:lucia"
+        assertions: { can_pay: true }
+      - user: "account:ana"
+        object: "member:mario"
+        assertions: { can_pay: false }

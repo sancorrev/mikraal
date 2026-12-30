@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "treasury.payment-plan-proposed.v1",
+  "description": "A new member has a payment plan for the treasury to confirm (package 13).",
+  "type": "object",
+  "required": [
+    "planId",
+    "memberId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "planId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+meta {
+  name: Elena lowers a part
+  type: http
+  seq: 65
+}
+
+put {
+  url: {{url}}/v1/kraal/payment-plans/{{k_plan}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "version": {{k_plan_version}}, "reason": "Acordado con la familia", "lines": [{ "id": "{{k_line}}", "amountCents": 1000, "dueDate": "{{k_line_day}}" }] }
+}
+
+assert {
+  res.status: eq 200
+  res.body.adjustmentReason: eq Acordado con la familia
+}
+
+script:post-response {
+  bru.setVar("k_plan_before", bru.getVar("k_plan_version"));
+  bru.setVar("k_plan_version", res.body.version);
+}
+
+docs {
+  Package 13.
+}

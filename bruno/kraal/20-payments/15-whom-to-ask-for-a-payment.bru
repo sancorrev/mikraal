@@ -1,0 +1,31 @@
+meta {
+  name: Whom to ask for a payment
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{url}}/v1/kraal/payment-members
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("names and sections, nothing else", function () {
+    const l = res.body.members.find((m) => m.name.startsWith("Lucía"));
+    expect(l.section.name).to.eql("Tropa");
+    expect(JSON.stringify(res.body)).to.not.contain("birthDate");
+  });
+}
+
+docs {
+  Package 13.
+}

@@ -1,0 +1,32 @@
+meta {
+  name: Carmen does not send for it
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{url}}/v1/family/payments/{{fp}}/proofs
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+body:json {
+  { "id": "{{fp_bad}}", "mimeType": "application/pdf", "size": 464, "name": "justificante.pdf" }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 13.
+}

@@ -6,6 +6,8 @@
 
 Referencias: [familias-pago.png](../diseno/pantallas/familias-pago.png) y, en la web, [kraal-tesoreria.png](../diseno/pantallas/kraal-tesoreria.png).
 
+**Esas dos imágenes solo valen por los datos que enseñan, no por su aspecto** (lo dijo el usuario el 30 de diciembre de 2026): son anteriores a la estética actual. Las pantallas se diseñan con [guia-app.md](../diseno/app/guia-app.md) y [guia-web-kraal.md](../diseno/guia-web-kraal.md), y se enseñan antes de programarlas.
+
 ## Reglas
 
 - **mikraal nunca toca el dinero.** Solo transferencia a la cuenta del grupo. Ni tarjeta, ni Bizum, ni domiciliación.
@@ -31,7 +33,7 @@ cualquiera sin pagar → anulado
 ## App
 
 - **Pagos:** lo pendiente arriba con el total, lo que está en revisión y el historial por ronda. Cada pago dice de qué hijo es.
-- **Pagar:** como en la imagen: importe, fecha límite, beneficiario, IBAN y concepto, cada uno con su botón de copiar. Después, el justificante: foto o archivo, y «Enviar justificante».
+- **Pagar:** importe, fecha límite, beneficiario, IBAN y concepto, cada uno con su botón de copiar. Después, el justificante: foto o archivo, y «Enviar justificante».
 - Aviso bajo el concepto: «Escríbelo tal cual. Así sabemos que el pago es tuyo».
 - **Sin justificante a mano:** se puede salir y volver. Se explica que el pago no consta hasta enviarlo.
 - **Pagado:** recibo en PDF.

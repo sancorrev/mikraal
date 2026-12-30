@@ -16,6 +16,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-jackson")
 
     testImplementation(testFixtures(project(":platform")))
+    testImplementation(libs.pdfbox)
     testImplementation(libs.archunit)
     testImplementation(libs.postgresql)
     testImplementation(libs.snakeyaml)

@@ -1,0 +1,32 @@
+meta {
+  name: Ana gets the link to her proof
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{url}}/v1/family/payments/{{fp}}/proofs/{{fp_proof}}/link
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.url: isString
+}
+
+script:post-response {
+  bru.setVar("fp_link", res.body.url);
+}
+
+docs {
+  Package 13.
+}

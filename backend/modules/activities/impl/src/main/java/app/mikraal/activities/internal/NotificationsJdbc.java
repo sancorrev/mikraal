@@ -178,6 +178,15 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
         return Arrays.stream(fresh).sum();
     }
 
+    /** What was about to be told of something is no longer true: it does not leave. */
+    void withdraw(Set<Template> templates, UUID reference) {
+        db.jdbc().sql("""
+                update notification_delivery d set status = 'skipped', outcome = ?, finished_at = ?
+                from notification n where n.id = d.notification_id and d.status = 'pending' and n.reference_id = ? and n.kind = any(?)""")
+                .params(NO_LONGER_NEEDED, Timestamp.from(clock.instant()), reference,
+                        templates.stream().map(Template::kind).toArray(String[]::new)).update();
+    }
+
     // --- Out --------------------------------------------------------------------------------------------------
 
     synchronized void start(Duration interval, Duration purgeInterval) {
@@ -374,8 +383,18 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
             case FAMILY -> family(d);
             case APPLICANT -> recipients.applicant(d.reference()).filter(a -> a.accountId().equals(d.account()))
                     .map(a -> new Looked(new Live(d, null, a.email()), null)).orElse(Looked.skip("no-longer-applies"));
-            case COORDINATION -> d.template() == Template.EMAIL_ACCOUNT_DISCONNECTED ? mailbox(d) : coordination(d);
+            case COORDINATION -> switch (d.template()) {
+                case EMAIL_ACCOUNT_DISCONNECTED -> mailbox(d);
+                case PAYMENT_PLAN_TO_CONFIRM, REFUND_TO_SETTLE -> permissions.can(d.account(), Relations.MANAGE_PAYMENTS,
+                        FgaObject.group(CurrentContext.tenantRequired())) ? as(d) : Looked.skip("no-longer-coordinates");
+                case GROUP_ACCOUNT_CHANGED -> recipients.groupCoordination().contains(d.account()) ? as(d) : Looked.skip("no-longer-coordinates");
+                default -> coordination(d);
+            };
         };
+    }
+
+    private static Looked as(Delivery d) {
+        return new Looked(new Live(d, null, null), null);
     }
 
     private Looked family(Delivery d) {
@@ -393,6 +412,9 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
             case ACTIVITY_PUBLISHED, ACTIVITY_CHANGED, ACTIVITY_CANCELLED, ACTIVITY_PLACE_OFFERED, ACTIVITY_TO_SIGN, ACTIVITY_REMINDER ->
                     activities.holds(d.template(), d.reference(), members) ? new Looked(new Live(d, null, null), null)
                             : Looked.skip(NO_LONGER_NEEDED);
+            // Not even that there is a payment is said to whoever cannot pay for that member.
+            case PAYMENT_REQUESTED, PAYMENT_REJECTED, PAYMENT_VERIFIED, PAYMENT_OVERDUE -> members.stream()
+                    .anyMatch(m -> permissions.can(d.account(), Relations.CAN_PAY, FgaObject.member(m))) ? as(d) : Looked.skip("no-longer-receives");
             default -> new Looked(new Live(d, null, null), null);
         };
     }

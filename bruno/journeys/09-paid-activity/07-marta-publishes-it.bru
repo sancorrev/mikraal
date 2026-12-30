@@ -1,0 +1,28 @@
+meta {
+  name: Marta publishes it
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{j09}}/publish
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "version": 1 }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq published
+}
+
+docs {
+  Package 13.
+}

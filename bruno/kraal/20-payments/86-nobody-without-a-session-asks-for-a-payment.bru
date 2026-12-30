@@ -1,0 +1,23 @@
+meta {
+  name: Nobody without a session asks for a payment
+  type: http
+  seq: 86
+}
+
+post {
+  url: {{url}}/v1/kraal/payments
+  body: json
+  auth: none
+}
+
+body:json {
+  { "id": "{{k_other}}", "memberId": "{{id_lucia}}", "title": "Bruno: saco (muestra)", "amountCents": 2000, "dueDate": "{{kp_due}}" }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 13.
+}

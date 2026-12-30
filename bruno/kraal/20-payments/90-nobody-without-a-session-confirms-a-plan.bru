@@ -1,0 +1,23 @@
+meta {
+  name: Nobody without a session confirms a plan
+  type: http
+  seq: 90
+}
+
+post {
+  url: {{url}}/v1/kraal/payment-plans/{{k_plan}}/confirm
+  body: json
+  auth: none
+}
+
+body:json {
+  { "version": 1 }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 13.
+}

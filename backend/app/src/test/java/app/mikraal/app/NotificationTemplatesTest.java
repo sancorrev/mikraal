@@ -27,7 +27,11 @@ class NotificationTemplatesTest {
     /** What each catalog can name. Only harmless fields: the group, the section, the last day, an id for a link. */
     static final Map<String, Set<String>> REVIEWED = new TreeMap<>(Map.of(
             "notifications", Set.of("{group}", "{section}", "{deadline}"),
-            "invitation", Set.of("{0}", "{1}")));
+            "invitation", Set.of("{0}", "{1}"),
+            "receipt", Set.of()));
+
+    /** What is not sent to anybody: the family opens it with its session, and it exists to say what was paid. */
+    private static final Set<String> DOCUMENTS = Set.of("receipt");
 
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{[^}]*}?");
 
@@ -59,6 +63,9 @@ class NotificationTemplatesTest {
         int seen = 0;
         for (Resource f : new PathMatchingResourcePatternResolver().getResources("classpath*:texts/*.properties")) {
             String catalog = f.getFilename().substring(0, f.getFilename().indexOf('.'));
+            if (DOCUMENTS.contains(catalog)) {
+                continue;
+            }
             Properties p = new Properties();
             p.load(new java.io.StringReader(f.getContentAsString(StandardCharsets.UTF_8)));
             for (String key : p.stringPropertyNames()) {

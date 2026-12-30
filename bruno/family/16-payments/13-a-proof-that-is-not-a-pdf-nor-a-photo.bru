@@ -1,0 +1,44 @@
+meta {
+  name: A proof that is not a PDF nor a photo
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{url}}/v1/family/payments/{{fp}}/proofs
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "id": "{{fp_bad}}", "mimeType": "text/html", "size": 464, "name": "justificante.html" }
+}
+
+assert {
+  res.status: eq 415
+  res.body.code: eq file-type-not-allowed
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  bru.setVar("fp_bad", uuid7());
+}
+
+docs {
+  Package 13.
+}

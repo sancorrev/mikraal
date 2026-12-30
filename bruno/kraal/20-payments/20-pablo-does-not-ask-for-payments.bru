@@ -1,0 +1,28 @@
+meta {
+  name: Pablo does not ask for payments
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{url}}/v1/kraal/payments
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  { "id": "{{k_other}}", "memberId": "{{id_lucia}}", "title": "Bruno: saco (muestra)", "amountCents": 2000, "dueDate": "{{kp_due}}" }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  Package 13.
+}

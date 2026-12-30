@@ -1,0 +1,28 @@
+meta {
+  name: With its days in the wrong order
+  type: http
+  seq: 54
+}
+
+post {
+  url: {{url}}/v1/kraal/fees
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "id": "{{k_other}}", "title": "Bruno: cuota (muestra)", "amountCents": 10001, "allSections": false, "sectionIds": ["019af232-b202-7a41-8c97-3ad86a33c211"], "dueDates": ["{{k_second_day}}", "{{k_first_day}}"], "siblingDiscount": true }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+docs {
+  Package 13.
+}

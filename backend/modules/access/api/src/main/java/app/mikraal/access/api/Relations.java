@@ -57,6 +57,9 @@ public final class Relations {
     public static final String FOLLOW_ACTIVITIES = "follow_activities";
     public static final String SIGN_UP_ON_THE_SPOT = "sign_up_on_the_spot";
 
+    // Package 13
+    public static final String MANAGE_PAYMENTS = "manage_payments";
+
     /** The six rights of a guardian, with their API name, and their relation in the model. */
     public static final java.util.Map<String, String> OF_RIGHT = java.util.Map.of(
             "view", CAN_VIEW, "documents", CAN_SUBMIT_DOCUMENTS, "sign", CAN_SIGN,

@@ -1,0 +1,23 @@
+meta {
+  name: Nobody without a session downloads a receipt
+  type: http
+  seq: 32
+}
+
+get {
+  url: {{url}}/v1/family/payments/{{fp}}/receipt
+  body: none
+  auth: none
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 13.
+}

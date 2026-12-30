@@ -1,0 +1,25 @@
+meta {
+  name: How the money is going
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{url}}/v1/kraal/payments-summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.inReview: gte 1
+  res.body.toPayCents: isNumber
+}
+
+docs {
+  Package 13.
+}

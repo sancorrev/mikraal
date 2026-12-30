@@ -1,0 +1,28 @@
+meta {
+  name: Sending one that was never started
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{url}}/v1/family/payments/{{fp}}/proofs/{{fp_bad}}/send
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 13.
+}

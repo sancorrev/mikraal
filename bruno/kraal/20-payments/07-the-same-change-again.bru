@@ -1,0 +1,28 @@
+meta {
+  name: The same change again
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{url}}/v1/kraal/treasury-settings/accounts/{{k_account}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "holder": "Grupo Scout Brezo 214", "iban": "ES9121000418450200051332" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.account.id: eq {{k_account}}
+}
+
+docs {
+  Package 13.
+}

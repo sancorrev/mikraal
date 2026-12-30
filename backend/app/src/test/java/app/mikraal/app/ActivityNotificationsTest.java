@@ -181,10 +181,12 @@ class ActivityNotificationsTest extends SignupFlowTest {
         ok(edit(token, id(a), 4, fields(g, places + ",\"priceCents\":500").replace(PLACE, "Otro lugar inventado")));
         flow();
         for (int i : List.of(0, 1)) {
-            assertThat(kinds(mum(g, i))).isEqualTo("activity-changed,activity-changed,activity-published");
-            assertThat(emails.to(email(g, i))).hasSize(2);
-            assertThat(emails.to(email(g, i)).get(1).subject()).contains("Cambios en una actividad");
-            assertThat(emails.to(email(g, i)).get(1).text()).doesNotContain("5,00", "Otro lugar", "sierra");
+            // Whoever is in it now also has something to pay (package 13); whoever waits does not.
+            assertThat(kinds(mum(g, i))).isEqualTo("activity-changed,activity-changed,activity-published" + (i == 0 ? ",payment-requested" : ""));
+            assertThat(emails.to(email(g, i))).hasSize(i == 0 ? 3 : 2);
+            var changes = emails.to(email(g, i)).stream().filter(e -> e.subject().contains("Cambios en una actividad")).toList();
+            assertThat(changes).hasSize(1);
+            assertThat(changes.get(0).text()).doesNotContain("5,00", "Otro lugar", "sierra");
         }
         assertThat(kinds(mum(g, 2))).as("They are not in it").isEqualTo("activity-published");
         // Whoever signed what was authorized before has it in the home; whoever waits has signed nothing.

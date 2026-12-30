@@ -1,0 +1,29 @@
+meta {
+  name: Leak: Tomas lists only what is Drago's
+  type: http
+  seq: 82
+}
+
+get {
+  url: {{url}}/v1/kraal/payments
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("nothing of Brezo", function () {
+    expect(JSON.stringify(res.body)).to.not.contain(bru.getVar("id_lucia"));
+  });
+}
+
+docs {
+  Leak test. Package 13.
+}

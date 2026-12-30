@@ -1,0 +1,35 @@
+meta {
+  name: Also in her home
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}/v1/family/home
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("without the amount", function () {
+    const p = res.body.pending.items.find((i) => i.target.referenceId === bru.getVar("j09_payment"));
+    expect(p.kind).to.eql("payment-to-send");
+    expect(JSON.stringify(p)).to.not.contain("1500");
+  });
+}
+
+docs {
+  Package 13.
+}
