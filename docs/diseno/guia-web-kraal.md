@@ -10,7 +10,7 @@ Quien trabaja en secretaría necesita ver muchos datos, compararlos y decidir r�
 
 1. **Los datos mandan.** Menú, barra y filtros se quedan en segundo plano.
 2. **El morado es escaso:** acción principal, sección actual y lo elegido. Filtros y botones secundarios, neutros. Una sola acción principal por pantalla.
-3. **Densidad de escritorio.** Títulos contenidos, controles compactos y filas bajas. Con el dedo, todo sigue midiendo 48 o más.
+3. **Densidad de escritorio.** Títulos contenidos, controles compactos y filas bajas. Con el dedo, todo se sigue pulsando en 48 o más.
 4. **Capas ligeras.** Fondo casi blanco, paneles blancos, líneas finas y una sombra que casi no se ve. Nada de bloques grises grandes.
 5. **Jerarquía por peso y tono del texto,** antes que por tamaño o color de fondo.
 6. **Los avisos son una franja** con su acción dentro.
@@ -42,7 +42,7 @@ Para que no sea una herramienta sin cara, con medida (S391):
 
 Entrar, sesión cerrada o sin usar, entrada fallida, falta el segundo paso, cuenta que no es del kraal y elegir grupo. Una sola pieza, `Door`, elegida por el usuario el 30 dic 2026 (S416):
 
-- **Manda el texto.** El logotipo arriba a la izquierda y, debajo, un titular muy grande (`text-display`, 100), el texto (`text-lead`, 18) y la acción (`door`, 48), todo a la misma izquierda. El fondo es el de la página, sin bloque morado.
+- **Manda el texto.** El logotipo arriba a la izquierda y, debajo, un titular muy grande (`text-display`, 100), el texto (`text-lead`, 18) y la acción (`door`, 40), todo a la misma izquierda. El fondo es el de la página, sin bloque morado.
 - **El mosaico acompaña:** una sola fila de teselas al pie, de lado a lado (96 de alto; 72 con el dedo). Alrededor de un 12 % del alto. En las pantallas de más de 1920 crece para llenar el ancho.
 - La última tesela, abajo a la derecha, es siempre lisa: ahí va el botón de parar.
 - Estos tamaños son solo para estas pantallas. En ninguna otra.
@@ -51,10 +51,16 @@ Entrar, sesión cerrada o sin usar, entrada fallida, falta el segundo paso, cuen
 
 | | Escritorio (768 px o más y ratón) | Con el dedo, a cualquier ancho |
 |---|---|---|
-| Botón, campo y filtro | 36 | 48 |
-| Opción de una lista que se abre y acción dentro de una fila o de un aviso | 28 | 48 |
-| Respuesta de una decisión | 36 | 60 |
+| Botón, filtro y opción para elegir | 32 | 40, y se pulsa en 48 |
+| Acción dentro de una fila o de un aviso | 28 | 40, y se pulsa en 48 |
+| Campo | 32 | 48 |
+| Opción de una lista que se abre | 28 | 48 |
+| Respuesta de una decisión | 32 | 48 |
+| Acción de una pantalla de entrada | 40 | 48 |
+| Cabecera de tabla | 36 | 48 |
 | Fila de tabla | 44 | 56 |
+
+**Botones sin aire de más (S426).** El relleno a cada lado del texto sale de los tokens `relleno`: 14 con el dedo y 10 con ratón en el botón normal; 10 y 6 dentro de un aviso; 16 y 12 en una decisión. Con el dedo, la zona que se pulsa sobresale 4 por cada lado (`pressArea`), así que entre dos botones quedan al menos 8.
 
 La letra baja desde 768 px: título 22, texto 14, ayudas 13 y estados 12. Por debajo, el móvil conserva sus tamaños. Lo que se escribe con el dedo no baja de 16.
 

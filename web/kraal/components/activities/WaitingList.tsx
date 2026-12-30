@@ -40,7 +40,7 @@ export function WaitingList({ activity: { signUp, timeZone }, signups: { signups
                 </span>
               </span>
               {isChosen && canOffer && status === "waiting" && free > 0 && (
-                <Button variant="ghost" size="sm" className="-mr-4 compact:-mr-2" aria-label={t("activities.offer.to", { name })} onClick={() => onOffer(signup)}>
+                <Button variant="ghost" size="sm" className="-mr-button-sm-x" aria-label={t("activities.offer.to", { name })} onClick={() => onOffer(signup)}>
                   {t("activities.offer")}
                 </Button>
               )}

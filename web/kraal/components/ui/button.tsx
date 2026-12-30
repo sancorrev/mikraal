@@ -2,9 +2,13 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
+import { pressArea } from "./press-area";
 
 const buttonVariants = cva(
-  "inline-flex max-w-full items-center justify-center gap-2 rounded-control border border-transparent text-center transition-state aria-disabled:cursor-default aria-disabled:border-transparent aria-disabled:bg-muted-strong aria-disabled:text-ink-soft [&_svg]:shrink-0",
+  [
+    pressArea,
+    "inline-flex max-w-full items-center justify-center gap-2 rounded-control border border-transparent text-center transition-state aria-disabled:cursor-default aria-disabled:border-transparent aria-disabled:bg-muted-strong aria-disabled:text-ink-soft [&_svg]:shrink-0",
+  ],
   {
     variants: {
       variant: {
@@ -16,15 +20,15 @@ const buttonVariants = cva(
         ghost: "text-ink hover:bg-muted aria-disabled:bg-transparent",
       },
       size: {
-        md: "min-h-control px-5 py-3 text-strong compact:px-3 compact:py-1",
+        md: "min-h-button px-button-x py-1 text-strong",
         /** Inside a row, a notice or the bar of a selection. */
-        sm: "min-h-control-sm px-4 py-2 text-small-strong compact:px-2 compact:py-1",
+        sm: "min-h-button px-button-sm-x py-1 text-small-strong compact:min-h-control-sm",
         /** The answers of a decision or a dialog. */
-        lg: "min-h-main px-6 py-4 text-action compact:px-4 compact:py-1",
+        lg: "min-h-main px-main-x py-2 text-action compact:py-1",
         /** The action of a door, as large as its headline asks for. */
-        door: "min-h-door px-6 py-3 text-lead-strong",
-        icon: "size-control shrink-0 p-0",
-        "icon-sm": "size-control-sm shrink-0 p-0",
+        door: "min-h-door px-door-x py-2 text-lead-strong",
+        icon: "size-button shrink-0 p-0",
+        "icon-sm": "size-button shrink-0 p-0 compact:size-control-sm",
       },
     },
     defaultVariants: { variant: "quiet", size: "md" },

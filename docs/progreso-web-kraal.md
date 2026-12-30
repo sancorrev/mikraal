@@ -270,7 +270,6 @@ Más, en [decisiones-abiertas.md](decisiones-abiertas.md), S200 a S206.
 
 Vistos el 30 de diciembre de 2026 al recorrer la web entera en un prototipo:
 
-- En el móvil, «Pedir que revisen sus datos» no cabe junto al menú, en Censo y en Revisión de datos: baja de línea y deja un hueco.
 - En los ajustes, «El navegador no ha dejado copiarlo» sale en verde y con la marca de hecho, aunque es un fallo.
 - En la lista de espera, el inicio cuenta desde que se puso en espera y la lista enseña cuándo se envió: parecen contradecirse.
 - En los datos de mentira, una revisión y una invitación llevan fechas de 2099.

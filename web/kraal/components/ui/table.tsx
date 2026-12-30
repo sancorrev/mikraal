@@ -45,7 +45,7 @@ export function TableHead({ className, ...props }: ComponentProps<"th">) {
       data-slot="table-head"
       role="columnheader"
       scope="col"
-      className={cn("h-control px-3 py-1 align-middle text-label text-ink-soft", className)}
+      className={cn("h-head px-3 py-1 align-middle text-label text-ink-soft", className)}
       {...props}
     />
   );

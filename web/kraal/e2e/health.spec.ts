@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { areaPicker, enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, goToArea, HEALTH_WORDS, open, openAreas, recordRequests, simulate, waiting, watchForLeaks } from "./helpers";
+import { areaPicker, enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, goToArea, HEALTH_WORDS, open, openAreas, recordRequests, simulate, tooSmallForAFinger, waiting, watchForLeaks } from "./helpers";
 
 // Package 07, from the side of the kraal. Each opening is written down by the server: here they are counted.
 
@@ -280,10 +280,7 @@ test("the comparison with the text at 200 %, on a phone, and everything in it me
   await review(page, "Lucía Herrero");
   await page.getByRole("button", { name: "Ajustar y aprobar" }).click();
   await page.getByRole("button", { name: "Corregir: Medicación" }).click();
-  const small = await page.locator("[role=dialog] button").evaluateAll((all) =>
-    all.map((el) => ({ name: el.textContent, box: el.getBoundingClientRect() })).filter(({ box }) => box.height < 48 || box.width < 48).map(({ name }) => name),
-  );
-  expect(small).toEqual([]);
+  expect(await tooSmallForAFinger(page.locator("[role=dialog] button"))).toEqual([]);
   await page.keyboard.press("Escape");
   await enlargeText(page);
   await expectNoSidewaysScroll(page);

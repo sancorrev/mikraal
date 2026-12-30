@@ -7,7 +7,7 @@ const app: { color: Record<string, string> } = JSON.parse(read("../../../docs/di
 const kraal: {
   propio: Record<string, { valor: string }>;
   color: Record<string, { claro: string; oscuro: string }>;
-  alto: Record<"control" | "control-sm" | "main" | "row", { tactil: number; escritorio: number }>;
+  alto: Record<"button" | "control" | "control-sm" | "main" | "row", { tactil: number; escritorio: number }>;
 } = JSON.parse(read("../../../docs/diseno/tokens-kraal.json"));
 const theme = read("../src/generated/kraal-theme.css");
 const css = read("../src/generated/kraal-tokens.css");
@@ -30,6 +30,10 @@ describe("tokens of the kraal web", () => {
       expect(kraal.alto[name].tactil, name).toBeGreaterThanOrEqual(48);
       expect(kraal.alto[name].escritorio, name).toBeGreaterThanOrEqual(24);
     }
+  });
+  it("draw a button smaller than what a finger presses, by what its area adds: 4 px on each side", () => {
+    expect(kraal.alto.button.tactil + 2 * 4).toBeGreaterThanOrEqual(48);
+    expect(kraal.alto.button.escritorio).toBeGreaterThanOrEqual(24);
   });
   it("round every corner of a control alike", () => expect(theme).not.toContain("@utility corner"));
   it("leave Tailwind's own palette out of reach", () => expect(theme).toContain("--*: initial;"));

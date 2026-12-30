@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { activityId } from "../lib/fake/activities";
 import { DAY_COOKIE } from "../lib/fake/clock";
 import { PERSONA_COOKIE, SCENARIO_COOKIE, type PersonaId, type Scenario } from "../lib/fake/simulation";
@@ -176,3 +176,19 @@ export function watchForLeaks(page: Page, words: RegExp) {
     return [...said, ...Object.entries(kept).map(([where, what]) => `${where}: ${what}`)].filter((one) => words.test(one));
   };
 }
+
+/** The names of what a finger presses in less than 48 px. A control may grow without it showing: over its row, or some px around it. */
+export const tooSmallForAFinger = (controls: Locator) =>
+  controls.evaluateAll((all) =>
+    all
+      .map((el) => {
+        const name = el.getAttribute("aria-label") ?? el.textContent;
+        const over = getComputedStyle(el, "::after").position === "absolute" ? (el as HTMLElement).offsetParent! : el;
+        const { width, height } = over.getBoundingClientRect();
+        const around = getComputedStyle(el, "::before");
+        if (around.position !== "absolute" || around.display === "none") return { name, width, height };
+        return { name, width: Math.max(width, parseFloat(around.width)), height: Math.max(height, parseFloat(around.height)) };
+      })
+      .filter(({ width, height }) => height > 0 && (height < 48 || width < 48))
+      .map(({ name }) => name),
+  );

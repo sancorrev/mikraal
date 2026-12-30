@@ -40,7 +40,7 @@ export function FileViewer({ name, content, onClose }: FileViewerProps) {
   const isReadable = !hasFailed && (isPicture || content.type === "application/pdf");
   return (
     <section ref={region} tabIndex={-1} aria-labelledby={id} className="flex min-w-0 flex-col rounded-card border border-line-strong">
-      <div className="flex flex-wrap items-center gap-1 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2 compact:gap-1">
         <h4 id={id} className="mr-auto min-w-0 text-strong wrap-anywhere">
           {name}
         </h4>

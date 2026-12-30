@@ -42,13 +42,23 @@
   },
   "alto": {
     "nota": "`tactil` vale para el dedo y para el movil; `escritorio`, desde 768 con un puntero preciso.",
-    "control": { "tactil": 48, "escritorio": 36, "uso": "Botones y campos." },
-    "control-sm": { "tactil": 48, "escritorio": 28, "uso": "Filtros y acciones dentro de una fila o de un aviso." },
-    "main": { "tactil": 60, "escritorio": 36, "uso": "Respuestas de una decision." },
+    "button": { "tactil": 40, "escritorio": 32, "uso": "Botones, filtros y opciones para elegir. Con el dedo se ven de 40 y se pulsan en 48 (S426)." },
+    "control": { "tactil": 48, "escritorio": 32, "uso": "Campos y opciones de una lista." },
+    "control-sm": { "tactil": 48, "escritorio": 28, "uso": "Opciones de una lista que se abre y, con raton, acciones dentro de una fila o de un aviso." },
+    "head": { "tactil": 48, "escritorio": 36, "uso": "Cabecera de una tabla." },
+    "main": { "tactil": 48, "escritorio": 32, "uso": "Respuestas de una decision." },
     "bar": { "tactil": 64, "escritorio": 56, "uso": "Barra de arriba y cabecera del menu, a la misma altura." },
     "row": { "tactil": 56, "escritorio": 44, "uso": "Fila de una tabla." },
-    "door": { "tactil": 60, "escritorio": 48, "uso": "La accion de una pantalla de entrada, a la medida de su titular (S416)." },
+    "door": { "tactil": 48, "escritorio": 40, "uso": "La accion de una pantalla de entrada, a la medida de su titular (S416)." },
     "band": { "tactil": 72, "escritorio": 96, "uso": "La franja de mosaico al pie de una pantalla de entrada: el lado de una tesela (S416)." }
+  },
+  "relleno": {
+    "nota": "A cada lado del texto de un boton (S426).",
+    "button-x": { "tactil": 14, "escritorio": 10, "uso": "Boton normal." },
+    "button-sm-x": { "tactil": 10, "escritorio": 6, "uso": "Accion dentro de una fila o de un aviso." },
+    "filter-x": { "tactil": 10, "escritorio": 10, "uso": "Filtros y opciones para elegir." },
+    "main-x": { "tactil": 16, "escritorio": 12, "uso": "Respuestas de una decision." },
+    "door-x": { "tactil": 18, "escritorio": 16, "uso": "La accion de una pantalla de entrada." }
   },
   "tamano": {
     "avatar": { "tactil": 40, "escritorio": 28, "uso": "Iniciales de una persona." }

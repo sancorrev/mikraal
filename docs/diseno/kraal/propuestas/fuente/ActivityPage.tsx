@@ -163,8 +163,8 @@ function Summary({ activity, canEdit, onPlaces }: { activity: Activity; canEdit:
         ]} />
         {canEdit && (
           <div className="-mx-4 -mb-4 flex divide-x divide-line border-t border-line *:flex-1 *:rounded-none">
-            <Button asChild variant="ghost" size="sm" className="min-h-control"><Link href={`/actividades/${activity.id}/editar`}>Editar</Link></Button>
-            {terms && <Button variant="ghost" size="sm" className="min-h-control" onClick={onPlaces}>Cambiar plazas</Button>}
+            <Button asChild variant="ghost" size="sm" className="compact:min-h-button"><Link href={`/actividades/${activity.id}/editar`}>Editar</Link></Button>
+            {terms && <Button variant="ghost" size="sm" className="compact:min-h-button" onClick={onPlaces}>Cambiar plazas</Button>}
           </div>
         )}
       </Section>
@@ -186,7 +186,7 @@ function WaitingList({ activity, canManage, onOffer }: { activity: Activity; can
           <li key={signup.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0 compact:py-2">
             <Avatar name={signup.name} />
             <span className="min-w-0 flex-1"><span className="block text-strong">{signup.name}</span><span className="block text-small text-ink-soft">{signup.status === "offered" ? "Ofrecida hasta el sáb 7 nov" : `Desde el ${dayNumber(signup.on)} ${monthName(signup.on)}`}</span></span>
-            {isTheirs && canManage && signup.status === "waiting" && free > 0 && <Button variant="ghost" size="sm" className="-mr-4 compact:-mr-2" onClick={() => onOffer(signup)} aria-label={`Ofrecer plaza a ${signup.name}`}>Ofrecer plaza</Button>}
+            {isTheirs && canManage && signup.status === "waiting" && free > 0 && <Button variant="ghost" size="sm" className="-mr-button-sm-x" onClick={() => onOffer(signup)} aria-label={`Ofrecer plaza a ${signup.name}`}>Ofrecer plaza</Button>}
           </li>
         ))}
       </ul>

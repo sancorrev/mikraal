@@ -16,7 +16,7 @@ interface CheckboxRowProps {
 export function CheckboxRow({ label, isChecked, onChange, isInvalid, describedBy, inputRef }: CheckboxRowProps) {
   const id = useId();
   return (
-    <div className="-ml-3 flex items-start compact:-ml-[10px]">
+    <div className="-ml-3 flex items-start compact:-ml-2">
       <Checkbox
         ref={inputRef}
         id={id}

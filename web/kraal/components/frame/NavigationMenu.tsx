@@ -15,7 +15,7 @@ export function NavigationMenu({ className }: { className?: string }) {
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetTrigger asChild>
-        <Button className={cn("min-w-control px-3", className)}>
+        <Button className={cn("min-w-button max-tablet:px-1", className)}>
           <Menu aria-hidden="true" strokeWidth={1.75} className="size-icon-md" />
           {/* On a phone, only the icon: there the bell and the main action also have to fit. */}
           <span className="sr-only tablet:not-sr-only">{t("nav.menu")}</span>

@@ -2,6 +2,7 @@
 
 import { cva } from "class-variance-authority";
 import type { Option } from "@/lib/choices";
+import { pressArea } from "./ui/press-area";
 
 interface AnswerChipsProps<Id extends string> {
   /** What is being answered: «¿Se firma?». */
@@ -11,7 +12,7 @@ interface AnswerChipsProps<Id extends string> {
   onChange: (id: Id) => void;
 }
 
-const answer = cva("inline-flex min-h-control min-w-control items-center justify-center rounded-control border px-4 py-2 text-small-strong transition-state compact:px-3 compact:py-1", {
+const answer = cva([pressArea, "inline-flex min-h-button min-w-button items-center justify-center rounded-control border px-filter-x py-1 text-small-strong transition-state"], {
   variants: {
     isChosen: { true: "border-brand-ink bg-brand-soft text-ink", false: "border-line-strong bg-surface text-ink-soft hover:bg-muted hover:text-ink" },
   },

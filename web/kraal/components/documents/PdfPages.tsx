@@ -42,7 +42,7 @@ export function PdfPages({ name, content, zoom, onFail }: PagesProps) {
     <div ref={place} className="flex min-w-0 flex-col">
       {!pdf && <div className="p-3"><LoadingState rows={1} /></div>}
       {pdf && pdf.pages > 1 && (
-        <div className="flex flex-wrap items-center gap-1 px-3 pb-2">
+        <div className="flex flex-wrap items-center gap-2 px-3 pb-2 compact:gap-1">
           <Button variant="ghost" size="icon" aria-label={t("viewer.previous")} aria-disabled={page === 1} onClick={() => setPage((n) => Math.max(1, n - 1))}>
             <ChevronLeft aria-hidden="true" strokeWidth={1.75} className="size-icon-md" />
           </Button>

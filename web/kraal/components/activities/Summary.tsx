@@ -42,11 +42,11 @@ export function Summary({ activity, today, canChange, onPlaces }: SummaryProps) 
         />
         {canChange && (
           <div className="-mx-4 -mb-4 flex divide-x divide-line border-t border-line *:flex-1 *:rounded-none">
-            <Button asChild variant="ghost" size="sm" className="min-h-control">
+            <Button asChild variant="ghost" size="sm" className="compact:min-h-button">
               <Link href={editActivityHref(id)}>{t("activities.edit")}</Link>
             </Button>
             {signUp && (
-              <Button variant="ghost" size="sm" className="min-h-control" onClick={onPlaces}>
+              <Button variant="ghost" size="sm" className="compact:min-h-button" onClick={onPlaces}>
                 {t("activities.places.change")}
               </Button>
             )}

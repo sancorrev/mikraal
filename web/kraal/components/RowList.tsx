@@ -41,7 +41,7 @@ export function RowList<Row>({ label, rows, rowId, rowName, rowHref, inBrief, se
       ) : (
         <div data-slot="row-list" className="mb-(--dock) rounded-card border border-line bg-surface shadow-panel">
           {(footer || selection) && (
-            <div className="flex min-h-control flex-wrap items-center justify-between border-b border-line pr-1">
+            <div className="box-content flex min-h-control flex-wrap items-center justify-between border-b border-line pr-1">
               {selection && isChoosing ? <SelectAll ids={ids} selection={selection} /> : <p className="py-2 pl-4 text-small text-ink-soft">{footer}</p>}
               {selection && (
                 <Button ref={mode} variant="ghost" size="sm" onClick={() => setMode(!isChoosing)} className="px-3">

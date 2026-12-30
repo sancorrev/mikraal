@@ -51,7 +51,7 @@ export function SelectionDock({ choosing, done }: SelectionDockProps) {
         )}
       </div>
       {choosing && (
-        <div role="group" aria-label={t("table.bulk")} className="flex animate-appear flex-wrap items-center gap-1 border-t border-line bg-surface py-2 pr-4 pl-2 shadow-float">
+        <div role="group" aria-label={t("table.bulk")} className="flex animate-appear flex-wrap items-center gap-2 border-t border-line bg-surface py-2 pr-4 pl-2 shadow-float">
           <Button
             variant="ghost"
             size="icon"

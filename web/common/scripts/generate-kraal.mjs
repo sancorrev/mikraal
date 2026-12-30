@@ -72,6 +72,7 @@ const widths = {
 const heightLines = (mode) => [
   // A minimum, in px: with bigger text the control grows because of its text.
   ...rolesOf(kraal.alto).map(([name, token]) => `--height-${name}: ${token[mode]}px;`),
+  ...rolesOf(kraal.relleno).map(([name, token]) => `--padding-${name}: ${token[mode]}px;`),
   // This one has a fixed size, so it follows the text for the initials to stay inside.
   ...rolesOf(kraal.tamano).map(([name, token]) => `--size-${name}: ${rem(token[mode])};`),
 ];
@@ -95,7 +96,7 @@ writeFileSync(
 
 // ---- Tailwind theme: its own palette, scale and breakpoints are removed, so only tokens can be used ----
 // The names that are not steps of the scale: tailwind-merge does not know they are measures.
-const measures = [...icons.map((t) => t.name), ...Object.keys(widths), ...rolesOf(kraal.alto).map(([name]) => name), ...rolesOf(kraal.tamano).map(([name]) => name)];
+const measures = [...icons.map((t) => t.name), ...Object.keys(widths), ...[kraal.alto, kraal.relleno].flatMap((group) => rolesOf(group).map(([name]) => name)), ...rolesOf(kraal.tamano).map(([name]) => name)];
 const theme = [
   "--*: initial;",
   // Not a step of the scale, but `inset-0`, `min-w-0` and the like need it.
@@ -106,6 +107,7 @@ const theme = [
   ...icons.map((t) => `--spacing-${t.name}: var(--${t.name});`),
   ...Object.keys(widths).map((name) => `--spacing-${name}: var(--${name});`),
   ...rolesOf(kraal.alto).map(([name]) => `--spacing-${name}: var(--height-${name});`),
+  ...rolesOf(kraal.relleno).map(([name]) => `--spacing-${name}: var(--padding-${name});`),
   ...rolesOf(kraal.tamano).map(([name]) => `--spacing-${name}: var(--size-${name});`),
   ...rolesOf(kraal.radio).map(([name]) => `--radius-${name}: var(--radius-${name});`),
   "--radius-full: 9999px;",
@@ -145,7 +147,7 @@ writeFileSync(
     `export const kraalColors = ${JSON.stringify(colours, null, 2)} as const;\n\n` +
     `export type KraalColor = keyof typeof kraalColors;\n\n` +
     `export const kraalTextStyles = ${JSON.stringify(texts.map(([name]) => name))} as const;\n\n` +
-    `/** Heights, widths and icons: what goes after \`h-\`, \`size-\` or \`w-\` besides the steps of the scale. */\n` +
+    `/** Heights, widths, paddings and icons: what goes after \`h-\`, \`size-\`, \`w-\` or \`px-\` besides the steps of the scale. */\n` +
     `export const kraalMeasures = ${JSON.stringify(measures)} as const;\n`,
 );
 

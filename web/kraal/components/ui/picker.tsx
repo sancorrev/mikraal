@@ -5,10 +5,11 @@ import { Check, ChevronDown } from "lucide-react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
+import { pressArea } from "./press-area";
 
 /** What changes which part of a list is in view. It stays quiet until it leaves something out. */
 export const pickerLook = cva(
-  "inline-flex min-h-control max-w-full items-center gap-2 rounded-control border px-3 py-2 text-left text-small text-ink transition-state hover:bg-muted compact:py-1 [&_svg]:shrink-0",
+  [pressArea, "inline-flex min-h-button max-w-full items-center gap-2 rounded-control border px-filter-x py-1 text-left text-small text-ink transition-state hover:bg-muted [&_svg]:shrink-0"],
   { variants: { isNarrowing: { true: "border-control bg-muted", false: "border-line-strong bg-surface" } }, defaultVariants: { isNarrowing: false } },
 );
 

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, open, SCREEN_NAMES, type ScreenName } from "./helpers";
+import { enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, open, SCREEN_NAMES, tooSmallForAFinger, type ScreenName } from "./helpers";
 
 const SIZES = {
   360: { width: 360, height: 800 },
@@ -103,20 +103,12 @@ test("at 1200 the whole table is in view, with no need to scroll it", async ({ p
   expect(await region.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-test("everything that can be pressed measures 48 px or more, as in the app", async ({ browser }) => {
+test("everything that can be pressed takes 48 px or more of a finger, as in the app", async ({ browser }) => {
   const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: SIZES[360] });
   const page = await context.newPage();
   for (const name of ["inicio", "censo", "solicitudes", "inscripciones", "lista-de-espera", "documentos", "salud", "datos", "educandos", "tutores", "vinculos", "ajustes", "revisiones", "pedir-revision", "revision", "tipos", "tipo", "tipo-nuevo", "tipo-editar", "texto", "version", "actividades", "actividad", "actividad-espera", "actividad-nueva", "actividad-editar"] as const) {
     await open(page, name);
-    const small = await page.locator("button, main a, nav a[href]").evaluateAll((all) =>
-      all
-        // Some grow over the whole row, or over their text: that is what is pressed.
-        .map((el) => ({ el, area: getComputedStyle(el, "::after").position === "absolute" ? (el as HTMLElement).offsetParent! : el }))
-        .map(({ el, area }) => ({ name: el.getAttribute("aria-label") ?? el.textContent, box: area.getBoundingClientRect() }))
-        .filter(({ box }) => box.height > 0 && (box.height < 48 || box.width < 48))
-        .map(({ name }) => name),
-    );
-    expect(small).toEqual([]);
+    expect(await tooSmallForAFinger(page.locator("button, main a, nav a[href]")), name).toEqual([]);
   }
   await context.close();
 });
