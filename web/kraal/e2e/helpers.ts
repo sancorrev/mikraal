@@ -15,6 +15,7 @@ interface Screen {
 /** The invented documents: one delivered, one with two published texts, and one to be signed without any. */
 export const TYPES = {
   healthCard: "0193f1a0-0000-7000-8000-0000000d0080",
+  identity: "0193f1a0-0000-7000-8000-0000000d0081",
   imageRights: "0193f1a0-0000-7000-8000-0000000d0082",
   groupRules: "0193f1a0-0000-7000-8000-0000000d0083",
 };
@@ -43,7 +44,7 @@ const ALL_SCREENS = {
   "tipo-editar": { path: `/documentos/${TYPES.healthCard}/editar`, ready: "Cuánto vale" },
   texto: { path: `/documentos/${TYPES.imageRights}/texto`, ready: "Cómo lo lee la familia" },
   version: { path: `/documentos/${TYPES.imageRights}/versiones/1`, ready: "Cómo lo lee la familia" },
-  censo: { path: `${SAMPLES}/censo`, ready: "8 educandos" },
+  censo: { path: `${SAMPLES}/censo`, ready: "Mario Herrero" },
   solicitudes: { path: `${SAMPLES}/solicitudes`, ready: "Carmen Vega" },
   familias: { path: `${SAMPLES}/familias`, ready: "Aún no hay familias" },
   documento: { path: `${SAMPLES}/documentos`, ready: "Aún no hay versiones" },
@@ -63,6 +64,8 @@ export async function open(page: Page, name: ScreenName) {
   await page.goto(path);
   if (name !== "galeria") await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   for (const text of [ready].flat()) await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
+  // Its rows do not wait for the server: on a phone, the table that came with the page is a list once it is alive.
+  if (name === "galeria" && page.viewportSize()!.width < 768) await expect(page.locator('[data-slot="selection-dock"]')).toBeVisible();
   // The bell is the last to know.
   if (name !== "galeria") await expect(page.getByRole("button", { name: /^Pendiente de tu decisión:/ })).toBeVisible();
 }
@@ -73,6 +76,18 @@ export async function simulate(page: Page, { persona, scenario }: { persona?: Pe
     ...(persona ? [cookie(PERSONA_COOKIE, persona)] : []),
     ...(scenario ? [cookie(SCENARIO_COOKIE, scenario)] : []),
   ]);
+}
+
+/** On a phone there is a moment for choosing; in the table the boxes are always there. */
+export async function startChoosing(page: Page) {
+  const start = page.getByRole("button", { name: "Seleccionar", exact: true });
+  if (await start.isVisible()) await start.click();
+}
+
+/** Then the lines open again. */
+export async function stopChoosing(page: Page) {
+  const stop = page.getByRole("button", { name: "Dejar de seleccionar" });
+  if (await stop.isVisible()) await stop.click();
 }
 
 /** Text at 200 %, as the browser's font size does it. */

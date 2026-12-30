@@ -1,18 +1,22 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, open, recordRequests, simulate, TYPES, watchForLeaks } from "./helpers";
+import { enlargeText, expectNoAxeProblems, expectNoSidewaysScroll, open, recordRequests, simulate, startChoosing, stopChoosing, TYPES, watchForLeaks } from "./helpers";
 
 // Packages 05 and 06, from the roster: what is pending, asking for a document and what each family signed.
 
 const rows = (page: Page) => page.getByRole("table", { name: "Educandos" }).locator("tbody").getByRole("row");
 const dialog = (page: Page) => page.getByRole("dialog");
-const select = (page: Page, name: string) => page.getByRole("checkbox", { name: new RegExp(`${name}`) }).click();
+async function select(page: Page, name: string) {
+  await startChoosing(page);
+  await page.getByRole("checkbox", { name: new RegExp(name) }).click();
+}
 const askButton = (page: Page) => page.getByRole("group", { name: "Acciones para la selección" }).getByRole("button", { name: "Pedir documento" });
 const block = (page: Page) => page.getByRole("region", { name: "Documentación de la ronda" });
 const document = (page: Page, name: string) => block(page).getByRole("listitem").filter({ hasText: name });
 
 async function record(page: Page, name: string) {
-  await page.getByRole("link", { name: `Abrir ${name}` }).click();
+  await stopChoosing(page);
+  await page.getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(block(page)).toBeVisible();
 }
@@ -29,7 +33,7 @@ test("asking several families: to how many, before sending it; once; and they ha
   await open(page, "educandos");
   for (const name of ["Lucía", "Sofía", "Vega"]) await select(page, name);
   await askButton(page).click();
-  await dialog(page).getByLabel("Documento").selectOption("Documento de identidad");
+  await dialog(page).getByLabel("Documento").selectOption("Documento de identidad (falta a 3)");
   await expect(dialog(page)).toContainText("Llegará a 3 familias, por 3 educandos.");
   await expect(dialog(page)).toContainText("En 1 familia aún no hay nadie con cuenta");
   await expectNoAxeProblems(page);
@@ -43,16 +47,59 @@ test("asking several families: to how many, before sending it; once; and they ha
   await expect(document(page, "Documento de identidad")).toContainText(/Pedido por el grupo.*Falta/);
 });
 
+test("whoever has it already is not asked again: it is said before sending, and nothing is sent to them", async ({ page }) => {
+  const sent: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/document-requests")) sent.push(request.postData() ?? "");
+  });
+  await open(page, "educandos");
+  // Lucía's health card is under review, and so is Iker's identity document: each one needs what the other has.
+  for (const name of ["Lucía", "Iker"]) await select(page, name);
+  await askButton(page).click();
+  const type = dialog(page).getByLabel("Documento");
+  await expect(type.locator("option")).toHaveText([
+    "Derechos de imagen (falta a 1)",
+    "Documento de identidad (falta a 1)",
+    "Tarjeta sanitaria (falta a 1)",
+  ]);
+  await expect(dialog(page)).toContainText("Lucía Herrero ya lo ha firmado: no se le pide.");
+  await type.selectOption("Documento de identidad (falta a 1)");
+  await expect(dialog(page)).toContainText("Iker Prieto ya lo ha entregado: no se le pide.");
+  await type.selectOption("Tarjeta sanitaria (falta a 1)");
+  await expect(dialog(page)).toContainText("Llegará a 1 familia, por 1 educando.");
+  await expect(dialog(page)).toContainText("Lucía Herrero ya lo ha entregado: no se le pide.");
+  await expectNoAxeProblems(page);
+  await dialog(page).getByRole("button", { name: "Pedir a las familias" }).click();
+  await expect(page.getByText("Documento pedido.")).toBeVisible();
+  expect(sent.map((body) => JSON.parse(body).memberIds)).toEqual([["0193f1a0-0000-7000-8000-0000000d0061"]]);
+});
+
+test("if they have just delivered it, nobody is asked and it is said", async ({ page }) => {
+  await open(page, "educandos");
+  await select(page, "Iker");
+  await askButton(page).click();
+  await page.route("**/document-requests", (route) => {
+    const { id, documentTypeId, memberIds } = route.request().postDataJSON();
+    return route.fulfill({ json: { id, documentTypeId, memberIds: [], settledMemberIds: memberIds, requestedAt: "2026-11-01T10:00:00Z" } });
+  });
+  await dialog(page).getByRole("button", { name: "Pedir a las familias" }).click();
+  await expect(dialog(page)).toContainText("No se ha pedido a nadie: acaban de entregarlo.");
+  await dialog(page).getByRole("button", { name: "Seguir" }).click();
+  await expect(page.getByText("Documento pedido.")).toHaveCount(0);
+});
+
 test("only what can be asked of all of them: if there is nothing, it says why and sends nothing", async ({ page }) => {
   const count = recordRequests(page);
   await simulate(page, { persona: "secretary" });
   await open(page, "educandos");
   await select(page, "Lucía");
   await askButton(page).click();
-  await expect(dialog(page).getByLabel("Documento").locator("option")).toHaveText(["Derechos de imagen", "Documento de identidad"]);
+  await expect(dialog(page).getByLabel("Documento").locator("option")).toHaveText(["Derechos de imagen (ya firmado)", "Documento de identidad"]);
+  await expect(dialog(page).getByLabel("Documento")).toHaveValue(TYPES.identity);
+  await expect(dialog(page).getByRole("option", { name: /ya firmado/ })).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(askButton(page)).toBeFocused();
-  expect(count(/POST /)).toBe(0);
+  expect(count(/POST .*document-requests$/)).toBe(0);
 });
 
 test("if one of them can no longer be asked, nobody is, and it is said", async ({ page }) => {
@@ -69,7 +116,7 @@ test("if one of them can no longer be asked, nobody is, and it is said", async (
 
 test("somebody archived the document meanwhile: nobody is asked, and it is said", async ({ page }) => {
   await open(page, "educandos");
-  await select(page, "Lucía");
+  await select(page, "Iker");
   await askButton(page).click();
   await dialog(page).getByLabel("Documento").selectOption("Derechos de imagen");
   await page.evaluate(
@@ -160,7 +207,7 @@ for (const scheme of ["light", "dark"] as const) {
       await open(page, "educandos");
       for (const name of ["Lucía", "Vega"]) await select(page, name);
       await askButton(page).click();
-      await expect(dialog(page)).toContainText("Llegará a 2 familias");
+      await expect(dialog(page)).toContainText("Lucía Herrero ya lo ha firmado: no se le pide.");
       await expectNoAxeProblems(page);
       await expect(page).toHaveScreenshot(`pedir-documento-${size}-${theme}.png`);
       await page.keyboard.press("Escape");

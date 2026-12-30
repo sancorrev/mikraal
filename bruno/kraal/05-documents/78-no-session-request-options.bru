@@ -1,0 +1,34 @@
+meta {
+  name: What can be asked without a session, unauthenticated
+  type: http
+  seq: 78
+}
+
+post {
+  url: {{url}}/v1/kraal/document-requests/options
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "memberIds": [
+      "{{id_sofia}}"
+    ]
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq unauthenticated
+}
+
+tests {
+  test("it is a problem+json", function () {
+    expect(res.getHeader("content-type")).to.contain("application/problem+json");
+  });
+}
+
+docs {
+  Package 05.
+}

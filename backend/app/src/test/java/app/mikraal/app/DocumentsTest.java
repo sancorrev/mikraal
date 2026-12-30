@@ -31,10 +31,12 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -771,6 +773,113 @@ class DocumentsTest extends IntegrationTest {
     }
 
     @Test
+    void asking_several_reaches_only_whoever_still_needs_the_document() throws Exception {
+        Family delivered = family(ALL_RIGHTS);
+        Family missing = family(ALL_RIGHTS);
+        String irene = session("irene", BREZO);
+        String pablo = session("pablo", BREZO);
+        String both = members(delivered.member(), missing.member());
+        assertThat(option(irene, both, HEALTH)).isEqualTo(new Option(Set.of(delivered.member(), missing.member()), Set.of()));
+
+        // In review it is the group's turn: that family is not asked again.
+        UUID card = deliverHealthCard(delivered);
+        assertThat(option(irene, both, HEALTH)).isEqualTo(new Option(Set.of(missing.member()), Set.of(delivered.member())));
+        UUID id = Ids.newId();
+        for (int i = 0; i < 2; i++) {
+            HttpResponse<String> asked = askFor(irene, id, HEALTH, both);
+            assertThat(asked.statusCode()).as(asked.body()).isEqualTo(200);
+            assertThat(values(read(asked).path("memberIds"))).containsExactly(missing.member().toString());
+            assertThat(values(read(asked).path("settledMemberIds"))).containsExactly(delivered.member().toString());
+        }
+        assertThat(events(BREZO, id.toString())).contains(missing.member().toString()).doesNotContain(delivered.member().toString());
+        assertThat(document(familyDocs(missing), HEALTH).path("requested").asBoolean()).isTrue();
+        assertThat(document(familyDocs(delivered), HEALTH).path("requested").asBoolean()).isFalse();
+
+        // Up to date neither, and with nobody left to ask nothing is saved.
+        assertThat(submit("POST", "/v1/kraal/change-requests/" + card + "/approve", irene, null).statusCode()).isEqualTo(200);
+        UUID nobody = Ids.newId();
+        HttpResponse<String> none = askFor(irene, nobody, HEALTH, members(delivered.member()));
+        assertThat(none.statusCode()).as(none.body()).isEqualTo(200);
+        assertThat(read(none).path("memberIds").size()).isZero();
+        assertThat(values(read(none).path("settledMemberIds"))).containsExactly(delivered.member().toString());
+        assertThat(asOwner(BREZO, "select count(*) from groups.document_request where id = '" + nobody + "'")).isEqualTo("0");
+        assertThat(events(BREZO, nobody.toString())).isEmpty();
+
+        // Rejected, or about to expire: it is needed again.
+        UUID again = deliverHealthCard(missing);
+        assertThat(option(irene, both, HEALTH).needed()).isEmpty();
+        assertThat(submit("POST", "/v1/kraal/change-requests/" + again + "/reject", irene, "{\"familyMessage\":\"No se lee\"}")
+                .statusCode()).isEqualTo(200);
+        assertThat(option(irene, both, HEALTH).needed()).containsExactly(missing.member());
+        ((AdjustableClock) clock).set(clock.instant().plus(Duration.ofDays(350)));
+        assertThat(option(session("irene", BREZO), both, HEALTH).needed()).containsExactlyInAnyOrder(delivered.member(), missing.member());
+        ((AdjustableClock) clock).reset();
+
+        // Optional documents too, which nobody has yet; a signed text is settled.
+        assertThat(option(pablo, both, IDENTITY).needed()).hasSize(2);
+        signConsents(delivered);
+        String marta = session("marta", BREZO);
+        assertThat(option(marta, both, RULES)).isEqualTo(new Option(Set.of(missing.member()), Set.of(delivered.member())));
+    }
+
+    @Test
+    void what_can_be_asked_depends_on_the_position_and_on_who_is_named() throws Exception {
+        Family f = family(ALL_RIGHTS);
+        String one = members(f.member());
+        String url = "/v1/kraal/document-requests/options";
+        String body = "{\"memberIds\":" + one + "}";
+        // Each one, what they review: Irene the health card, Pablo the identity document. A scouter, nothing.
+        assertThat(options(session("irene", BREZO), one)).contains(HEALTH.toString()).doesNotContain(IDENTITY.toString());
+        assertThat(options(session("pablo", BREZO), one)).contains(IDENTITY.toString()).doesNotContain(HEALTH.toString());
+        assertThat(options(session("raul", BREZO), one)).isEmpty();
+        problem(submit("POST", url, session("elena", BREZO), body), 404, "not-found");
+        problem(submit("POST", url, null, body), 401, "unauthenticated");
+        problem(submit("POST", url, Tokens.of(SeedData.subject("ana"), sid()), body), 403, "second-factor-required");
+        // Leak: with somebody of another group in the list, nothing.
+        String tomas = session("tomas", DRAGO);
+        problem(submit("POST", url, tomas, body), 404, "not-found");
+        problem(submit("POST", url, tomas, "{\"memberIds\":" + members(f.member(), SeedData.person("drago", "noa")) + "}"), 404, "not-found");
+        String pablo = session("pablo", BREZO);
+        for (String wrong : List.of("{}", "{\"memberIds\":[]}", "{\"memberIds\":[null]}",
+                "{\"memberIds\":" + members(f.member(), f.member()) + "}")) {
+            problem(submit("POST", url, pablo, wrong), 400, "invalid-request");
+        }
+    }
+
+    record Option(Set<UUID> needed, Set<UUID> settled) {
+    }
+
+    static String members(UUID... ids) {
+        return Stream.of(ids).map(i -> "\"" + i + "\"").collect(Collectors.joining(",", "[", "]"));
+    }
+
+    HttpResponse<String> askFor(String token, UUID id, UUID type, String members) throws Exception {
+        return submit("POST", "/v1/kraal/document-requests", token,
+                "{\"id\":\"" + id + "\",\"documentTypeId\":\"" + type + "\",\"memberIds\":" + members + "}");
+    }
+
+    List<String> options(String token, String members) throws Exception {
+        HttpResponse<String> r = submit("POST", "/v1/kraal/document-requests/options", token, "{\"memberIds\":" + members + "}");
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
+        return values(read(r).path("options"), "documentTypeId");
+    }
+
+    Option option(String token, String members, UUID type) throws Exception {
+        HttpResponse<String> r = submit("POST", "/v1/kraal/document-requests/options", token, "{\"memberIds\":" + members + "}");
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
+        for (JsonNode o : read(r).path("options")) {
+            if (o.path("documentTypeId").asString().equals(type.toString())) {
+                return new Option(ids(o.path("memberIds")), ids(o.path("settledMemberIds")));
+            }
+        }
+        throw new AssertionError("Cannot be asked: " + type + " in " + r.body());
+    }
+
+    static Set<UUID> ids(JsonNode list) {
+        return values(list).stream().map(UUID::fromString).collect(Collectors.toSet());
+    }
+
+    @Test
     void uploads_never_sent_are_deleted_after_24_hours() throws Exception {
         Family f = family(ALL_RIGHTS);
         UUID file = upload(f, HEALTH, jpeg(), "image/jpeg", "olvidada.jpg");
@@ -854,6 +963,7 @@ class DocumentsTest extends IntegrationTest {
         calls.add(submit("POST", "/v1/kraal/change-requests/" + x + "/adjust", null, "{}"));
         calls.add(submit("POST", "/v1/kraal/change-requests/" + x + "/reject", null, "{}"));
         calls.add(submit("POST", "/v1/kraal/document-requests", null, "{}"));
+        calls.add(submit("POST", "/v1/kraal/document-requests/options", null, "{}"));
         calls.add(get("/v1/kraal/members/" + x + "/documents", null));
         calls.add(get("/v1/kraal/files/" + x + "/link", null));
         for (HttpResponse<String> r : calls) {

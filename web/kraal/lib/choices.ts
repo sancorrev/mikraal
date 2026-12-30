@@ -9,6 +9,8 @@ export interface Option<Id extends string> {
   id: Id;
   label: string;
   count?: number;
+  /** It is read, and cannot be chosen: its label says why. */
+  isDisabled?: boolean;
 }
 
 export const EVERY = "all";

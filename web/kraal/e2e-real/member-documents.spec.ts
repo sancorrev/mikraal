@@ -66,7 +66,7 @@ test("a new document, optional, is asked of two families and not of a third one,
     await page.getByRole("link", { name: "Censo" }).click();
     for (const { surnames } of families.slice(0, 2)) await page.getByRole("checkbox", { name: new RegExp(surnames) }).click();
     await page.getByRole("button", { name: "Pedir documento" }).click();
-    await dialog(page).getByLabel("Documento").selectOption(name);
+    await dialog(page).getByLabel("Documento").selectOption(`${name} (falta a 2)`);
     await expect(dialog(page)).toContainText("Llegará a 2 familias, por 2 educandos.");
     await dialog(page).getByRole("button", { name: "Pedir a las familias" }).dblclick();
     await expect(page.getByText("Documento pedido.")).toBeVisible();
@@ -85,6 +85,22 @@ test("a new document, optional, is asked of two families and not of a third one,
   } finally {
     await archiveType(name);
   }
+});
+
+test("with several chosen, whoever has it already is not asked again", async ({ page }) => {
+  test.setTimeout(120_000);
+  const [signed, missing] = [await newFamily("Aliso"), await newFamily("Sauce")];
+  await sign(signed, signed.children[0]!, IMAGE, "yes");
+  await openAs(page, MARTA, "/censo");
+  for (const { surnames } of [signed, missing]) await page.getByRole("checkbox", { name: new RegExp(surnames) }).click();
+  await page.getByRole("button", { name: "Pedir documento" }).click();
+  await dialog(page).getByLabel("Documento").selectOption(`${IMAGE} (falta a 1)`);
+  await expect(dialog(page)).toContainText("Llegará a 1 familia, por 1 educando.");
+  await expect(dialog(page)).toContainText(`Aliso ${signed.surnames} ya lo ha firmado: no se le pide.`);
+  await dialog(page).getByRole("button", { name: "Pedir a las familias" }).click();
+  await expect(page.getByText("Documento pedido.")).toBeVisible();
+  expect((await documentOf(missing, missing.children[0]!, IMAGE)).requested).toBe(true);
+  expect((await documentOf(signed, signed.children[0]!, IMAGE)).requested).toBe(false);
 });
 
 test("each one is only offered what they review: the secretary, nothing medical; a section's coordination, only that", async ({ page, browser }) => {

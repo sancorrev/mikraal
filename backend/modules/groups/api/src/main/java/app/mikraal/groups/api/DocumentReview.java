@@ -40,7 +40,12 @@ public interface DocumentReview {
     record NewDocumentRequest(UUID id, UUID documentTypeId, List<UUID> memberIds) {
     }
 
-    record DocumentRequest(UUID id, UUID documentTypeId, List<UUID> memberIds, Instant requestedAt) {
+    /** {@code memberIds}: those asked. {@code settledMemberIds}: not asked, they have it up to date or in review. */
+    record DocumentRequest(UUID id, UUID documentTypeId, List<UUID> memberIds, List<UUID> settledMemberIds, Instant requestedAt) {
+    }
+
+    /** {@code memberIds}: those who need it. {@code settledMemberIds}: those who have it up to date or in review. */
+    record RequestOption(UUID documentTypeId, String name, String documentClass, List<UUID> memberIds, List<UUID> settledMemberIds) {
     }
 
     /** {@code current} and {@code openRequestId} only for whoever reviews that document. */
@@ -79,6 +84,10 @@ public interface DocumentReview {
 
     Review reject(UUID id, String familyMessage);
 
+    /** What the person can ask of all those members at once, by name. 404 {@code not-found} if they cannot see one. */
+    List<RequestOption> requestOptions(List<UUID> memberIds);
+
+    /** All or nothing for the permission; whoever does not need it is not asked. */
     DocumentRequest request(NewDocumentRequest request);
 
     MemberDocuments memberDocuments(UUID memberId);

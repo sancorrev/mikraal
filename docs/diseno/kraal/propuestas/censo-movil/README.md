@@ -1,10 +1,10 @@
 # La persona del censo en el móvil
 
-**Pendiente de elegir: A o B.** Solo cambia la vista de móvil. En el ordenador, la tabla se queda como está. No lo programes hasta entonces.
+**Elegida la A y programada (S421, 30 de diciembre de 2026).** Solo cambia la vista de móvil. En el ordenador, la tabla se queda como está.
 
 Está montado con los componentes reales de `web/kraal` y datos inventados. Los bocetos de `fuente/` no son código de la web: sirven para decidir.
 
-## Qué falla hoy
+## Qué fallaba
 
 - Cada persona ocupa unos 335 px, dos por pantalla, porque repite el nombre de cada dato en su propia línea.
 - «Abrir» es un botón a todo lo ancho, centrado y sin relación con el nombre.
@@ -40,6 +40,6 @@ Los estados de una persona, uno a uno: [estados.png](estados.png). En oscuro: [o
 
 **Sin comprobar:** lector de pantalla, Safari y móviles reales.
 
-## Al programarlo
+## Lo que cambió al programarlo
 
-La tabla (`components/DataTable.tsx`) la comparten Censo, Familias y los tipos de documento. Familias debería seguir la misma propuesta; se decide al programarla. Al pedir, el foco vuelve al principio de la página: debería ir a la confirmación. Cambia también la regla de tablas en el móvil de la [guía](../../../guia-web-kraal.md).
+La misma lista sirve para Familias y los tipos de documento, que comparten la tabla. Al pedir, el foco va a la confirmación. La regla está en la [guía](../../../guia-web-kraal.md), y dónde está cada cosa, en [progreso-web-kraal.md](../../../../progreso-web-kraal.md).

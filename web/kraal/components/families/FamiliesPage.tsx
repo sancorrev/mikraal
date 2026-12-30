@@ -13,8 +13,7 @@ import { isNamed } from "@/lib/roster/search";
 import type { AppState, RosterMember } from "@/lib/roster/types";
 import type { Selection } from "@/lib/selection";
 import { useResource } from "@/lib/use-resource";
-import { DataTable, type Column } from "../DataTable";
-import { DoneNotice } from "../DoneNotice";
+import { DataTable, type Column, type RowInBrief } from "../DataTable";
 import { FilterSelect } from "../FilterSelect";
 import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
@@ -29,7 +28,7 @@ import { StatusChip, type StatusKind } from "../StatusChip";
 import { useTexts } from "../Texts";
 import { Toolbar } from "../Toolbar";
 import { Avatar } from "../ui/avatar";
-import { Button } from "../ui/button";
+import { Button, type ButtonProps } from "../ui/button";
 import { Card } from "../ui/card";
 import { DialogTitle } from "../ui/dialog";
 import { CancelForm } from "./CancelForm";
@@ -137,56 +136,59 @@ function People({ members, onChanged }: { members: readonly RosterMember[]; onCh
           onChange={setState}
         />
       </Toolbar>
-      <DoneNotice text={done} />
       <p role="status" className="sr-only">{count}</p>
-      {shown.length === 0 ? (
-        <Card>
-          <StateMessage icon={Search} title={t("families.none.title")} text={t("families.none.text")} />
-        </Card>
-      ) : (
-        <DataTable
-          label={t("families.list")}
-          rows={shown}
-          columns={columns(t)}
-          rowId={({ id }) => id}
-          rowName={fullName}
-          // The addresses and the detail are in the record: the list does not have them.
-          rowHref={({ members: [first] }) => `${ROUTES.roster}/${first!.id}`}
-          footer={count}
-          selection={{
-            selected,
-            onChange: (next) => {
-              setSelected(next);
-              setDone(undefined);
-            },
-            countLabel: (many) => t(many === 1 ? "families.selected.one" : "families.selected.many", { count: many }),
-            actions: (ids) => <BulkActions people={shown.filter(({ id }) => ids.includes(id))} onDone={settle} />,
-          }}
-        />
-      )}
+      <DataTable
+        label={t("families.list")}
+        rows={shown}
+        columns={columns(t)}
+        rowId={({ id }) => id}
+        rowName={fullName}
+        // The addresses and the detail are in the record: the list does not have them.
+        rowHref={({ members: [first] }) => `${ROUTES.roster}/${first!.id}`}
+        inBrief={(person) => inBrief(t, person)}
+        footer={count}
+        empty={
+          <Card>
+            <StateMessage icon={Search} title={t("families.none.title")} text={t("families.none.text")} />
+          </Card>
+        }
+        selection={{
+          selected,
+          onChange: (next) => {
+            setSelected(next);
+            setDone(undefined);
+          },
+          countLabel: (many) => t(many === 1 ? "families.selected.one" : "families.selected.many", { count: many }),
+          done: done ? { text: done, onClose: () => setDone(undefined) } : undefined,
+          actions: (ids, main) => <BulkActions people={shown.filter(({ id }) => ids.includes(id))} main={main} onDone={settle} />,
+        }}
+      />
     </div>
   );
 }
 
 interface BulkActionsProps {
   people: readonly AppPerson[];
+  /** How inviting is drawn. */
+  main: ButtonProps["variant"];
   /** Without a text, somebody else had changed something: the list is loaded again. */
   onDone: (text?: string) => void;
 }
 
 /** Inviting the chosen ones, or cancelling what they have been sent. */
-function BulkActions({ people, onDone }: BulkActionsProps) {
+function BulkActions({ people, main, onDone }: BulkActionsProps) {
   const t = useTexts();
   const [asking, setAsking] = useState<"invite" | "cancel">();
   const invitable = people.filter(({ appState }) => appState !== "active");
   const pending = people.filter(({ appState }) => appState === "invitation-sent");
+  const isNobody = people.length === 0;
   const settle = (text?: string) => {
     setAsking(undefined);
     onDone(text);
   };
   return (
     <>
-      <Button size="sm" onClick={() => setAsking("invite")}>{t("invite.open")}</Button>
+      <Button size="sm" variant={main} aria-disabled={isNobody} onClick={() => !isNobody && setAsking("invite")}>{t("invite.open")}</Button>
       {pending.length > 0 && <Button size="sm" onClick={() => setAsking("cancel")}>{t("uninvite.selected")}</Button>}
       <ReviewDialog isOpen={asking !== undefined} onOpenChange={() => setAsking(undefined)}>
         {asking === "cancel" ? (
@@ -259,6 +261,21 @@ function WithInvitations({ title, people, children }: WithInvitationsProps) {
   );
 }
 
+/** Whose record they see: also their own, if they are an adult member. */
+const sees = (t: ReturnType<typeof useTexts>, person: AppPerson) =>
+  [...(person.confirmed === undefined ? [] : [t("families.own")]), ...seenBy(person)].join(", ");
+const holderText = (t: ReturnType<typeof useTexts>, isConfirmed: boolean) => t(isConfirmed ? "member.holder.confirmed" : "member.holder.unconfirmed");
+
+const inBrief = (t: ReturnType<typeof useTexts>, person: AppPerson): RowInBrief => ({
+  isPerson: true,
+  aside: person.confirmed === undefined ? undefined : t("families.adult"),
+  details: [{ label: t("families.members"), text: sees(t, person) }],
+  statuses: [
+    { kind: CHIPS[person.appState], label: t(`member.app.${person.appState}`) },
+    ...(person.confirmed === undefined ? [] : [{ kind: "note", label: holderText(t, person.confirmed) } as const]),
+  ],
+});
+
 const columns = (t: ReturnType<typeof useTexts>): Column<AppPerson>[] => [
   {
     id: "person",
@@ -279,9 +296,7 @@ const columns = (t: ReturnType<typeof useTexts>): Column<AppPerson>[] => [
     header: t("families.members"),
     width: 13,
     cell: (person) => (
-      <span className="block text-small">
-        {[...(person.confirmed === undefined ? [] : [t("families.own")]), ...seenBy(person)].join(", ")}
-      </span>
+      <span className="block text-small">{sees(t, person)}</span>
     ),
   },
   {
@@ -292,7 +307,7 @@ const columns = (t: ReturnType<typeof useTexts>): Column<AppPerson>[] => [
       <span className="flex flex-col items-start gap-1">
         <StatusChip kind={CHIPS[appState]} label={t(`member.app.${appState}`)} />
         {confirmed !== undefined && (
-          <span className="text-small text-ink-soft">{t(confirmed ? "member.holder.confirmed" : "member.holder.unconfirmed")}</span>
+          <span className="text-small text-ink-soft">{holderText(t, confirmed)}</span>
         )}
       </span>
     ),

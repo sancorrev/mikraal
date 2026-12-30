@@ -35,10 +35,34 @@ export interface Status {
   detail?: string;
 }
 
+const INKS: Readonly<Record<StatusKind, string>> = {
+  done: "text-small-strong text-settled-ink",
+  action: "text-small-strong text-attention-ink",
+  neutral: "text-small-strong text-ink",
+  note: "text-small text-ink-soft",
+};
+
+const textOf = ({ label, detail }: Status) => (detail ? `${label} · ${detail}` : label);
+
+/** The same without a background and whole, in a line of its own: for a list, where several would weigh too much. */
+export function StatusText(status: Status) {
+  const t = useTexts();
+  const Icon = ICONS[status.kind];
+  return (
+    <span data-slot="status-text" className={cn("flex min-w-0 items-start gap-1", INKS[status.kind])}>
+      <Icon aria-hidden="true" strokeWidth={2.25} className="h-lh w-icon-sm shrink-0" />
+      <span aria-hidden="true" className="min-w-0 wrap-anywhere">
+        {textOf(status)}
+      </span>
+      <span className="sr-only">{t("common.status", { status: textOf(status) })}</span>
+    </span>
+  );
+}
+
 /** Read aloud as «Estado: en revisión». It never leaves its column: it is the detail that is cut. */
 export function StatusChip({ kind, label, detail, className }: Status & { className?: string }) {
   const t = useTexts();
-  const text = detail ? `${label} · ${detail}` : label;
+  const text = textOf({ kind, label, detail });
   const Icon = ICONS[kind];
   return (
     <span data-slot="status-chip" className={cn(chip({ kind }), className)}>

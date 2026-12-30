@@ -1348,7 +1348,8 @@ paths:
       description: |
         Whoever reviews that type for every member named; otherwise nothing is requested (404 `not-found`).
         Idempotent by id. The document appears to the family as requested in the open round, even if optional.
-        A missing document never blocks anything. Event `groups.document-requested.v1`, one per member.
+        Whoever has it up to date or in review is not asked again: they come in `settledMemberIds`.
+        A missing document never blocks anything. Event `groups.document-requested.v1`, one per member asked.
       requestBody:
         required: true
         content:
@@ -1371,6 +1372,39 @@ paths:
         "404":
           $ref: "#/components/responses/Problem"
         "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/document-requests/options:
+    post:
+      operationId: listDocumentRequestOptions
+      x-public: kraal
+      x-package: "05"
+      tags:
+        - groups
+      summary: What can be asked of several members at once, and who needs each document
+      description: |
+        Only reads: it is a POST because the members do not fit in an address. The documents that this person reviews
+        for every member named; one to be signed, only with a published text and if it is for all their sections. A
+        member they cannot see, or of another group, answers 404 `not-found`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentRequestTargets"
+      responses:
+        "200":
+          description: Options
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentRequestOptions"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
   /v1/kraal/document-types:
     get:
@@ -4501,6 +4535,7 @@ components:
         - id
         - documentTypeId
         - memberIds
+        - settledMemberIds
         - requestedAt
       properties:
         id:
@@ -4511,12 +4546,78 @@ components:
           format: uuid
         memberIds:
           type: array
+          description: Those who have been asked
+          items:
+            type: string
+            format: uuid
+        settledMemberIds:
+          type: array
+          description: "Not asked: they have it up to date or in review"
           items:
             type: string
             format: uuid
         requestedAt:
           type: string
           format: date-time
+    DocumentRequestOption:
+      x-public: kraal
+      type: object
+      required:
+        - documentTypeId
+        - name
+        - documentClass
+        - memberIds
+        - settledMemberIds
+      properties:
+        documentTypeId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        documentClass:
+          type: string
+          enum:
+            - provide
+            - form
+            - read-and-sign
+        memberIds:
+          type: array
+          description: "Whoever needs it: missing, expired or about to, and with nothing in review"
+          items:
+            type: string
+            format: uuid
+        settledMemberIds:
+          type: array
+          description: Whoever has it up to date or in review
+          items:
+            type: string
+            format: uuid
+    DocumentRequestOptions:
+      x-public: kraal
+      type: object
+      required:
+        - options
+      properties:
+        options:
+          type: array
+          description: By name
+          items:
+            $ref: "#/components/schemas/DocumentRequestOption"
+    DocumentRequestTargets:
+      x-public: kraal
+      type: object
+      required:
+        - memberIds
+      additionalProperties: false
+      properties:
+        memberIds:
+          type: array
+          minItems: 1
+          maxItems: 200
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
     DocumentStatus:
       x-public: common
       type: string

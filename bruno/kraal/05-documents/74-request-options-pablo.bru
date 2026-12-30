@@ -1,0 +1,43 @@
+meta {
+  name: What Pablo can ask Sofía for, and whether she needs it
+  type: http
+  seq: 74
+}
+
+post {
+  url: {{url}}/v1/kraal/document-requests/options
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  {
+    "memberIds": [
+      "{{id_sofia}}"
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.options: isArray
+}
+
+tests {
+  test("the identity document is already up to date for her", function () {
+    const option = res.getBody().options.find((o) => o.documentTypeId === bru.getVar("identity_type"));
+    expect(option.memberIds).to.eql([]);
+    expect(option.settledMemberIds).to.eql([bru.getVar("id_sofia")]);
+  });
+  test("the health card is not his to ask for", function () {
+    expect(JSON.stringify(res.getBody())).to.not.contain(bru.getVar("health_type"));
+  });
+}
+
+docs {
+  Whoever reviews each type for every member named. The identity document is approved: it is not needed. Package 05.
+}

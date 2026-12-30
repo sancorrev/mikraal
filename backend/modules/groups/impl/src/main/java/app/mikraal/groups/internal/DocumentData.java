@@ -68,6 +68,11 @@ class DocumentData {
             return open == null && DocumentStates.actionNeeded(status, counts) ? Optional.of(Relations.CAN_SUBMIT_DOCUMENTS)
                     : Optional.empty();
         }
+
+        /** Missing, expired or about to, and with nothing in review: asking the family for it makes sense. */
+        boolean needed() {
+            return open == null && (DocumentStates.actionNeeded(status, true) || Documents.EXPIRING_SOON.equals(status));
+        }
     }
 
     static final String READ_AND_SIGN = "read-and-sign";
@@ -215,6 +220,18 @@ class DocumentData {
 
     /** Documents of each member, by member, with the types that apply to them, in list order. */
     Map<UUID, List<Item>> items(Collection<Membership> members) {
+        return items(members, false);
+    }
+
+    /** Those members who do not need each type, by type, also of the types that do not apply to them yet. */
+    Map<UUID, Set<UUID>> settled(Collection<Membership> members) {
+        Map<UUID, Set<UUID>> r = new HashMap<>();
+        items(members, true).forEach((member, items) -> items.stream().filter(i -> !i.needed())
+                .forEach(i -> r.computeIfAbsent(i.type().id(), k -> new HashSet<>()).add(member)));
+        return r;
+    }
+
+    private Map<UUID, List<Item>> items(Collection<Membership> members, boolean everyType) {
         Map<UUID, List<Item>> r = new LinkedHashMap<>();
         if (members.isEmpty()) {
             return r;
@@ -244,7 +261,7 @@ class DocumentData {
             for (Documents.TypeInfo t : types) {
                 String k = key(m.memberId(), t.id());
                 boolean req = requested.contains(m.memberId() + "/" + t.id() + "/" + m.roundId());
-                if (!applies(t, m.sectionId()) && !req) {
+                if (!everyType && !applies(t, m.sectionId()) && !req) {
                     continue;
                 }
                 if (READ_AND_SIGN.equals(t.documentClass())) {

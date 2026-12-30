@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { DataTable, type Column } from "@/components/DataTable";
+import { DataTable, type Column, type RowInBrief } from "@/components/DataTable";
 import { FilterSelect } from "@/components/FilterSelect";
 import { StatusChip } from "@/components/StatusChip";
 import { Toolbar } from "@/components/Toolbar";
@@ -31,6 +31,11 @@ const COLUMNS: readonly Column<SampleMember>[] = [
   { id: "app", header: "App de familias", width: 11, cell: ({ app }) => <StatusChip {...app} /> },
 ];
 
+const inBrief = ({ section, guardians, documents, app }: SampleMember): RowInBrief => {
+  const asks = [documents, app].filter(({ kind }) => kind !== "done");
+  return { isPerson: true, aside: section, details: [{ label: "Tutores", text: guardians }], statuses: asks.length > 0 ? asks : [documents] };
+};
+
 const ALL = "Todas";
 const SECTIONS = ["Castores", "Manada", "Tropa", "Esculta", "Clan"] as const;
 const inSection = (section: string) => SAMPLE_MEMBERS.filter((m) => section === ALL || m.section === section);
@@ -58,14 +63,15 @@ export function SampleRoster({ initial = [] }: { initial?: readonly string[] }) 
         rowId={(m) => m.id}
         rowName={(m) => m.name}
         rowHref={(m) => `/galeria/marco/censo?ficha=${m.id}`}
+        inBrief={inBrief}
         selection={{
           selected,
           onChange: setSelected,
           countLabel: (count) => (count === 1 ? "1 educando seleccionado" : `${count} educandos seleccionados`),
-          actions: () => (
+          actions: (ids, main) => (
             <>
-              <Button>Pedir documento</Button>
-              <Button>Enviar aviso a sus familias</Button>
+              <Button size="sm" variant={main} aria-disabled={ids.length === 0}>Pedir documento</Button>
+              <Button size="sm" aria-disabled={ids.length === 0}>Enviar aviso</Button>
             </>
           ),
         }}

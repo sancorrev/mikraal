@@ -7,9 +7,10 @@ import type { Resource } from "@/lib/resource";
 import { FAKE_PEOPLE } from "@/lib/fake/people";
 import { appAccess } from "@/lib/roster/app-access";
 import { apiRoster } from "@/lib/roster/api-source";
-import type { DocumentType } from "@/lib/document-types/types";
-import { askable, familiesOf, unreachable } from "@/lib/roster/asking";
+import { familiesOf, unreachable } from "@/lib/roster/asking";
 import { isNamed } from "@/lib/roster/search";
+import { memberInBrief } from "@/components/roster/in-brief";
+import { catalogue, type Translate } from "@/lib/i18n";
 import type { AppState, RosterMember } from "@/lib/roster/types";
 import { uuidv7 } from "@/lib/uuid";
 import type { Summary } from "@/lib/workspace/types";
@@ -100,29 +101,60 @@ describe("what leaves for the server", () => {
   });
 });
 
+describe("somebody of the roster on a phone", () => {
+  const t: Translate = (key, values) => catalogue.text(key, "es-ES", values);
+  const guardian = (name: string, appState: AppState) => ({ personId: name, name, surnames: "Rey", appState });
+  const member = (part: Partial<RosterMember>): RosterMember => ({
+    id: "a", name: "Vega", surnames: "Montes", adult: false, section: { id: "s", name: "Tropa" } as RosterMember["section"], guardians: [guardian("Rosa", "active")], pendingDocuments: 0, ...part,
+  });
+  const said = (part: Partial<RosterMember>, wasAsked = false) => memberInBrief(t, member(part), wasAsked);
+  const statuses = (...args: Parameters<typeof said>) => said(...args).statuses.map(({ label }) => label);
+
+  it("only what asks for something, whole; if there is nothing, that it is up to date", () => {
+    expect(statuses({})).toEqual(["Al día"]);
+    expect(statuses({ pendingDocuments: 1 })).toEqual(["Falta 1 documento"]);
+    expect(statuses({ pendingDocuments: 2, guardians: [guardian("Rosa", "not-invited")] })).toEqual(["Faltan 2 documentos", "Sin cuenta en la app"]);
+    expect(statuses({ pendingDocuments: 1 }, true)).toEqual(["Falta 1 documento", "Recién pedido"]);
+  });
+  it("nothing of what the server has not said, and always a «No»", () => {
+    expect(statuses({ pendingDocuments: undefined })).toEqual([]);
+    expect(statuses({ refusedConsents: [{ documentTypeId: "d", name: "Derechos de imagen" }] })).toEqual(["Al día", "No autoriza: Derechos de imagen"]);
+  });
+  it("who is behind them: guardians, an adult, or nobody", () => {
+    expect(said({ guardians: [guardian("Rosa", "active"), guardian("Luis", "active")] }).details).toEqual([{ label: "Tutores", text: "Rosa Rey, Luis Rey" }]);
+    expect(said({ adult: true, guardians: [] }).details).toEqual([{ text: "Mayor de edad" }]);
+    expect(said({ guardians: [] }).details).toEqual([{ text: "Sin tutores" }]);
+    expect(said({ section: undefined }).aside).toBe("Sin sección");
+  });
+});
+
 describe("asking several families for a document", () => {
   const world = newWorld();
   const members = ask<Schemas["Roster"]>("GET", "/v1/kraal/members", { world }).members;
-  const types = ask<Schemas["DocumentTypes"]>("GET", "/v1/kraal/document-types", { world, query: { archived: "true" } }).types;
   const [lucia, iker, leo] = members;
-  const offered = (persona: keyof typeof FAKE_PEOPLE, some: Schemas["RosterMember"][]) =>
-    askable(types, FAKE_PEOPLE[persona].roles, some).map(({ name }) => name).sort();
+  const optionsFor = (persona: keyof typeof FAKE_PEOPLE, some: Schemas["RosterMember"][], among = world) =>
+    ask<Schemas["DocumentRequestOptions"]>("POST", "/v1/kraal/document-requests/options", { world: among, persona, body: { memberIds: some.map(({ id }) => id) } }).options;
+  const offered = (persona: keyof typeof FAKE_PEOPLE, some: Schemas["RosterMember"][]) => optionsFor(persona, some).map(({ name }) => name);
 
   it("only what whoever asks reviews for every one of them, in use and with a text", () => {
     expect(offered("group-coordinator", [lucia!, leo!])).toEqual(["Derechos de imagen", "Documento de identidad", "Tarjeta sanitaria"]);
     expect(offered("secretary", [lucia!, leo!])).toEqual(["Derechos de imagen", "Documento de identidad"]);
     expect(offered("section-coordinator", [lucia!, iker!])).toEqual(["Tarjeta sanitaria"]);
-    expect(offered("section-coordinator", [lucia!, leo!])).toEqual([]);
     expect(offered("scouter", [lucia!])).toEqual([]);
+    expect(refusal(() => optionsFor("section-coordinator", [lucia!, leo!]))).toBe("not-found");
   });
   it("a text to sign, only in the sections it was written for; what is handed in, in any", () => {
-    const only = (documentClass: DocumentType["documentClass"]) =>
-      types.filter((type) => type.documentClass === documentClass && !type.archived && (documentClass === "provide" || type.currentTextVersion !== undefined))
-        .map((type) => ({ ...type, appliesTo: { allSections: false, sectionIds: [lucia!.section!.id] } }));
-    const count = (documentClass: DocumentType["documentClass"], ...some: RosterMember[]) => askable(only(documentClass), FAKE_PEOPLE["group-coordinator"].roles, some).length;
-    expect(count("read-and-sign", lucia!)).toBe(1);
-    expect(count("read-and-sign", lucia!, leo!)).toBe(0);
-    expect(count("provide", lucia!, leo!)).toBe(2);
+    const narrow = newWorld();
+    for (const type of narrow.documentTypes) type.appliesTo = { allSections: false, sectionIds: [lucia!.section!.id] };
+    const classes = (...some: RosterMember[]) => optionsFor("group-coordinator", some, narrow).map(({ documentClass }) => documentClass).sort();
+    expect(classes(lucia!)).toEqual(["provide", "provide", "read-and-sign"]);
+    expect(classes(lucia!, leo!)).toEqual(["provide", "provide"]);
+  });
+  it("says who needs each one: not whoever has it up to date, signed or under review", () => {
+    const need = Object.fromEntries(optionsFor("group-coordinator", [lucia!, iker!]).map(({ name, ...option }) => [name, option]));
+    expect(need["Tarjeta sanitaria"]).toMatchObject({ memberIds: [iker!.id], settledMemberIds: [lucia!.id] });
+    expect(need["Documento de identidad"]).toMatchObject({ memberIds: [lucia!.id], settledMemberIds: [iker!.id] });
+    expect(need["Derechos de imagen"]).toMatchObject({ memberIds: [iker!.id], settledMemberIds: [lucia!.id] });
   });
   it("counts families and not children: siblings share a guardian, also through another one", () => {
     const child = (id: string, ...guardians: string[]) =>
@@ -131,11 +163,13 @@ describe("asking several families for a document", () => {
     expect(families.map((family) => family.length).sort()).toEqual([1, 1, 3]);
     expect(unreachable(families)).toBe(3);
   });
-  it("asks for all of them or for nobody", () => {
+  it("asks for all of them or for nobody, but whoever has it already", () => {
+    const types = ask<Schemas["DocumentTypes"]>("GET", "/v1/kraal/document-types", { world }).types;
     const body = (memberIds: string[]) => ({ id: uuidv7(), documentTypeId: types.find(({ name }) => name === "Tarjeta sanitaria")!.id, memberIds });
-    const send = (some: string[]) => ask("POST", "/v1/kraal/document-requests", { world, persona: "section-coordinator", body: body(some) });
+    const send = (some: string[]) => ask<Schemas["DocumentRequest"]>("POST", "/v1/kraal/document-requests", { world, persona: "section-coordinator", body: body(some) });
     expect(refusal(() => send([lucia!.id, leo!.id]))).toBe("not-found");
-    expect(() => send([lucia!.id, iker!.id])).not.toThrow();
+    // Lucía's is under review: hers is not asked for again.
+    expect(send([lucia!.id, iker!.id])).toMatchObject({ memberIds: [iker!.id], settledMemberIds: [lucia!.id] });
     const { documents } = ask<Schemas["MemberDocuments"]>("GET", `/v1/kraal/members/${iker!.id}/documents`, { world });
     expect(documents.find(({ documentType }) => documentType.name === "Tarjeta sanitaria")).toMatchObject({ requested: true, status: "missing" });
   });

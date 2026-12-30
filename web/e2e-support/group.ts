@@ -232,7 +232,7 @@ export async function invitedHolder(name: string) {
 }
 
 export interface Overview {
-  documents: { type: { id: string; name: string; documentClass: string; answerKind?: string }; status: string; openRequest?: { id: string }; signature?: { id: string; answer: string } }[];
+  documents: { type: { id: string; name: string; documentClass: string; answerKind?: string }; status: string; requested: boolean; openRequest?: { id: string }; signature?: { id: string; answer: string } }[];
 }
 export const overview = (family: Family, child: Child) => family.ask<Overview>(`/v1/family/children/${child.id}/documents`);
 

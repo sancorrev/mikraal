@@ -50,7 +50,7 @@ export function SelectField<Id extends string>({ label, help, options, value, on
             }}
           >
             {options.map((option) => (
-              <option key={option.id} value={option.id}>
+              <option key={option.id} value={option.id} disabled={option.isDisabled}>
                 {option.label}
               </option>
             ))}

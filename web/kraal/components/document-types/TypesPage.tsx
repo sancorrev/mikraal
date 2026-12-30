@@ -6,7 +6,7 @@ import type { Choice } from "@/lib/choices";
 import { NEW_TYPE, typeHref } from "@/lib/document-types/routes";
 import type { DocumentType } from "@/lib/document-types/types";
 import { managesFamilies } from "@/lib/workspace/offers";
-import { DataTable, type Column } from "../DataTable";
+import { DataTable, type Column, type RowInBrief } from "../DataTable";
 import { FilterToggle } from "../FilterToggle";
 import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
@@ -64,23 +64,33 @@ function Types({ types, sections }: { types: readonly DocumentType[]; sections: 
           rowId={({ id }) => id}
           rowName={({ name }) => name}
           rowHref={({ id }) => typeHref(id)}
+          inBrief={(type) => inBrief(t, type, sections)}
         />
       )}
     </div>
   );
 }
 
+/** «Se entrega · Médico». */
+const kindOf = (t: ReturnType<typeof useTexts>, { documentClass, category }: DocumentType) =>
+  [t(`types.class.${documentClass}`), category === "medical" && t("types.category.medical")].filter(Boolean).join(" · ");
+
+/** Who reviews it is in its record. */
+const inBrief = (t: ReturnType<typeof useTexts>, type: DocumentType, sections: readonly Choice[]): RowInBrief => ({
+  aside: type.mandatory ? t("types.mandatory") : undefined,
+  details: [{ text: kindOf(t, type) }, { label: t("types.for"), text: sectionsText(t, type.appliesTo, sections) }],
+  statuses: [typeStatus(t, type)],
+});
+
 const columns = (t: ReturnType<typeof useTexts>, sections: readonly Choice[]): Column<DocumentType>[] => [
   {
     id: "name",
     header: t("types.name"),
     width: 14,
-    cell: ({ name, documentClass, category }) => (
+    cell: (type) => (
       <span className="flex min-w-0 flex-col wrap-anywhere">
-        <span className="text-strong">{name}</span>
-        <span className="text-small text-ink-soft">
-          {[t(`types.class.${documentClass}`), category === "medical" && t("types.category.medical")].filter(Boolean).join(" · ")}
-        </span>
+        <span className="text-strong">{type.name}</span>
+        <span className="text-small text-ink-soft">{kindOf(t, type)}</span>
       </span>
     ),
   },

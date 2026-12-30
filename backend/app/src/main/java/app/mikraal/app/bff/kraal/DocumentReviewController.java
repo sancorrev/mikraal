@@ -90,7 +90,17 @@ class DocumentReviewController {
     record NewDocumentRequest(UUID id, UUID documentTypeId, List<UUID> memberIds) {
     }
 
-    record DocumentRequest(UUID id, UUID documentTypeId, List<UUID> memberIds, Instant requestedAt) {
+    record DocumentRequest(UUID id, UUID documentTypeId, List<UUID> memberIds, List<UUID> settledMemberIds, Instant requestedAt) {
+    }
+
+    record DocumentRequestTargets(List<UUID> memberIds) {
+    }
+
+    record DocumentRequestOption(UUID documentTypeId, String name, String documentClass, List<UUID> memberIds,
+                                 List<UUID> settledMemberIds) {
+    }
+
+    record DocumentRequestOptions(List<DocumentRequestOption> options) {
     }
 
     record MemberDocumentType(UUID id, String name, String category, boolean mandatory) {
@@ -178,7 +188,17 @@ class DocumentReviewController {
             throw new BusinessError("invalid-request", 400);
         }
         DocumentReview.DocumentRequest d = review.request(new DocumentReview.NewDocumentRequest(r.id(), r.documentTypeId(), r.memberIds()));
-        return new DocumentRequest(d.id(), d.documentTypeId(), d.memberIds(), d.requestedAt());
+        return new DocumentRequest(d.id(), d.documentTypeId(), d.memberIds(), d.settledMemberIds(), d.requestedAt());
+    }
+
+    @PostMapping(path = "/v1/kraal/document-requests/options", consumes = "application/json", produces = "application/json")
+    DocumentRequestOptions requestOptions(@RequestBody DocumentRequestTargets targets) {
+        if (targets == null) {
+            throw new BusinessError("invalid-request", 400);
+        }
+        return new DocumentRequestOptions(review.requestOptions(targets.memberIds()).stream()
+                .map(o -> new DocumentRequestOption(o.documentTypeId(), o.name(), o.documentClass(), o.memberIds(),
+                        o.settledMemberIds())).toList());
     }
 
     @GetMapping(path = "/v1/kraal/members/{id}/documents", produces = "application/json")

@@ -32,6 +32,17 @@ fuera del repositorio, un `~/.gradle/init.d/mirror.gradle` que antepone el espej
 
 ---
 
+## 05 · Corrección: pedir un documento a varios (S422, 30 dic 2026)
+
+Se pedía a todos los elegidos, también a quien ya lo había entregado. `DocumentReviewJdbc.request` se salta ahora a quien lo tiene
+al día o en revisión: ni fila, ni evento, ni aviso, y la respuesta lo dice en `settledMemberIds`. Si no falta a nadie, no guarda
+nada. `POST /v1/kraal/document-requests/options` da lo que se puede pedir a unas personas y a quién le falta. Qué es «hace falta»
+está en un solo sitio, `DocumentData.Item.needed()`, que usan también las notificaciones.
+
+El aviso ya se descartaba antes al salir si no hacía falta. Lo que fallaba era el registro de la petición, y lo que decía la web.
+
+Pruebas: `DocumentsTest` (a varios, permisos, fuga y sin sesión) y Bruno `kraal/05-documents/74` a `79`.
+
 ## 12 · Calendario y actividades (30 dic 2026, hecho)
 
 Solo el servidor. Las pantallas de la app y de la web, y los próximos eventos en el inicio del kraal, quedan para cuando se decidan.

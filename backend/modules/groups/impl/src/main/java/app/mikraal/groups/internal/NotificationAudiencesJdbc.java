@@ -82,7 +82,7 @@ class NotificationAudiencesJdbc implements NotificationAudiences {
 
     /** Missing, expired or about to, when it is mandatory or was asked for, and with nothing in review. */
     static boolean toDo(DocumentData.Item i) {
-        return i.counts() && i.open() == null && (DocumentStates.actionNeeded(i.status(), true) || expiring(i));
+        return i.counts() && i.needed();
     }
 
     static boolean expiring(DocumentData.Item i) {

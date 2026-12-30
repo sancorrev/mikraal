@@ -10,7 +10,7 @@ const opener = (page: Page) => block(page).getByRole("button", { name: "Abrir lo
 const healthInView = async (page: Page) => HEALTH_WORDS.test((await page.locator("body").textContent()) ?? "");
 
 async function record(page: Page, name: string) {
-  await page.getByRole("link", { name: `Abrir ${name}` }).click();
+  await page.getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
 

@@ -110,7 +110,9 @@ test("everything that can be pressed measures 48 px or more, as in the app", asy
     await open(page, name);
     const small = await page.locator("button, main a, nav a[href]").evaluateAll((all) =>
       all
-        .map((el) => ({ name: el.getAttribute("aria-label") ?? el.textContent, box: el.getBoundingClientRect() }))
+        // Some grow over the whole row, or over their text: that is what is pressed.
+        .map((el) => ({ el, area: getComputedStyle(el, "::after").position === "absolute" ? (el as HTMLElement).offsetParent! : el }))
+        .map(({ el, area }) => ({ name: el.getAttribute("aria-label") ?? el.textContent, box: area.getBoundingClientRect() }))
         .filter(({ box }) => box.height > 0 && (box.height < 48 || box.width < 48))
         .map(({ name }) => name),
     );

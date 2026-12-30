@@ -25,7 +25,7 @@ rehicieron el 30 de diciembre con la propuesta que eligió: titular grande y una
 | Detalle, visor, ajustar y aprobar | `/solicitudes/documentos/{id}` | `documento-revisar-*`, `documento-visor-*`, `documento-ajustar-*` |
 | Cambios de datos: comparar, aprobar, una parte o nada | `/solicitudes/datos/{id}` | `datos-*`, `datos-revisar-*`, `datos-ajustar-*` |
 | Cambios de salud: cerrado, abierto y ajustar | `/solicitudes/salud/{id}` | `salud-*`, `salud-cerrada-*`, `salud-revisar-*`, `salud-ajustar-*` |
-| Censo | `/censo` | `educandos-*` |
+| Censo; en el móvil, también eligiendo y ya pedido | `/censo` | `educandos-*`, `educandos-elegir-360-*`, `educandos-pedido-360-*` |
 | Ficha de la persona, con la salud cerrada y abierta | `/censo/{id}` | `ficha-*`, `ficha-salud-*` |
 | Revisiones de datos | `/censo/revisiones` | `revisiones-*` |
 | Pedir que revisen sus datos | `/censo/revisiones/nueva` | `pedir-revision-*` |
@@ -175,9 +175,17 @@ A petición del usuario: demasiados botones para filtrar. Ahora hay **un control
   1440 y 360) y, contra el servidor real, las pruebas de acceso, solicitudes y salud. **Sin comprobar:** lector de pantalla, Safari y
   móviles reales.
 
-## La persona del censo en el móvil (30 de diciembre de 2026)
+## Listas en el móvil (S421) y pedir un documento (S422), 30 de diciembre de 2026
 
-Dos propuestas navegables, sin programar, **a la espera de que el usuario elija**: [lista o tarjetas](diseno/kraal/propuestas/censo-movil/README.md).
+Por debajo de 768 px, Censo, Familias y Documentos son una lista y no una tabla apilada. El usuario eligió la
+[propuesta A](diseno/kraal/propuestas/censo-movil/README.md).
+
+- `components/DataTable.tsx` decide: la tabla (`WideTable`) o la lista (`RowList.tsx`). Cada pantalla dice con `inBrief` qué
+  enseña una fila en el móvil. En el Censo es `components/roster/in-brief.ts`.
+- `components/SelectionDock.tsx` es la barra de abajo, con la acción y después la confirmación. Mide su alto (`--dock`) para que
+  la página deje ese hueco. Al cerrarse el diálogo, el foco va a ella.
+- Quien ya tiene un documento no lo recibe otra vez. El diálogo lo pregunta al servidor al abrirse, dice a cuántos falta cada
+  documento y nombra a quien se queda fuera.
 
 ## Inicio (S394, 30 de diciembre de 2026)
 
@@ -200,8 +208,8 @@ que faltan en el contrato. Decisiones que esperan al usuario: S417 a S419.
   tiene clase que lo pinte.
 - **Textos del kraal en `web/kraal`**, no en `web/common`: solo los usa él y así no viajan a la app de familias. Lo común es la
   caída de idioma.
-- **Tabla en el móvil:** cada fila pasa a tarjeta con sus etiquetas, y sigue siendo una tabla para el lector de pantalla. En
-  escritorio, el detalle del chip se corta y el lector lo lee entero.
+- **Tabla en el móvil:** es una lista, también para el lector de pantalla (S421). En escritorio, el detalle del chip se corta y el
+  lector lo lee entero.
 - **Solo cuenta como seleccionado lo que está a la vista:** al filtrar, nadie actúa sobre filas que no ve.
 - **Bandeja por debajo de 1200 px:** lista o detalle, no los dos. Al resolver, el foco pasa al siguiente.
 - **`no-store` en** todas las páginas, no solo las sensibles.
@@ -234,6 +242,9 @@ Más, en [decisiones-abiertas.md](decisiones-abiertas.md), S200 a S206.
   a otra dirección y anular, comprobando con la familia qué enlaces abren; peticiones de vínculo; cerrar el plazo, esconder el
   grupo y renovar su enlace, y lo que nota la familia; dos personas en los ajustes; y quien no tiene permiso, tampoco con la
   dirección. Cada prueba deja el grupo como estaba, menos el enlace de Drago 77, que cambia en cada pasada.
+  Y el 30 de diciembre: con dos elegidas, a quien ya firmó no se le pide otra vez, visto desde las dos familias.
+- **Listas en el móvil** (`e2e/row-list.spec.ts`): al elegir no se mueve nada; la barra siempre a la vista y sin tapar a quien usa
+  el teclado; salir sin dejar a nadie elegido; el foco después de pedir; letra al 200 % y los dos temas.
 - **El QR:** una prueba lo dibuja y lo lee con un lector (`test/settings.test.ts`). Falta leerlo con móviles, impreso.
 - **Privacidad de la salud:** con valores reconocibles que se buscan en almacenamiento, cachés, direcciones, título, historial y
   consola, y contando las aperturas (`e2e/health.spec.ts`, `e2e/roster.spec.ts`).

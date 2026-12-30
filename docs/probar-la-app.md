@@ -330,8 +330,9 @@ Los textos que ya vienen (derechos de imagen y otros) ponen «BORRADOR» y son d
 ### Pedir un documento a varias familias
 
 1. En la **web del kraal**, con Marta, abre **Censo**. **Documentación pendiente** deja a la vista a quien le falta algo.
-2. Marca a dos o tres personas y pulsa **Pedir documento**.
-3. Elige cuál. Antes de enviarlo dice a cuántas familias llega. Solo salen los documentos que tú puedes pedir para todas.
+2. Marca a dos o tres personas y pulsa **Pedir documento**. En el móvil, pulsa antes **Seleccionar**.
+3. Elige cuál. Al lado pone a cuántas les falta. Quien ya lo ha entregado o firmado se queda fuera, y el diálogo dice quién es.
+   Solo salen los documentos que tú puedes pedir para todas.
 4. Pulsa **Pedir a las familias**. En la app les sale como pendiente, aunque no sea obligatorio.
 
 Si alguien ha dicho que no a los derechos de imagen, lo pone debajo de su nombre en el Censo y lo primero en su ficha.

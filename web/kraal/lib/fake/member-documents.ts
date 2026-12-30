@@ -106,7 +106,33 @@ const list: Operation = (asked) => {
   });
 };
 
-/** All or nothing, as the real one. In `overtaken`, somebody has left the section meanwhile. */
+/** Missing, expired or about to, and with nothing under review: it makes sense to ask for it. */
+const isNeeded = (own: FakeMemberDocument | undefined) =>
+  !own || (own.openRequestId === undefined && own.status !== "up-to-date" && own.status !== "in-review");
+
+/** Who of them needs a document, and who has it already. */
+function byNeed({ memberDocuments }: World, typeId: string, memberIds: readonly string[]) {
+  const needs = (memberId: string) => isNeeded(memberDocuments.find((one) => one.memberId === memberId && one.typeId === typeId));
+  return { memberIds: memberIds.filter(needs), settledMemberIds: memberIds.filter((id) => !needs(id)) };
+}
+
+const options: Operation = (asked) => {
+  const { memberIds } = asked.body as Schemas["DocumentRequestTargets"];
+  const people = membersOf(asked).filter(({ id }) => memberIds.includes(id));
+  if (people.length !== memberIds.length) throw new FakeProblem(404, "not-found");
+  const canBeAsked = (type: FakeDocumentType) =>
+    !type.archived &&
+    (type.documentClass !== "read-and-sign" || (type.texts.length > 0 && people.every(({ section }) => applies(type, section)))) &&
+    people.every(({ section }) => reviews(asked, type, section));
+  return ok<Schemas["DocumentRequestOptions"]>({
+    options: asked.world.documentTypes
+      .filter(canBeAsked)
+      .sort((a, b) => a.name.localeCompare(b.name, "es"))
+      .map(({ id, name, documentClass }) => ({ documentTypeId: id, name, documentClass, ...byNeed(asked.world, id, memberIds) })),
+  });
+};
+
+/** All or nothing, as the real one, but whoever has it already. In `overtaken`, somebody has left the section meanwhile. */
 const ask: Operation = (asked) => {
   const { id, documentTypeId, memberIds } = asked.body as Schemas["NewDocumentRequest"];
   const { documentTypes, memberDocuments } = asked.world;
@@ -115,12 +141,13 @@ const ask: Operation = (asked) => {
   if (type.archived) throw new FakeProblem(409, "document-type-archived");
   const people = membersOf(asked).filter((one) => memberIds.includes(one.id) && reviews(asked, type, one.section));
   if (people.length !== memberIds.length || asked.scenario === "overtaken") throw new FakeProblem(404, "not-found");
-  for (const memberId of memberIds) {
+  const reached = byNeed(asked.world, documentTypeId, memberIds);
+  for (const memberId of reached.memberIds) {
     const own = memberDocuments.find((one) => one.memberId === memberId && one.typeId === documentTypeId);
     if (own) own.requested = true;
     else memberDocuments.push({ memberId, typeId: documentTypeId, status: "missing", requested: true });
   }
-  return ok<Schemas["DocumentRequest"]>({ id, documentTypeId, memberIds, requestedAt: now() });
+  return ok<Schemas["DocumentRequest"]>({ id, documentTypeId, ...reached, requestedAt: now() });
 };
 
 const COPY = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF";
@@ -134,5 +161,6 @@ const copy: Operation = (asked) => {
 export const memberDocumentOperations: Operations = {
   "GET /v1/kraal/members/{id}/documents": list,
   "POST /v1/kraal/document-requests": ask,
+  "POST /v1/kraal/document-requests/options": options,
   "GET /v1/kraal/signatures/{id}/copy": copy,
 };

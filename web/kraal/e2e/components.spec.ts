@@ -33,11 +33,13 @@ test("a chip is read as «Estado: …», whole even if it is cut", async ({ page
   await expect(page.getByRole("cell", { name: "Estado: 3 de 4 · documento de identidad caducado" })).toBeVisible();
 });
 
-test("on a phone it is still a table for a screen reader", async ({ page }) => {
+test("on a phone it is a list for a screen reader, with everything said without headers", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await open(page, "censo");
-  await expect(page.getByRole("table", { name: "Educandos" }).getByRole("row")).toHaveCount(9);
-  await expect(page.getByRole("columnheader", { name: "Sección" })).toHaveCount(1);
+  const people = page.getByRole("list", { name: "Educandos" }).getByRole("listitem");
+  await expect(people).toHaveCount(8);
+  await expect(people.filter({ hasText: "Daniel Ortega" })).toContainText(/Esculta.*Tutores: Rosa Sanz.*Estado: 2 de 4 · falta la autorización anual/);
+  await expect(page.getByRole("table")).toHaveCount(0);
 });
 
 test("the tray, only with the keyboard: reject with a reason and the next one opens", async ({ page }) => {

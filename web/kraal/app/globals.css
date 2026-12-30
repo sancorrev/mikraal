@@ -12,7 +12,8 @@
 }
 
 @layer base {
-  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  /* `--dock` is the height of the bar of a selection, on a phone: nobody moving with the keyboard lands behind it. */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-bottom: var(--dock, 0px); }
   body {
     background: var(--canvas);
     color: var(--ink);

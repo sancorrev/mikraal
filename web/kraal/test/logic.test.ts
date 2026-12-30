@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import { changeKind } from "@/lib/change";
@@ -7,6 +8,7 @@ import { initials } from "@/lib/initials";
 import { failed, LOADING, reloading, type Resource } from "@/lib/resource";
 import { nextAfter } from "@/lib/review-queue";
 import { allState, allToggled, inView, toggled } from "@/lib/selection";
+import { TABLET_FROM } from "@/lib/use-is-phone";
 
 describe("selection of a table", () => {
   const ids = ["a", "b", "c"];
@@ -79,4 +81,11 @@ describe("small things", () => {
     expect(cn("h-row min-h-control p-4", "h-auto min-h-main")).toBe("p-4 h-auto min-h-main");
   });
   it("writes the initials", () => expect(initials("óscar  Benítez Rey")).toBe("ÓB"));
+});
+
+describe("what is a phone", () => {
+  it("is narrower than where the `tablet:` styles start", () => {
+    const theme = readFileSync(new URL("../../common/src/generated/kraal-theme.css", import.meta.url), "utf8");
+    expect(theme).toContain(`--breakpoint-tablet: ${TABLET_FROM};`);
+  });
 });

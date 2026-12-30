@@ -252,16 +252,57 @@ class DocumentReviewJdbc implements DocumentReview {
     // --- requesting documents ---
 
     @Override
-    public DocumentRequest request(NewDocumentRequest r) {
-        if (r == null || r.id() == null || r.documentTypeId() == null || r.memberIds() == null || r.memberIds().isEmpty()
-                || r.memberIds().size() > 200 || r.memberIds().contains(null) || new HashSet<>(r.memberIds()).size() != r.memberIds().size()) {
+    public List<RequestOption> requestOptions(List<UUID> memberIds) {
+        requireTargets(memberIds);
+        UUID account = DocumentAccess.account();
+        CurrentContext.tenantRequired();
+        return db.tx().inGroup(() -> {
+            List<DocumentData.Membership> ms = data.memberships(memberIds);
+            if (ms.size() != memberIds.size() || !canAll(account, Relations.VIEW_IN_KRAAL, memberIds)) {
+                throw Reads.notFound();
+            }
+            Map<UUID, Set<UUID>> settled = data.settled(ms);
+            return data.types(false).stream().filter(t -> canBeAskedTogether(t, ms))
+                    .filter(t -> canAll(account, DocumentAccess.reviewRelation(t.reviewer()), memberIds))
+                    .map(t -> {
+                        Set<UUID> have = settled.getOrDefault(t.id(), Set.of());
+                        return new RequestOption(t.id(), t.name(), t.documentClass(),
+                                memberIds.stream().filter(m -> !have.contains(m)).toList(), memberIds.stream().filter(have::contains).toList());
+                    }).toList();
+        });
+    }
+
+    /**
+     * One to be signed without a published text would reach nobody, and in a section it is not for its text may lack the
+     * wording of whoever would read it (S377).
+     */
+    private static boolean canBeAskedTogether(Documents.TypeInfo t, List<DocumentData.Membership> members) {
+        return !DocumentData.READ_AND_SIGN.equals(t.documentClass())
+                || (t.currentTextVersion() != null && members.stream().allMatch(m -> DocumentData.applies(t, m.sectionId())));
+    }
+
+    private boolean canAll(UUID account, String relation, List<UUID> members) {
+        return access.which(account, relation, members).size() == members.size();
+    }
+
+    private static void requireTargets(List<UUID> memberIds) {
+        if (memberIds == null || memberIds.isEmpty() || memberIds.size() > 200 || memberIds.contains(null)
+                || new HashSet<>(memberIds).size() != memberIds.size()) {
             throw new BusinessError("invalid-request", 400);
         }
+    }
+
+    @Override
+    public DocumentRequest request(NewDocumentRequest r) {
+        if (r == null || r.id() == null || r.documentTypeId() == null) {
+            throw new BusinessError("invalid-request", 400);
+        }
+        requireTargets(r.memberIds());
         UUID account = DocumentAccess.account();
         CurrentContext.tenantRequired();
         return db.tx().inGroup(() -> {
             reads.block(r.id());
-            Optional<DocumentRequest> saved = savedRequest(r.id());
+            Optional<DocumentRequest> saved = savedRequest(r);
             if (saved.isPresent()) {
                 if (!saved.get().documentTypeId().equals(r.documentTypeId())) {
                     throw new BusinessError("conflict", 409);
@@ -274,12 +315,15 @@ class DocumentReviewJdbc implements DocumentReview {
             }
             List<DocumentData.Membership> ms = data.memberships(r.memberIds());
             // All or nothing: a member they cannot review (or from another group) and nothing is requested.
-            if (ms.size() != r.memberIds().size()
-                    || ms.stream().anyMatch(m -> !access.can(account, DocumentAccess.reviewRelation(t.reviewer()), m.memberId()))) {
+            if (ms.size() != r.memberIds().size() || !canAll(account, DocumentAccess.reviewRelation(t.reviewer()), r.memberIds())) {
                 throw Reads.notFound();
             }
             Timestamp now = reads.now();
+            Set<UUID> settled = data.settled(ms).getOrDefault(t.id(), Set.of());
             for (DocumentData.Membership m : ms) {
+                if (settled.contains(m.memberId())) {
+                    continue;
+                }
                 db.jdbc().sql("""
                         insert into document_request (id, tenant_id, member_id, document_type_id, round_id, account_id, requested_at)
                         values (?, nullif(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?)""")
@@ -287,20 +331,22 @@ class DocumentReviewJdbc implements DocumentReview {
                 outbox.publish(Event.of("groups.document-requested.v1", Map.of("documentRequestId", r.id(),
                         "memberId", m.memberId(), "documentTypeId", t.id(), "roundId", m.roundId())));
             }
-            return savedRequest(r.id()).orElseThrow();
+            // With nobody left to ask there is nothing to save: repeating it would look again.
+            return savedRequest(r).orElseGet(() -> new DocumentRequest(r.id(), t.id(), List.of(), r.memberIds(), now.toInstant()));
         });
     }
 
-    private Optional<DocumentRequest> savedRequest(UUID id) {
+    private Optional<DocumentRequest> savedRequest(NewDocumentRequest r) {
         List<Object[]> rows = db.jdbc().sql("""
                 select document_type_id, member_id, requested_at from document_request where id = ? order by member_id""")
-                .param(id).query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+                .param(r.id()).query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
                         rs.getTimestamp(3).toInstant()}).list();
         if (rows.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(new DocumentRequest(id, (UUID) rows.get(0)[0], rows.stream().map(o -> (UUID) o[1]).toList(),
-                (Instant) rows.get(0)[2]));
+        List<UUID> asked = rows.stream().map(o -> (UUID) o[1]).toList();
+        return Optional.of(new DocumentRequest(r.id(), (UUID) rows.get(0)[0], asked,
+                r.memberIds().stream().filter(m -> !asked.contains(m)).toList(), (Instant) rows.get(0)[2]));
     }
 
     // --- a member's documents ---

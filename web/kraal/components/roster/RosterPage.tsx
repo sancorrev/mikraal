@@ -16,7 +16,6 @@ import type { Selection } from "@/lib/selection";
 import { useResource } from "@/lib/use-resource";
 import { ChoiceFilter } from "../ChoiceFilter";
 import { DataTable, type Column } from "../DataTable";
-import { DoneNotice } from "../DoneNotice";
 import { FilterToggle } from "../FilterToggle";
 import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
@@ -30,6 +29,7 @@ import { Toolbar } from "../Toolbar";
 import { Avatar } from "../ui/avatar";
 import { Card } from "../ui/card";
 import { AskDocument } from "./AskDocument";
+import { memberInBrief } from "./in-brief";
 
 /** Everybody this person can see, to find somebody and open their record. */
 export function RosterPage() {
@@ -65,6 +65,8 @@ function Members({ all, onChanged }: { all: readonly RosterMember[]; onChanged: 
   const [isOnlyPending, setIsOnlyPending] = useState(false);
   const [selected, setSelected] = useState<Selection>(new Set());
   const [done, setDone] = useState<string>();
+  // Until leaving the roster: how many documents somebody has pending does not say that one has just been asked for.
+  const [asked, setAsked] = useState<Selection>(new Set());
   const [written, setWritten] = useState("");
   const [section, setSection] = useState(EVERY);
   const sections = choicesOf(all.map((member) => member.section));
@@ -79,46 +81,48 @@ function Members({ all, onChanged }: { all: readonly RosterMember[]; onChanged: 
         <ChoiceFilter label={t("requests.section")} every={t("requests.everySection")} choices={sections} value={chosen} onChange={setSection} />
         <FilterToggle label={t("roster.pending.only")} count={all.filter(isPending).length} isOn={isOnlyPending} onChange={setIsOnlyPending} />
       </Toolbar>
-      <DoneNotice text={done} />
       <p role="status" className="sr-only">{count}</p>
-      {shown.length === 0 ? (
-        <Card>
-          <StateMessage icon={Search} title={t("roster.none.title")} text={t("roster.none.text")} />
-        </Card>
-      ) : (
-        <DataTable
-          label={t("roster.list")}
-          rows={shown}
-          columns={columns(t)}
-          rowId={({ id }) => id}
-          rowName={fullName}
-          rowHref={({ id }) => `${ROUTES.roster}/${id}`}
-          footer={count}
-          selection={
-            canAsk(summary)
-              ? {
-                  selected,
-                  onChange: (next) => {
-                    setSelected(next);
-                    setDone(undefined);
-                  },
-                  countLabel: (n) => t(n === 1 ? "roster.selected.one" : "roster.selected.many", { count: n }),
-                  actions: (ids) => (
-                    <AskDocument
-                      members={shown.filter(({ id }) => ids.includes(id))}
-                      onAsked={() => {
-                        setSelected(new Set());
-                        setDone(t("ask.done"));
-                        onChanged();
-                      }}
-                      onOvertaken={onChanged}
-                    />
-                  ),
-                }
-              : undefined
-          }
-        />
-      )}
+      <DataTable
+        label={t("roster.list")}
+        rows={shown}
+        columns={columns(t)}
+        rowId={({ id }) => id}
+        rowName={fullName}
+        rowHref={({ id }) => `${ROUTES.roster}/${id}`}
+        inBrief={(member) => memberInBrief(t, member, asked.has(member.id))}
+        footer={count}
+        empty={
+          <Card>
+            <StateMessage icon={Search} title={t("roster.none.title")} text={t("roster.none.text")} />
+          </Card>
+        }
+        selection={
+          canAsk(summary)
+            ? {
+                selected,
+                onChange: (next) => {
+                  setSelected(next);
+                  setDone(undefined);
+                },
+                countLabel: (n) => t(n === 1 ? "roster.selected.one" : "roster.selected.many", { count: n }),
+                done: done ? { text: done, onClose: () => setDone(undefined) } : undefined,
+                actions: (ids, main) => (
+                  <AskDocument
+                    variant={main}
+                    members={shown.filter(({ id }) => ids.includes(id))}
+                    onAsked={(reached) => {
+                      setAsked(new Set([...asked, ...reached]));
+                      setSelected(new Set());
+                      setDone(t("ask.done"));
+                      onChanged();
+                    }}
+                    onOvertaken={onChanged}
+                  />
+                ),
+              }
+            : undefined
+        }
+      />
     </div>
   );
 }
