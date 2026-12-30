@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { activityId } from "../lib/fake/activities";
 import { DAY_COOKIE } from "../lib/fake/clock";
+import { feeId, paymentId, planId } from "../lib/fake/payments";
 import { PERSONA_COOKIE, SCENARIO_COOKIE, type PersonaId, type Scenario } from "../lib/fake/simulation";
 export * from "./pickers";
 
@@ -14,11 +15,16 @@ interface Screen {
   persona?: PersonaId;
   /** The day it is, for what is told from today: the pictures are always the same. */
   day?: string;
+  scenario?: Scenario;
 }
 
 /** A Thursday, nine days before the invented outing. */
 export const DAY = "2026-11-05";
 export const ACTIVITY = { meeting: activityId(1), outing: activityId(3), line: activityId(6), council: activityId(7), cancelled: activityId(9), draft: activityId(11), past: activityId(12) };
+
+/** Twelve days before the first part of the round's fee. */
+export const MONEY_DAY = "2026-11-03";
+export const PAYMENT = { inReview: paymentId(1), refund: paymentId(6), pending: paymentId(8), paid: paymentId(12) };
 
 /** The invented documents: one delivered, one with two published texts, and one to be signed without any. */
 export const TYPES = {
@@ -30,9 +36,9 @@ export const TYPES = {
 
 /** Every screen there is, and the text that says it has finished loading: one for each thing it asks for. */
 const ALL_SCREENS = {
-  inicio: { path: "/", day: DAY, ready: ["Ruta de los molinos", "La más antigua, del lun 14 sept", "24 de 24 · Completa", "Ver quién ha respondido"] },
+  inicio: { path: "/", day: DAY, ready: ["Ruta de los molinos", "La más antigua, del lun 14 sept", "24 de 24 · Completa", "Ver quién ha respondido", "Planes por confirmar"] },
   "inicio-seccion": { path: "/", day: DAY, ready: ["Buscar un educando", "Ruta de los molinos"], persona: "section-coordinator" },
-  "inicio-vacio": { path: "/", ready: "Aún no hay nada que gestionar", persona: "treasurer" },
+  "inicio-vacio": { path: "/", ready: "Aún no hay nada que gestionar", scenario: "no-destinations" },
   inscripciones: { path: "/solicitudes/inscripciones", ready: "Nora Quintana Gil" },
   "lista-de-espera": { path: "/solicitudes/lista-de-espera", ready: "Bruno Vidal Sanz" },
   documentos: { path: "/solicitudes/documentos", ready: "Lucía Herrero" },
@@ -59,6 +65,16 @@ const ALL_SCREENS = {
   "actividad-monitor": { path: `/actividades/${ACTIVITY.outing}`, day: DAY, ready: "Lo que ven las familias", persona: "scouter" },
   "actividad-nueva": { path: "/actividades/nueva", day: DAY, ready: "Así lo verán las familias" },
   "actividad-editar": { path: `/actividades/${ACTIVITY.outing}/editar`, day: DAY, ready: "Guardar cambios" },
+  pagos: { path: "/pagos", day: MONEY_DAY, ready: ["Nora Molina", "Planes de pago", "Ver las cuotas", "Matrícula"] },
+  "pagos-sin-cuenta": { path: "/pagos", day: MONEY_DAY, ready: "Aún no hay pagos", scenario: "no-account" },
+  justificantes: { path: `/pagos/justificantes/${PAYMENT.inReview}`, day: MONEY_DAY, ready: ["Búscalo en el banco", "Página 1 de 2"] },
+  pago: { path: `/pagos/${PAYMENT.paid}`, day: MONEY_DAY, ready: "Qué ha pasado" },
+  devolucion: { path: `/pagos/${PAYMENT.refund}`, day: MONEY_DAY, ready: "Ya está devuelto" },
+  cuotas: { path: "/pagos/cuotas", day: MONEY_DAY, ready: "Cuota de ronda" },
+  cuota: { path: `/pagos/cuotas/${feeId(1)}`, day: MONEY_DAY, ready: "Cómo se pide" },
+  "cuota-nueva": { path: "/pagos/cuotas/nueva", day: MONEY_DAY, ready: "Lo que pagará cada educando" },
+  planes: { path: `/pagos/planes/${planId(1)}`, day: MONEY_DAY, ready: "Lo que pagará Teo Blanco" },
+  cuenta: { path: "/pagos/cuenta", day: MONEY_DAY, ready: "Guardar el descuento" },
   censo: { path: `${SAMPLES}/censo`, ready: "Mario Herrero" },
   solicitudes: { path: `${SAMPLES}/solicitudes`, ready: "Carmen Vega" },
   familias: { path: `${SAMPLES}/familias`, ready: "Aún no hay familias" },
@@ -74,9 +90,9 @@ export const SCREENS: Readonly<Record<ScreenName, Screen>> = ALL_SCREENS;
 export const SCREEN_NAMES = Object.keys(SCREENS) as ScreenName[];
 
 export async function open(page: Page, name: ScreenName) {
-  const { path, ready, persona, day } = SCREENS[name];
+  const { path, ready, persona, day, scenario } = SCREENS[name];
   if (day) await setDay(page, day);
-  if (persona) await simulate(page, { persona });
+  if (persona || scenario) await simulate(page, { persona, scenario });
   await page.goto(path);
   if (name !== "galeria") await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   for (const text of [ready].flat()) await expect(page.getByText(text, { exact: true }).first()).toBeVisible();

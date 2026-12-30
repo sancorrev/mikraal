@@ -1,3 +1,4 @@
+import { PROOFS } from "../payments/routes";
 import type { Resource } from "../resource";
 import type { Summary } from "../workspace/types";
 
@@ -13,6 +14,9 @@ export const REQUEST_AREAS = {
 export type RequestArea = keyof typeof REQUEST_AREAS;
 
 export const isRequestArea = (key: string): key is RequestArea => Object.hasOwn(REQUEST_AREAS, key);
+
+/** Where what waits in an area is attended: also what is not a request, like the proofs of the payments. */
+export const attendedAt = (key: string): string | undefined => (isRequestArea(key) ? REQUEST_AREAS[key] : key === "payments" ? PROOFS : undefined);
 
 export interface OpenArea {
   key: RequestArea;

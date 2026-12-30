@@ -26,6 +26,9 @@ const ANSWERS: readonly Option<Scenario>[] = [
   { id: "several-groups", label: "Varios grupos" },
   { id: "overtaken", label: "Otra persona se adelanta" },
   { id: "unverified-group", label: "Grupo sin verificar" },
+  { id: "no-account", label: "Sin cuenta para los pagos" },
+  { id: "sign-in-again", label: "Pide entrar otra vez para la cuenta" },
+  { id: "no-destinations", label: "Cargo sin nada que hacer" },
 ];
 
 const remember = (cookie: string, value: string) => {

@@ -10,6 +10,7 @@ import { KraalPage } from "../frame/KraalPage";
 import { useTexts } from "../Texts";
 import { KeyFigures } from "./KeyFigures";
 import { NextActivities } from "./NextActivities";
+import { PaymentsPanel } from "./PaymentsPanel";
 import { PlacesPanel } from "./PlacesPanel";
 import { RequestsPanel } from "./RequestsPanel";
 import { ReviewPanel } from "./ReviewPanel";
@@ -46,6 +47,7 @@ function Board({ places }: BoardProps) {
             {places && <PlacesPanel places={places.resource} onRetry={places.reload} />}
           </div>
           <div className="flex min-w-0 flex-col gap-5 desktop:gap-4">
+            {workspace.destinations.includes("payments") && <PaymentsPanel />}
             {manages && <ReviewPanel />}
             <Shortcuts manages={manages} />
           </div>

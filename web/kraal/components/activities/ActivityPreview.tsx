@@ -1,8 +1,9 @@
 import { Smartphone } from "lucide-react";
 import { shortDay } from "@/lib/activities/days";
 import { forWhom, hoursOf, money, spanOf, taken } from "@/lib/activities/describe";
-import { centsOf, takesSignUps, type ActivityDraft } from "@/lib/activities/draft";
+import { takesSignUps, type ActivityDraft } from "@/lib/activities/draft";
 import type { Activity, ActivityDates, AuthorizationPreview, ManagesFor } from "@/lib/activities/types";
+import { centsOf } from "@/lib/money";
 import type { Resource } from "@/lib/resource";
 import { AnswerChips } from "../AnswerChips";
 import { Facts } from "../Facts";

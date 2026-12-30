@@ -21,6 +21,8 @@ interface Reach {
   rights?: true;
   /** Whose activities they see, whose they prepare and whom they sign up on the spot. */
   activities?: { sees: "all" | readonly string[]; manages?: "all" | readonly string[]; signsUp?: readonly string[] };
+  /** Whether they handle the group's money. */
+  payments?: true;
   /** Areas with no screen yet: only their number. */
   others: readonly Schemas["SummaryArea"][];
 }
@@ -56,7 +58,7 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
     surnames: "Ibáñez",
     email: "marta.ibanez@example.com",
     roles: [{ role: "group_coordinator" }],
-    destinations: ["applications", "roster", "families", "documents", "communication", "activities", "settings"],
+    destinations: ["applications", "roster", "families", "documents", "communication", "activities", "payments", "settings"],
     reach: {
       roster: "all",
       enrollments: "all",
@@ -68,6 +70,7 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
       families: true,
       rights: true,
       activities: { sees: "all", manages: "all" },
+      payments: true,
       others: [
         { key: "renewal-not-continuing", count: 1, oldestSince: "2026-11-04T18:20:00Z", inbox: { name: "renewal-not-continuing", filter: {} } },
       ],
@@ -94,8 +97,8 @@ export const FAKE_PEOPLE: Readonly<Record<PersonaId, Persona>> = {
     surnames: "Benítez",
     email: "oscar.benitez@example.com",
     roles: [{ role: "treasurer" }],
-    destinations: [],
-    reach: { others: [] },
+    destinations: ["payments"],
+    reach: { payments: true, others: [] },
   },
   scouter: {
     name: "Alba",

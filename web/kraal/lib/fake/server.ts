@@ -9,6 +9,7 @@ import { FAKE_ACCOUNT_ID, FAKE_COLLEAGUE_ID, FAKE_GROUP, FAKE_OTHER_GROUP, FAKE_
 import { memberDocumentOperations } from "./member-documents";
 import { memberOperations } from "./members";
 import { FakeProblem, isReached, now, ok, type FakeAnswer, type FakeRequest, type Operation, type Operations } from "./operation";
+import { paymentOperations, proofFileOf, proofsWaiting } from "./payments";
 import { periodOperations } from "./periods";
 import { settingsOperations } from "./settings";
 import type { Scenario } from "./simulation";
@@ -73,14 +74,14 @@ const enrollmentsOf = ({ persona, world }: FakeRequest) =>
 const reviewsOf = ({ persona, world }: FakeRequest) =>
   world.reviews.filter(({ summary }) => isReached(FAKE_PEOPLE[persona].reach[summary.documentType.category], summary.member.section));
 
-const workspace: Operation = ({ persona, world }) => {
+const workspace: Operation = ({ persona, scenario, world }) => {
   const { roles, destinations } = FAKE_PEOPLE[persona];
   const { id, name, timeZone, round } = world.activeGroupId === FAKE_OTHER_GROUP.id ? FAKE_OTHER_GROUP : FAKE_GROUP;
   return ok<Schemas["KraalWorkspace"]>({
     group: { id, name, timeZone },
     round,
     roles: [...roles],
-    destinations: [...destinations],
+    destinations: scenario === "no-destinations" ? [] : [...destinations],
   });
 };
 
@@ -111,6 +112,7 @@ const summary: Operation = (request) => {
         ? [area("data-changes", dataChangesOf(request).filter((one) => one.status === "submitted").map((one) => one.submittedAt))]
         : []),
       ...(reach.families ? [area("link-requests", linkRequestsOf(request).map((one) => one.createdAt))] : []),
+      ...(reach.payments ? [area("payments", proofsWaiting(request))] : []),
       ...reach.others,
     ],
     complete: true,
@@ -239,7 +241,8 @@ const fileLink: Operation = (request) => {
 };
 
 const fileContent: Operation = (request) => {
-  const file = fileOf(request, request.query.get("token") ?? "");
+  const token = request.query.get("token") ?? "";
+  const file = fileOf(request, token) ?? proofFileOf(request, token);
   if (!file) throw new FakeProblem(403, "link-expired");
   const isPdf = file.mimeType === "application/pdf";
   return { bytes: isPdf ? samplePdf() : samplePicture(), type: isPdf ? file.mimeType : "image/png" };
@@ -278,6 +281,7 @@ const OPERATIONS: Operations = {
   ...familyOperations,
   ...settingsOperations,
   ...activityOperations,
+  ...paymentOperations,
 };
 
 const UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;

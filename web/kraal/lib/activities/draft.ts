@@ -1,3 +1,4 @@
+import { centsOf, writtenAmount } from "../money";
 import { sameSections } from "../sections";
 import type { Activity, ActivityDates, ActivityEdit, ActivityType, ManagesFor, NewActivity, SignUpConditions, Unsaved, WaitlistOrder } from "./types";
 
@@ -5,7 +6,7 @@ import type { Activity, ActivityDates, ActivityEdit, ActivityType, ManagesFor, N
 export const LENGTHS = { title: 120, description: 4000, whatToBring: 2000, place: 200, details: 2000 } as const;
 export const TYPES = ["meeting", "outing", "camp", "general", "council"] as const satisfies readonly ActivityType[];
 export const OFFER_HOURS = [24, 48, 72] as const;
-const [MOST_PLACES, MOST_CENTS] = [1000, 1_000_000];
+const MOST_PLACES = 1000;
 
 /** What is being written, as it is in the fields. */
 export interface ActivityDraft {
@@ -50,8 +51,6 @@ export const EMPTY_DRAFT: ActivityDraft = {
   details: "",
 };
 
-const euros = (cents: number) => (cents === 0 ? "" : cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2).replace(".", ","));
-
 export function draftOf({ dates, signUp, ...activity }: Activity): ActivityDraft {
   return {
     type: activity.type,
@@ -68,7 +67,7 @@ export function draftOf({ dates, signUp, ...activity }: Activity): ActivityDraft
     takesSignUps: signUp !== undefined,
     until: signUp?.until ?? "",
     places: signUp?.places === undefined ? "" : String(signUp.places),
-    price: euros(signUp?.priceCents ?? 0),
+    price: signUp?.priceCents ? writtenAmount(signUp.priceCents) : "",
     waitlist: signUp?.waitlist ?? "arrival",
     offerHours: signUp?.offerHours ?? EMPTY_DRAFT.offerHours,
     details: signUp?.authorizationDetails ?? "",
@@ -77,14 +76,6 @@ export function draftOf({ dates, signUp, ...activity }: Activity): ActivityDraft
 
 /** A council is only the kraal's: nobody signs up for it. */
 export const takesSignUps = ({ type, takesSignUps }: Pick<ActivityDraft, "type" | "takesSignUps">) => takesSignUps && type !== "council";
-
-/** «18», «18,5» or «18.50» in cents; empty is free. `undefined` if it is not a price. */
-export function centsOf(price: string): number | undefined {
-  const written = /^(\d{1,5})(?:[.,](\d{1,2}))?$/.exec(price.trim() || "0");
-  if (!written) return undefined;
-  const cents = Number(written[1]) * 100 + Number((written[2] ?? "").padEnd(2, "0"));
-  return cents <= MOST_CENTS ? cents : undefined;
-}
 
 export const isPlaces = (places: string) => /^\d+$/.test(places.trim()) && Number(places) >= 1 && Number(places) <= MOST_PLACES;
 

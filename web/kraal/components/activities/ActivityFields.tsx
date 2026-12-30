@@ -8,7 +8,7 @@ import { FormPanel } from "../FormPanel";
 import { MessageField } from "../review/MessageField";
 import { SectionsField } from "../SectionsField";
 import { useTexts, useTextsLocale } from "../Texts";
-import { ShortField } from "./ShortField";
+import { ShortField } from "../ShortField";
 
 interface PanelProps {
   draft: ActivityDraft;

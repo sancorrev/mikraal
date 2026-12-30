@@ -162,12 +162,14 @@ Una vez dentro, la sesión dura **30 días**, uses la app o no. Puedes cerrarla 
 | Pedir un cambio de datos, también de domicilio para varios hijos | |
 | Revisar los datos cuando el grupo lo pide | |
 | Renovar la próxima ronda, de una vez para todos los hijos | |
-| Leer los avisos y el tablón, confirmar que se ha leído y elegir cómo te avisamos | Pagos |
+| Leer los avisos y el tablón, confirmar que se ha leído y elegir cómo te avisamos | |
 | Ver el calendario, inscribir y firmar, esperar plaza, cancelar y llevarte el calendario con un enlace | |
+| Ver lo que hay que pagar y a qué cuenta, enviar el justificante y descargar el recibo | Tarjeta y Bizum |
 | **Kraal:** entrar, admitir, poner en espera o rechazar inscripciones, y revisar documentos | **Kraal:** todo lo demás (altas y bajas, cambiar lo que puede hacer cada tutor, abrir la renovación, enviar avisos…) |
 | **Kraal:** responder a los cambios de salud y de datos, consultar el censo y pedir que revisen sus datos | |
 | **Kraal:** crear documentos y textos para firmar, pedirlos, ver quién firmó, invitar a las familias, atender a quien dice que ya está en el grupo, y los ajustes del grupo | |
 | **Kraal:** crear y publicar actividades, ver quién va y quién no ha firmado, recordarlo, ofrecer plazas, inscribir en el momento y cancelar | |
+| **Kraal:** pedir pagos y cuotas, revisar justificantes, confirmar el plan de quien entra, anotar devoluciones y cambiar la cuenta | |
 
 ## Renovar la próxima ronda
 
@@ -255,7 +257,7 @@ Sale solo el número. Cambia cada 30 segundos: si no lo acepta, repite la orden 
 | `marta.gil@example.com` | Coordina el grupo Brezo 214 | Todo |
 | `irene.molina@example.com` | Coordina la Tropa | Inscripciones, tarjetas sanitarias y salud de la Tropa |
 | `pablo.ruiz@example.com` | Secretaría | Documentos administrativos, cambios de datos, revisiones, documentos y textos, familias e invitaciones. Ni inscripciones, ni salud, ni ajustes |
-| `elena.soto@example.com` | Tesorería | Nada todavía |
+| `elena.soto@example.com` | Tesorería | Los pagos: justificantes, cuotas, planes, devoluciones y la cuenta |
 | `tomas.rivero@example.com` | Coordina el grupo Drago 77, en Canarias | Todo lo de su grupo |
 
 Con la cuenta de una familia (`ana.campos@example.com`) verás que esta web no es para ella.
@@ -352,6 +354,20 @@ Para invitar a varias personas: márcalas en **Familias** y pulsa **Invitar**. S
 
 Quien pulsa en la app «Ya estoy en este grupo» sale en **Solicitudes**, **Peticiones de vínculo**. Que lo diga no prueba nada: habla
 antes con la familia. Si coincide con alguien del censo, desde ahí se invita a sus tutores.
+
+### Pedir un pago y revisar su justificante
+
+No muevas dinero de verdad: la cuenta es inventada.
+
+1. En la **web del kraal**, entra con Elena. Pulsa **Pedir un pago**, elige a Lucía Vega, escribe el concepto, el importe y la fecha, y
+   confirma.
+2. En la **app**, entra con `ana.campos@example.com`. En el inicio, ábrelo: verás la cuenta, el importe y el concepto que hay que poner.
+3. Pulsa **Ya la he hecho**, elige una foto o un PDF cualquiera y pulsa **Enviar justificante**.
+4. En la web, **Pagos** y **Justificantes**: compáralo y pulsa **Marcar pagado**, o **Pedir otro justificante** para ver qué lee la familia.
+5. En la app, abre el pago y descarga el recibo.
+
+Una **cuota** pide lo mismo a muchos: en **Pagos**, **Ver las cuotas** y **Nueva cuota**. Antes de crearla se ve cuánto pagaría cada uno.
+Si después admites a alguien, su plan espera en **Planes de pago** hasta que Elena lo confirme.
 
 ### Cambiar los ajustes del grupo
 

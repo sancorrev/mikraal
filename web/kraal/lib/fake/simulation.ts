@@ -13,6 +13,12 @@ export const SCENARIOS = [
   "overtaken",
   /** mikraal has not checked the group. */
   "unverified-group",
+  /** The treasury has nothing set up yet. */
+  "no-account",
+  /** It has been too long since they identified themselves to change the account. */
+  "sign-in-again",
+  /** A position with nothing to do in the web yet. */
+  "no-destinations",
 ] as const;
 export type Scenario = (typeof SCENARIOS)[number];
 export const SCENARIO_COOKIE = "mikraal-kraal-scenario";

@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { addDays, ahead, behind, clock, daysBetween, daysOf, shortDay } from "@/lib/activities/days";
 import { countdown, forWhom, hasPlaceToOffer, hoursOf, howFull, howItGoes, inLine, isClosed, kindOf, lacksSignature, money, placed, prepares, spanOf, taken, withPlace } from "@/lib/activities/describe";
 import {
-  activityGap, centsOf, draftOf, editOf, EMPTY_DRAFT, FIELD_OF, firstDraft, isSameDraft, lateGap, lateGapOf, newActivityOf, rebased, unsavedOf, withChange, withPlaces,
+  activityGap, draftOf, editOf, EMPTY_DRAFT, FIELD_OF, firstDraft, isSameDraft, lateGap, lateGapOf, newActivityOf, rebased, unsavedOf, withChange, withPlaces,
   type ActivityDraft,
 } from "@/lib/activities/draft";
+import { centsOf } from "@/lib/money";
 import { keep } from "@/lib/activities/keep";
 import type { Activity, ActivityList, Candidate, Signup, Signups, SignupSummary } from "@/lib/activities/types";
 import type { Schemas } from "@/lib/api/client";

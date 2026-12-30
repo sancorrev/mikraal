@@ -84,14 +84,14 @@ Solo se enseñan los destinos que existen, sin enlaces muertos ni «Próximament
 | Documentos | Tipos de documento que se piden | 05, 06 |
 | Comunicación | Avisos y tablón | 11 |
 | Actividades | Actividades e inscritos | 12 |
-| Pagos | Justificantes por revisar | 13 |
+| Pagos | Lo que se pide a las familias, justificantes, cuotas, planes de quien entra, cuenta y descuento | 13 |
 | Ajustes del grupo | Enlace de inscripción, secciones, plazas, ronda | 04, 10 |
 
 Cada persona ve los destinos que su cargo permite.
 
 ## Patrones
 
-- **Inicio:** un bloque morado con el saludo y las cifras; debajo, a la izquierda lo que espera respuesta y las plazas, y a la derecha la revisión abierta y los accesos directos. Cada cifra lleva a donde se ve una a una. Lo que no se ha podido contar se dice, nunca sale como cero. Si falla un panel, los demás siguen. Las próximas actividades van lo primero de la izquierda. Las cuotas entran con su paquete ([S390](../decisiones-abiertas.md)).
+- **Inicio:** un bloque morado con el saludo y las cifras; debajo, a la izquierda lo que espera respuesta y las plazas, y a la derecha la revisión abierta y los accesos directos. Cada cifra lleva a donde se ve una a una. Lo que no se ha podido contar se dice, nunca sale como cero. Si falla un panel, los demás siguen. Las próximas actividades van lo primero de la izquierda. «Cuotas y pagos» va a la derecha, solo para quien lleva el dinero.
 - **Bandeja de revisión:** una superficie partida por una línea, con la lista a la izquierda (lo más antiguo primero) y el detalle a la derecha. Al resolver una, se abre la siguiente. Encima, en una línea, el tipo de solicitud y sus filtros.
 - **Detalle y ficha:** lo principal a la izquierda; el resumen, el estado y las acciones, en una columna a la derecha. Sin sitio para las dos (ventana estrecha o letra al 200 %), una debajo de otra.
 - **Comparar un cambio:** valor actual y valor propuesto, uno al lado del otro, con lo que cambia marcado con palabra y no solo con color. Acciones: «Aprobar cambio», «Ajustar y aprobar», «Rechazar». Rechazar exige un motivo, que lee la familia: se avisa de ello junto al campo.
@@ -107,6 +107,8 @@ Cada persona ve los destinos que su cargo permite.
   - Los botones a la vista (`AnswerChips`) son solo para contestar en un formulario, con dos o tres respuestas. Con más, un desplegable (`SelectField`).
   - **A qué secciones va algo** (`SectionsField`): una casilla por sección y, delante, «Todas las secciones» (S427).
 - **Aviso:** una franja con su icono, su texto y, al final, un botón pequeño.
+- **Dinero:** céntimos solo si los hay («18 €», «18,50 €»), cifras alineadas a la derecha en las tablas y separador de miles siempre. Un importe vacío es un dato que falta, nunca cero.
+- **Lo que se pide a muchos** se ve antes de pedirlo: el cálculo lo hace el servidor mientras se escribe, y el botón dice a cuántas personas.
 - **Datos de salud:** nunca en tablas, bandejas ni buscadores. Solo en la ficha, tras abrir el bloque, con el aviso de que la consulta queda registrada.
 
 Base técnica: shadcn/ui con los tokens de mikraal. No se usa su tema por defecto.

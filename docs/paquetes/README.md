@@ -24,7 +24,7 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 | **Después** | | | | | |
 | 11 | [Avisos, tablón y notificaciones](11-avisos-y-notificaciones.md) | 03, 09 | Terminado | En curso ⁷ | Pendiente |
 | 12 | [Calendario y actividades](12-calendario-y-actividades.md) | 06, 09, 11 | Terminado | En curso ⁸ | En curso ⁸ |
-| 13 | [Pagos por transferencia](13-pagos.md) | 04, 09, 11, 12 | Terminado | En diseño | En diseño |
+| 13 | [Pagos por transferencia](13-pagos.md) | 04, 09, 11, 12 | Terminado | En curso ⁹ | En curso ⁹ |
 | 14 | [Derechos sobre los datos y baja](14-derechos-rgpd.md) | 02–13 | Pendiente | Pendiente | Pendiente |
 
 Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../progreso-app.md):
@@ -41,7 +41,10 @@ Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../pro
   renovaciones ni envíe avisos, no se pueden publicar.
 - ⁸ **12:** hechas en la app el calendario, la actividad, inscribir, firmar, cancelar y el enlace (35 a 38). En la web
   del kraal, la lista, cada actividad con quién va, crear, editar, publicar, recordar, ofrecer plaza, inscribir en el momento y cancelar.
-  Falta probar en móviles reales, con lectores de pantalla y en Safari. El pago llega con el 13.
+  Falta probar en móviles reales, con lectores de pantalla y en Safari.
+- ⁹ **13:** hechas en la app la lista, cada pago con cómo pagarlo, enviar el justificante y los recibos (39 a 42). En la web del kraal,
+  los justificantes, pedir un pago, las cuotas, los planes de quien entra, las devoluciones, la cuenta y el descuento, y «Cuotas y pagos»
+  en el inicio. Falta probar en móviles reales, con lectores de pantalla y en Safari, y decir a la familia que un pago se ha devuelto (S440).
 
 Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../progreso-web-kraal.md):
 

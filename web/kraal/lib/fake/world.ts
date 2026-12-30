@@ -8,6 +8,7 @@ import { fakeLinkRequests, type FakeLinkRequest } from "./families";
 import { fakeHealthChanges, fakeHealthRecords, type FakeHealthChange, type FakeHealthRecord } from "./health";
 import { fakeMemberDocuments, type FakeMemberDocument } from "./member-documents";
 import { fakeMembers, type FakeMember } from "./members";
+import { fakeTreasury, type FakeTreasury } from "./payments";
 import { fakePeriods, type FakePeriod } from "./periods";
 import { FAKE_GROUP } from "./people";
 import { fakeSettings, type FakeSettings } from "./settings";
@@ -27,6 +28,7 @@ export interface World {
   linkRequests: FakeLinkRequest[];
   activities: FakeActivity[];
   settings: FakeSettings;
+  treasury: FakeTreasury;
   /** In `overtaken`, whether a colleague has already changed the settings. */
   wasOvertaken?: boolean;
   activeGroupId?: string;
@@ -53,6 +55,7 @@ export function worldOf(id: string): World {
     linkRequests: fakeLinkRequests(),
     activities: fakeActivities(),
     settings: fakeSettings(),
+    treasury: fakeTreasury(),
     activeGroupId: FAKE_GROUP.id,
   };
   // The oldest one goes: this is a server for trying things, and it never stops being asked for new ones by the tests.

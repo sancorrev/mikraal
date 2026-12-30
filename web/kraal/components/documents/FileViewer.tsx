@@ -19,7 +19,8 @@ const ZOOMS = [1, 1.5, 2, 3] as const;
 interface FileViewerProps {
   name: string;
   content: Blob;
-  onClose: () => void;
+  /** Missing when it is there from the start: nobody opened it, so it does not take the focus either. */
+  onClose?: () => void;
 }
 
 /**
@@ -33,7 +34,10 @@ export function FileViewer({ name, content, onClose }: FileViewerProps) {
   const [step, setStep] = useState(0);
   const [hasFailed, setHasFailed] = useState(false);
   const zoom = ZOOMS[step] ?? 1;
-  useEffect(() => region.current?.focus(), []);
+  const wasOpened = onClose !== undefined;
+  useEffect(() => {
+    if (wasOpened) region.current?.focus();
+  }, [wasOpened]);
 
   const fail = () => setHasFailed(true);
   const isPicture = PICTURES.includes(content.type);
@@ -60,9 +64,11 @@ export function FileViewer({ name, content, onClose }: FileViewerProps) {
             </Button>
           </>
         )}
-        <Button variant="ghost" size="icon" aria-label={t("viewer.close")} onClick={onClose}>
-          <X aria-hidden="true" strokeWidth={1.75} className="size-icon-md" />
-        </Button>
+        {onClose && (
+          <Button variant="ghost" size="icon" aria-label={t("viewer.close")} onClick={onClose}>
+            <X aria-hidden="true" strokeWidth={1.75} className="size-icon-md" />
+          </Button>
+        )}
       </div>
       {!isReadable ? (
         <p role="alert" className="border-t border-line p-3">{t("viewer.unreadable")}</p>

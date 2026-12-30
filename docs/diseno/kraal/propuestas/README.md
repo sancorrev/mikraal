@@ -48,7 +48,7 @@ Está montado con los componentes reales de `web/kraal` y datos inventados. Los 
 
 # Pagos en la web del kraal
 
-**Pendiente de tu aprobación.** Paquete [13](../../../paquetes/13-pagos.md). De un vistazo: [conjunto-pagos.png](conjunto-pagos.png). La app de familias, en su [tanda 5](../../app/propuestas/README.md#tanda-5-39-a-42-pagos).
+**Aprobado y programado el 30 de diciembre de 2026.** Lo que cambia al programarlo, en S443 y S444. Paquete [13](../../../paquetes/13-pagos.md). De un vistazo: [conjunto-pagos.png](conjunto-pagos.png). La app de familias, en su [tanda 5](../../app/propuestas/README.md#tanda-5-39-a-42-pagos).
 
 Montado con los componentes reales y datos inventados. Bocetos en [fuente/pagos/](fuente/pagos/); capturas en [pantallas/](pantallas/), con `pagos-` delante.
 
@@ -77,7 +77,7 @@ Montado con los componentes reales y datos inventados. Bocetos en [fuente/pagos/
 
 ## Datos que faltan en el contrato para los pagos
 
-- **A cuántas personas se pedirá una cuota** y sus importes, antes de crearla. El dibujo lo necesita para el botón y el cálculo: hay que añadirlo.
+- **A cuántas personas se pedirá una cuota** y sus importes, antes de crearla. **Ya está** (S441).
 - **Filtrar los pagos por sección o por cuota.** No está dibujado.
 
 ## Comprobado en los pagos

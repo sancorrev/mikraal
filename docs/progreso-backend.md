@@ -45,7 +45,7 @@ Pruebas: `DocumentsTest` (a varios, permisos, fuga y sin sesión) y Bruno `kraal
 
 ## 13 · Pagos por transferencia (30 dic 2026, hecho)
 
-Solo el servidor. Las pantallas de la app y de la web se diseñan con el aspecto actual y se aprueban antes de programarlas.
+Aquí, el servidor. Las pantallas están hechas: [progreso-app.md](progreso-app.md) y [progreso-web-kraal.md](progreso-web-kraal.md).
 
 | Parte | Qué |
 |---|---|
@@ -90,9 +90,7 @@ máquina cargada y pasó al repetirlo. `make bruno` dos veces seguidas en verde 
 
 **Pendiente (nada escondido en el código)**
 
-- **Pantallas:** app (pagos, justificante y recibo) y web (pagos, revisión, cuotas, planes y cuenta).
 - La familia todavía no ve si se le devolvió el dinero (S440).
-- Para añadir o cambiar la cuenta, la web del kraal tiene que mandar a entrar otra vez y volver.
 - Pago parcial, avisar a la tesorería de cada justificante y recibos en otros idiomas: no se construyen ahora (S430, S432, S439).
 
 **Qué revisar con más cuidado**

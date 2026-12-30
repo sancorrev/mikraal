@@ -1,11 +1,11 @@
 import { useId } from "react";
-import type { ActivityField } from "@/lib/activities/draft";
-import { Missing } from "../Missing";
-import { Field, FieldLabel } from "../ui/field";
-import { Input } from "../ui/input";
+import { Missing } from "./Missing";
+import { Field, FieldLabel } from "./ui/field";
+import { Input } from "./ui/input";
 
 interface ShortFieldProps {
-  field: ActivityField;
+  /** How the form finds it, to go to what is missing. */
+  field: string;
   label: string;
   /** What it means to leave it empty. */
   help?: string;

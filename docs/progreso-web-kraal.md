@@ -43,11 +43,17 @@ rehicieron el 30 de diciembre con la propuesta que eligió: titular grande y una
 | Una actividad: quién va, firmas, lista de espera y fichas de salud | `/actividades/{id}` | `actividad-*`, `actividad-espera-*`, `actividad-reunion-*`, `actividad-monitor-*` |
 | Cambiar plazas y cancelar; recordar, ofrecer, inscribir y publicar no tienen captura | en un diálogo | `actividad-plazas-*`, `actividad-cancelar-*` |
 | Crear, editar y publicar | `/actividades/nueva`, `/actividades/{id}/editar` | `actividad-nueva-*`, `actividad-editar-*` |
+| Pagos, y sin cuenta del grupo; pedir uno, en un diálogo | `/pagos` | `pagos-*`, `pagos-sin-cuenta-*` |
+| Justificantes por revisar | `/pagos/justificantes/{id}` | `justificantes-*` |
+| Un pago, su recibo y su devolución | `/pagos/{id}` | `pago-*`, `devolucion-*` |
+| Cuotas, una cuota y crear | `/pagos/cuotas`, `/pagos/cuotas/{id}`, `/pagos/cuotas/nueva` | `cuotas-*`, `cuota-*`, `cuota-nueva-*` |
+| Planes de quien entra | `/pagos/planes/{id}` | `planes-*` |
+| Cuenta del grupo y descuento por hermanos | `/pagos/cuenta` | `cuenta-*` |
 | Ajustes del grupo | `/ajustes` | `ajustes-*`, `ajustes-sin-verificar` |
 
 Falta la parte web de lo demás: alta, baja, derechos y documento de custodia (03), bloquear una cuenta que abusa (04), el
-formulario de salud del grupo (07), activar el segundo paso (02), rondas (10) y avisos (11). De las actividades (12), los pagos llegan con el 13. Lo decidido sin preguntar, en S260 a
-S275, S320 a S334 y S370 a S388 de [decisiones-abiertas.md](decisiones-abiertas.md). Para probarlo: [probar-la-app.md](probar-la-app.md).
+formulario de salud del grupo (07), activar el segundo paso (02), rondas (10) y avisos (11). Lo decidido sin preguntar, en S260 a
+S275, S320 a S334, S370 a S388, S443 y S444 de [decisiones-abiertas.md](decisiones-abiertas.md). Para probarlo: [probar-la-app.md](probar-la-app.md).
 
 ## Cómo se arranca
 
@@ -200,7 +206,7 @@ Por debajo de 768 px, Censo, Familias y Documentos son una lista y no una tabla 
   familias). A quien no puede verlas no se le piden.
 - `offeredDestinations` (`lib/workspace/offers.ts`) decide quién tiene «Inicio». El resto va a su primer destino, como antes.
 - «Próximas actividades» (12) es lo primero de la columna izquierda, para quien tiene «Actividades».
-- Faltan las cuotas (13). Su propuesta sigue en `/galeria/inicio`.
+- «Cuotas y pagos» (13), en la columna derecha, para quien tiene «Pagos».
 
 ## Actividades (paquete 12): hechas el 30 de diciembre de 2026
 
@@ -210,6 +216,18 @@ Con el diseño aprobado por el usuario, en [diseno/kraal/propuestas](diseno/kraa
 - El borrador del formulario vive en memoria. Si otra persona guardó antes, se dice y lo escrito se pone encima.
 - Las fichas de salud son un bloque aparte: solo dicen de quién hay que leerla, y cada una se abre desde la ficha de la persona.
 - **Falta en el contrato:** la copia de la autorización firmada y qué cambió cuando hay que firmar otra vez.
+
+## Pagos (paquete 13): hechos el 30 de diciembre de 2026
+
+Con el diseño aprobado por el usuario, en [diseno/kraal/propuestas](diseno/kraal/propuestas/README.md#pagos-en-la-web-del-kraal). Lo que cambia
+respecto a él, en S443 y S444.
+
+- En `components/payments` y `lib/payments`. Los datos de mentira, en `lib/fake/payments.ts`, con tres situaciones nuevas en
+  `/simulador`: sin cuenta, hay que entrar otra vez y sin destinos.
+- **Quien acaba de entrar y tiene su plan por confirmar** recibe una cuota nueva dentro de ese plan (S436): cuenta entre las personas
+  a las que se pide, pero su familia no la ve hasta que se confirma.
+- Lo que cuesta una cuota lo calcula el servidor (S441); la web lo pide cuando quien escribe para un momento.
+- **Falta en el contrato:** filtrar los pagos por sección o por cuota.
 
 ## Decisiones tomadas por mi cuenta (revisables)
 
@@ -257,6 +275,10 @@ Más, en [decisiones-abiertas.md](decisiones-abiertas.md), S200 a S206.
   Y del paquete 12 (`e2e-real/activities.spec.ts`): una salida desde el borrador hasta cancelarla, con una familia que se inscribe, otra
   que espera y recibe la plaza, y un cambio de lugar que pide firmar otra vez; un scouter que inscribe en el momento; el recordatorio,
   que llega al correo sin decir qué actividad es; y secretaría, que no ve las fichas de salud.
+  Y del paquete 13 (`e2e-real/payments.spec.ts`): un pago desde que se pide hasta su recibo, con un justificante devuelto por el camino, y
+  otro que se deja de pedir; una cuota con tres plazos, el plan de quien entra después, ajustado y confirmado, y cerrarla; cambiar la
+  cuenta entrando otra vez; y secretaría, que no ve los pagos.
+- **Pagos** (`e2e/payments.spec.ts`): permisos, dos personas a la vez, borradores, errores de cada formulario y que nada quede en el navegador.
 - **Actividades** (`e2e/activities.spec.ts`): permisos de cada cargo, diálogos, avisos, borrador, dos personas a la vez y fallos.
 - **Listas en el móvil** (`e2e/row-list.spec.ts`): al elegir no se mueve nada; la barra siempre a la vista y sin tapar a quien usa
   el teclado; salir sin dejar a nadie elegido; el foco después de pedir; letra al 200 % y los dos temas.

@@ -1,5 +1,6 @@
 import type { Status } from "@/components/StatusChip";
 import type { Locale, Translate } from "../i18n";
+import { euros } from "../money";
 import { clock, dayNumber, daysBetween, daysOf, longWeekday, shortDay, weekday } from "./days";
 import type { Activity, ActivityDates, ManagesFor, Signup, SignupSummary } from "./types";
 
@@ -40,8 +41,7 @@ export function hoursOf(t: Translate, dates: ActivityDates, locale: Locale) {
 
 /** «18 €», and with its cents only if it has them. */
 export function money(t: Translate, cents: number, locale: Locale) {
-  if (cents === 0) return t("activities.free");
-  return new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", minimumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100);
+  return cents === 0 ? t("activities.free") : euros(cents, locale);
 }
 
 /** Those with a place: also whoever the kraal signed up and whose family still has to sign. */

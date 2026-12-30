@@ -7,7 +7,7 @@ import { useId } from "react";
 import { cn } from "@/lib/cn";
 import { areaKey, errorKey } from "@/lib/i18n";
 import { bellState } from "@/lib/pending";
-import { isRequestArea, REQUEST_AREAS } from "@/lib/requests/areas";
+import { attendedAt } from "@/lib/requests/areas";
 import type { Resource } from "@/lib/resource";
 import type { Summary } from "@/lib/workspace/types";
 import { useTexts, useTextsLocale } from "../Texts";
@@ -55,7 +55,7 @@ function PendingAreas({ summary }: { summary: Resource<Summary> }) {
           {waiting.map((area) => (
             <li key={area.key}>
               <PendingArea
-                href={isRequestArea(area.key) ? REQUEST_AREAS[area.key] : undefined}
+                href={attendedAt(area.key)}
                 name={t(areaKey(area.key))}
                 since={area.oldestSince ? t("bell.since", { date: shortDate(area.oldestSince, timeZone, locale) }) : undefined}
                 count={area.count}
