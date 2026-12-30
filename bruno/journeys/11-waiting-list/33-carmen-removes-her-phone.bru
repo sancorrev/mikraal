@@ -1,0 +1,27 @@
+meta {
+  name: Carmen removes her phone
+  type: http
+  seq: 33
+}
+
+delete {
+  url: {{url}}/v1/family/devices/{{j11_device}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  Clean-up. Package 12.
+}

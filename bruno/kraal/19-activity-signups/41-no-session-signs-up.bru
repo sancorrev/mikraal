@@ -1,0 +1,23 @@
+meta {
+  name: No session: signs up
+  type: http
+  seq: 41
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{trip}}/signups
+  body: json
+  auth: none
+}
+
+body:json {
+  { "id": "{{trip_other}}", "memberId": "{{id_lucia}}" }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 12.
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Ana refuses to authorize it
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{url}}/v1/family/activity-signups/{{trip_lucia}}/cancel
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq declined
+}
+
+docs {
+  From the app: the place is free. Package 12.
+}

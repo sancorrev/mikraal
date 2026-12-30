@@ -1,0 +1,39 @@
+meta {
+  name: Carmen finds it in her home
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{url}}/v1/family/home
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const left = res.body.pending.items.filter((i) => i.target.referenceId === bru.getVar("j11"));
+
+  test("the place, with its deadline", function () {
+    expect(left).to.have.length(1);
+    expect(left[0].kind).to.eql("activity-place-offered");
+    expect(left[0].members.map((m) => m.name)).to.eql(["Hugo"]);
+    expect(left[0].reference.name).to.contain("travesía");
+    expect(left[0].deadline).to.match(/^\d{4}-\d{2}-\d{2}$/);
+  });
+}
+
+docs {
+  Package 12.
+}

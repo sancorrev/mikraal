@@ -1,0 +1,33 @@
+meta {
+  name: There is no place for Hugo
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{url}}/v1/family/activities/{{j11}}/signups
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+body:json {
+  { "versionId": "{{j11_version}}", "language": "{{j11_language}}", "wording": "{{j11_wording}}", "sha256": "{{j11_sha256}}", "items": [{ "id": "{{j11_hugo}}", "memberId": "{{id_hugo}}" }] }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq activity-full
+  res.body.waitlist: eq true
+}
+
+docs {
+  Package 12.
+}

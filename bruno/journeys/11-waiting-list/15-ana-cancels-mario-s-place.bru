@@ -1,0 +1,28 @@
+meta {
+  name: Ana cancels Mario's place
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{url}}/v1/family/activity-signups/{{j11_mario}}/cancel
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq cancelled
+}
+
+docs {
+  Package 12.
+}

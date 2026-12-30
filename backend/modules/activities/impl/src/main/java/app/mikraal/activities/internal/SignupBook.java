@@ -1,6 +1,7 @@
 package app.mikraal.activities.internal;
 
 import static app.mikraal.activities.api.ActivitySignups.ACCEPTED;
+import static app.mikraal.activities.api.ActivitySignups.AUTHORIZATION_PENDING;
 import static app.mikraal.activities.api.ActivitySignups.CANCELLED;
 import static app.mikraal.activities.api.ActivitySignups.EXPIRED;
 import static app.mikraal.activities.api.ActivitySignups.PLACE_OFFERED;
@@ -47,12 +48,14 @@ class SignupBook {
 
     private final ModuleDb db;
     private final SignupData data;
+    private final ActivityNews news;
     private final Outbox outbox;
     private final Clock clock;
 
-    SignupBook(ModuleDb db, SignupData data, Outbox outbox, Clock clock) {
+    SignupBook(ModuleDb db, SignupData data, ActivityNews news, Outbox outbox, Clock clock) {
         this.db = db;
         this.data = data;
+        this.news = news;
         this.outbox = outbox;
         this.clock = clock;
     }
@@ -76,6 +79,8 @@ class SignupBook {
         step(id, null, status, actor, null);
         if (ACCEPTED.equals(status)) {
             accepted(id, a, member, id);
+        } else if (AUTHORIZATION_PENDING.equals(status)) {
+            news.toSign(a.id(), id, member);
         }
         return true;
     }
@@ -109,11 +114,16 @@ class SignupBook {
         data.live(a.id()).forEach(s -> end(s, CANCELLED, actor, ACTIVITY_CANCELLED));
     }
 
-    /** Offers a place to someone who waits, for the hours the activity says and never beyond its start. */
+    /** Offers a place to someone who waits, for the hours the activity says and never beyond its start, and tells their family. */
     void offer(SignupData.Row s, ActivityData.Row a, ZoneId zone, Actor actor) {
+        offer(List.of(s), a, zone, actor);
+    }
+
+    private void offer(List<SignupData.Row> signups, ActivityData.Row a, ZoneId zone, Actor actor) {
         Instant until = clock.instant().plus(Duration.ofHours(a.content().signUp().offerHours()));
         Instant start = ActivityTimes.start(a.content().dates(), zone);
-        move(s, PLACE_OFFERED, until.isBefore(start) ? until : start, actor, null);
+        signups.forEach(s -> move(s, PLACE_OFFERED, until.isBefore(start) ? until : start, actor, null));
+        news.offered(signups);
     }
 
     /**
@@ -130,7 +140,7 @@ class SignupBook {
         Integer free = counts.free(a.content());
         int how = free == null ? counts.waiting() : Math.min(free, counts.waiting());
         if (how > 0) {
-            data.waiting(a.id(), how).forEach(s -> offer(s, a, zone, Actor.SYSTEM));
+            offer(data.waiting(a.id(), how), a, zone, Actor.SYSTEM);
         }
     }
 

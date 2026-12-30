@@ -17,19 +17,75 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 09 | Inicio y pendientes | Terminado (en dos partes) | `feat(09): inicio de la app de familias y proveedores de pendientes (parte 1 de 2)` y `feat(09): resumen del kraal y datos por confirmar (parte 2 de 2)` |
 | 10 | Renovación de ronda | Terminado (en tres partes) | `feat(10): planificar la ronda y abrir la renovación (parte 1 de 3)`, `feat(10): renovación de la familia y seguimiento (parte 2 de 3)` y `feat(10): baja, paso de ronda y carga (parte 3 de 3)` |
 | 11 | Avisos, tablón y notificaciones | Terminado (en tres partes) | `feat(11): avisos de sección, cola de notificaciones y dispositivos (parte 1 de 3)`, `feat(11): notificaciones automáticas, preferencias y purga (parte 2 de 3)` y `feat(11): tablón, adjuntos y cuenta de correo del grupo (parte 3 de 3)` |
-| 12–14 | | Sin empezar | |
+| 12 | Calendario y actividades | Terminado (en dos partes) | `feat(12): actividades, calendario e inscripciones (parte 1 de 2)` y `feat(12): avisos, recordatorios y pendientes de las actividades (parte 2 de 2)` |
+| 13–14 | | Sin empezar | |
 
-**Para continuar:** abre una sesión nueva para el **paquete 12 (calendario y actividades)**. Los anuncios ya dan los datos
-para «Añadir al calendario»; el calendario del grupo empieza ahí.
+**Para continuar:** el **paquete 13 (pagos por transferencia)**. Las inscripciones ya publican `activities.signup-accepted.v1`
+con el precio y `activities.signup-cancelled.v1` con el motivo, y una actividad con precio queda incompleta hasta que se pague.
 
 Lee este fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y
-`docs/paquetes/12-calendario-y-actividades.md`; después `make up && make seed && make test && make bruno`. La siguiente parada obligatoria es tras el 14.
+`docs/paquetes/13-pagos.md`; después `make up && make seed && make test && make bruno`. La siguiente parada obligatoria es tras el 14.
 
 **Entorno de la nube (22 dic 2026):** Maven Central respondió 429 a Gradle. Se usó, solo en la máquina de la sesión y
 fuera del repositorio, un `~/.gradle/init.d/mirror.gradle` que antepone el espejo de Google
 (`maven-central.storage-download.googleapis.com/maven2`). Si vuelve a pasar, crea ese fichero; el repositorio no cambia.
 
 ---
+
+## 12 · Calendario y actividades (30 dic 2026, hecho)
+
+Solo el servidor. Las pantallas de la app y de la web, y los próximos eventos en el inicio del kraal, quedan para cuando se decidan.
+
+| Parte | Qué |
+|---|---|
+| 1 | Actividades con sus estados, calendario de la familia y enlace ICS, autorización firmada, plazas, fecha límite, lista de espera, cancelar e inscribir en el momento |
+| 2 | Avisos de actividad nueva, cambiada, cancelada, plaza ofrecida y firma en el momento, recordatorio de la coordinación y pendientes en el inicio de la familia |
+
+**Dónde está.** Módulo `activities`: `ActivitiesJdbc` (preparar, publicar, cambiar, cancelar y el calendario), `CalendarLinksJdbc`,
+`SignupData` (lecturas) y `SignupBook` (pasos de una inscripción), `ActivityNews` (qué se dice), `ActivityRelevance` (si sigue siendo
+verdad al salir y si puede esperar a la mañana), `ActivityRemindersJdbc` y `ActivitiesPendingProvider`. La firma es de `groups`
+(`ActivityAuthorizations`), llamada de forma síncrona. Decisiones S395 a S415.
+
+**Contrato:** `activities.yaml` (familia: calendario, actividad, enlace, autorización, inscripción, espera y cancelar; kraal: actividades,
+inscritos, ofrecer plaza y recordar) y tres clases de pendiente nuevas en el inicio. **Migraciones:** `V6` a `V8` de `activities`.
+**Eventos:** `activity-published`, `-changed`, `-cancelled`, `signup-accepted` y `signup-cancelled`. **Permisos:** `manage_activities`,
+`view_activities`, `follow_activities` y `sign_up_on_the_spot`.
+
+| Criterio | Prueba |
+|---|---|
+| Inscribir a dos hijos en una salida gratuita lleva menos de un minuto | Una firma y una petición: `two_siblings_are_signed_up_by_signing_once`; Bruno `family/15-activity-signups`. El tiempo con una persona se mide cuando haya pantalla |
+| Dos familias aceptan a la vez la última plaza | `of_two_families_at_once_for_the_last_place_one_gets_in_and_the_other_can_wait` |
+| Pasada la fecha límite en la hora del grupo, se rechaza | `past_the_last_day_of_the_groups_clock_the_server_refuses_it`, `the_days_to_sign_up_go_by_the_clock_of_the_group` |
+| Un tutor sin derecho de firmar ve la actividad y quién puede inscribir | `a_guardian_without_the_right_to_sign_sees_it_and_who_can`, `only_who_can_sign_for_them_signs_them_up` |
+| Una plaza ofrecida y no aceptada a tiempo pasa a la siguiente persona | `by_order_of_arrival_a_free_place_is_offered_to_the_next_and_if_nobody_accepts_to_the_one_after`, `an_offered_place_is_told_only_to_whoever_it_is_for_and_then_to_the_next`; Bruno `journeys/11-waiting-list` |
+| Cancelar libera la plaza y anula el pago no realizado | `cancelling_frees_the_place_and_says_so_to_whoever_charges`. El evento sale; el pago lo anula el 13 |
+| Un consejo no aparece en la API de familias ni en el ICS | `a_council_never_reaches_a_family`, `the_link_shows_what_its_owner_can_see_when_it_is_opened`; tampoco se avisa: `what_takes_no_signups_is_only_in_the_calendar_and_a_council_is_never_told` |
+| Anular el enlace ICS lo deja sin servicio de inmediato | `revoking_the_link_or_changing_it_stops_the_one_before_at_once` |
+| Si la firma falla, no hay inscripción | `if_the_signature_fails_nobody_is_signed_up` |
+| Cambiar fecha, lugar o precio avisa; si cambia lo autorizado, se firma otra vez | `a_change_of_date_place_or_price_is_told_to_the_families_with_somebody_in_it`, `if_what_was_authorized_changes_it_is_signed_again_and_the_place_is_kept` |
+| «Recordar a 3 familias» | `the_kraal_reminds_once_a_day_the_families_that_have_to_sign`, `two_people_reminding_at_once_remind_each_family_once`; Bruno `kraal/19-activity-signups` |
+| Ficha de salud, solo para quien puede abrirla | `the_kraal_sees_first_who_lacks_something_and_only_its_members` |
+| Fuga entre grupos, permisos y sin sesión | `neither_a_family_nor_nobody_nor_another_group`, `only_whoever_manages_the_activity_reminds_and_while_there_is_time`, `IsolationAndSeedTest`; Bruno, en las cuatro carpetas |
+| Los avisos no dicen qué actividad, ni dónde, ni quién | `NotificationTemplatesTest`, `a_new_activity_is_told_once_to_the_families_it_calls_without_saying_which_one`; Bruno `journeys/11-waiting-list` |
+
+**Resultados (30 dic 2026).** `make test`: 737 pruebas del backend, 0 fallos y 0 saltadas. Webs: 451 pruebas (48 comunes, 159 de la app
+y 244 del kraal) y comprobación de tipos en verde. `make bruno` dos veces seguidas en verde (1627 peticiones, 854 pruebas y 3095 comprobaciones en cada pasada) y `make bruno-coverage`: 187 de
+187 operaciones con petición. La primera pasada encontró cinco peticiones de `kraal/17-workspace` y una de `journeys/16-both-webs` que
+esperaban el menú del kraal sin «actividades», el destino que añadió la parte 1; se pusieron al día.
+
+**Pendiente (nada escondido en el código)**
+
+- **13:** pago de una actividad con precio (hasta entonces, esas inscripciones no llegan a «completas»), su recordatorio, lo que ve
+  tesorería y qué se dice del dinero al cancelar.
+- **Textos legales:** la plantilla de autorización es una muestra marcada «BORRADOR» (D6).
+- **Pantallas:** app (calendario, actividad, inscribir, lista de espera) y web (actividades, inscritos). El inicio de la app ya recibe las
+  tres clases nuevas de pendiente; mientras no haya pantalla, salen como «Algo pendiente · Actualiza la app para verlo».
+
+**Qué revisar con más cuidado**
+
+- S402 y S396: qué cambios obligan a firmar otra vez, y que la plaza se conserva mientras tanto.
+- S413: los únicos avisos que pueden sonar de noche.
+- S407: el kraal no puede cancelar la inscripción de nadie.
 
 ## 03 · La ficha del kraal, sin correos ni motivos de custodia para quien no los gestiona (29 dic 2026, hecha)
 

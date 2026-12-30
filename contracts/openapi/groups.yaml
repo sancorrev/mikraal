@@ -3759,7 +3759,7 @@ components:
         pending: { $ref: "#/components/schemas/HomePending" }
         inGroupHands: { type: array, items: { $ref: "#/components/schemas/HomeInReview" }, description: "Sent and not resolved, oldest first" }
         complete: { type: boolean, description: Every provider answered }
-        unavailable: { type: array, items: { type: string }, description: "Providers that failed: documents, enrollments, health, data-changes, update-periods, renewal, board (more with later packages)" }
+        unavailable: { type: array, items: { type: string }, description: "Providers that failed: documents, enrollments, health, data-changes, update-periods, renewal, board, activities (more with later packages)" }
         board: { oneOf: [{ $ref: "#/components/schemas/HomeBoard" }, { type: "null" }], description: "What the group says (package 11). Null without an active group or if `board` is unavailable: never zeros that are not known" }
         upToDate: { type: boolean, description: Nothing pending and every provider answered }
         generatedAt: { type: string, format: date-time, description: "Server time of this answer, for the offline copy" }
@@ -3825,16 +3825,16 @@ components:
       required: [screen, memberIds, forMe]
       description: Where the row leads, with the person already chosen
       properties:
-        screen: { type: string, description: "document, signature, enrollment, health, data-change, update-period, renewal or announcement (more with later packages)" }
+        screen: { type: string, description: "document, signature, enrollment, health, data-change, update-period, renewal, announcement or activity (more with later packages)" }
         memberIds: { type: array, items: { type: string, format: uuid } }
-        referenceId: { type: [string, "null"], format: uuid, description: "The document type (document, signature), the enrollment application or the update period" }
+        referenceId: { type: [string, "null"], format: uuid, description: "The document type (document, signature), the enrollment application, the update period, the round (renewal), the announcement or the activity" }
         forMe: { type: boolean, description: "The account's own record (holder), so the app uses the /me routes" }
     HomePendingItem:
       x-public: family
       type: object
       required: [kind, members, overdue, mandatory, target]
       properties:
-        kind: { type: string, description: "document-missing, document-expired, document-rejected, signature-pending, update-confirmation (review the data in an update period; no reference, the period in target.referenceId, its deadline in deadline), renewal (renew for the next round; no reference, the round in target.referenceId, the renewal deadline in deadline), reading-confirmation (an announcement that asks to confirm it was read; its title in reference, its date in deadline) or enrollment-draft; later packages add more" }
+        kind: { type: string, description: "document-missing, document-expired, document-rejected, signature-pending, update-confirmation (review the data in an update period; no reference, the period in target.referenceId, its deadline in deadline), renewal (renew for the next round; no reference, the round in target.referenceId, the renewal deadline in deadline), reading-confirmation (an announcement that asks to confirm it was read; its title in reference, its date in deadline), activity-to-sign (the kraal signed the member up on the spot and the authorization is not signed), activity-to-sign-again (what was authorized changed), activity-place-offered (a place to accept; the last day in deadline, the exact time in the activity), the three with the activity's title in reference, or enrollment-draft; later packages add more" }
         members: { type: array, items: { $ref: "#/components/schemas/HomeMember" } }
         reference: { oneOf: [{ $ref: "#/components/schemas/HomeReference" }, { type: "null" }] }
         deadline: { type: [string, "null"], format: date, description: In the group's time zone }

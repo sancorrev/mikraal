@@ -66,14 +66,14 @@ class ActivitiesConfiguration {
     @Bean(destroyMethod = "close")
     NotificationsJdbc notifications(@Qualifier("activitiesDb") ModuleDb db, DevicesJdbc devices, Accounts accounts,
             Permissions permissions, Groups groups, NoticeAudiences audiences,
-            NotificationAudiences recipients, NotificationPreferencesJdbc preferences, GroupSource source, PushChannel push,
-            EmailChannel email, GroupMailbox mailbox, TextCatalog texts, Clock clock, Environment env) {
+            NotificationAudiences recipients, NotificationPreferencesJdbc preferences, ActivityRelevance activities, GroupSource source,
+            PushChannel push, EmailChannel email, GroupMailbox mailbox, TextCatalog texts, Clock clock, Environment env) {
         NotificationsJdbc.Settings settings = new NotificationsJdbc.Settings(
                 Duration.ofMillis(env.getProperty("mikraal.activities.notifications.grouping-ms", Long.class,
                         Duration.ofMinutes(3).toMillis())),
                 QuietHours.parse(env.getProperty("mikraal.activities.notifications.quiet-hours", "22:00-08:00")));
         NotificationsJdbc n = new NotificationsJdbc(db, devices, accounts, permissions, groups, audiences, recipients,
-                preferences, source, push, email, mailbox, texts, clock, settings);
+                preferences, activities, source, push, email, mailbox, texts, clock, settings);
         long ms = env.getProperty("mikraal.activities.notifications.interval-ms", Long.class, 2000L);
         // Not while seeding: that process only loads data and exits.
         if (ms > 0 && !env.getProperty("mikraal.seed.exit", Boolean.class, false)) {
@@ -147,15 +147,38 @@ class ActivitiesConfiguration {
     }
 
     @Bean
-    SignupBook signupBook(@Qualifier("activitiesDb") ModuleDb db, SignupData data, @Qualifier("activitiesOutbox") Outbox outbox, Clock clock) {
-        return new SignupBook(db, data, outbox, clock);
+    ActivityRelevance activityRelevance(ActivityData data, SignupData signups, NoticeAudiences audiences, Groups groups, Clock clock) {
+        return new ActivityRelevance(data, signups, audiences, groups, clock);
+    }
+
+    @Bean
+    ActivityNews activityNews(NotificationsJdbc notifications, NoticeAudiences audiences) {
+        return new ActivityNews(notifications, audiences);
+    }
+
+    @Bean
+    SignupBook signupBook(@Qualifier("activitiesDb") ModuleDb db, SignupData data, ActivityNews news,
+            @Qualifier("activitiesOutbox") Outbox outbox, Clock clock) {
+        return new SignupBook(db, data, news, outbox, clock);
+    }
+
+    @Bean
+    ActivityRemindersJdbc activityReminders(@Qualifier("activitiesDb") ModuleDb db, ActivityData data, SignupData signups,
+            ActivityWorkers workers, ActivityNews news, NoticeAudiences audiences, Groups groups, Clock clock) {
+        return new ActivityRemindersJdbc(db, data, signups, workers, news, audiences, groups, clock);
+    }
+
+    @Bean
+    ActivitiesPendingProvider activitiesPending(@Qualifier("activitiesDb") ModuleDb db, ActivityData data, SignupData signups,
+            ActivityFollowers followers, Groups groups, Clock clock) {
+        return new ActivitiesPendingProvider(db, data, signups, followers, groups, clock);
     }
 
     @Bean
     Activities activities(@Qualifier("activitiesDb") ModuleDb db, @Qualifier("activitiesOutbox") Outbox outbox, ActivityData data,
-            SignupData signups, SignupBook book, ActivityFollowers followers, ActivityWorkers workers, NoticeAudiences audiences, Groups groups,
-            ActivityAuthorizations authorizations, Clock clock) {
-        return new ActivitiesJdbc(db, outbox, data, signups, book, followers, workers, audiences, groups, authorizations, clock);
+            SignupData signups, SignupBook book, ActivityNews news, ActivityFollowers followers, ActivityWorkers workers,
+            NoticeAudiences audiences, Groups groups, ActivityAuthorizations authorizations, Clock clock) {
+        return new ActivitiesJdbc(db, outbox, data, signups, book, news, followers, workers, audiences, groups, authorizations, clock);
     }
 
     @Bean

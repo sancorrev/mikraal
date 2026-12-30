@@ -1,0 +1,41 @@
+meta {
+  name: Carmen's phone says there is a place
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{url}}/v1/dev/pushes?endpoint=https://fcm.googleapis.com/fcm/send/journey-11-{{j11_device}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const url = `${bru.getEnvVar("url")}/v1/dev/pushes?endpoint=https://fcm.googleapis.com/fcm/send/journey-11-${bru.getVar("j11_device")}`;
+  for (let i = 0; i < 40; i++) {
+    const r = await axios.get(url, {}).catch(() => null);
+    if (r && r.data.pushes.some((p) => p.data.kind === "activity-place-offered")) break;
+    await bru.sleep(500);
+  }
+}
+
+tests {
+  test("one, that opens the activity", function () {
+    const of = res.body.pushes.filter((p) => p.data.kind === "activity-place-offered");
+    expect(of).to.have.length(1);
+    expect(of[0].data.screen).to.eql("activity");
+    expect(of[0].data.referenceId).to.eql(bru.getVar("j11"));
+  });
+  test("and says neither which, nor where, nor who", function () {
+    for (const w of ["travesía", "Inventada", "Hugo", "Mario"]) expect(JSON.stringify(res.body)).to.not.contain(w);
+  });
+}
+
+docs {
+  Package 12.
+}

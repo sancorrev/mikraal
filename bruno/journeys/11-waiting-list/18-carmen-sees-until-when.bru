@@ -1,0 +1,35 @@
+meta {
+  name: Carmen sees until when
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{url}}/v1/family/activities/{{j11}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the exact time", function () {
+    const hugo = res.body.members.find((m) => m.name === "Hugo");
+    expect(hugo.signup.status).to.eql("place-offered");
+    expect(new Date(hugo.signup.offeredUntil).getTime()).to.be.greaterThan(Date.now());
+  });
+}
+
+docs {
+  Package 12.
+}

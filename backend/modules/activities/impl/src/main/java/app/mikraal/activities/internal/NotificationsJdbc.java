@@ -119,6 +119,7 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
     private final NoticeAudiences audiences;
     private final NotificationAudiences recipients;
     private final NotificationPreferencesJdbc preferences;
+    private final ActivityRelevance activities;
     private final GroupSource source;
     private final PushChannel push;
     private final EmailChannel email;
@@ -130,7 +131,7 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
 
     NotificationsJdbc(ModuleDb db, DevicesJdbc devices, Accounts accounts, Permissions permissions, Groups groups,
                       NoticeAudiences audiences, NotificationAudiences recipients, NotificationPreferencesJdbc preferences,
-                      GroupSource source, PushChannel push, EmailChannel email, GroupMailbox mailbox,
+                      ActivityRelevance activities, GroupSource source, PushChannel push, EmailChannel email, GroupMailbox mailbox,
                       TextCatalog texts, Clock clock, Settings settings) {
         this.db = db;
         this.devices = devices;
@@ -140,6 +141,7 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
         this.audiences = audiences;
         this.recipients = recipients;
         this.preferences = preferences;
+        this.activities = activities;
         this.source = source;
         this.push = push;
         this.email = email;
@@ -151,25 +153,29 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
 
     // --- In ---------------------------------------------------------------------------------------------------
 
-    /** Inside the module's transaction, in the context's group. An account already told with that key is left out. */
-    void enqueue(Request r) {
+    /**
+     * Inside the module's transaction, in the context's group. An account already told with that key is left out: returns how
+     * many are not. By order of account: two at once wait for each other instead of deadlocking.
+     */
+    int enqueue(Request r) {
         if (r.members().isEmpty()) {
-            return;
+            return 0;
         }
         UUID tenant = CurrentContext.tenantRequired();
         Instant at = clock.instant();
         Timestamp now = Timestamp.from(at);
         Timestamp first = Timestamp.from(r.template().automatic() ? at.plus(settings.grouping()) : at);
-        new JdbcTemplate(db.dataSource()).batchUpdate("""
+        int[] fresh = new JdbcTemplate(db.dataSource()).batchUpdate("""
                 insert into notification (id, tenant_id, account_id, kind, dedup_key, reference_id, section_id, member_ids, created_at)
                 values (?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (tenant_id, account_id, dedup_key) do nothing""",
-                r.members().entrySet().stream().map(e -> new Object[] {Ids.newId(), tenant, e.getKey(), r.template().kind(),
+                r.members().entrySet().stream().sorted(Map.Entry.comparingByKey()).map(e -> new Object[] {Ids.newId(), tenant, e.getKey(), r.template().kind(),
                         r.dedupKey(), r.referenceId(), r.sectionId(), e.getValue().toArray(UUID[]::new), now}).toList());
         db.jdbc().sql("""
                 insert into notification_delivery (tenant_id, notification_id, channel, next_attempt_at)
                 select n.tenant_id, n.id, c.channel, ? from notification n cross join unnest(?::text[]) c(channel)
                 where n.dedup_key = ? and n.account_id = any(?) on conflict do nothing""")
                 .params(first, r.template().channels().toArray(String[]::new), r.dedupKey(), r.members().keySet().toArray(UUID[]::new)).update();
+        return Arrays.stream(fresh).sum();
     }
 
     // --- Out --------------------------------------------------------------------------------------------------
@@ -268,7 +274,7 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
             }
             Optional<Instant> later = settings.quiet().flatMap(q -> q.until(now, zone));
             batch = with(first);
-            if (later.isPresent()) {
+            if (later.isPresent() && batch.stream().noneMatch(d -> activities.cannotWait(d.template(), d.reference(), d.members(), later.get()))) {
                 postpone(batch, later.get());
                 return true;
             }
@@ -384,6 +390,9 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
             case DOCUMENT_REQUESTED, TEXT_TO_SIGN, DOCUMENT_EXPIRING -> recipients.documentToDo(d.reference(), members).isEmpty()
                     ? Looked.skip(NO_LONGER_NEEDED) : new Looked(new Live(d, null, null), null);
             case ANNOUNCEMENT, ANNOUNCEMENT_REMINDER -> announcement(d, members);
+            case ACTIVITY_PUBLISHED, ACTIVITY_CHANGED, ACTIVITY_CANCELLED, ACTIVITY_PLACE_OFFERED, ACTIVITY_TO_SIGN, ACTIVITY_REMINDER ->
+                    activities.holds(d.template(), d.reference(), members) ? new Looked(new Live(d, null, null), null)
+                            : Looked.skip(NO_LONGER_NEEDED);
             default -> new Looked(new Live(d, null, null), null);
         };
     }
@@ -567,6 +576,15 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
                   count(*) filter (where not sent and pending) from reached""")
                 .params(template.kind(), reference)
                 .query((rs, n) -> new Reached(rs.getInt(1), rs.getInt(2), rs.getInt(3))).single();
+    }
+
+    /** Inside a transaction, while they have not been purged: when it was last told, and whom with that key. */
+    ActivityNews.Reminded told(Template template, UUID reference, String dedupKey) {
+        return db.jdbc().sql("""
+                select max(created_at), coalesce(array_agg(account_id) filter (where dedup_key = ?), '{}')
+                from notification where kind = ? and reference_id = ?""").params(dedupKey, template.kind(), reference)
+                .query((rs, n) -> new ActivityNews.Reminded(rs.getTimestamp(1) == null ? null : rs.getTimestamp(1).toInstant(),
+                        Set.of((UUID[]) rs.getArray(2).getArray()))).single();
     }
 
     // --- Purge -------------------------------------------------------------------------------------------------

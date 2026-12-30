@@ -24,6 +24,9 @@ tests {
   test("not even whether there is a record", function () {
     expect(of("Lucía")).to.not.have.property("healthRecord");
   });
+  test("nor whom to remind: Pablo does not manage the activity", function () {
+    expect(res.body).to.not.have.property("reminder");
+  });
 }
 
 docs {

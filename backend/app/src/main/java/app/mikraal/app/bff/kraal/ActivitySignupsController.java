@@ -1,6 +1,8 @@
 package app.mikraal.app.bff.kraal;
 
+import app.mikraal.activities.api.ActivityReminders;
 import app.mikraal.activities.api.ActivitySignups;
+import app.mikraal.platform.context.RequestMemo;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -25,22 +27,40 @@ class ActivitySignupsController {
                                String healthRecord) {
     }
 
-    record KraalActivitySignups(ActivitySignupSummary summary, List<KraalActivitySignup> signups) {
+    record ActivityReminder(int families, Instant lastRemindedAt) {
+    }
+
+    record KraalActivitySignups(ActivitySignupSummary summary, List<KraalActivitySignup> signups, ActivityReminder reminder) {
+    }
+
+    record ActivityReminderResult(int reminded, int alreadyRemindedToday) {
     }
 
     record ActivitySignupItem(UUID id, UUID memberId) {
     }
 
     private final ActivitySignups signups;
+    private final ActivityReminders reminders;
 
-    ActivitySignupsController(ActivitySignups signups) {
+    ActivitySignupsController(ActivitySignups signups, ActivityReminders reminders) {
         this.signups = signups;
+        this.reminders = reminders;
     }
 
     @GetMapping(path = "/v1/kraal/activities/{id}/signups", produces = "application/json")
     KraalActivitySignups list(@PathVariable UUID id) {
-        ActivitySignups.Listed l = signups.list(id);
-        return new KraalActivitySignups(summary(l.summary()), l.signups().stream().map(ActivitySignupsController::view).toList());
+        // Both look at what the account manages: asked once, for this answer only.
+        return RequestMemo.during(() -> {
+            ActivitySignups.Listed l = signups.list(id);
+            return new KraalActivitySignups(summary(l.summary()), l.signups().stream().map(ActivitySignupsController::view).toList(),
+                    reminders.of(id).map(r -> new ActivityReminder(r.families(), r.lastRemindedAt())).orElse(null));
+        });
+    }
+
+    @PostMapping(path = "/v1/kraal/activities/{id}/remind", produces = "application/json")
+    ActivityReminderResult remind(@PathVariable UUID id) {
+        ActivityReminders.Result r = reminders.remind(id);
+        return new ActivityReminderResult(r.reminded(), r.alreadyRemindedToday());
     }
 
     @PostMapping(path = "/v1/kraal/activities/{id}/signups", consumes = "application/json", produces = "application/json")

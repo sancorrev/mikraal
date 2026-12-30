@@ -1,0 +1,24 @@
+meta {
+  name: Nor is anybody reminded
+  type: http
+  seq: 47
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{trip}}/remind
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq activity-cancelled
+}
+
+docs {
+  Package 12.
+}

@@ -31,6 +31,15 @@ enum Template {
     UPDATE_REMINDER("update-reminder", Topic.REMINDERS, Audience.FAMILY, "update-period", Set.of(Field.GROUP, Field.DEADLINE)),
     RENEWAL_REMINDER("renewal-reminder", Topic.REMINDERS, Audience.FAMILY, "renewal", Set.of(Field.GROUP, Field.DEADLINE)),
 
+    /** What the kraal decides about an activity (package 12). None says which one it is. */
+    ACTIVITY_PUBLISHED("activity-published", Topic.NOTICES, Audience.FAMILY, "activity", Set.of(Field.GROUP)),
+    ACTIVITY_CHANGED("activity-changed", Topic.NOTICES, Audience.FAMILY, "activity", Set.of(Field.GROUP)),
+    ACTIVITY_CANCELLED("activity-cancelled", Topic.NOTICES, Audience.FAMILY, "activity", Set.of(Field.GROUP)),
+    /** Without its deadline: it has an hour, and the app says it. */
+    ACTIVITY_PLACE_OFFERED("activity-place-offered", Topic.REQUESTS, Audience.FAMILY, "activity", Set.of(Field.GROUP)),
+    ACTIVITY_TO_SIGN("activity-to-sign", Topic.REQUESTS, Audience.FAMILY, "activity", Set.of(Field.GROUP)),
+    ACTIVITY_REMINDER("activity-reminder", Topic.REMINDERS, Audience.FAMILY, "activity", Set.of(Field.GROUP)),
+
     CAME_OF_AGE("came-of-age", Topic.MEMBERSHIP, Audience.FAMILY, "child", Set.of(Field.GROUP)),
     MEMBER_WITHDRAWN("member-withdrawn", Topic.MEMBERSHIP, Audience.FAMILY, "child", Set.of(Field.GROUP)),
     SECTION_CHANGED("section-changed", Topic.MEMBERSHIP, Audience.FAMILY, "child", Set.of(Field.GROUP, Field.SECTION)),

@@ -583,6 +583,42 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/activities/{id}/remind:
+    post:
+      operationId: remindActivityFamilies
+      x-public: kraal
+      x-package: "12"
+      tags:
+        - activities
+      summary: Remind the families who still have to sign the authorization
+      description: |
+        A push and an email, by the channels each one chose, to the accounts of the guardians with the `notices` right (and to
+        the holder) of whoever was signed up on the spot and is not signed yet, or has to sign again because something changed.
+        Not of a place offered: it has its own notification and its deadline. At most one a day per account and activity: the
+        rest are counted in `alreadyRemindedToday`. Generic text, without names nor which activity. Only for whoever manages
+        it. 409 `activity-cancelled`, and `activity-finished` once it is over.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityReminderResult"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /v1/kraal/activities/{id}/signups:
     get:
       operationId: listActivitySignups
@@ -596,7 +632,8 @@ paths:
         then whoever is complete, then the waiting list in order and at the end those no longer going.
 
         `healthRecord` only comes for whoever can open the member's health record, and only says whether there is one: never
-        what is in it. To the rest, the field does not reach them.
+        what is in it. To the rest, the field does not reach them. Neither does `reminder` to whoever does not manage the
+        activity.
       parameters:
         - name: id
           in: path
@@ -3730,6 +3767,35 @@ components:
       properties:
         version:
           type: integer
+    ActivityReminder:
+      x-public: kraal
+      type: object
+      description: For «Recordar a 3 familias». Only for whoever manages the activity, until it is over or cancelled.
+      required:
+        - families
+      properties:
+        families:
+          type: integer
+          minimum: 0
+          description: "Those a reminder would reach now: with something to sign and not reminded yet today"
+        lastRemindedAt:
+          type: string
+          format: date-time
+          description: Missing if nobody was in the last three months
+    ActivityReminderResult:
+      x-public: kraal
+      type: object
+      required:
+        - reminded
+        - alreadyRemindedToday
+      properties:
+        reminded:
+          type: integer
+          minimum: 0
+          description: Accounts told now
+        alreadyRemindedToday:
+          type: integer
+          minimum: 0
     ActivitySignUpConditions:
       x-public: kraal
       type: object
@@ -5329,6 +5395,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/KraalActivitySignup"
+        reminder:
+          $ref: "#/components/schemas/ActivityReminder"
     KraalActivityType:
       x-public: kraal
       type: string

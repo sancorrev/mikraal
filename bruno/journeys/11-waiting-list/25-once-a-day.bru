@@ -1,0 +1,25 @@
+meta {
+  name: Once a day
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{j11}}/remind
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.reminded: eq 0
+  res.body.alreadyRemindedToday: eq 1
+}
+
+docs {
+  Package 12.
+}

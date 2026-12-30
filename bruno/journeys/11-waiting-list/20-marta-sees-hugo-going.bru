@@ -1,0 +1,33 @@
+meta {
+  name: Marta sees Hugo going
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{url}}/v1/kraal/activities/{{j11}}/signups
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.summary.accepted: eq 1
+  res.body.summary.incomplete: eq 0
+  res.body.summary.freePlaces: eq 0
+  res.body.reminder.families: eq 0
+}
+
+tests {
+  test("Hugo first and Mario, who is no longer going, last", function () {
+    expect(res.body.signups.map((s) => `${s.member.name} ${s.status}`)).to.eql(["Hugo accepted", "Mario cancelled"]);
+  });
+}
+
+docs {
+  Package 12.
+}

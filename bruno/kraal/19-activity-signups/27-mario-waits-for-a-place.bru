@@ -1,0 +1,32 @@
+meta {
+  name: Mario waits for a place
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{url}}/v1/family/activities/{{trip}}/waitlist
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "id": "{{trip_mario}}", "memberId": "{{id_mario}}" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq waiting
+}
+
+docs {
+  Setup. Package 12.
+}

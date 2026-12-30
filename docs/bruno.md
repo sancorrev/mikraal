@@ -39,7 +39,7 @@ Cada petición lleva un bloque `docs` con qué hace, quién puede usarla y qué 
 | 08 | Renovación de una educanda con dos tutores: la madre la empieza, el padre recibe «cambió» con lo que tenía cargado, recarga y la termina (ficha abierta antes de confirmarla, firmas de la ronda nueva, también de la madre); el inicio se queda sin la fila y la coordinación la ve renovada |
 | 09 | Rover de 19 años: se gestiona solo, su familia también actúa por él, responde él mismo a sus derechos de imagen y le retira la firma |
 | 10 | Actividad de pago: inscripción, firma, justificante, verificación y recibo |
-| 11 | Lista de espera de una actividad y plaza ofrecida |
+| 11 | Lista de espera de una actividad y plaza ofrecida: push de cada paso sin decir qué actividad es, la plaza aparece en el inicio con su plazo, la familia firma y acepta; cambia el lugar, la coordinación se lo recuerda una vez al día y firma de nuevo; el grupo la cancela |
 | 12 | Aviso a una sección: a quién llega, push en el móvil de la madre y correo al padre, los dos genéricos, lectura en la app y totales para el scouter. Después, un anuncio que sale de la cuenta de correo del grupo, su lectura confirmada, y esa cuenta que deja de funcionar: el correo sigue saliendo de mikraal y la coordinación recibe el aviso |
 | 13 | Descargar los datos, pedir la baja y eliminar la cuenta |
 | 14 | Aislamiento: una persona del grupo Drago intenta cada operación sensible sobre Brezo |
@@ -88,6 +88,9 @@ Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un re
 - Los anuncios de `family/13-board`, `kraal/15-board` y `journeys/12-notice-to-a-section` se retiran al final, y
   `kraal/16-email-account` y el recorrido dejan el grupo sin cuenta de correo. Usan el proveedor `local`, que no llama a
   nadie: el código `local-ok` conecta una que funciona y `local-revoked`, una que falla al enviar. No existe fuera de local.
+- Las actividades que crean `kraal/18-activities`, `kraal/19-activity-signups`, `family/15-activity-signups` y
+  `journeys/11-waiting-list` se cancelan al final, porque no se pueden borrar: siguen en el calendario como canceladas. Las
+  de la semilla solo se leen.
 - Mailpit guarda 10 000 mensajes (`infra/local/compose.yml`); por defecto son 500 y borra los más antiguos, lo que
   estropeaba las peticiones que cuentan correos. Mejor comparar el id del más reciente que un recuento.
 - El reloj local no se mueve al 1 de septiembre de 2027 ni más allá: ese día empiezan las rondas nuevas de la semilla y

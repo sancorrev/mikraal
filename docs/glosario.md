@@ -198,6 +198,10 @@ aquí antes de usarlo.
 | lista de espera / ofrecer una plaza | waitlist / offer a place | `…/activities/{id}/waitlist`, `…/signups/{id}/offer`; `offeredUntil` |
 | inscribir en el momento | sign up on the spot | `sign_up_on_the_spot`; `origin: kraal` |
 | plazas libres / ocupadas | free places / taken | `freePlaces`; `taken` |
+| recordar a las familias (de una actividad) | remind the families | `POST /v1/kraal/activities/{id}/remind`; `reminder`, `reminded`, `alreadyRemindedToday` |
+| actividad nueva / cambiada / cancelada (al avisar) | activity published / changed / cancelled | `kind: activity-published`, `activity-changed`, `activity-cancelled`; `ActivityNews` |
+| plaza ofrecida / por firmar / recordatorio (al avisar) | place offered / to sign / reminder | `kind: activity-place-offered`, `activity-to-sign`, `activity-reminder` |
+| pendientes de una actividad en el inicio | activity pending items | `activity-to-sign`, `activity-to-sign-again`, `activity-place-offered`; pantalla `activity` |
 | semilla | seed | `make seed` |
 | outbox | outbox | |
 | auditoría | audit | |

@@ -23,7 +23,7 @@ tests {
     expect(res.body.roles.map((r) => r.role)).to.eql(["group_coordinator"]);
   });
   test("what the person can open, in the order of the menu", function () {
-    expect(res.body.destinations).to.eql(["applications", "roster", "families", "documents", "communication", "settings"]);
+    expect(res.body.destinations).to.eql(["applications", "roster", "families", "documents", "communication", "activities", "settings"]);
   });
   test("the group, its time zone and the open round", function () {
     expect(res.body.group.id).to.equal(bru.getVar("group_brezo"));

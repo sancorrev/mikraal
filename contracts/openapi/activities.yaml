@@ -33,6 +33,13 @@ info:
     Accepting is signing it, and it keeps the place (D7). Without places, one joins the waiting list, signs nothing yet and
     waits for a place to be offered: by order of arrival, or to whom the coordination chooses. A scouter can sign a member up
     on the spot, and it counts once the family signs. The only money here is the price: paying it is of package 13.
+
+    Its notifications (`screen: activity`, `referenceId` the activity's), as generic as the rest: `activity-published` (one
+    that takes sign-ups; what does not is only in the calendar), `activity-changed` (its dates, its place, its price or what is
+    authorized) and `activity-cancelled`, to the families with somebody in it, or to every one it calls if it takes no
+    sign-ups; `activity-place-offered`, `activity-to-sign` (signed up on the spot) and `activity-reminder` (what the kraal
+    reminds of). They wait for the morning like the rest, unless by then it would be too late: a change or a cancellation of
+    something that starts, or an offer that ends, before noon.
 security:
   - oidc: []
 paths:
@@ -1006,7 +1013,8 @@ paths:
         then whoever is complete, then the waiting list in order and at the end those no longer going.
 
         `healthRecord` only comes for whoever can open the member's health record, and only says whether there is one: never
-        what is in it. To the rest, the field does not reach them.
+        what is in it. To the rest, the field does not reach them. Neither does `reminder` to whoever does not manage the
+        activity.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
@@ -1033,6 +1041,27 @@ paths:
       responses:
         "200": { description: Waiting for its authorization, content: { application/json: { schema: { $ref: "#/components/schemas/KraalActivitySignup" } } } }
         "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/activities/{id}/remind:
+    post:
+      operationId: remindActivityFamilies
+      x-public: kraal
+      x-package: "12"
+      tags: [activities]
+      summary: Remind the families who still have to sign the authorization
+      description: |
+        A push and an email, by the channels each one chose, to the accounts of the guardians with the `notices` right (and to
+        the holder) of whoever was signed up on the spot and is not signed yet, or has to sign again because something changed.
+        Not of a place offered: it has its own notification and its deadline. At most one a day per account and activity: the
+        rest are counted in `alreadyRemindedToday`. Generic text, without names nor which activity. Only for whoever manages
+        it. 409 `activity-cancelled`, and `activity-finished` once it is over.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Result, content: { application/json: { schema: { $ref: "#/components/schemas/ActivityReminderResult" } } } }
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
@@ -1123,10 +1152,10 @@ components:
       type: string
       enum: [notices, resolutions, requests, reminders, membership]
       description: |
-        `notices`: what a scouter writes to the section and what the group publishes on the board. `resolutions`: news of my own requests and applications.
-        `requests`: something new the group asks for (a document, a text to sign, reviewing data, the renewal).
-        `reminders`: something still to do, a document about to expire or the reminder of an announcement. `membership`: a change of section, a
-        withdrawal or coming of age.
+        `notices`: what a scouter writes to the section, what the group publishes on the board and the news of an activity: published, changed
+        or cancelled. `resolutions`: news of my own requests and applications. `requests`: something new the group asks for (a document, a text
+        to sign, reviewing data, the renewal, authorizing an activity or accepting the place it offers). `reminders`: something still to do, a
+        document about to expire or the reminder of an announcement. `membership`: a change of section, a withdrawal or coming of age.
     NotificationPreference:
       x-public: family
       type: object
@@ -1775,3 +1804,19 @@ components:
       properties:
         summary: { $ref: "#/components/schemas/ActivitySignupSummary" }
         signups: { type: array, items: { $ref: "#/components/schemas/KraalActivitySignup" } }
+        reminder: { $ref: "#/components/schemas/ActivityReminder" }
+    ActivityReminder:
+      x-public: kraal
+      type: object
+      description: "For «Recordar a 3 familias». Only for whoever manages the activity, until it is over or cancelled."
+      required: [families]
+      properties:
+        families: { type: integer, minimum: 0, description: "Those a reminder would reach now: with something to sign and not reminded yet today" }
+        lastRemindedAt: { type: string, format: date-time, description: "Missing if nobody was in the last three months" }
+    ActivityReminderResult:
+      x-public: kraal
+      type: object
+      required: [reminded, alreadyRemindedToday]
+      properties:
+        reminded: { type: integer, minimum: 0, description: Accounts told now }
+        alreadyRemindedToday: { type: integer, minimum: 0 }

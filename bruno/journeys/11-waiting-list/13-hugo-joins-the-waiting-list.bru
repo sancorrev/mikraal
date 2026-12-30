@@ -1,0 +1,32 @@
+meta {
+  name: Hugo joins the waiting list
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{url}}/v1/family/activities/{{j11}}/waitlist
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+body:json {
+  { "id": "{{j11_hugo}}", "memberId": "{{id_hugo}}" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq waiting
+}
+
+docs {
+  Nothing is signed yet. Package 12.
+}

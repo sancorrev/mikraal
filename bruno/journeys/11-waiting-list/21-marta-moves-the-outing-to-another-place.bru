@@ -1,0 +1,28 @@
+meta {
+  name: Marta moves the outing to another place
+  type: http
+  seq: 21
+}
+
+put {
+  url: {{url}}/v1/kraal/activities/{{j11}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "version": 2, "type": "outing", "title": "Bruno: travesía (muestra)", "allSections": true, "dates": { "startDate": "{{j11_date}}", "startTime": "10:00", "endDate": "{{j11_date}}", "endTime": "18:00" }, "place": "Costa Inventada", "signUp": { "places": 1, "waitlist": "arrival", "offerHours": 24 } }
+}
+
+assert {
+  res.status: eq 200
+  res.body.version: eq 3
+}
+
+docs {
+  What the families authorized changes. Package 12.
+}

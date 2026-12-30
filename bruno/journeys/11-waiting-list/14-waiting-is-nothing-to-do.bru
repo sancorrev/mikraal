@@ -1,0 +1,36 @@
+meta {
+  name: Waiting is nothing to do
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{url}}/v1/family/home
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.complete: eq true
+}
+
+tests {
+  const left = res.body.pending.items.filter((i) => i.target.referenceId === bru.getVar("j11"));
+
+  test("nothing of the outing in Carmen's home", function () {
+    expect(left).to.have.length(0);
+  });
+}
+
+docs {
+  Package 12.
+}

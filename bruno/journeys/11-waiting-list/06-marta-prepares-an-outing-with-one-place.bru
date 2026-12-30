@@ -1,0 +1,28 @@
+meta {
+  name: Marta prepares an outing with one place
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{url}}/v1/kraal/activities
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "id": "{{j11}}", "type": "outing", "title": "Bruno: travesía (muestra)", "allSections": true, "dates": { "startDate": "{{j11_date}}", "startTime": "10:00", "endDate": "{{j11_date}}", "endTime": "18:00" }, "place": "Sierra Inventada", "signUp": { "places": 1, "waitlist": "arrival", "offerHours": 24 } }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq draft
+}
+
+docs {
+  Package 12.
+}

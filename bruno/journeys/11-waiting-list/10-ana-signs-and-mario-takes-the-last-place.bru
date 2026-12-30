@@ -1,0 +1,33 @@
+meta {
+  name: Ana signs and Mario takes the last place
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{url}}/v1/family/activities/{{j11}}/signups
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "versionId": "{{j11_version}}", "language": "{{j11_language}}", "wording": "{{j11_wording}}", "sha256": "{{j11_sha256}}", "items": [{ "id": "{{j11_mario}}", "memberId": "{{id_mario}}" }] }
+}
+
+assert {
+  res.status: eq 200
+  res.body.signups[0].status: eq accepted
+  res.body.signups[0].complete: eq true
+}
+
+docs {
+  Package 12.
+}

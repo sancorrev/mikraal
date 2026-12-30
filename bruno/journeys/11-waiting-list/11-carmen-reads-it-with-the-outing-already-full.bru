@@ -1,0 +1,32 @@
+meta {
+  name: Carmen reads it with the outing already full
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}/v1/family/activities/{{j11}}/authorization?memberId={{id_hugo}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  for (const k of ["language", "wording", "sha256"]) bru.setVar("j11_" + k, res.body[k]);
+  bru.setVar("j11_version", res.body.versionId);
+}
+
+docs {
+  Package 12.
+}

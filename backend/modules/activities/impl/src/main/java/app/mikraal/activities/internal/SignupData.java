@@ -12,6 +12,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Collection;
 import java.util.HashMap;
@@ -89,10 +90,10 @@ class SignupData {
         }
     }
 
-    private static final String FIELDS = """
+    private static final String COLUMNS = """
             select s.id, s.activity_id, s.member_id, s.status, s.origin, s.signature_id, s.authorization_version, s.offered_until, s.created_at,
-              s.updated_at
-            from activity_signup s\s""";
+              s.updated_at\s""";
+    private static final String FIELDS = COLUMNS + "from activity_signup s ";
     static final String LIVE = "('accepted', 'waiting', 'place-offered', 'authorization-pending')";
 
     private final ModuleDb db;
@@ -123,6 +124,11 @@ class SignupData {
     static boolean inTime(Row s, ActivityData.Row a, ZoneId zone, Instant now) {
         return AUTHORIZATION_PENDING.equals(s.status()) ? !ActivityTimes.finished(a.content().dates(), zone, now)
                 : !ActivityTimes.started(a.content().dates(), zone, now);
+    }
+
+    /** Whether only the family's signature is missing, and there is still time. A place that is offered is something else. */
+    static boolean toSign(Row s, ActivityData.Row a, ZoneId zone, Instant now) {
+        return (AUTHORIZATION_PENDING.equals(s.status()) || ActivitySignups.TO_SIGN_AGAIN.equals(authorization(s, a))) && inTime(s, a, zone, now);
     }
 
     ActivitySignups.Signup view(Row s, ActivityData.Row a, ZoneId zone, boolean canSign) {
@@ -194,6 +200,21 @@ class SignupData {
     List<UUID> withLateOffers() {
         return db.jdbc().sql("select distinct activity_id from activity_signup where status = 'place-offered' and offered_until <= ?")
                 .param(Timestamp.from(clock.instant())).query(UUID.class).list();
+    }
+
+    /** Of published activities that end that day or later: what waits for a family's signature. */
+    private static final String TO_ANSWER = """
+            from activity_signup s join activity a on a.id = s.activity_id and a.status = 'published' and a.deleted_at is null and a.end_date >= ?
+            where (s.status in ('place-offered', 'authorization-pending')
+              or (s.status = 'accepted' and s.authorization_version < a.authorization_min_version))\s""";
+
+    boolean anyToAnswer(LocalDate from) {
+        return db.jdbc().sql("select exists (select 1 " + TO_ANSWER + ")").param(from).query(Boolean.class).single();
+    }
+
+    List<Row> toAnswer(Collection<UUID> members, LocalDate from) {
+        return db.jdbc().sql(COLUMNS + TO_ANSWER + "and s.member_id = any(?) order by s.id").params(from, members.toArray(UUID[]::new))
+                .query(SignupData::row).list();
     }
 
     /** In the order they are to be locked. */

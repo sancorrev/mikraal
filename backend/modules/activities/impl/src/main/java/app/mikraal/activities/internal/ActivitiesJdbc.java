@@ -34,12 +34,15 @@ import java.util.UUID;
 class ActivitiesJdbc implements Activities {
 
     private static final int MAX_DAYS = 400;
+    /** Something changed that is not worth telling. */
+    private static final String OTHER = "other";
 
     private final ModuleDb db;
     private final Outbox outbox;
     private final ActivityData data;
     private final SignupData signups;
     private final SignupBook book;
+    private final ActivityNews news;
     private final ActivityFollowers followers;
     private final ActivityWorkers workers;
     private final NoticeAudiences groups;
@@ -47,13 +50,15 @@ class ActivitiesJdbc implements Activities {
     private final ActivityAuthorizations authorizations;
     private final Clock clock;
 
-    ActivitiesJdbc(ModuleDb db, Outbox outbox, ActivityData data, SignupData signups, SignupBook book, ActivityFollowers followers,
-                   ActivityWorkers workers, NoticeAudiences groups, Groups info, ActivityAuthorizations authorizations, Clock clock) {
+    ActivitiesJdbc(ModuleDb db, Outbox outbox, ActivityData data, SignupData signups, SignupBook book, ActivityNews news,
+                   ActivityFollowers followers, ActivityWorkers workers, NoticeAudiences groups, Groups info,
+                   ActivityAuthorizations authorizations, Clock clock) {
         this.db = db;
         this.outbox = outbox;
         this.data = data;
         this.signups = signups;
         this.book = book;
+        this.news = news;
         this.followers = followers;
         this.workers = workers;
         this.groups = groups;
@@ -300,8 +305,11 @@ class ActivitiesJdbc implements Activities {
             ActivityData.Text text = published ? authorization(a, c) : null;
             data.update(id, c, text, clock.instant());
             if (published) {
-                publishChange(a, c, text);
-                book.fill(data.find(id, false).orElseThrow(), zone);
+                List<String> changes = changes(a, c, text);
+                publishChange(a, c, changes);
+                ActivityData.Row after = data.find(id, false).orElseThrow();
+                tellChange(a, after, changes);
+                book.fill(after, zone);
             }
             return view(id, w, zone);
         });
@@ -316,13 +324,25 @@ class ActivitiesJdbc implements Activities {
         }
     }
 
-    private void publishChange(ActivityData.Row before, Content after, ActivityData.Text text) {
-        List<String> changes = changes(before, after, text);
+    private void publishChange(ActivityData.Row before, Content after, List<String> changes) {
         Map<String, Object> d = new HashMap<>(Map.of("activityId", before.id().toString(), "version", before.version() + 1, "changes", changes));
         if (changes.contains("price")) {
             d.put("priceCents", after.signUp().priceCents());
         }
         outbox.publish(Event.of("activities.activity-changed.v1", d));
+    }
+
+    /** A typo, or what to bring, is not worth a notification: whoever opens the activity reads it. */
+    private void tellChange(ActivityData.Row before, ActivityData.Row after, List<String> changes) {
+        if (before.content().signUp() == null && after.content().signUp() != null) {
+            news.published(after); // There is something to answer from now on.
+        } else if (!changes.equals(List.of(OTHER))) {
+            news.changed(after, signedUp(after.id()));
+        }
+    }
+
+    private List<UUID> signedUp(UUID id) {
+        return signups.live(id).stream().map(SignupData.Row::memberId).toList();
     }
 
     /** What did not change is not in the way, even if its day is already past. */
@@ -375,7 +395,7 @@ class ActivitiesJdbc implements Activities {
         if (a.text() != null && text.lowestValid() > a.text().lowestValid()) {
             r.add("authorization");
         }
-        return r.isEmpty() ? List.of("other") : r;
+        return r.isEmpty() ? List.of(OTHER) : r;
     }
 
     @Override
@@ -401,6 +421,7 @@ class ActivitiesJdbc implements Activities {
             outbox.publish(Event.of("activities.activity-published.v1", Map.of("activityId", id.toString(), "type", c.type(),
                     "allSections", c.allSections(), "sectionIds", c.sectionIds().stream().map(UUID::toString).toList(),
                     "takesSignups", c.signUp() != null)));
+            news.published(a);
             return view(id, w, zone);
         });
     }
@@ -422,6 +443,7 @@ class ActivitiesJdbc implements Activities {
             data.cancel(id, clock.instant());
             if (published) {
                 outbox.publish(Event.of("activities.activity-cancelled.v1", Map.of("activityId", id.toString())));
+                news.cancelled(a, signedUp(id));
                 book.endAll(a, SignupBook.Actor.kraal(w.account()));
             }
             return view(id, w, zone);

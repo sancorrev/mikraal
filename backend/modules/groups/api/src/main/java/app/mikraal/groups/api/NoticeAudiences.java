@@ -23,7 +23,7 @@ public interface NoticeAudiences {
     record Audience(Families.Section section, Map<UUID, Set<UUID>> membersByAccount, int families, int membersNotReached) {
     }
 
-    /** The same for an announcement: several sections, or the whole group. */
+    /** The same for several sections, the whole group or some members. */
     record Reach(Map<UUID, Set<UUID>> membersByAccount, int families, int membersNotReached) {
     }
 
@@ -43,6 +43,9 @@ public interface NoticeAudiences {
 
     /** Each account once and each family once, whatever sections their members are in. */
     Reach reach(boolean allSections, Collection<UUID> sectionIds);
+
+    /** The same, only for those members (package 12: those signed up for an activity). */
+    Reach reachOf(Collection<UUID> members);
 
     /**
      * The members of the current context's account in the active group, whatever its rights over them: whoever calls

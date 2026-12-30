@@ -1,0 +1,33 @@
+meta {
+  name: Carmen signs again
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{url}}/v1/family/activity-signups/{{j11_hugo}}/authorization
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+body:json {
+  { "id": "{{j11_again}}", "versionId": "{{j11_version}}", "language": "{{j11_language}}", "wording": "{{j11_wording}}", "sha256": "{{j11_sha256}}" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.authorization: eq signed
+  res.body.complete: eq true
+}
+
+docs {
+  Package 12.
+}

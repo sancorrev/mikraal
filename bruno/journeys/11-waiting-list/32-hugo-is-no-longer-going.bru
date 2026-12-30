@@ -1,0 +1,34 @@
+meta {
+  name: Hugo is no longer going
+  type: http
+  seq: 32
+}
+
+get {
+  url: {{url}}/v1/family/activities/{{j11}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq cancelled
+}
+
+tests {
+  test("the group cancelled it", function () {
+    expect(res.body.members.find((m) => m.name === "Hugo").signup.status).to.eql("cancelled");
+  });
+}
+
+docs {
+  Package 12.
+}

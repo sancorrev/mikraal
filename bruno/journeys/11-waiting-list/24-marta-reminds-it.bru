@@ -1,0 +1,25 @@
+meta {
+  name: Marta reminds it
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{j11}}/remind
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.reminded: eq 1
+  res.body.alreadyRemindedToday: eq 0
+}
+
+docs {
+  Package 12.
+}

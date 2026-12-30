@@ -3,6 +3,7 @@ package app.mikraal.groups.internal;
 import app.mikraal.access.api.Accounts;
 import app.mikraal.groups.api.Families;
 import app.mikraal.groups.api.NoticeAudiences;
+import app.mikraal.platform.context.RequestMemo;
 import app.mikraal.platform.db.ModuleDb;
 import java.sql.Timestamp;
 import java.util.Collection;
@@ -78,21 +79,31 @@ class NoticeAudiencesJdbc implements NoticeAudiences {
                     where (? or pe.section_id = any(?)) and pe.role = 'member' and pe.valid_from <= ? and (pe.valid_to is null or pe.valid_to > ?)
                     order by pe.person_id""")
                     .params(allSections, sectionIds.toArray(UUID[]::new), now, now).query(UUID.class).list();
-            Map<UUID, Set<UUID>> accountsOf = accountsOf(db, reads, accounts, members);
-            Map<UUID, Set<UUID>> byAccount = new LinkedHashMap<>();
-            members.forEach(m -> accountsOf.getOrDefault(m, Set.of())
-                    .forEach(a -> byAccount.computeIfAbsent(a, x -> new LinkedHashSet<>()).add(m)));
-            List<UUID> reached = members.stream().filter(accountsOf::containsKey).toList();
-            return new Reach(byAccount, RenewalRules.families(reached, guardians(reached, now)), members.size() - reached.size());
+            return reach(members, now);
         });
     }
 
-    /** In one query: the family home asks for it too. */
+    @Override
+    public Reach reachOf(Collection<UUID> members) {
+        return members.isEmpty() ? new Reach(Map.of(), 0, 0)
+                : db.tx().inGroup(() -> reach(members.stream().distinct().sorted().toList(), reads.now()));
+    }
+
+    private Reach reach(List<UUID> members, Timestamp now) {
+        Map<UUID, Set<UUID>> accountsOf = accountsOf(db, reads, accounts, members);
+        Map<UUID, Set<UUID>> byAccount = new LinkedHashMap<>();
+        members.forEach(m -> accountsOf.getOrDefault(m, Set.of())
+                .forEach(a -> byAccount.computeIfAbsent(a, x -> new LinkedHashSet<>()).add(m)));
+        List<UUID> reached = members.stream().filter(accountsOf::containsKey).toList();
+        return new Reach(byAccount, RenewalRules.families(reached, guardians(reached, now)), members.size() - reached.size());
+    }
+
+    /** In one query, and once for the whole family home: more than one area asks for it. */
     @Override
     public List<Mine> mine() {
         UUID account = DocumentAccess.account();
         UUID[] me = access.myPeople().toArray(UUID[]::new);
-        return db.tx().readOnly(() -> {
+        return RequestMemo.of(List.of("groups.notice-members", account), () -> db.tx().readOnly(() -> {
             Timestamp now = reads.now();
             return db.jdbc().sql("""
                     select p.id, p.name, m.is_me, (
@@ -110,7 +121,7 @@ class NoticeAudiencesJdbc implements NoticeAudiences {
                     .params(now, now, account, now, now, me, now, now)
                     .query((rs, n) -> new Mine(rs.getObject(1, UUID.class), rs.getString(2), rs.getBoolean(3), rs.getObject(4, UUID.class)))
                     .list();
-        });
+        }));
     }
 
     @Override
