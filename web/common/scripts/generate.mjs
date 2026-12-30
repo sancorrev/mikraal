@@ -71,7 +71,6 @@ writeFileSync(join(out, "mosaic.css"), header("docs/diseno/app/animacion/teselas
 const copies = [
   ["logos/mikraal-logo-horizontal-morado.svg", "brand/logo-horizontal-morado.svg"],
   ["logos/mikraal-simbolo-morado.svg", "brand/simbolo-morado.svg"],
-  ["app/pluma.svg", "brand/pluma.svg"],
   ["app/iconos/icono-192.png", "icons/icono-192.png"],
   ["app/iconos/icono-512.png", "icons/icono-512.png"],
   ["app/iconos/icono-mascara-512.png", "icons/icono-mascara-512.png"],

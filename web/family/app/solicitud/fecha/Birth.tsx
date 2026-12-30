@@ -7,7 +7,8 @@ import type { MessageKey } from "@mikraal/common/i18n";
 import { DateWheel } from "@/components/DateWheel";
 import { useLocale, useT } from "@/components/Locale";
 import { Screen } from "@/components/Screen";
-import { Button, Feather, Headline, Notice } from "@/components/ui";
+import { LeafCorner } from "@/components/LeafCorner";
+import { Button, Headline, Notice } from "@/components/ui";
 import { monthName } from "@/lib/dates";
 import { applicationError, STEPS, useApplication } from "@/lib/enrollment/useApplication";
 import { useStepNav } from "@/lib/step-nav";
@@ -74,7 +75,7 @@ export function Birth() {
       footerClassName={s.sectionPanel}
       actions={
         <>
-          <Feather color="var(--color-morado-claro)" className={s.feather10} />
+          <LeafCorner />
           <div className={s.due} aria-live="polite">
             {date && local && (
               section ? (

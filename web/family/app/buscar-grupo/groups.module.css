@@ -6,7 +6,6 @@
   background: var(--color-morado); color: var(--color-blanco);
 }
 .searchTopInner { position: relative; display: flex; flex-direction: column; gap: var(--espacio-entre-bloques); }
-.trio { position: absolute; width: 300px; height: 300px; right: -90px; top: calc(-70px + env(safe-area-inset-top)); }
 .bigTitle { font-size: 3.25rem; line-height: 3.1875rem; }
 .search { position: relative; }
 .searchIcon { position: absolute; left: 22px; top: 50%; translate: 0 -50%; display: flex; color: var(--color-tinta); pointer-events: none; }
@@ -44,7 +43,6 @@
 }
 
 /* 07 */
-.feather07 { position: absolute; width: 118px; height: 336px; right: -8px; top: calc(-62px + env(safe-area-inset-top)); transform: rotate(-24deg); }
 .groupTitle { position: relative; margin-top: 36px; }
 .town { position: relative; margin-top: 10px; margin-bottom: 8px; font: 500 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
 .sectionsHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 20px; }

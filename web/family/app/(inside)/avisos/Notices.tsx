@@ -31,7 +31,7 @@ function NoGroup() {
   const t = useT();
   return (
     <WithBar>
-      <Zone feather="pending" closed className={s.top}>
+      <Zone closed className={s.top}>
         <GroupMark />
         <Title as="h1" size={44}>{t("notices.title")}</Title>
       </Zone>
@@ -65,7 +65,7 @@ function InGroup({ group }: { group: InsideGroup }) {
   const nobody = people.data && receivers.length === 0;
   return (
     <WithBar busy={loading}>
-      <Zone feather="pending" closed className={s.top}>
+      <Zone closed className={s.top}>
         <GroupMark name={shortName(group.name)} />
         <div className={s.titles}>
           <Title as="h1" size={44}>{t("notices.title")}</Title>

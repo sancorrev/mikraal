@@ -174,7 +174,10 @@
   font: var(--texto-subtitulo-peso) var(--texto-subtitulo-tamano) / var(--texto-subtitulo-linea) var(--texto-subtitulo-fuente);
 }
 
-.feather { display: block; pointer-events: none; }
+.leaves { position: absolute; right: 0; top: 0; display: block; pointer-events: none; fill: var(--color-morado-oscuro); fill-opacity: .25; }
+/* On white it grows from the bottom. */
+.leavesOnLight { top: auto; bottom: 0; scale: 1 -1; fill: var(--color-lila); fill-opacity: .5; }
+.markDrawing { display: block; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .button, .square, .field, .option, .checkRow, .checkBox, .track, .thumb { transition: none; }

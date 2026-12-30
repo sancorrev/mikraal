@@ -1,13 +1,6 @@
 /* Only what the family app does not have. The rest of mikraal.css is generated from it. */
 [hidden] { display: none !important; }
 
-/* Feathers: colours in classes, because the pages allow no inline styles. */
-.ui-feather .stem { fill: none; stroke-linecap: round; }
-.ui-feather .lila { fill: var(--color-lila); stroke: none; }
-.ui-feather .lila .stem { stroke: var(--color-lila); }
-.ui-feather .front { fill: var(--color-morado-suave); }
-.ui-feather .back { fill: var(--color-morado-claro); }
-
 /* As high as the button to go back, so every title starts at the same place. */
 .logo { display: block; margin: 12px 0; }
 
@@ -34,9 +27,6 @@
   font: 600 0.9375rem/1.5rem var(--font-inter), system-ui, sans-serif; color: var(--color-tinta);
 }
 .countdown { font-variant-numeric: tabular-nums; }
-.sent-feather {
-  position: absolute; width: 250px; height: 712px; right: -96px; bottom: -250px; transform: rotate(28deg);
-}
 
 /* The second factor by hand and Keycloak's lists. */
 .totp-steps { margin: 0; padding-left: 1.5em; display: flex; flex-direction: column; gap: 16px; font: 400 1rem/1.5rem var(--font-inter), system-ui, sans-serif; }

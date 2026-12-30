@@ -2,7 +2,6 @@
  * Pieces of /entrar and 05 not shared with the rest. Measures from docs/diseno/app/fuente.
  * The provider's pages are generated from here too (infra/local/keycloak/extension).
  */
-.trio { position: absolute; width: 250px; height: 250px; right: -62px; top: calc(12px + env(safe-area-inset-top)); }
 .heroTitle {
   position: relative; margin-top: 78px; white-space: pre-line;
   font-size: 3.25rem; line-height: 3.1875rem;

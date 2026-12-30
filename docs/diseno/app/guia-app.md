@@ -4,7 +4,7 @@ Estilo aprobado por Santiago en diciembre de 2026. **Manda sobre cualquier otra 
 
 - [pantallas/](pantallas/): las 14 pantallas a 2×, sobre un ancho de 390. Es lo que hay que conseguir.
 - [fuente/](fuente/): el HTML de cada una, para leer medidas, textos y colores exactos. Es una referencia, no código para portar: lo que va entre `{{ }}` son estados.
-- [tokens-app.json](tokens-app.json), [pluma.svg](pluma.svg) y los logotipos acabados en `-morado` de [logos/](../logos/README.md).
+- [tokens-app.json](tokens-app.json), [hojas.svg](hojas.svg) y los logotipos acabados en `-morado` de [logos/](../logos/README.md).
 - [iconos/](iconos/): los de la PWA. El de máscara y el de Apple van a sangre, sin esquinas redondeadas: las pone el sistema.
 - [animacion/animacion-bienvenida.md](animacion/animacion-bienvenida.md): el movimiento de la bienvenida.
 - [propuestas/](propuestas/README.md): pantallas de dentro de la app (15 a 19), **aprobadas el 28 de diciembre de 2026**, con la alternativa A para el inicio. Ahí están también sus reglas y componentes.
@@ -21,7 +21,7 @@ Los nombres, correos y grupos de las imágenes son ejemplos.
 - **La esquina recta.** Botones, campos y opciones llevan 8 en tres esquinas y **0 en la de abajo a la derecha**. Es el rasgo propio de la app: no lo «corrijas». Las tarjetas y los botones cuadrados de volver, cerrar y editar llevan las cuatro iguales.
 - **La casilla activa del código** es al revés: recta salvo la de abajo a la derecha, que es 18, sobre `lila`.
 - **Titulares grandes**, uno por pantalla, en forma de pregunta cuando se pide algo.
-- **Plumas grandes y cortadas** por el borde. No pasan por detrás de texto de menos de 24.
+- **Hojas en la esquina** ([hojas.svg](hojas.svg)): la hoja del mosaico repetida, más pequeña cuanto más lejos de la esquina, y tono sobre tono para que apenas se note. Sobre morado van arriba a la derecha, más oscuras que el fondo, así que el blanco se lee encima a cualquier tamaño. Sobre blanco van en `lila`, justo encima del botón, y solo ocupan el alto que sobra. Sustituyen a las plumas grandes de las imágenes de referencia (S393).
 - El mosaico de teselas solo sale en la bienvenida, donde se mueve, y en la solicitud enviada, donde está quieto. No lleva plumas ni el logotipo (S391), aunque la imagen de la 14 sí tenga una.
 
 ## Medidas
@@ -82,7 +82,7 @@ El borrador de la solicitud se guarda en cada paso y se retoma donde se dejó. E
 ## Accesibilidad
 
 - Contraste ya comprobado: blanco sobre `morado` 5,0; `tinta-suave` sobre `gris` 6,0; `tinta` sobre `lila` 11,6. **No** pongas texto blanco pequeño sobre `morado-claro` (3,6) ni sobre `morado-suave` (2,5).
-- Corrige dos cosas de las imágenes: los valores lejanos de la rueda van en `tinta-suave`, no en `gris-control`; y en 08 la pluma no pasa por detrás de la línea pequeña.
+- Corrige dos cosas de las imágenes: los valores lejanos de la rueda van en `tinta-suave`, no en `gris-control`; y las plumas grandes ya no se usan (S393).
 - Letra en `rem` y zoom hasta el 200 % sin cortes, y **sin bloquear el zoom**: los campos y las tarjetas crecen a lo alto.
 - Los campos llevan letra de 16 o más, para que el iPhone no amplíe la pantalla al escribir.
 - Todo lo pulsable mide al menos 48. Volver, cerrar, editar y mostrar contraseña llevan nombre accesible. La barra se anuncia como «Paso 2 de 5».

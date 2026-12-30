@@ -33,7 +33,7 @@ variable la compilación se considera de producción: usa la API real y, si se l
 del proveedor sale `/simulador/proveedor`, que solo pide un correo. Cuenta de ejemplo: `carla.molina@example.com`.
 
 `pnpm generate` (lo lanzan los demás) crea desde `docs/diseno` los tokens, los datos y los `@keyframes` del mosaico, y copia
-logotipo, pluma e iconos. Lo generado no se sube: se cambia el JSON o el SVG y se regenera.
+logotipo e iconos. Lo generado no se sube: se cambia el JSON o el SVG y se regenera.
 
 ## Dónde está cada cosa
 

@@ -59,7 +59,7 @@ function Answer({ invitation, onRefused }: WithInvitationProps) {
   };
   return (
     <main className={u.page}>
-      <Zone feather="invitation" className={s.top}>
+      <Zone className={s.top}>
         <CloseLink href="/inicio" onLight />
         <div className={[u.toBottom, s.inviter].join(" ")}>
           <p className={s.from}>{t("invitation.invitesYou")}</p>

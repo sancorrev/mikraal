@@ -110,7 +110,7 @@ function Loaded(props: {
   if ((home.selectedMemberId ?? undefined) !== person && props.error !== undefined && !props.loading) {
     return (
       <>
-        <Zone feather="pending" closed className={s.pending}>
+        <Zone closed className={s.pending}>
           {top}
           {hello}
           {selector}
@@ -123,7 +123,7 @@ function Loaded(props: {
   return (
     <>
       {first ? (
-        <Zone feather="pending" closed className={s.pending}>
+        <Zone closed className={s.pending}>
           {top}
           <div className={s.greeting}>
             {hello}
@@ -133,7 +133,7 @@ function Loaded(props: {
           <FeaturedPending item={first} />
         </Zone>
       ) : (
-        <Zone feather="upToDate" closed className={s.upToDate}>
+        <Zone closed className={s.upToDate}>
           {top}
           {hello}
           {selector}

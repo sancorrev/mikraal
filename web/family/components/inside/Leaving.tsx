@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useT } from "@/components/Locale";
 import { Screen } from "@/components/Screen";
 import { Button, Icon } from "@/components/ui";
-import { FootFeather, Title } from "./pieces";
+import { Title } from "./pieces";
 import u from "./inside.module.css";
 import s from "./blocks.module.css";
 
@@ -15,7 +15,7 @@ export function Leaving(props: { header: ReactNode; stays: string; why: string; 
     <Screen
       gap={28}
       header={props.header}
-      decoration={<FootFeather />}
+      foot
       offlineMessage="inside.offlineShort"
       actions={
         <>

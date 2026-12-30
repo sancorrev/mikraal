@@ -30,7 +30,7 @@ export function AlreadyAnswered({ period }: { period: UpdatePeriod }) {
   const heading = by.length > 1 ? t("review.answered") : by[0] ? t("review.answered.by", { name: by[0] }) : t("review.answered.byMe");
   return (
     <main className={u.page}>
-      <Zone feather="answered" className={s.answeredTop}>
+      <Zone className={s.answeredTop}>
         <CloseLink href="/inicio" onLight />
         <div className={b.sentText}>
           <p className={b.who}>{t("review.name")}</p>

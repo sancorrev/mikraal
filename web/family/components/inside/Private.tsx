@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { FeatherTrio } from "@/components/ui";
+import { Mark } from "@/components/ui";
 import s from "./private.module.css";
 
 /**
@@ -30,7 +30,7 @@ export function Private({ children }: { children: ReactNode }) {
   return (
     <>
       {!gone && children}
-      {covered && <div className={s.cover} data-testid="cover"><FeatherTrio on="purple" className={s.mark} /></div>}
+      {covered && <div className={s.cover} data-testid="cover"><Mark className={s.mark} /></div>}
     </>
   );
 }

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import type { ElementType, ReactNode, Ref } from "react";
 import { useT } from "@/components/Locale";
-import { Button, Feather, FeatherTrio, Icon, type IconName } from "@/components/ui";
+import { LeafCorner } from "@/components/LeafCorner";
+import { Button, Icon, Mark, type IconName } from "@/components/ui";
 import { BottomBar } from "./BottomBar";
 import s from "./inside.module.css";
 
@@ -29,25 +30,11 @@ export function WithBar({ children, busy }: { children: ReactNode; busy?: boolea
   );
 }
 
-const FEATHERS = {
-  pending: { className: s.featherPending, color: "var(--color-lila)" },
-  upToDate: { className: s.featherUpToDate, color: undefined },
-  noGroup: { className: s.featherNoGroup, color: undefined },
-  record: { className: s.featherRecord, color: "var(--color-lila)" },
-  signed: { className: s.featherSigned, color: undefined },
-  sent: { className: s.featherSent, color: undefined },
-  answered: { className: s.featherAnswered, color: undefined },
-  choose: { className: s.featherChoose, color: undefined },
-  child: { className: s.featherChild, color: undefined },
-  invitation: { className: s.featherInvitation, color: "var(--color-lila)" },
-  thanks: { className: s.featherThanks, color: undefined },
-};
-
-/** The purple top with its cut feather. `closed` rounds the bottom when nothing white goes over it. */
-export function Zone(props: { children: ReactNode; feather: keyof typeof FEATHERS; closed?: boolean; className?: string }) {
+/** The purple top, with the leaves in its corner. `closed` rounds the bottom when nothing white goes over it. */
+export function Zone(props: { children: ReactNode; closed?: boolean; className?: string }) {
   return (
     <header className={[s.zone, props.closed ? s.zoneClosed : "", props.className ?? ""].join(" ")}>
-      <Feather {...FEATHERS[props.feather]} />
+      <LeafCorner />
       {props.children}
     </header>
   );
@@ -58,7 +45,7 @@ export function GroupMark({ name, onLight }: { name?: string; onLight?: boolean 
   const t = useT();
   return (
     <p className={s.mark}>
-      <FeatherTrio on={onLight ? "light" : "purple"} className={s.markIcon} />
+      <Mark onLight={onLight} className={s.markIcon} />
       <span>{name ?? t("app.name")}</span>
     </p>
   );
@@ -70,9 +57,6 @@ export function Highlighted({ text, value, placeholder }: { text: string; value:
   if (after === undefined) return text;
   return <>{before}<strong className={s.highlighted}>{value}</strong>{after}</>;
 }
-
-/** The lila feather at the foot of the screens that only say or ask one thing. */
-export const FootFeather = () => <Feather className={s.footFeather} color="var(--color-lila)" />;
 
 /** A row that leads somewhere: with a grey background if it is the person's turn, without it if it is the group's. */
 export function Row(props: { href: string; lead?: ReactNode; title: ReactNode; detail?: ReactNode; plain?: boolean }) {

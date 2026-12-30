@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { MessageKey } from "@mikraal/common/i18n";
+import { LeafCorner } from "./LeafCorner";
 import { useT } from "./Locale";
 import { Notice } from "./ui";
 import s from "./screen.module.css";
@@ -28,8 +29,8 @@ export function Screen(props: {
   header?: ReactNode;
   children: ReactNode;
   actions: ReactNode;
-  /** Behind everything: feathers. */
-  decoration?: ReactNode;
+  /** Pale leaves in what is left empty above the actions, for a screen that only says or asks one thing. */
+  foot?: boolean;
   /** Gap between the blocks, as in each screen's source. */
   gap?: number;
   /** Purple top with a white panel (02, 07). */
@@ -73,6 +74,7 @@ export function Screen(props: {
         {props.children}
         <div ref={end} aria-hidden="true" />
       </div>
+      {props.foot && <div className={s.foot}><LeafCorner onLight /></div>}
       <div ref={footer} className={[s.footer, covering ? s.covering : "", props.footerClassName ?? ""].join(" ")}>
         {!online && <Notice>{t(props.offlineMessage ?? "common.offline")}</Notice>}
         {props.actions}
@@ -93,7 +95,6 @@ export function Screen(props: {
 
   return (
     <main className={[s.screen, props.hero ? s.withHero : ""].join(" ")}>
-      {props.decoration}
       {props.hero ? (
         <>
           <div className={s.hero}>{props.hero}</div>

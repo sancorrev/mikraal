@@ -3,7 +3,6 @@
 <#import "ui.ftl" as ui>
 <#if message?has_content && message.summary == msg("emailSentMessage")>
 <@layout.page title=msg("sentTitle")>
-<@ui.feather class="sent-feather"/>
 <div class="screen-body" id="reset-sent" data-here="${url.loginAction}">
 <div class="screen-content sent-content">
 <@layout.header><@ui.back href=url.loginUrl/></@layout.header>
@@ -12,6 +11,7 @@
 <p class="account-legal">${msg("resetSentHelp")}</p></div>
 <div class="sent-row"><a href="${url.loginResetCredentialsUrl}">${msg("resetAgain")}</a><a href="${url.loginUrl}">${msg("backToLogin")}</a></div>
 </div>
+<@ui.foot/>
 </div>
 </@layout.page>
 <#else>
@@ -19,7 +19,7 @@
 <#assign known = usernameHidden?? || (auth?has_content && auth.showUsername())>
 <@layout.page title=msg("signInTitle") hero=true>
 <div class="screen-hero">
-<@ui.featherTrio/>
+<@ui.leaves/>
 <#if ui.home()?has_content><@ui.back href=ui.home() onLight=true/></#if>
 <@ui.headline class="account-heroTitle">${msg("signInTitle")}</@ui.headline>
 </div>

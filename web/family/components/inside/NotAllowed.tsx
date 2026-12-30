@@ -3,7 +3,7 @@
 import { useT } from "@/components/Locale";
 import { Screen } from "@/components/Screen";
 import { ButtonLink, SquareLink } from "@/components/ui";
-import { FootFeather, Title } from "./pieces";
+import { Title } from "./pieces";
 import u from "./inside.module.css";
 import s from "./blocks.module.css";
 
@@ -13,7 +13,7 @@ export function NotAllowed({ title, help, back }: { title: string; help: string;
   return (
     <Screen
       gap={24}
-      decoration={<FootFeather />}
+      foot
       header={<SquareLink href={back} label={t("common.back")} />}
       offlineMessage="errors.offline"
       actions={<ButtonLink href="/familia" center>{t("health.goFamily")}</ButtonLink>}

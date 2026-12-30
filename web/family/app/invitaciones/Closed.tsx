@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { CloseLink } from "@/components/inside/CloseLink";
-import { FootFeather, Highlighted, Title } from "@/components/inside/pieces";
+import { Highlighted, Title } from "@/components/inside/pieces";
 import { useT } from "@/components/Locale";
 import { Screen } from "@/components/Screen";
 import { ButtonLink } from "@/components/ui";
@@ -20,7 +20,7 @@ export function Closed({ refusal, email, actions }: { refusal: Refusal; email: s
   return (
     <Screen
       offlineMessage="errors.offline"
-      decoration={<FootFeather />}
+      foot
       header={<CloseLink href="/inicio" />}
       actions={actions ?? <ButtonLink href="/inicio" center>{t("invitation.goHome")}</ButtonLink>}
     >

@@ -23,7 +23,7 @@ function PurpleTitle() {
 export function HomeLoading({ group }: { group?: string }) {
   return (
     <>
-      <Zone feather="pending" closed className={s.loadingHome}>
+      <Zone closed className={s.loadingHome}>
         <GroupMark name={group && shortName(group)} />
         <PurpleTitle />
         <FeaturedShape />
@@ -37,7 +37,7 @@ export function HomeLoading({ group }: { group?: string }) {
 export function RecordLoading({ children }: { children: ReactNode }) {
   return (
     <>
-      <Zone feather="record" className={s.loadingRecord}>
+      <Zone className={s.loadingRecord}>
         {children}
         <PurpleTitle />
       </Zone>

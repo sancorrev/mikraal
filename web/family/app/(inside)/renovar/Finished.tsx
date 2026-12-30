@@ -48,7 +48,7 @@ export function Finished() {
     : canChange ? [t("renewal.leaves")] : [t("renewal.left.help"), t("renewal.left.closed")];
   return (
     <main className={u.page}>
-      <Zone feather="signed" className={s.finishedTop}>
+      <Zone className={s.finishedTop}>
         <div className={s.bottomText}>
           <p className={b.semibold}>{[group && shortName(group.name), renewal.roundName].filter(Boolean).join(" · ")}</p>
           <Title as="h1" size={52} ref={title} focusable>{heading}</Title>

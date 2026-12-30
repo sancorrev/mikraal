@@ -169,23 +169,6 @@ export function PersonRow(props: { initials: string; name: string; detail: strin
   );
 }
 
-const FEATHER_PATHS = [
-  "M50 6 C58 7 64.5 16 65 28 C65.6 44 61 62 51.3 77 L51.3 16 Z",
-  "M50 6 C42 7 36 17 36 32 C36 48 41 63 48.7 77 L48.7 16 Z",
-];
-
-/** The big feather of docs/diseno/app/pluma.svg, cut by its container. Decorative. Never behind text under 24. */
-export function Feather({ color = "var(--color-morado-claro)", className, style }: { color?: string; className?: string; style?: React.CSSProperties }) {
-  return (
-    <svg aria-hidden="true" viewBox="34 4 33 94" preserveAspectRatio="none" className={[s.feather, className].filter(Boolean).join(" ")} style={style}>
-      <g fill={color}>
-        {FEATHER_PATHS.map((d) => <path key={d} d={d} />)}
-        <path d="M50 74 V95" fill="none" stroke={color} strokeWidth={4} strokeLinecap="round" />
-      </g>
-    </svg>
-  );
-}
-
 /** The three feathers of docs/diseno/logos/mikraal-simbolo-morado.svg, from the front one to the back one. */
 const MARK_PATHS = [
   "M17.87 14.86C13.74 37.35 21.67 65.59 28.24 87.2C28.44 87.85 28.82 87.94 29.25 87.42C48.28 64.01 57.52 23.74 19.13 14.04C18.49 13.88 18.01 14.2 17.87 14.86Z",
@@ -193,19 +176,15 @@ const MARK_PATHS = [
   "M66.28 69.32C58.67 79.21 46.4 86.29 34.63 90C33.99 90.21 33.99 90.46 34.61 90.68C56.16 97.99 83.49 94.64 83.27 66.13C83.25 65.45 82.83 65.06 82.17 65.11C77.28 65.52 72.6 66.61 67.94 68.12C67.31 68.33 66.68 68.78 66.28 69.32Z",
 ];
 
-/** Front to back, by what is behind the mark. The last two are an ornament: big, cut by the edge and quieter. */
-const MARK_TONES = {
-  light: ["morado", "morado-claro", "morado-suave"],
-  purple: ["blanco", "lila", "morado-suave"],
-  ornament: ["morado-suave", "morado-claro", "morado-claro"],
-  quietOrnament: ["morado-claro", "morado-claro", "morado-claro"],
-} as const;
+/** Front to back, by what is behind it. */
+const MARK_TONES = { light: ["morado", "morado-claro", "morado-suave"], purple: ["blanco", "lila", "morado-suave"] };
 
-/** The mark of mikraal: three feathers from one point, each one in its tone. */
-export function FeatherTrio({ className, on }: { className?: string; on: keyof typeof MARK_TONES }) {
+/** The mark of mikraal, three feathers from one point. Decorative: its name is always beside it. */
+export function Mark({ className, onLight }: { className?: string; onLight?: boolean }) {
+  const tones = MARK_TONES[onLight ? "light" : "purple"];
   return (
-    <svg aria-hidden="true" viewBox="9 13 82 82" className={[s.feather, className].filter(Boolean).join(" ")}>
-      {MARK_PATHS.map((d, i) => <path key={d} d={d} fill={`var(--color-${MARK_TONES[on][i]})`} />)}
+    <svg aria-hidden="true" viewBox="9 13 82 82" className={[s.markDrawing, className].filter(Boolean).join(" ")}>
+      {MARK_PATHS.map((d, i) => <path key={d} d={d} fill={`var(--color-${tones[i]})`} />)}
     </svg>
   );
 }

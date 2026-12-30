@@ -1,6 +1,6 @@
 // Builds what the theme shares with the family app and the design, so there is no second copy to keep the same:
 //  - css/mikraal.css: tokens, base, buttons, fields and frame, plus the theme's own css/pages.css
-//  - pieces.ftl: the data of the icons, the feather and the logo, and a mark that changes when the CSS or the scripts do
+//  - pieces.ftl: the data of the icons and the leaves, and a mark that changes when the CSS or the scripts do
 //  - fonts, logo and icon, untouched
 //  - messages_en: Keycloak ends in English whatever it does not find in the person's language. Here it ends in Spanish.
 // Gradle runs it (`generateTheme`): node tools/generate.mjs <Keycloak's own messages> <output>
@@ -43,11 +43,11 @@ const css = [
 ].join("\n");
 write("login/resources/css/mikraal.css", css.replace(/\n\s*\n+/g, "\n"));
 
-// ---- Icons, feather and logo: the data the app draws them with ----
-const components = read("web/family/components/ui.tsx");
-const literal = (name) => {
-  const found = components.match(new RegExp(`const ${name} = ([\\[{][\\s\\S]*?\\n[\\]}])(?: as const)?;`));
-  if (!found) throw new Error(`${name} is not in web/family/components/ui.tsx`);
+// ---- Icons and leaves: the data the app draws them with ----
+const literal = (name, file) => {
+  const path = `web/family/components/${file}`;
+  const found = read(path).match(new RegExp(`const ${name} = ([\\[{][\\s\\S]*?\\n[\\]}])(?: as const)?;`));
+  if (!found) throw new Error(`${name} is not in ${path}`);
   return Function(`"use strict"; return (${found[1]});`)();
 };
 const mark = createHash("sha256").update(css);
@@ -61,9 +61,8 @@ write(
   "login/pieces.ftl",
   note +
     colours +
-    `<#assign icons = ${JSON.stringify(literal("ICONS"))}>\n` +
-    `<#assign feather = ${JSON.stringify(literal("FEATHER_PATHS"))}>\n` +
-    `<#assign markPaths = ${JSON.stringify(literal("MARK_PATHS"))}>\n` +
+    `<#assign icons = ${JSON.stringify(literal("ICONS", "ui.tsx"))}>\n` +
+    `<#assign leaves = ${JSON.stringify(literal("LEAVES", "LeafCorner.tsx"))}>\n` +
     `<#assign mark = "${mark.digest("hex").slice(0, 12)}">\n`,
 );
 

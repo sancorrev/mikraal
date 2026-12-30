@@ -2,7 +2,6 @@
 <#import "template.ftl" as layout>
 <#import "ui.ftl" as ui>
 <@layout.page title=msg("sentTitle")>
-<@ui.feather class="sent-feather"/>
 <form action="${url.loginAction}" method="post" novalidate class="screen-body" id="confirm-email">
 <div class="screen-content sent-content">
 <@layout.header>
@@ -19,5 +18,6 @@
 <button type="submit" name="change" value="yes" class="again">${msg("confirmEmailChange")}</button>
 </div>
 </div>
+<@ui.foot/>
 </form>
 </@layout.page>

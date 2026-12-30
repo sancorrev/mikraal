@@ -5,7 +5,8 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Field } from "@/components/controls";
 import { useT } from "@/components/Locale";
 import { Screen } from "@/components/Screen";
-import { Button, Feather, Headline, Notice } from "@/components/ui";
+import { LeafCorner } from "@/components/LeafCorner";
+import { Button, Headline, Notice } from "@/components/ui";
 import { isEmail } from "@/lib/errors";
 import type { EnrollmentGuardian, Relationship } from "@/lib/enrollment/types";
 import { applicationError, STEPS, useApplication } from "@/lib/enrollment/useApplication";
@@ -109,7 +110,7 @@ export function Person() {
     <Screen
       hero={
         <>
-          <Feather color="var(--color-morado-claro)" className={s.feather12} />
+          <LeafCorner />
           <BackLink href={back} label={t("application.person.close")} icon="close" onLight />
           <Headline className={[s.closeTitle].join(" ")}>
             {me ? t("application.person.titleMe", { name: child }) : t("application.person.title", { name: child })}

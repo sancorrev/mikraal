@@ -61,7 +61,7 @@ export function Progress({ at }: { at: RenewalStepName | "summary" }) {
 
   return (
     <main className={u.page}>
-      <Zone feather="answered" className={s.indexTop}>
+      <Zone className={s.indexTop}>
         <CloseLink href="/inicio" onLight />
         <div className={s.bottomText}>
           <p className={b.semibold}>{t("renewal.round", { round: renewal.roundName })}</p>

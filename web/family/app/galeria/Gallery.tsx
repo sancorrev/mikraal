@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Checkbox, Field, OptionGroup, PasswordField, Switch } from "@/components/controls";
 import { GroupMark, Initial, Pairs, Row, RowIcon, Segments, Tick, Title, Zone } from "@/components/inside/pieces";
-import { Button, Feather, Headline, Panel, PersonRow, SquareButton, StepBar, Subtitle } from "@/components/ui";
+import { LeafCorner } from "@/components/LeafCorner";
+import { Button, Headline, Panel, PersonRow, SquareButton, StepBar, Subtitle } from "@/components/ui";
 
 const LANGUAGES = [
   { value: "es-ES", label: "Castellano" },
@@ -51,15 +52,15 @@ export function Gallery() {
       {section("Fila de persona")}
       <PersonRow initials="CM" name="Carla Molina Ruiz" detail="Madre · Eres tú" main />
       <PersonRow initials="SV" name="Sergio Vidal Peña" detail="Padre" edit={<SquareButton small label="Editar a Sergio" icon="pencil" />} />
-      {section("Panel y pluma")}
+      {section("Panel y hojas")}
       <div style={{ position: "relative", height: 240, overflow: "hidden", background: "var(--color-morado)", borderRadius: 12 }}>
-        <Feather style={{ position: "absolute", left: 210, top: -60, width: 130, height: 370 }} />
+        <LeafCorner />
         <div style={{ position: "absolute", left: 0, right: 0, top: 120, bottom: 0 }}>
           <Panel style={{ height: "100%" }}><strong>Panel con 16 arriba</strong></Panel>
         </div>
       </div>
       {section("Dentro: cabecera, titulares y filas")}
-      <Zone feather="noGroup" closed>
+      <Zone closed>
         <GroupMark name="Brezo 214" />
         <Title as="h2" size={44}>Hola, Carla</Title>
       </Zone>

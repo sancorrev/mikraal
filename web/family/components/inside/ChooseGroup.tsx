@@ -44,7 +44,7 @@ export function ChooseGroup(props: { groups: InsideGroup[]; changing?: Changing;
   };
   return (
     <main className={s.page}>
-      <Zone closed className={s.chooseTop} feather="choose">
+      <Zone closed className={s.chooseTop}>
         {changing ? <CloseLink href="/familia" onLight /> : <GroupMark />}
         <Title as="h1" size={52} className={s.toBottom}>{t("chooseGroup.title")}</Title>
       </Zone>

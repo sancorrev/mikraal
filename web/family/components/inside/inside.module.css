@@ -49,21 +49,10 @@
   position: relative; overflow: hidden; display: flex; flex-direction: column;
   padding: calc(24px + env(safe-area-inset-top)) var(--espacio-margen) 24px; background: var(--color-morado); color: var(--color-blanco);
 }
-.zone > * { position: relative; }
+.zone > :where(:not(svg)) { position: relative; }
 .zone > .toBottom { margin-top: auto; }
 .zoneClosed { border-radius: 0 0 var(--radio-panel) var(--radio-panel); }
 .zone :focus-visible { outline-color: var(--color-blanco); }
-.zone > .featherPending { position: absolute; width: 118px; height: 336px; right: -4px; top: -150px; transform: rotate(-24deg); }
-.zone > .featherUpToDate { position: absolute; width: 150px; height: 427px; right: -30px; top: 196px; transform: rotate(-24deg); }
-.zone > .featherNoGroup { position: absolute; width: 150px; height: 427px; right: -24px; top: -110px; transform: rotate(-24deg); }
-.zone > .featherRecord { position: absolute; width: 118px; height: 336px; right: -8px; top: -62px; transform: rotate(-24deg); }
-.zone > .featherSigned { position: absolute; width: 190px; height: 541px; right: -22px; top: -150px; transform: rotate(-24deg); }
-.zone > .featherSent { position: absolute; width: 150px; height: 427px; right: -26px; top: -150px; transform: rotate(-24deg); }
-.zone > .featherAnswered { position: absolute; width: 150px; height: 427px; right: -26px; top: -190px; transform: rotate(-24deg); }
-.zone > .featherChoose { position: absolute; width: 150px; height: 427px; right: -10px; top: -60px; transform: rotate(-24deg); }
-.zone > .featherInvitation { position: absolute; width: 150px; height: 427px; right: -22px; top: -120px; transform: rotate(-24deg); }
-.zone > .featherThanks { position: absolute; width: 190px; height: 541px; right: -22px; top: -110px; transform: rotate(-24deg); }
-.footFeather { position: absolute; width: 170px; height: 484px; right: -34px; bottom: -150px; transform: rotate(24deg); }
 .sheet { position: relative; margin-top: -16px; padding: 28px var(--espacio-margen) 32px; border-radius: var(--radio-panel) var(--radio-panel) 0 0; background: var(--color-blanco); display: flex; flex-direction: column; }
 
 /* While 15, 16 and 26 load. */
@@ -126,8 +115,7 @@
   border-radius: var(--radio-tarjeta) var(--radio-tarjeta) 0 var(--radio-tarjeta); background: var(--color-morado); color: var(--color-blanco); transition: transform 120ms;
 }
 .childCard:active { transform: scale(.97); }
-.childCard > * { position: relative; }
-.childCard > .featherChild { position: absolute; width: 86px; height: 245px; right: -2px; top: -126px; transform: rotate(-24deg); }
+.childCard > :where(:not(svg)) { position: relative; }
 .childName { display: flex; flex-direction: column; gap: 4px; font-weight: 500; }
 .childCount { display: flex; flex-direction: column; gap: 10px; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 .childCard .segments span { background: var(--color-morado-oscuro); }
@@ -175,7 +163,7 @@
 /* Measured in the app's own column, so it also follows the text size set in the browser. */
 @container app (max-width: 17em) {
   .bar { position: static; }
-  .row > svg:last-child, .group > svg:last-child, .zone > svg:first-child, .childCard > svg:first-child, .footFeather { display: none; }
+  .row > svg:last-child, .group > svg:last-child, .zone > svg:first-child, .childCard > svg:first-child { display: none; }
   .group, .otherGroup { flex-wrap: wrap; }
   .bar { grid-template-columns: 1fr; }
 }

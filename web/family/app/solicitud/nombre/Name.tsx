@@ -6,7 +6,7 @@ import type { MessageKey } from "@mikraal/common/i18n";
 import { Field, Switch } from "@/components/controls";
 import { useT } from "@/components/Locale";
 import { Screen } from "@/components/Screen";
-import { Button, Feather, Headline, Notice } from "@/components/ui";
+import { Button, Headline, Notice } from "@/components/ui";
 import { applicationError, STEPS, useApplication } from "@/lib/enrollment/useApplication";
 import { useStepNav } from "@/lib/step-nav";
 import { StepAction, StepTop } from "../parts";
@@ -86,7 +86,7 @@ export function Name() {
   const message = error ?? (failed !== undefined ? applicationError(failed) : undefined);
   return (
     <Screen
-      decoration={<Feather color="var(--color-lila)" className={s.feather09} />}
+      foot
       header={<StepTop step={2} back={fromReview ? STEPS.review : STEPS.forWhom} />}
       gap={28}
       onSubmit={next}

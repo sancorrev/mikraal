@@ -34,7 +34,7 @@ export function Signed(props: { texts: SignableText[]; left: SignableText[]; onC
 
   return (
     <main className={u.page}>
-      <Zone feather="signed" className={[s.signedTop, several ? s.signedSeveral : ""].join(" ")}>
+      <Zone className={[s.signedTop, several ? s.signedSeveral : ""].join(" ")}>
         <CloseLink href="/inicio" onLight />
         <div className={s.signedText}>
           <p className={s.who}>{t("sign.heading", { names: names(texts), round: signature.roundName })}</p>

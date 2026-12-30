@@ -8,13 +8,13 @@
 <svg aria-hidden="true" viewBox="0 0 24 24" width="${size?c}" height="${size?c}" class="ui-icon"><#list pieces.icons[name] as d><path d="${d}"/></#list></svg>
 </#macro>
 
-<#macro feather class>
-<svg aria-hidden="true" viewBox="34 4 33 94" preserveAspectRatio="none" class="ui-feather ${class}"><g class="lila"><#list pieces.feather as d><path d="${d}"/></#list><path d="M50 74 V95" class="stem" stroke-width="4"/></g></svg>
+<#macro leaves onLight=false>
+<svg aria-hidden="true" viewBox="0 0 70 60" width="196" height="168" class="ui-leaves<#if onLight> ui-leavesOnLight</#if>"><#list pieces.leaves as d><path d="${d}"/></#list></svg>
 </#macro>
 
-<#-- The logo as an ornament: big, cut by the edge, the front feather lighter. -->
-<#macro featherTrio>
-<svg aria-hidden="true" viewBox="9 13 82 82" class="ui-feather account-trio"><#list pieces.markPaths as d><path d="${d}" class="<#if d?is_first>front<#else>back</#if>"/></#list></svg>
+<#-- For a page without actions: in what is left empty at the bottom. -->
+<#macro foot>
+<div class="screen-foot"><@leaves onLight=true/></div>
 </#macro>
 
 <#-- The mark, on the pages that the app has not designed. -->

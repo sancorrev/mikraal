@@ -4,7 +4,8 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import type { MessageKey } from "@mikraal/common/i18n";
 import { useT } from "@/components/Locale";
 import { Screen } from "@/components/Screen";
-import { Button, Feather, Headline, Icon, Notice } from "@/components/ui";
+import { LeafCorner } from "@/components/LeafCorner";
+import { Button, Headline, Icon, Notice } from "@/components/ui";
 import type { ForWhom as Choice } from "@/lib/enrollment/types";
 import { applicationError, STEPS, useApplication } from "@/lib/enrollment/useApplication";
 import { groupPlace } from "@/lib/groups/place";
@@ -82,7 +83,7 @@ export function ForWhom() {
             onClick={() => setChoice(c.value)}
             className={s.choice}
           >
-            <Feather color="var(--color-morado-claro)" className={s.choiceFeather} />
+            <LeafCorner size={17} className={s.choiceLeaves} />
             <span aria-hidden="true" className={s.dot}><Icon name="check" size={18} /></span>
             <span className={[s.display, s.choiceTitle].join(" ")}>{t(c.title)}</span>
             <span className={s.choiceHelp}>{t(c.help)}</span>

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { MessageKey } from "@mikraal/common/i18n";
-import { FootFeather, Title } from "@/components/inside/pieces";
+import { Title } from "@/components/inside/pieces";
 import { Loading, LoadFailed } from "@/components/inside/states";
 import { useLoaded } from "@/components/inside/useLoaded";
 import { useT } from "@/components/Locale";
@@ -60,7 +60,7 @@ export function Withdraw({ memberId, typeId }: { memberId: string; typeId: strin
     <Screen
       gap={28}
       offlineMessage="errors.offline"
-      decoration={<FootFeather />}
+      foot
       header={<SquareLink href={back} label={t("common.back")} />}
       actions={
         <>

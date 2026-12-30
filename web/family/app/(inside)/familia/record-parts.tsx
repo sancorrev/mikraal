@@ -25,7 +25,7 @@ import s from "./family.module.css";
 export function RecordTop({ person, children }: { person: Pick<ChildRecord, "name" | "surnames" | "section" | "inGroupSince">; children: ReactNode }) {
   const t = useT();
   return (
-    <Zone feather="record" className={s.recordTop}>
+    <Zone className={s.recordTop}>
       {children}
       <div className={s.names}>
         <Title as="h1" size={44}>{`${person.name}\n${person.surnames}`}</Title>

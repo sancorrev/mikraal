@@ -5,7 +5,8 @@ import { useEffect, useId, useState } from "react";
 import type { MessageKey } from "@mikraal/common/i18n";
 import { useT } from "@/components/Locale";
 import { Screen, useOnline } from "@/components/Screen";
-import { ButtonLink, FeatherTrio, Headline, Icon, Notice, SquareLink } from "@/components/ui";
+import { LeafCorner } from "@/components/LeafCorner";
+import { ButtonLink, Headline, Icon, Notice, SquareLink } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
 import { groupsApi } from "@/lib/groups/client";
 import { badge, shortName } from "@/lib/groups/names";
@@ -55,7 +56,7 @@ export function FindGroup() {
     <Screen
       top={
         <div className={s.searchTop}>
-          <FeatherTrio on="quietOrnament" className={s.trio} />
+          <LeafCorner />
           <div className={s.searchTopInner}>
             <SquareLink href="/crear-cuenta/tus-datos" label={t("common.back")} onLight />
             <Headline className={s.bigTitle}>{t("find.title")}</Headline>

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { Segments, Title } from "@/components/inside/pieces";
 import { useT } from "@/components/Locale";
-import { Feather, Icon } from "@/components/ui";
+import { LeafCorner } from "@/components/LeafCorner";
+import { Icon } from "@/components/ui";
 import type { DocumentCount } from "@/lib/children/types";
 import u from "@/components/inside/inside.module.css";
 
@@ -17,7 +18,7 @@ export function PersonCard(props: { href: string; name: string; section?: string
   const yours = !d?.yours ? t(isMe ? "family.seeMyRecord" : "family.seeRecord") : d.yours === 1 ? t("family.yoursOne") : t("family.yoursMany", { count: d.yours });
   return (
     <Link href={props.href} className={u.childCard}>
-      <Feather className={u.featherChild} />
+      <LeafCorner size={17} />
       <span className={u.childName}>
         <Title as="span" size={44}>{props.name}</Title>
         {props.section && <span>{props.section}</span>}

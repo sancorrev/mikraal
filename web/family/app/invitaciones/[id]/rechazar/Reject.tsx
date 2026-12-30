@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { MessageKey } from "@mikraal/common/i18n";
 import { CloseLink } from "@/components/inside/CloseLink";
-import { FootFeather, Title, Zone } from "@/components/inside/pieces";
+import { Title, Zone } from "@/components/inside/pieces";
 import { useT } from "@/components/Locale";
 import { Screen, useOnline } from "@/components/Screen";
 import { Button, ButtonLink, Icon, Notice } from "@/components/ui";
@@ -56,7 +56,7 @@ function Ask({ invitation, onRefused }: WithInvitationProps) {
     <Screen
       gap={28}
       offlineMessage="invitation.offline"
-      decoration={<FootFeather />}
+      foot
       header={<CloseLink href={back} back />}
       actions={
         <>
@@ -85,7 +85,7 @@ function Thanks({ group }: { group: string }) {
   }, []);
   return (
     <main className={u.page}>
-      <Zone closed feather="thanks" className={s.thanks}>
+      <Zone closed className={s.thanks}>
         <div className={[u.toBottom, s.thanksText].join(" ")}>
           <Title as="h1" size={52} ref={title} focusable>{t("invitation.thanks")}</Title>
           <p>{t("invitation.thanksHelp", { group })}</p>

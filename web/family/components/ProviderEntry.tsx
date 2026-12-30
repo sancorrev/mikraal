@@ -9,7 +9,8 @@ import type { SignInReason } from "@/lib/session-over";
 import { placeOf } from "@/lib/useAccessState";
 import { useT } from "./Locale";
 import { Screen } from "./Screen";
-import { Button, FeatherTrio, Headline, Notice, SquareLink } from "./ui";
+import { LeafCorner } from "./LeafCorner";
+import { Button, Headline, Notice, SquareLink } from "./ui";
 import s from "@/app/account.module.css";
 
 const REASONS: Record<SignInReason, MessageKey> = {
@@ -79,7 +80,7 @@ export function ProviderEntry() {
     <Screen
       hero={
         <>
-          <FeatherTrio on="ornament" className={s.trio} />
+          <LeafCorner />
           <SquareLink href="/" label={t("common.back")} onLight />
           <Headline className={s.heroTitle}>{t("signIn.title")}</Headline>
         </>

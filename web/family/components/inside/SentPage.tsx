@@ -15,7 +15,7 @@ export function SentPage(props: { who: string; title: string; help: string; poin
   }, []);
   return (
     <main className={u.page}>
-      <Zone feather="sent" className={s.sentTop}>
+      <Zone className={s.sentTop}>
         <div className={s.sentText}>
           <p className={s.who}>{props.who}</p>
           <Title as="h1" size={52} ref={title} focusable>{props.title}</Title>

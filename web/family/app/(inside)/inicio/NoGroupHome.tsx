@@ -69,7 +69,7 @@ function Content({ home, invitations, children }: { home: FamilyHome; invitation
   if (invitation) {
     return (
       <>
-        <Zone feather="noGroup" closed className={[s.noGroup, s.invited].join(" ")}>
+        <Zone closed className={[s.noGroup, s.invited].join(" ")}>
           {top}
           <Invited invitation={invitation} />
           <ButtonLink href={`/invitaciones/${invitation.id}`} kind="white" arrow>{t("home.seeInvitation")}</ButtonLink>
@@ -94,7 +94,7 @@ function Content({ home, invitations, children }: { home: FamilyHome; invitation
   if (first) {
     return (
       <>
-        <Zone feather="noGroup" closed className={[s.noGroup, s.waiting].join(" ")}>
+        <Zone closed className={[s.noGroup, s.waiting].join(" ")}>
           {top}
           <div className={u.toBottom}><FeaturedPending item={first} /></div>
         </Zone>
@@ -110,7 +110,7 @@ function Content({ home, invitations, children }: { home: FamilyHome; invitation
   }
   return (
     <>
-      <Zone feather="noGroup" closed className={[s.noGroup, waiting ? s.waiting : ""].join(" ")}>
+      <Zone closed className={[s.noGroup, waiting ? s.waiting : ""].join(" ")}>
         {top}
         <div className={s.nothing}>
           <Title as="p" size={44}>{t(waiting ? "home.groupsTurn" : "home.noGroup")}</Title>

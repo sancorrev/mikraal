@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import type { MessageKey } from "@mikraal/common/i18n";
 import { useT } from "@/components/Locale";
 import { Screen } from "@/components/Screen";
-import { Button, ButtonLink, Feather, Headline, Notice, SquareLink } from "@/components/ui";
+import { LeafCorner } from "@/components/LeafCorner";
+import { Button, ButtonLink, Headline, Notice, SquareLink } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
 import { groupsApi } from "@/lib/groups/client";
 import { applyPlace, type GroupRef } from "@/lib/groups/place";
@@ -52,9 +53,9 @@ export function GroupProfile(ref: GroupRef) {
 
   return (
     <Screen
-      decoration={<Feather color="var(--color-lila)" className={s.feather07} />}
       hero={
         <>
+          <LeafCorner />
           <SquareLink href="/buscar-grupo" label={t("common.back")} onLight />
           <Headline className={s.groupTitle}>{group?.name ?? "\u00a0"}</Headline>
           <p className={s.town}>{group?.town ?? "\u00a0"}</p>
