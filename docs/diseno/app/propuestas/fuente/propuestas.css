@@ -231,3 +231,17 @@ svg { flex: none; }
 .datos dt { font-size: .9375rem; line-height: 1.3125rem; color: var(--tinta-suave); }
 .enlace-ics { padding: 14px 16px; border-radius: 8px; background: var(--blanco); font-size: .9375rem; overflow-wrap: anywhere; }
 @media (max-width: 17em) { .dia { grid-template-columns: 1fr; } .dia > .d { flex-direction: row; align-items: baseline; gap: 10px; padding-top: 0; } .hijo-fila { flex-wrap: wrap; } .hijo-fila > .crece { flex-basis: 60%; } .cita > .i:last-child { display: none; } }
+/* Tanda 5 (39 a 42): pagos. Solo clases nuevas: 15 a 38 no las usan */
+.cifra { font-size: min(4rem, 20vw); line-height: .95; }
+.euros { font-size: 1.375rem; line-height: 1.5rem; letter-spacing: -.02em; white-space: nowrap; }
+.saldo { min-height: 96px; padding-left: 20px; }
+/* Lo que se copia al banco, en un solo papel. El concepto es lo que no puede fallar */
+.resguardo { border-radius: 12px 12px 0 12px; overflow: hidden; background: var(--gris); }
+.resguardo li { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 20px; }
+.resguardo small { display: block; font-weight: 500; font-size: .875rem; line-height: 1.25rem; color: var(--tinta-suave); }
+.resguardo b { display: block; text-wrap: balance; font-weight: 600; overflow-wrap: anywhere; }
+.resguardo .concepto { padding-block: 18px; background: var(--lila); }
+.resguardo .concepto small { color: var(--tinta); }
+.resguardo .concepto b { font-weight: 700; letter-spacing: 0; }
+.desglose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; }
+@media (max-width: 17em) { .cobro { flex-wrap: wrap; } .cobro > .crece { flex-basis: 100%; } .resguardo li { flex-wrap: wrap; } .resguardo li > .crece { flex-basis: 60%; } }

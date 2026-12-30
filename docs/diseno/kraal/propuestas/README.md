@@ -45,3 +45,44 @@ Está montado con los componentes reales de `web/kraal` y datos inventados. Los 
 - Los bocetos pasan la revisión de tipos con los componentes reales.
 
 **Sin comprobar:** lector de pantalla, uso solo con teclado, móviles reales, Safari y contrastes medidos, aunque los colores son los tokens ya aprobados. Sin dibujar: carga, error y vacío, que usan los componentes que ya hay.
+
+# Pagos en la web del kraal
+
+**Pendiente de tu aprobación.** Paquete [13](../../../paquetes/13-pagos.md). De un vistazo: [conjunto-pagos.png](conjunto-pagos.png). La app de familias, en su [tanda 5](../../app/propuestas/README.md#tanda-5-39-a-42-pagos).
+
+Montado con los componentes reales y datos inventados. Bocetos en [fuente/pagos/](fuente/pagos/); capturas en [pantallas/](pantallas/), con `pagos-` delante.
+
+| Pantalla | Imágenes |
+|---|---|
+| Pagos | `1-pagos`, `1-pagos-fuera-de-plazo`, `1-sin-cuenta` |
+| Pedir un pago a una familia | `1-dialogo-pedir` |
+| Justificantes por revisar | `2-justificantes`, `2-justificantes-lista`, `2-dialogo-otro`, `2-hecho` |
+| Un pago | `3-pago-fuera-de-plazo`, `3-pago-por-devolver`, `3-pago-pagado`, `3-dialogo-anular` |
+| Cuotas | `4-cuotas`, `4-cuota`, `4-nueva`, `4-dialogo-cerrar` |
+| Planes de quien entra | `5-planes`, `5-dialogo-ajustar` |
+| Cuenta y descuento por hermanos | `6-cuenta`, `6-dialogo-cambiar` |
+| Inicio, con «Cuotas y pagos» | `7-inicio` |
+
+## Reglas que propone para los pagos
+
+- **Todo vive en «Pagos».** Quien lleva la tesorería solo ve ese destino, así que la cuenta y el descuento van ahí y no en Ajustes.
+- **Arriba, lo que espera respuesta** (justificantes, planes y devoluciones), y cada cifra lleva a resolverlo. Después, cuánto falta por cobrar.
+- **Una sola búsqueda y un solo filtro.** La búsqueda encuentra por nombre, concepto o referencia, con o sin guiones: sirve para pegar lo que dice el banco.
+- **Revisar un justificante** pone el importe y la referencia al lado del archivo, y recuerda que hay que buscarlo en el banco. Un pago por revisar se abre siempre ahí.
+- **Una cuota se crea viendo lo que pagará cada educando,** con y sin hermanos y con los céntimos repartidos. El botón va debajo de ese cálculo y dice a cuántas personas se pide.
+- **Los planes** enseñan cuota, descuento e importe. Al ajustarlos, el motivo es solo para el kraal.
+- **Cambiar la cuenta** pide entrar otra vez y dice a quién se avisará.
+- **Devoluciones:** se anota si se ha devuelto o no; mikraal no mueve dinero.
+- En el móvil, los pagos son la misma lista del Censo.
+
+## Datos que faltan en el contrato para los pagos
+
+- **A cuántas personas se pedirá una cuota** y sus importes, antes de crearla. El dibujo lo necesita para el botón y el cálculo: hay que añadirlo.
+- **Filtrar los pagos por sección o por cuota.** No está dibujado.
+
+## Comprobado en los pagos
+
+- Sin errores y sin salirse de la pantalla: a 1440 en claro y oscuro, a 1920, a 390 y a 360, y a 360 con letra al 200 %.
+- Los bocetos pasan la revisión de tipos con los componentes reales. Se retiraron de `web/kraal` al terminar.
+
+**Sin comprobar:** lector de pantalla, uso solo con teclado, móviles reales y Safari. A 360 con letra al 200 %, el título «Justificantes» se parte. Sin dibujar: carga y error, que usan los componentes que ya hay.

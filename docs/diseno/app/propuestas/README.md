@@ -337,3 +337,35 @@ Para repetir solo estas capturas: `node fuente/capturar.cjs pantallas 390 16 2 "
 **Sin comprobar:** lector de pantalla, móviles reales, otros idiomas y que inscribir a dos hijos lleve menos de un minuto. Sin dibujar: carga, error y sin conexión, que usan los componentes que ya hay, y el titular («tú»). Los nombres de los menús de Google y Outlook en `38-listo` están escritos sin probarlos.
 
 Para repetir solo estas capturas: `node fuente/capturar.cjs pantallas 390 16 2 "^3[5-8]"`.
+
+# Tanda 5 (39 a 42): pagos
+
+**Pendiente de tu aprobación.** Paquete [13](../../../paquetes/13-pagos.md). De un vistazo: [conjunto-5-pagos.png](conjunto-5-pagos.png). La tesorería va aparte, en [kraal/propuestas](../../kraal/propuestas/README.md#pagos-en-la-web-del-kraal).
+
+| # | Pantalla | Imágenes |
+|---|---|---|
+| 39 | Inicio con «Pagos» | `39-inicio` |
+| 39 | Pagos de la familia | `39-pagos`, `-atencion`, `-al-dia`, `-vacio` |
+| 40 | Un pago, según cómo esté | `40-pago`, `-copiado`, `40-fuera-de-plazo`, `40-cuenta-cambiada`, `40-otro-justificante`, `40-sin-cuenta`, `40-en-revision`, `-otra`, `40-pagado` |
+| 41 | Añadir el justificante | `41-justificante`, `-listo`, `-error` |
+| 42 | Enviado | `42-enviado` |
+| 36 y 37 | Pagar desde una actividad | `36-con-plaza-por-pagar`, `37-hecho-por-pagar` |
+
+## Reglas que propone en la tanda 5
+
+- **Se entra desde el inicio**, por los pendientes y por «Pagos». La barra inferior no cambia (S418).
+- **Manda la fecha límite**, como en el calendario. Lila es lo que pide algo ya (fuera de plazo u otro justificante); gris, lo que está por pagar. Siempre con palabra.
+- **Una transferencia por pago**, cada una con su concepto. El concepto va destacado: es lo que no puede fallar.
+- **Si la cuenta ha cambiado**, se dice antes de los datos y se pide comprobarlo en persona o por teléfono (S431).
+- **Si piden otro justificante**, se lee el mensaje de la tesorería y se dice que no se repita la transferencia.
+- **El justificante solo lo abre quien lo envió.** La otra persona ve que está enviado.
+- **Al enviar uno**, se ofrece el siguiente pago pendiente.
+
+**Sin dibujar, porque no llega:** si un pago se ha devuelto (S440).
+
+## Comprobado en la tanda 5
+
+- A 390 y 360, con letra normal y al 200 %: sin cortes y con todo lo pulsable de 48 o más.
+- Los estilos nuevos no cambian las pantallas de 15 a 38. Siete capturas de 36 y 37 ya no coincidían antes de esta tanda con lo que dibujan sus fuentes; no se han tocado.
+
+**Sin comprobar:** lector de pantalla, móviles reales y otros idiomas.
