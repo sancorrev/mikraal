@@ -175,6 +175,10 @@ A petición del usuario: demasiados botones para filtrar. Ahora hay **un control
   1440 y 360) y, contra el servidor real, las pruebas de acceso, solicitudes y salud. **Sin comprobar:** lector de pantalla, Safari y
   móviles reales.
 
+## La persona del censo en el móvil (30 de diciembre de 2026)
+
+Dos propuestas navegables, sin programar, **a la espera de que el usuario elija**: [lista o tarjetas](diseno/kraal/propuestas/censo-movil/README.md).
+
 ## Inicio (S394, 30 de diciembre de 2026)
 
 - En `components/home`. Cada panel pide lo suyo y falla por separado; las plazas se piden una vez para la cifra y para su panel.
