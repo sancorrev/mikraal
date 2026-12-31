@@ -502,6 +502,31 @@ codes:
     audience: family
     package: "15"
     description: What is left to pay is no longer what the proof says it pays, because another guardian paid a part or the group changed them. It is read again.
+  order-form-changed:
+    status: 409
+    audience: common
+    package: "15"
+    description: The form is no longer the one they saw, by its version, its prices or what it offers. It is read again.
+  order-form-closed:
+    status: 409
+    audience: common
+    package: "15"
+    description: Its last day to order passed, or the group closed it.
+  order-exists:
+    status: 409
+    audience: family
+    package: "15"
+    description: That member already has an order of this form, placed by another guardian or from another phone. It is read again.
+  order-changed:
+    status: 409
+    audience: family
+    package: "15"
+    description: The order is no longer the version they saw. It is read again.
+  order-not-editable:
+    status: 409
+    audience: common
+    package: "15"
+    description: Its proof was already sent, or it was handed over or cancelled (detail `orderStatus`).
   group-account-missing:
     status: 409
     audience: common

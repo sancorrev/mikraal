@@ -1,0 +1,24 @@
+meta {
+  name: Leak: Tomas (Drago) opens a form
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{url}}/v1/kraal/order-forms/{{ko_form}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 15.
+}

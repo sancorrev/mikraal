@@ -1,0 +1,28 @@
+meta {
+  name: Ana sends the proof
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{url}}/v1/family/payments/{{j18_payment}}/proofs/{{j18_proof}}/send
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.payment.status: eq in-review
+}
+
+docs {
+  Package 15.
+}

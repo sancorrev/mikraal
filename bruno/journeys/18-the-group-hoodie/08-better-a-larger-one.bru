@@ -1,0 +1,38 @@
+meta {
+  name: Better a larger one
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{url}}/v1/family/orders/{{j18_order}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "version": 1, "lines": [{ "itemId": "{{j18_hoodie}}", "size": "L", "quantity": 1 }], "totalCents": 2500 }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("it is an L now", function () {
+    const o = res.body.members.find((m) => m.member.id === bru.getVar("id_mario")).order;
+    expect(o.lines[0].size).to.eql("L");
+  });
+}
+
+docs {
+  Package 15.
+}

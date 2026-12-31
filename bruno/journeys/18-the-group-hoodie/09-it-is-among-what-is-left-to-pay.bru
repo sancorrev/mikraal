@@ -1,0 +1,36 @@
+meta {
+  name: It is among what is left to pay
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{url}}/v1/family/payments
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("once, and nothing for Lucia", function () {
+    const of = res.body.toPay.filter((p) => p.orderFormId === bru.getVar("j18_form"));
+    expect(of.length).to.eql(1);
+    expect(of[0].id).to.eql(bru.getVar("j18_payment"));
+    expect(of[0].member.id).to.eql(bru.getVar("id_mario"));
+  });
+}
+
+docs {
+  Package 15.
+}

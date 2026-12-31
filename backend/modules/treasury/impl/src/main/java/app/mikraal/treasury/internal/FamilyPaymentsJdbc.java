@@ -78,7 +78,7 @@ class FamilyPaymentsJdbc implements FamilyPayments {
     private static Payment view(PaymentData.Row r, TreasuryAccess.Payer me, LocalDate today) {
         NoticeAudiences.Mine m = me.members().get(r.memberId());
         return new Payment(r.id(), new Member(m.id(), m.name(), m.isMe()), r.kind(), r.title(), r.instalment(), r.amountCents(), r.dueDate(),
-                r.status(), r.overdue(today), r.sentAt(), r.paidAt(), r.activityId(), r.together());
+                r.status(), r.overdue(today), r.sentAt(), r.paidAt(), r.activityId(), r.orderFormId(), r.together());
     }
 
     /** One that was cancelled is no longer the family's concern. */

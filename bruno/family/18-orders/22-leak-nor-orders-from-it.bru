@@ -1,0 +1,32 @@
+meta {
+  name: Leak: nor orders from it
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{url}}/v1/family/order-forms/{{fo_form}}/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+body:json {
+  { "id": "{{fo_another}}", "memberId": "{{id_lucia}}", "lines": [{ "itemId": "{{fo_hoodie}}", "size": "M", "quantity": 1 }], "totalCents": 2500 }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 15.
+}

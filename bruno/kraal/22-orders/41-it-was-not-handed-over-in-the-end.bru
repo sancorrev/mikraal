@@ -1,0 +1,27 @@
+meta {
+  name: It was not handed over in the end
+  type: http
+  seq: 41
+}
+
+post {
+  url: {{url}}/v1/kraal/order-forms/{{ko_form}}/deliveries
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "orderIds": ["{{ko_order}}"], "delivered": false }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Package 15.
+}

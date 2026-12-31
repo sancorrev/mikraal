@@ -1,0 +1,19 @@
+meta {
+  name: Nobody without a session sees the orders
+  type: http
+  seq: 35
+}
+
+get {
+  url: {{url}}/v1/kraal/order-forms/{{ko_form}}/orders
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 15.
+}

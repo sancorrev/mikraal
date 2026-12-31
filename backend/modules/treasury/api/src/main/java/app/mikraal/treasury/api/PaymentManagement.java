@@ -47,7 +47,7 @@ public interface PaymentManagement {
     record Step(String from, String to, String actor, String reason, Instant at) {
     }
 
-    record Detail(Payment payment, int baseCents, int siblingDiscountCents, String adjustmentReason, UUID activityId, Integer verifiedCents,
+    record Detail(Payment payment, int baseCents, int siblingDiscountCents, String adjustmentReason, UUID activityId, UUID orderFormId, Integer verifiedCents,
                   List<Proof> proofs, List<Step> steps, Payments.Receipt receipt) {
     }
 

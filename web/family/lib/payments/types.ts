@@ -13,7 +13,7 @@ export interface PaymentMember {
 export interface FamilyPayment {
   id: string;
   member: PaymentMember;
-  kind: "fee" | "activity" | "individual";
+  kind: "fee" | "activity" | "individual" | "order";
   title: string;
   /** Which one of how many. */
   instalment?: { position: number; of: number };

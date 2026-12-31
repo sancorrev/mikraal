@@ -1,0 +1,33 @@
+meta {
+  name: Ana cancels the order
+  type: http
+  seq: 30
+}
+
+post {
+  url: {{url}}/v1/family/orders/{{fo_order}}/cancel
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Lucia has none", function () {
+    expect(res.body.members.every((m) => !m.order)).to.eql(true);
+  });
+}
+
+docs {
+  Package 15.
+}

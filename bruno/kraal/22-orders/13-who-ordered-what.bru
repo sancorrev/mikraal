@@ -1,0 +1,25 @@
+meta {
+  name: Who ordered what
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{url}}/v1/kraal/order-forms/{{ko_form}}/orders
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.orders.length: eq 2
+  res.body.orders[0].paymentStatus: eq pending
+}
+
+docs {
+  Package 15.
+}

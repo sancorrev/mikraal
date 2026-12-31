@@ -20,9 +20,9 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 12 | Calendario y actividades | Terminado (en dos partes) | `feat(12): actividades, calendario e inscripciones (parte 1 de 2)` y `feat(12): avisos, recordatorios y pendientes de las actividades (parte 2 de 2)` |
 | 13 | Pagos por transferencia | Terminado | `feat(13): transfer payments, proofs, receipts, fees, payment plans and refunds (backend)` |
 | 14 | Derechos sobre los datos y baja | Terminado y aprobado (31 dic 2026) | `feat(14): data export, account deletion, rights requests and erasure (backend)` |
-| 15 | Entero o a plazos, pedidos y lotería | En curso: hecha la parte 1 (entero o a plazos). La lotería, pospuesta | `feat(15): pay all that is left at once and activities in parts (backend)` |
+| 15 | Entero o a plazos, pedidos y lotería | Hechas las partes 1 (entero o a plazos) y 2 (pedidos). La lotería, pospuesta | `feat(15): pay all that is left at once…`, `feat(15): orders (backend)` |
 
-**Para continuar:** el servidor de 00 a 14 está aprobado y las pantallas del 14, hechas. Del [15](paquetes/15-plazos-pedidos-y-loteria.md) está hecho el servidor de la parte 1 (entero o a plazos) y sigue el de la parte 2 (pedidos); sus pantallas se enseñan antes de programarlas. La lotería está pospuesta y no se programa.
+**Para continuar:** el servidor de 00 a 14 está aprobado y las pantallas del 14, hechas. Del [15](paquetes/15-plazos-pedidos-y-loteria.md) está hecho el servidor de las partes 1 (entero o a plazos) y 2 (pedidos); las pantallas de las dos se enseñan antes de programarlas. La lotería está pospuesta y no se programa.
 
 Lee este fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y
 `docs/paquetes/14-derechos-rgpd.md`; después `make up && make seed && make test && make bruno`. 
@@ -30,6 +30,34 @@ Lee este fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md`
 **Entorno de la nube (22 dic 2026):** Maven Central respondió 429 a Gradle. Se usó, solo en la máquina de la sesión y
 fuera del repositorio, un `~/.gradle/init.d/mirror.gradle` que antepone el espejo de Google
 (`maven-central.storage-download.googleapis.com/maven2`). Si vuelve a pasar, crea ese fichero; el repositorio no cambia.
+
+---
+
+## 15 · Pedidos (parte 2, 31 dic 2026, solo el servidor)
+
+El grupo abre un pedido con artículos, precios y tallas. Quien pide algo para un hijo debe un pago con el total; quien no pide, nada.
+Decisiones S469 a S475.
+
+**Dónde está.** En `treasury`: `OrderBook` (el único que escribe pedidos), `OrderRules` (qué vale y cuánto cuesta, sin base de datos),
+`OrderStateMachine`, `OrderFormsJdbc` (tesorería) y `FamilyOrdersJdbc` (familia). El pago es uno más, de tipo `order`: justificante, recibo,
+vencido y devolución salen de lo que ya había. **Migración:** `V5` de `treasury`. **Contrato:** 5 operaciones de la familia y 8 del kraal, y
+los errores `order-form-changed`, `order-form-closed`, `order-exists`, `order-changed` y `order-not-editable`.
+
+| Criterio | Prueba (`OrdersTest`) |
+|---|---|
+| Quien no pide no tiene pago; quien pide dos veces con el mismo id tiene uno | `only_whoever_orders_owes_and_it_is_paid_like_anything_else` |
+| Dos tutores a la vez hacen un solo pedido | `two_guardians_at_once_place_one_order` |
+| Se cambia hasta que se cierra o se envía el justificante | `an_order_changes_until_its_proof_is_sent`, `it_closes_by_itself_after_the_last_day` |
+| Las unidades por talla coinciden, sin lo anulado | `handing_over_and_cancelling`, `closing_can_cancel_what_nobody_paid`; Bruno `journeys/18-the-group-hoodie` |
+| Cambiar un precio no toca lo ya pedido | `changing_the_form_keeps_what_was_ordered`, `OrderRulesTest` |
+| Quien deja el grupo no debe lo que no pagó | `whoever_leaves_the_group_no_longer_owes_what_they_ordered` |
+| Fuga, permisos y sin sesión | `only_whoever_may_pay_orders_and_only_the_treasury_manages`, `IsolationAndSeedTest` |
+
+**Comprobado (31 dic 2026):** batería entera, 832 pruebas y 0 fallos. Bruno sobre una base recién creada: recorridos 545, familia 568 y kraal
+920 peticiones, todas bien; 250 de 250 operaciones con petición. Pruebas de los contratos en verde. En las webs solo se han añadido el tipo
+`order` y sus textos: tipos y pruebas unitarias en verde (49, 215 y 327); las de navegador no se han repetido.
+
+**Falta:** las pantallas. Propuesta en `docs/diseno/app/propuestas` (tanda 7) y `docs/diseno/kraal/propuestas`, a la espera de aprobación.
 
 ---
 

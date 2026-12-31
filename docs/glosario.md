@@ -214,6 +214,9 @@ aquí antes de usarlo.
 | descuento por hermanos | sibling discount | `siblingDiscount`; `twoPercent`, `threeOrMorePercent` |
 | plan de pagos / por confirmar / ajustar | payment plan / proposed / adjust | `treasury.payment_plan`; `/v1/kraal/payment-plans` |
 | pendientes de un pago en el inicio | payment pending items | `payment-to-send`, `payment-rejected`, `payment-in-review`; pantalla `payment` |
+| pedido (lo que abre el grupo) / artículo / talla | order form / item / size | `treasury.order_form`; `/v1/kraal/order-forms`, `/v1/family/order-forms` |
+| pedido (lo que pide una familia para un hijo) / entregado | order / delivered | `treasury.member_order` (`placed`, `delivered`, `cancelled`); `…/orders` |
+| unidades que hay que encargar | units | `OrderedUnits` |
 | copia de mis datos | data export | `groups.data_export`; `/v1/family/data-exports` (`preparing`, `ready`, `failed`, `expired`) |
 | petición de derechos: baja / borrado | rights request: withdrawal / erasure | `groups.rights_request`; `/v1/family/rights-requests`, `/v1/kraal/rights-requests` (`submitted`, `accepted`, `rejected`, `cancelled`, `completed`) |
 | eliminar la cuenta | account deletion | `access.account_deletion`; `/v1/accounts/me/deletion` |
@@ -399,6 +402,11 @@ aquí antes de usarlo.
 | proveedor-de-correo-sin-respuesta | email-provider-unavailable |
 | pago-no-admite-el-cambio | payment-not-open |
 | lo-que-queda-por-pagar-ha-cambiado | payments-left-changed |
+| pedido-del-grupo-cambiado | order-form-changed |
+| pedido-del-grupo-cerrado | order-form-closed |
+| ya-hay-un-pedido | order-exists |
+| pedido-cambiado | order-changed |
+| pedido-no-admite-el-cambio | order-not-editable |
 | falta-la-cuenta-del-grupo | group-account-missing |
 | hay-que-volver-a-entrar | sign-in-again-required |
 | nada-que-devolver | refund-not-due |

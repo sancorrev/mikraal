@@ -1,0 +1,28 @@
+meta {
+  name: Carmen does not cancel it
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{url}}/v1/family/orders/{{fo_order}}/cancel
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 15.
+}

@@ -102,7 +102,7 @@ class ActivityPayments implements EventConsumer {
             }
             UUID id = Ids.newId();
             UUID round = groups.openRound().orElseThrow(PaymentManagementJdbc::noOpenRound).id();
-            if (book.request(new PaymentBook.New(id, s.memberId(), round, Payments.ACTIVITY, null, p.position(), of, s.id(), a.activityId(), a.title(),
+            if (book.request(new PaymentBook.New(id, s.memberId(), round, Payments.ACTIVITY, null, p.position(), of, s.id(), a.activityId(), null, a.title(),
                     p.amountCents(), 0, p.amountCents(), null, p.dueDate()), PaymentBook.Actor.SYSTEM)) {
                 created.add(id);
             }

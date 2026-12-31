@@ -1,0 +1,32 @@
+meta {
+  name: Elena takes no more orders
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{url}}/v1/kraal/order-forms/{{j18_form}}/close
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "cancel": "unpaid" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.form.orders: eq 1
+  res.body.form.paidCents: eq 2500
+  res.body.units.length: eq 1
+  res.body.units[0].size: eq L
+  res.body.units[0].paid: eq 1
+}
+
+docs {
+  Package 15.
+}

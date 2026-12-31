@@ -29,7 +29,7 @@ class PaymentData {
      * @param proven     the family sent a proof of it once, whatever became of it
      */
     record Row(UUID id, UUID memberId, UUID roundId, String kind, UUID feeId, int position, Payments.Instalment instalment, UUID signupId, UUID activityId,
-               String title, int baseCents, int discountCents, int amountCents, boolean adjusted, String adjustmentReason, LocalDate dueDate,
+               UUID orderFormId, String title, int baseCents, int discountCents, int amountCents, boolean adjusted, String adjustmentReason, LocalDate dueDate,
                String reference, String status, Integer verifiedCents, Instant paidAt, String overReason, Instant createdAt, Instant sentAt,
                Payments.Together together, boolean proven) {
         boolean toPay() {
@@ -65,7 +65,8 @@ class PaymentData {
             left join refund r on r.payment_id = p.id\s""";
     private static final String FIELDS = """
             select p.id, p.member_id, p.round_id, p.kind, p.fee_id, coalesce(p.fee_position, p.source_position, 1) as position,
-              coalesce(f.parts, p.source_parts) as parts, p.source_id, p.activity_id, p.title, p.base_cents,
+              coalesce(f.parts, p.source_parts) as parts, p.source_id, p.activity_id,
+              (select o.form_id from member_order o where o.id = p.order_id) as order_form_id, p.title, p.base_cents,
               p.discount_cents, p.amount_cents, p.adjusted, p.adjustment_reason, p.due_date, p.reference, p.status, p.verified_cents, p.paid_at,
               p.over_reason, p.created_at, s.sent_at, s.payment_id as lead_id, t.reference as lead_reference, t.amount_cents as together_cents,
               t.payments as together_payments,
@@ -228,7 +229,7 @@ class PaymentData {
         return new Row(rs.getObject("id", UUID.class), rs.getObject("member_id", UUID.class), rs.getObject("round_id", UUID.class),
                 rs.getString("kind"), rs.getObject("fee_id", UUID.class), rs.getInt("position"),
                 parts > 1 ? new Payments.Instalment(rs.getInt("position"), parts) : null, rs.getObject("source_id", UUID.class),
-                rs.getObject("activity_id", UUID.class), rs.getString("title"), rs.getInt("base_cents"), rs.getInt("discount_cents"),
+                rs.getObject("activity_id", UUID.class), rs.getObject("order_form_id", UUID.class), rs.getString("title"), rs.getInt("base_cents"), rs.getInt("discount_cents"),
                 rs.getInt("amount_cents"), rs.getBoolean("adjusted"), rs.getString("adjustment_reason"), rs.getObject("due_date", LocalDate.class),
                 rs.getString("reference"), rs.getString("status"), (Integer) rs.getObject("verified_cents"), instant(rs, "paid_at"),
                 rs.getString("over_reason"), rs.getTimestamp("created_at").toInstant(), instant(rs, "sent_at"),

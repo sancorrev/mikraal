@@ -1,0 +1,23 @@
+meta {
+  name: Nobody without a session cancels one
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{url}}/v1/family/orders/{{fo_order}}/cancel
+  body: none
+  auth: none
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 15.
+}

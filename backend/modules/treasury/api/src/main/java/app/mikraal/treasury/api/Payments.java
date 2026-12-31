@@ -19,6 +19,8 @@ public interface Payments {
     String FEE = "fee";
     String ACTIVITY = "activity";
     String INDIVIDUAL = "individual";
+    /** What a family ordered (package 15). */
+    String ORDER = "order";
 
     String TRANSFER = "transfer";
 

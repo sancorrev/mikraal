@@ -589,6 +589,32 @@
   account: none
   why: "Accounting: which other parts were paid with a transfer."
 
+- table: treasury.order_form
+  category: none
+  member: none
+  account: none
+  why: "What the group offers, for everybody."
+
+- table: treasury.order_form_item
+  category: none
+  member: none
+  account: none
+  why: "What the group offers, for everybody."
+
+- table: treasury.member_order
+  category: payments
+  export: orders
+  member: kept
+  account: kept
+  why: "Accounting: what a payment was for. Only ids."
+
+- table: treasury.member_order_line
+  category: payments
+  export: orders
+  member: kept
+  account: none
+  why: "Accounting: what a payment was for. Items and sizes, without who."
+
 - table: treasury.receipt
   category: payments
   export: payments

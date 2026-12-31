@@ -21,7 +21,8 @@ public interface FamilyPayments {
      * @param together   the transfer it was sent or paid in, if it was with others
      */
     record Payment(UUID id, Member member, String kind, String title, Payments.Instalment instalment, int amountCents, LocalDate dueDate,
-                   String status, boolean overdue, Instant sentAt, Instant paidAt, UUID activityId, Payments.Together together) {
+                   String status, boolean overdue, Instant sentAt, Instant paidAt, UUID activityId, UUID orderFormId,
+                   Payments.Together together) {
     }
 
     /** What was paid during a round. */

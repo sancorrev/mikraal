@@ -1,0 +1,29 @@
+meta {
+  name: Ana has the receipt
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{url}}/v1/family/payments/{{j18_payment}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.payment.status: eq paid
+  res.body.receipt.number: isString
+}
+
+docs {
+  Package 15.
+}

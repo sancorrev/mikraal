@@ -1,0 +1,23 @@
+meta {
+  name: Nobody without a session opens one
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{url}}/v1/family/order-forms/{{fo_form}}
+  body: none
+  auth: none
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 15.
+}

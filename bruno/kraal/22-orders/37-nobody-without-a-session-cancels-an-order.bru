@@ -1,0 +1,19 @@
+meta {
+  name: Nobody without a session cancels an order
+  type: http
+  seq: 37
+}
+
+post {
+  url: {{url}}/v1/kraal/orders/{{ko_order}}/cancel
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 15.
+}

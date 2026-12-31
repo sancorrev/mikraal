@@ -1,0 +1,28 @@
+meta {
+  name: Elena hands it over
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{url}}/v1/kraal/order-forms/{{j18_form}}/deliveries
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "orderIds": ["{{j18_order}}"], "delivered": true }
+}
+
+assert {
+  res.status: eq 200
+  res.body.orders[0].status: eq delivered
+}
+
+docs {
+  Package 15.
+}

@@ -1,0 +1,28 @@
+meta {
+  name: The payment changes with it
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{url}}/v1/family/payments/{{fo_payment}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.payment.amountCents: eq 3700
+}
+
+docs {
+  Package 15.
+}

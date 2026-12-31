@@ -1,0 +1,36 @@
+meta {
+  name: Ana sees that it was handed over
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{url}}/v1/family/order-forms/{{j18_form}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("closed, with the order in it", function () {
+    const o = res.body.members.find((m) => m.member.id === bru.getVar("id_mario")).order;
+    expect(res.body.open).to.eql(false);
+    expect(res.body.members.length).to.eql(1);
+    expect(o.delivered).to.eql(true);
+  });
+}
+
+docs {
+  Package 15.
+}

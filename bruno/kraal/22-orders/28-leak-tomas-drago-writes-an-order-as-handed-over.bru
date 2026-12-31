@@ -1,0 +1,28 @@
+meta {
+  name: Leak: Tomas (Drago) writes an order as handed over
+  type: http
+  seq: 28
+}
+
+post {
+  url: {{url}}/v1/kraal/order-forms/{{ko_form}}/deliveries
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  { "orderIds": ["{{ko_order}}"], "delivered": true }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 15.
+}

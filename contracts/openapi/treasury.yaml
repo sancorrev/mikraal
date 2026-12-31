@@ -184,6 +184,114 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
         "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/order-forms:
+    get:
+      operationId: listFamilyOrderForms
+      x-public: family
+      x-package: "15"
+      tags: [treasury]
+      summary: What can be ordered, and what this family ordered
+      description: |
+        Of the members the account may pay for. The open ones first, the soonest to close before; then those already closed something was
+        ordered from. Not ordering owes nothing: a form is never something pending.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+      responses:
+        "200": { description: "What can be ordered, and what this family ordered", content: { application/json: { schema: { $ref: "#/components/schemas/FamilyOrderForms" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/order-forms/{id}:
+    get:
+      operationId: viewFamilyOrderForm
+      x-public: family
+      x-package: "15"
+      tags: [treasury]
+      summary: One of them
+      description: |
+        `members` are those it is for and those who ordered something.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/AppVersion" }
+      responses:
+        "200": { description: "One of them", content: { application/json: { schema: { $ref: "#/components/schemas/FamilyOrderForm" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/order-forms/{id}/orders:
+    post:
+      operationId: placeOrder
+      x-public: family
+      x-package: "15"
+      tags: [treasury]
+      summary: Order for a member
+      description: |
+        It asks for one payment, with everything ordered for that member. `totalCents` is what the family saw: if it is no longer that,
+        or an item or size is gone, nothing is ordered and it is 409 `order-form-changed`. 409 `order-form-closed` when it is late,
+        `order-exists` if that member already has an order (another guardian placed it) and `group-account-missing`. Idempotent by `id`.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/AppVersion" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewOrder" } } }
+      responses:
+        "200": { description: "Order for a member", content: { application/json: { schema: { $ref: "#/components/schemas/FamilyOrderForm" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/orders/{id}:
+    put:
+      operationId: changeOrder
+      x-public: family
+      x-package: "15"
+      tags: [treasury]
+      summary: Change what was ordered
+      description: |
+        While the form is open and nobody sent a proof: `canChange`; if not, 409 `order-form-closed` or `order-not-editable`. The items it
+        already had keep their price. 409 `order-changed` if it is no longer that version.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/AppVersion" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/OrderChange" } } }
+      responses:
+        "200": { description: "Change what was ordered", content: { application/json: { schema: { $ref: "#/components/schemas/FamilyOrderForm" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/orders/{id}/cancel:
+    post:
+      operationId: cancelOrder
+      x-public: family
+      x-package: "15"
+      tags: [treasury]
+      summary: Order nothing in the end
+      description: |
+        Under the same conditions as changing it. Its payment is no longer asked for, and another order can be placed. Idempotent.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/AppVersion" }
+      responses:
+        "200": { description: "Order nothing in the end", content: { application/json: { schema: { $ref: "#/components/schemas/FamilyOrderForm" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
   /v1/kraal/payments-summary:
     get:
       operationId: paymentsSummary
@@ -547,6 +655,160 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/order-forms:
+    get:
+      operationId: listOrderForms
+      x-public: kraal
+      x-package: "15"
+      tags: [treasury]
+      summary: What families can order, newest first
+      description: |
+        `orders` and the cents do not count what was cancelled.
+      responses:
+        "200": { description: "What families can order, newest first", content: { application/json: { schema: { $ref: "#/components/schemas/KraalOrderForms" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createOrderForm
+      x-public: kraal
+      x-package: "15"
+      tags: [treasury]
+      summary: Let families order something
+      description: |
+        For the open round, and at once. Nobody owes anything until they order. Idempotent by `id`. 409 `group-account-missing` while the
+        group has no account and `no-open-round` without a round.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewOrderForm" } } }
+      responses:
+        "200": { description: "Let families order something", content: { application/json: { schema: { $ref: "#/components/schemas/KraalOrderFormDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/order-forms/{id}:
+    get:
+      operationId: viewOrderForm
+      x-public: kraal
+      x-package: "15"
+      tags: [treasury]
+      summary: One of them, with how many units of each size
+      description: |
+        `units` by item and size, as they are in the form, without what was cancelled.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: "One of them, with how many units of each size", content: { application/json: { schema: { $ref: "#/components/schemas/KraalOrderFormDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: changeOrderForm
+      x-public: kraal
+      x-package: "15"
+      tags: [treasury]
+      summary: Change it
+      description: |
+        What was already ordered keeps its price, also if its item is no longer offered. Another day to pay moves the payments nobody sent a
+        proof of. A day that passed can stay, but a new one is from today on. 409 `order-form-changed` if it is no longer that version and
+        `order-form-closed` once it is closed.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/OrderFormChange" } } }
+      responses:
+        "200": { description: "Change it", content: { application/json: { schema: { $ref: "#/components/schemas/KraalOrderFormDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/order-forms/{id}/close:
+    post:
+      operationId: closeOrderForm
+      x-public: kraal
+      x-package: "15"
+      tags: [treasury]
+      summary: Take no more orders
+      description: |
+        `cancel` also cancels the orders nobody sent a proof of (`unpaid`) or every one not handed over (`all`): what was paid is left to be
+        refunded. Idempotent.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/OrderFormClosing" } } }
+      responses:
+        "200": { description: "Take no more orders", content: { application/json: { schema: { $ref: "#/components/schemas/KraalOrderFormDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/order-forms/{id}/orders:
+    get:
+      operationId: listOrders
+      x-public: kraal
+      x-package: "15"
+      tags: [treasury]
+      summary: Who ordered what
+      description: |
+        By surnames, the cancelled ones last.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: "Who ordered what", content: { application/json: { schema: { $ref: "#/components/schemas/KraalOrders" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/order-forms/{id}/deliveries:
+    post:
+      operationId: deliverOrders
+      x-public: kraal
+      x-package: "15"
+      tags: [treasury]
+      summary: Write down which orders were handed over
+      description: |
+        All of them or none; with `delivered: false`, that they were not in the end. 409 `order-not-editable` for a cancelled one. It returns
+        every order of the form.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/OrderDelivery" } } }
+      responses:
+        "200": { description: "Write down which orders were handed over", content: { application/json: { schema: { $ref: "#/components/schemas/KraalOrders" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/orders/{id}/cancel:
+    post:
+      operationId: cancelMemberOrder
+      x-public: kraal
+      x-package: "15"
+      tags: [treasury]
+      summary: Cancel an order
+      description: |
+        What nobody paid is no longer asked for; what was paid is left to be refunded. 409 `order-not-editable` if it was handed over.
+        Idempotent. It returns every order of its form.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: "Cancel an order", content: { application/json: { schema: { $ref: "#/components/schemas/KraalOrders" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /v1/kraal/treasury-settings:
     get:
       operationId: viewTreasurySettings
@@ -605,6 +867,214 @@ paths:
         "409": { $ref: "#/components/responses/Problem" }
 components:
   schemas:
+    FamilyOrderItem:
+      x-public: family
+      type: object
+      required: [id, name, priceCents, sizes]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        priceCents: { type: integer, description: "In cents of euro" }
+        sizes: { type: array, maxItems: 20, items: { type: string, minLength: 1, maxLength: 20 }, description: "In the order they are chosen from; empty if there is only one" }
+    FamilyOrderLine:
+      x-public: family
+      type: object
+      required: [itemId, name, quantity, priceCents]
+      properties:
+        itemId: { type: string, format: uuid }
+        name: { type: string }
+        size: { type: string, description: "Without it, the item has only one" }
+        quantity: { type: integer }
+        priceCents: { type: integer, description: "Of each one when it was ordered, in cents of euro" }
+    FamilyOrder:
+      x-public: family
+      type: object
+      required: [id, version, lines, totalCents, paymentId, paymentStatus, canChange, delivered, placedAt]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, format: int64 }
+        lines: { type: array, items: { $ref: "#/components/schemas/FamilyOrderLine" } }
+        totalCents: { type: integer, description: "In cents of euro" }
+        paymentId: { type: string, format: uuid }
+        paymentStatus: { type: string, enum: [pending, in-review, paid, rejected, cancelled], description: "Cancelled if the group decided not to ask for it" }
+        canChange: { type: boolean, description: "The form is open and nobody sent a proof" }
+        delivered: { type: boolean }
+        placedAt: { type: string, format: date-time }
+    FamilyOrderMember:
+      x-public: family
+      type: object
+      required: [member]
+      properties:
+        member: { $ref: "#/components/schemas/PaymentMember" }
+        order: { $ref: "#/components/schemas/FamilyOrder" }
+    FamilyOrderForm:
+      x-public: family
+      type: object
+      required: [id, title, open, orderBy, payBy, items, members]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        open: { type: boolean }
+        orderBy: { type: string, format: date, description: "The last day to order, by the group's clock" }
+        payBy: { type: string, format: date }
+        items: { type: array, items: { $ref: "#/components/schemas/FamilyOrderItem" } }
+        members: { type: array, items: { $ref: "#/components/schemas/FamilyOrderMember" } }
+    FamilyOrderForms:
+      x-public: family
+      type: object
+      required: [forms]
+      properties:
+        forms: { type: array, items: { $ref: "#/components/schemas/FamilyOrderForm" } }
+    OrderChoice:
+      x-public: family
+      type: object
+      required: [itemId, quantity]
+      properties:
+        itemId: { type: string, format: uuid }
+        size: { type: string, maxLength: 20 }
+        quantity: { type: integer, minimum: 1, maximum: 20 }
+    NewOrder:
+      x-public: family
+      type: object
+      required: [id, memberId, lines, totalCents]
+      properties:
+        id: { type: string, format: uuid }
+        memberId: { type: string, format: uuid }
+        lines: { type: array, minItems: 1, maxItems: 50, items: { $ref: "#/components/schemas/OrderChoice" } }
+        totalCents: { type: integer, minimum: 1, maximum: 1000000, description: "What the family saw, in cents of euro" }
+    OrderChange:
+      x-public: family
+      type: object
+      required: [version, lines, totalCents]
+      properties:
+        version: { type: integer, format: int64 }
+        lines: { type: array, minItems: 1, maxItems: 50, items: { $ref: "#/components/schemas/OrderChoice" } }
+        totalCents: { type: integer, minimum: 1, maximum: 1000000, description: "What the family saw, in cents of euro" }
+    KraalOrderItem:
+      x-public: kraal
+      type: object
+      required: [id, name, priceCents, sizes]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        priceCents: { type: integer, minimum: 1, maximum: 1000000, description: "In cents of euro" }
+        sizes: { type: array, maxItems: 20, items: { type: string, minLength: 1, maxLength: 20 }, description: "In the order they are chosen from; empty if there is only one" }
+    NewOrderForm:
+      x-public: kraal
+      type: object
+      required: [id, title, allSections, sectionIds, orderBy, payBy, items]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string, minLength: 1, maxLength: 100 }
+        description: { type: string, maxLength: 1000 }
+        allSections: { type: boolean }
+        sectionIds: { type: array, items: { type: string, format: uuid }, description: Empty if it is for the whole group }
+        orderBy: { type: string, format: date, description: "The last day to order, by the group's clock" }
+        payBy: { type: string, format: date, description: "The last day to pay, not before `orderBy`" }
+        items: { type: array, minItems: 1, maxItems: 30, items: { $ref: "#/components/schemas/KraalOrderItem" } }
+    OrderFormChange:
+      x-public: kraal
+      type: object
+      required: [version, title, allSections, sectionIds, orderBy, payBy, items]
+      properties:
+        version: { type: integer, format: int64 }
+        title: { type: string, minLength: 1, maxLength: 100 }
+        description: { type: string, maxLength: 1000 }
+        allSections: { type: boolean }
+        sectionIds: { type: array, items: { type: string, format: uuid }, description: Empty if it is for the whole group }
+        orderBy: { type: string, format: date, description: "The last day to order, by the group's clock" }
+        payBy: { type: string, format: date, description: "The last day to pay, not before `orderBy`" }
+        items: { type: array, minItems: 1, maxItems: 30, items: { $ref: "#/components/schemas/KraalOrderItem" } }
+    KraalOrderForm:
+      x-public: kraal
+      type: object
+      required: [id, version, title, allSections, sections, roundName, orderBy, payBy, items, status, open, orders, delivered, askedCents, paidCents, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, format: int64 }
+        title: { type: string }
+        description: { type: string }
+        allSections: { type: boolean }
+        sections: { type: array, items: { $ref: "#/components/schemas/PaymentSection" } }
+        roundName: { type: string }
+        orderBy: { type: string, format: date }
+        payBy: { type: string, format: date }
+        items: { type: array, items: { $ref: "#/components/schemas/KraalOrderItem" } }
+        status: { type: string, enum: [active, closed] }
+        open: { type: boolean, description: "It can still be ordered from today" }
+        orders: { type: integer }
+        delivered: { type: integer }
+        askedCents: { type: integer, format: int64, description: "In cents of euro" }
+        paidCents: { type: integer, format: int64, description: "In cents of euro" }
+        createdAt: { type: string, format: date-time }
+    KraalOrderForms:
+      x-public: kraal
+      type: object
+      required: [forms]
+      properties:
+        forms: { type: array, items: { $ref: "#/components/schemas/KraalOrderForm" } }
+    OrderedUnits:
+      x-public: kraal
+      type: object
+      required: [itemId, name, quantity, paid]
+      properties:
+        itemId: { type: string, format: uuid }
+        name: { type: string }
+        size: { type: string, description: "Without it, the item has only one" }
+        quantity: { type: integer }
+        paid: { type: integer, description: "How many of those are paid" }
+    KraalOrderFormDetail:
+      x-public: kraal
+      type: object
+      required: [form, units]
+      properties:
+        form: { $ref: "#/components/schemas/KraalOrderForm" }
+        units: { type: array, items: { $ref: "#/components/schemas/OrderedUnits" } }
+    OrderFormClosing:
+      x-public: kraal
+      type: object
+      required: [cancel]
+      properties:
+        cancel: { type: string, enum: [none, unpaid, all] }
+    KraalOrderLine:
+      x-public: kraal
+      type: object
+      required: [itemId, name, quantity, priceCents]
+      properties:
+        itemId: { type: string, format: uuid }
+        name: { type: string }
+        size: { type: string, description: "Without it, the item has only one" }
+        quantity: { type: integer }
+        priceCents: { type: integer, description: "Of each one when it was ordered, in cents of euro" }
+    KraalOrder:
+      x-public: kraal
+      type: object
+      required: [id, member, lines, totalCents, status, paymentId, paymentStatus, overdue, placedAt]
+      properties:
+        id: { type: string, format: uuid }
+        member: { $ref: "#/components/schemas/PayingMember" }
+        lines: { type: array, items: { $ref: "#/components/schemas/KraalOrderLine" } }
+        totalCents: { type: integer, description: "In cents of euro" }
+        status: { type: string, enum: [placed, delivered, cancelled] }
+        paymentId: { type: string, format: uuid }
+        paymentStatus: { type: string, enum: [pending, in-review, paid, rejected, cancelled], description: "Cancelled if the group decided not to ask for it" }
+        overdue: { type: boolean }
+        placedAt: { type: string, format: date-time }
+        deliveredAt: { type: string, format: date-time }
+    KraalOrders:
+      x-public: kraal
+      type: object
+      required: [orders]
+      properties:
+        orders: { type: array, items: { $ref: "#/components/schemas/KraalOrder" } }
+    OrderDelivery:
+      x-public: kraal
+      type: object
+      required: [orderIds, delivered]
+      properties:
+        orderIds: { type: array, minItems: 1, maxItems: 500, items: { type: string, format: uuid } }
+        delivered: { type: boolean }
     PaymentMember:
       x-public: family
       type: object
@@ -628,7 +1098,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         member: { $ref: "#/components/schemas/PaymentMember" }
-        kind: { type: string, enum: [fee, activity, individual] }
+        kind: { type: string, enum: [fee, activity, individual, order] }
         title: { type: string }
         instalment: { $ref: "#/components/schemas/FamilyInstalment" }
         amountCents: { type: integer, description: "In cents of euro" }
@@ -638,6 +1108,7 @@ components:
         sentAt: { type: string, format: date-time }
         paidAt: { type: string, format: date-time }
         activityId: { type: string, format: uuid, description: "The activity it is of, if it is of one" }
+        orderFormId: { type: string, format: uuid, description: "Where it was ordered, if it is of an order" }
         together: { $ref: "#/components/schemas/FamilyPaidTogether" }
     FamilyPaidTogether:
       x-public: family
@@ -781,7 +1252,7 @@ components:
       type: object
       required: [reason, since]
       properties:
-        reason: { type: string, enum: [signup-cancelled, activity-cancelled, activity-free, member-withdrawn] }
+        reason: { type: string, enum: [signup-cancelled, activity-cancelled, activity-free, member-withdrawn, order-cancelled] }
         since: { type: string, format: date-time }
         outcome: { type: string, enum: [refunded, not-refunded], description: "What the treasury did; without it, it is still to be settled" }
         settledAt: { type: string, format: date-time }
@@ -792,7 +1263,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         member: { $ref: "#/components/schemas/PayingMember" }
-        kind: { type: string, enum: [fee, activity, individual] }
+        kind: { type: string, enum: [fee, activity, individual, order] }
         title: { type: string }
         instalment: { $ref: "#/components/schemas/KraalInstalment" }
         amountCents: { type: integer, description: "In cents of euro" }
@@ -854,7 +1325,7 @@ components:
         from: { type: string, enum: [pending, in-review, paid, rejected, cancelled] }
         to: { type: string, enum: [pending, in-review, paid, rejected, cancelled] }
         actor: { type: string, enum: [family, kraal, system] }
-        reason: { type: string, enum: [signup-cancelled, activity-cancelled, activity-free, member-withdrawn, fee-closed, instalments-changed] }
+        reason: { type: string, enum: [signup-cancelled, activity-cancelled, activity-free, member-withdrawn, fee-closed, instalments-changed, order-cancelled] }
         at: { type: string, format: date-time }
     KraalReceipt:
       x-public: kraal
@@ -873,6 +1344,7 @@ components:
         siblingDiscountCents: { type: integer, description: "In cents of euro" }
         adjustmentReason: { type: string }
         activityId: { type: string, format: uuid }
+        orderFormId: { type: string, format: uuid }
         verifiedCents: { type: integer, description: "In cents of euro" }
         proofs: { type: array, items: { $ref: "#/components/schemas/KraalProof" } }
         steps: { type: array, items: { $ref: "#/components/schemas/PaymentStep" } }

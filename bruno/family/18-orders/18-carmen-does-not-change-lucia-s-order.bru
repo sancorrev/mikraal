@@ -1,0 +1,32 @@
+meta {
+  name: Carmen does not change Lucia's order
+  type: http
+  seq: 18
+}
+
+put {
+  url: {{url}}/v1/family/orders/{{fo_order}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_carmen}}
+}
+
+body:json {
+  { "version": 1, "lines": [{ "itemId": "{{fo_hoodie}}", "size": "L", "quantity": 1 }, { "itemId": "{{fo_scarf}}", "quantity": 2 }], "totalCents": 3700 }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 15.
+}

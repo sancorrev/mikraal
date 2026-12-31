@@ -1,0 +1,29 @@
+meta {
+  name: It is in the list
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{url}}/v1/kraal/order-forms
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("there it is", function () {
+    expect(res.body.forms.some((x) => x.id === bru.getVar("ko_form"))).to.eql(true);
+  });
+}
+
+docs {
+  Package 15.
+}

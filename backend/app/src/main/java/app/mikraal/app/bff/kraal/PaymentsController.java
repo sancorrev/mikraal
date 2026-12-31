@@ -64,7 +64,7 @@ class PaymentsController {
     record KraalReceipt(String number, Instant issuedAt) {
     }
 
-    record KraalPaymentDetail(KraalPayment payment, int baseCents, int siblingDiscountCents, String adjustmentReason, UUID activityId,
+    record KraalPaymentDetail(KraalPayment payment, int baseCents, int siblingDiscountCents, String adjustmentReason, UUID activityId, UUID orderFormId,
                               Integer verifiedCents, List<KraalProof> proofs, List<PaymentStep> steps, KraalReceipt receipt) {
     }
 
@@ -172,7 +172,7 @@ class PaymentsController {
     }
 
     private static KraalPaymentDetail view(PaymentManagement.Detail d) {
-        return new KraalPaymentDetail(view(d.payment()), d.baseCents(), d.siblingDiscountCents(), d.adjustmentReason(), d.activityId(),
+        return new KraalPaymentDetail(view(d.payment()), d.baseCents(), d.siblingDiscountCents(), d.adjustmentReason(), d.activityId(), d.orderFormId(),
                 d.verifiedCents(), d.proofs().stream().map(p -> new KraalProof(p.id(), p.status(), p.mimeType(), p.sentAt(), p.name(), p.surnames(),
                         p.reviewedAt(), p.familyMessage())).toList(),
                 d.steps().stream().map(s -> new PaymentStep(s.from(), s.to(), s.actor(), s.reason(), s.at())).toList(),

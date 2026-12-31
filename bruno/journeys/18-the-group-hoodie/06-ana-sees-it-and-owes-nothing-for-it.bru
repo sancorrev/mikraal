@@ -1,0 +1,34 @@
+meta {
+  name: Ana sees it and owes nothing for it
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{url}}/v1/family/order-forms/{{j18_form}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("nobody ordered yet", function () {
+    expect(res.body.members.length).to.be.at.least(2);
+    expect(res.body.members.every((m) => !m.order)).to.eql(true);
+  });
+}
+
+docs {
+  Package 15.
+}

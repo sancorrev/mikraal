@@ -1,0 +1,27 @@
+meta {
+  name: Elena closes the form
+  type: http
+  seq: 32
+}
+
+post {
+  url: {{url}}/v1/kraal/order-forms/{{fo_form}}/close
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "cancel": "all" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Setup. Package 15.
+}

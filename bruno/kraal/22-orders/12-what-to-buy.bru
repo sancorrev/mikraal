@@ -1,0 +1,28 @@
+meta {
+  name: What to buy
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{url}}/v1/kraal/order-forms/{{ko_form}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.form.orders: eq 2
+  res.body.form.askedCents: eq 5000
+  res.body.units[0].size: eq M
+  res.body.units[0].quantity: eq 2
+  res.body.units[0].paid: eq 0
+}
+
+docs {
+  Package 15.
+}

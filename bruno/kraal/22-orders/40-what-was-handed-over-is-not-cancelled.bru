@@ -1,0 +1,24 @@
+meta {
+  name: What was handed over is not cancelled
+  type: http
+  seq: 40
+}
+
+post {
+  url: {{url}}/v1/kraal/orders/{{ko_order}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq order-not-editable
+}
+
+docs {
+  Package 15.
+}

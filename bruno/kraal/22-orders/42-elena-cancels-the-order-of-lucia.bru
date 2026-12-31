@@ -1,0 +1,32 @@
+meta {
+  name: Elena cancels the order of Lucia
+  type: http
+  seq: 42
+}
+
+post {
+  url: {{url}}/v1/kraal/orders/{{ko_order}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the last one, and nothing is asked for it", function () {
+    const last = res.body.orders[res.body.orders.length - 1];
+    expect(last.id).to.eql(bru.getVar("ko_order"));
+    expect(last.status).to.eql("cancelled");
+    expect(last.paymentStatus).to.eql("cancelled");
+  });
+}
+
+docs {
+  Package 15.
+}

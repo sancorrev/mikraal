@@ -1,0 +1,27 @@
+meta {
+  name: Nobody without a session orders
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{url}}/v1/family/order-forms/{{fo_form}}/orders
+  body: json
+  auth: none
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+body:json {
+  { "id": "{{fo_order}}", "memberId": "{{id_lucia}}", "lines": [{ "itemId": "{{fo_hoodie}}", "size": "M", "quantity": 1 }], "totalCents": 2500 }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 15.
+}

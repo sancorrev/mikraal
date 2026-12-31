@@ -1,0 +1,32 @@
+meta {
+  name: A size that is not there
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{url}}/v1/family/order-forms/{{fo_form}}/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "id": "{{fo_order}}", "memberId": "{{id_lucia}}", "lines": [{ "itemId": "{{fo_hoodie}}", "size": "XXL", "quantity": 1 }], "totalCents": 2500 }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq order-form-changed
+}
+
+docs {
+  Package 15.
+}

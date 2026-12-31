@@ -105,6 +105,24 @@ class TreasuryConfiguration {
         return new PaymentPlansJdbc(db, book, settings, access, groups, payments, clock);
     }
 
+    // --- Orders (package 15) ---
+
+    @Bean
+    OrderBook orderBook(@Qualifier("treasuryDb") ModuleDb db, PaymentData data, PaymentBook book, Clock clock) {
+        return new OrderBook(db, data, book, clock);
+    }
+
+    @Bean
+    OrderFormsJdbc orderForms(@Qualifier("treasuryDb") ModuleDb db, OrderBook book, TreasurySettingsJdbc settings, TreasuryAccess access,
+            BillableMembers groups, NoticeAudiences people, PaymentManagementJdbc payments) {
+        return new OrderFormsJdbc(db, book, settings, access, groups, people, payments);
+    }
+
+    @Bean
+    FamilyOrdersJdbc familyOrders(@Qualifier("treasuryDb") ModuleDb db, OrderBook book, TreasurySettingsJdbc settings, TreasuryAccess access) {
+        return new FamilyOrdersJdbc(db, book, settings, access);
+    }
+
     // --- What other modules tell, and what it does on its own ---
 
     @Bean
@@ -114,8 +132,8 @@ class TreasuryConfiguration {
     }
 
     @Bean
-    MemberFees memberFees(@Qualifier("treasuryDb") ModuleDb db, FeeBook book, TreasuryAccess access) {
-        return new MemberFees(db, book, access);
+    MemberFees memberFees(@Qualifier("treasuryDb") ModuleDb db, FeeBook book, OrderBook orders, TreasuryAccess access) {
+        return new MemberFees(db, book, orders, access);
     }
 
     @Bean(destroyMethod = "close")
@@ -142,8 +160,8 @@ class TreasuryConfiguration {
     // --- Package 14 ---
 
     @Bean
-    TreasuryExporter treasuryExporter(FamilyPaymentsJdbc payments) {
-        return new TreasuryExporter(payments);
+    TreasuryExporter treasuryExporter(FamilyPaymentsJdbc payments, FamilyOrdersJdbc orders) {
+        return new TreasuryExporter(payments, orders);
     }
 
     @Bean

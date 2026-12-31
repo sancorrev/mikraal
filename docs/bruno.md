@@ -46,6 +46,7 @@ Cada petición lleva un bloque `docs` con qué hace, quién puede usarla y qué 
 | 15 | Entrar como un navegador: Ana pasa por el formulario de Keycloak, vuelve con la sesión en cookie, cambia algo desde la app y no desde otra web, sale, y ni la cookie antigua ni el proveedor la dejan entrar sin contraseña (02) |
 | 16 | Las dos webs en un navegador: Carmen entra en la app de familias y después en la web del kraal, que vuelve a pedirle contraseña y código; ninguna sesión vale en la otra web, y salir de una cierra las dos (02) |
 | 17 | Campamento en dos plazos: Ana lo paga entero con un solo justificante, la tesorería responde una vez, hay un recibo por el total y la inscripción queda completa; se cancela y se anotan las dos devoluciones (15) |
+| 18 | El polar del grupo: Elena abre el pedido, Ana pide uno para Mario, cambia la talla y lo paga; Lucía no pide y no debe nada; Elena ve cuántos de cada talla encargar y lo entrega (15) |
 
 Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un reloj que se puede mover **solo en el perfil local**. Un test comprueba que ese endpoint no existe en producción.
 
@@ -115,6 +116,8 @@ Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un re
 Por dentro, desde la carpeta de cada colección: `bru run -r --env local --env-var seed_password=… --reporter-junit …`. La versión de `@usebruno/cli` se fija en un `package.json`. El informe omite cabeceras y cuerpos (`--reporter-skip-all-headers`, `--reporter-skip-request-body`, `--reporter-skip-response-body`), para que no guarde tokens ni datos de salud.
 
 Para usarlo a mano: abrir la colección en Bruno, elegir el entorno `local`, rellenar la contraseña de prueba y ejecutar primero la carpeta de entrada.
+- `family/18-orders` y `kraal/22-orders` cierran el pedido que abren y cancelan lo que quede sin pagar. El recorrido 18 deja cada vez un pago
+  pagado de Mario.
 - `family/17-your-data`, `kraal/21-rights-requests` y `journeys/14-isolation` piden y luego cancelan o rechazan, y dejan todo como estaba.
   Las dos que piden una copia de los datos de Ana gastan dos de las diez que una cuenta puede pedir al día: con más de cinco pasadas en un
   día, contestan `too-many-requests`. Aceptar de verdad va en `journeys/13-your-data`, con una familia nueva en cada ejecución.

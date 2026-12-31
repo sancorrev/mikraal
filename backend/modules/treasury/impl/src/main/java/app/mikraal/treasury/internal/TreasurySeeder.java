@@ -115,6 +115,43 @@ class TreasurySeeder implements Seeder {
         for (Seed.Node p : t.list("payments")) {
             payment(g, t, p, round, people, accounts, by, days);
         }
+        orders(tenant, t.node("order_form"), round, people, accounts, by);
+    }
+
+    /** Package 15. An open form, and somebody who ordered from it and has not paid. */
+    private void orders(UUID tenant, Seed.Node f, UUID round, Map<String, UUID> people, Map<String, UUID> accounts, UUID by) {
+        UUID form = f.id("id");
+        LocalDate payBy = LocalDate.parse(f.text("pay_by"));
+        db.jdbc().sql("""
+                insert into order_form (id, tenant_id, round_id, title, all_sections, section_ids, order_by, pay_by, status, created_by_account_id,
+                  created_at, updated_at) values (?, ?, ?, ?, true, '{}', ?, ?, 'active', ?, ?, ?)""")
+                .params(form, tenant, round, f.text("title"), LocalDate.parse(f.text("order_by")), payBy, by, now(), now()).update();
+        List<Seed.Node> items = f.list("items");
+        for (int i = 0; i < items.size(); i++) {
+            Seed.Node item = items.get(i);
+            db.jdbc().sql("insert into order_form_item (id, tenant_id, form_id, position, name, price_cents, sizes) values (?, ?, ?, ?, ?, ?, ?)")
+                    .params(item.id("id"), tenant, form, i + 1, item.text("name"), Integer.valueOf(item.text("price_cents")),
+                            item.has("sizes") ? item.texts("sizes").toArray(String[]::new) : new String[0]).update();
+        }
+        Seed.Node o = f.node("order");
+        UUID order = o.id("id");
+        UUID member = people.get(o.text("member"));
+        UUID sender = accounts.get(o.text("account"));
+        Seed.Node first = items.getFirst();
+        int cents = Integer.parseInt(first.text("price_cents"));
+        db.jdbc().sql("""
+                insert into member_order (id, tenant_id, form_id, member_id, status, total_cents, placed_by_account_id, placed_at, updated_at)
+                values (?, ?, ?, ?, 'placed', ?, ?, ?, ?)""").params(order, tenant, form, member, cents, sender, now(), now()).update();
+        db.jdbc().sql("""
+                insert into member_order_line (tenant_id, order_id, position, item_id, name, size, quantity, price_cents)
+                values (?, ?, 1, ?, ?, ?, 1, ?)""").params(tenant, order, first.id("id"), first.text("name"), o.text("size"), cents).update();
+        db.jdbc().sql("""
+                insert into payment (id, tenant_id, member_id, round_id, kind, order_id, title, base_cents, discount_cents, amount_cents, due_date,
+                  reference, method, status, created_by_account_id, created_at, updated_at)
+                values (?, ?, ?, ?, 'order', ?, ?, ?, 0, ?, ?, ?, 'transfer', 'pending', ?, ?, ?)""")
+                .params(o.id("payment"), tenant, member, round, order, f.text("title"), cents, cents, payBy,
+                        PaymentReference.create(f.text("title"), payBy.getYear(), random), sender, now(), now()).update();
+        step(tenant, o.id("payment"), null, Payments.PENDING, "family", sender);
     }
 
     private void payment(Seed.Node g, Seed.Node t, Seed.Node p, UUID round, Map<String, UUID> people, Map<String, UUID> accounts, UUID by,

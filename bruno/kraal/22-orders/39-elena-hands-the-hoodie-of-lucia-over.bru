@@ -1,0 +1,35 @@
+meta {
+  name: Elena hands the hoodie of Lucia over
+  type: http
+  seq: 39
+}
+
+post {
+  url: {{url}}/v1/kraal/order-forms/{{ko_form}}/deliveries
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "orderIds": ["{{ko_order}}"], "delivered": true }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("only hers", function () {
+    const by = Object.fromEntries(res.body.orders.map((x) => [x.id, x.status]));
+    expect(by[bru.getVar("ko_order")]).to.eql("delivered");
+    expect(by[bru.getVar("ko_second")]).to.eql("placed");
+  });
+}
+
+docs {
+  Package 15.
+}

@@ -1,0 +1,41 @@
+meta {
+  name: Ana orders a hoodie for Lucia
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{url}}/v1/family/order-forms/{{fo_form}}/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "id": "{{fo_order}}", "memberId": "{{id_lucia}}", "lines": [{ "itemId": "{{fo_hoodie}}", "size": "M", "quantity": 1 }], "totalCents": 2500 }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("it is Lucia's, and can still change", function () {
+    const o = res.body.members.find((m) => m.member.id === bru.getVar("id_lucia")).order;
+    expect(o.totalCents).to.eql(2500);
+    expect(o.paymentStatus).to.eql("pending");
+    expect(o.canChange).to.eql(true);
+    bru.setVar("fo_payment", o.paymentId);
+  });
+}
+
+docs {
+  Package 15.
+}

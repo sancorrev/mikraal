@@ -1,0 +1,32 @@
+meta {
+  name: From another phone, the version before
+  type: http
+  seq: 16
+}
+
+put {
+  url: {{url}}/v1/family/orders/{{fo_order}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "version": 1, "lines": [{ "itemId": "{{fo_hoodie}}", "size": "L", "quantity": 1 }, { "itemId": "{{fo_scarf}}", "quantity": 2 }], "totalCents": 3700 }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq order-changed
+}
+
+docs {
+  Package 15.
+}

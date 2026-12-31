@@ -1,0 +1,43 @@
+meta {
+  name: Elena lets families order the uniform
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{url}}/v1/kraal/order-forms
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "id": "{{fo_form}}", "title": "Bruno: uniforme (muestra)", "allSections": true, "sectionIds": [], "orderBy": "{{fo_order_by}}", "payBy": "{{fo_pay_by}}", "items": [{ "id": "{{fo_hoodie}}", "name": "Polar (muestra)", "priceCents": 2500, "sizes": ["S", "M", "L"] }, { "id": "{{fo_scarf}}", "name": "Pañoleta (muestra)", "priceCents": 600, "sizes": [] }] }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  bru.setVar("fo_form", uuid7());
+  bru.setVar("fo_hoodie", uuid7());
+  bru.setVar("fo_scarf", uuid7());
+  bru.setVar("fo_order_by", day(10));
+  bru.setVar("fo_pay_by", day(20));
+}
+
+docs {
+  Setup. Package 15.
+}

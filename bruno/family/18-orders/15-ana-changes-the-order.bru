@@ -1,0 +1,31 @@
+meta {
+  name: Ana changes the order
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{url}}/v1/family/orders/{{fo_order}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "version": 1, "lines": [{ "itemId": "{{fo_hoodie}}", "size": "L", "quantity": 1 }, { "itemId": "{{fo_scarf}}", "quantity": 2 }], "totalCents": 3700 }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Package 15.
+}

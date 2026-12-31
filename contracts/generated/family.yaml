@@ -2431,6 +2431,199 @@ paths:
           $ref: "#/components/responses/Problem"
         "426":
           $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/order-forms:
+    get:
+      operationId: listFamilyOrderForms
+      x-public: family
+      x-package: "15"
+      tags:
+        - treasury
+      summary: What can be ordered, and what this family ordered
+      description: |
+        Of the members the account may pay for. The open ones first, the soonest to close before; then those already closed something was
+        ordered from. Not ordering owes nothing: a form is never something pending.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+      responses:
+        "200":
+          description: What can be ordered, and what this family ordered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyOrderForms"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/order-forms/{id}:
+    get:
+      operationId: viewFamilyOrderForm
+      x-public: family
+      x-package: "15"
+      tags:
+        - treasury
+      summary: One of them
+      description: |
+        `members` are those it is for and those who ordered something.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/AppVersion"
+      responses:
+        "200":
+          description: One of them
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyOrderForm"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/order-forms/{id}/orders:
+    post:
+      operationId: placeOrder
+      x-public: family
+      x-package: "15"
+      tags:
+        - treasury
+      summary: Order for a member
+      description: |
+        It asks for one payment, with everything ordered for that member. `totalCents` is what the family saw: if it is no longer that,
+        or an item or size is gone, nothing is ordered and it is 409 `order-form-changed`. 409 `order-form-closed` when it is late,
+        `order-exists` if that member already has an order (another guardian placed it) and `group-account-missing`. Idempotent by `id`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/AppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewOrder"
+      responses:
+        "200":
+          description: Order for a member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyOrderForm"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/orders/{id}:
+    put:
+      operationId: changeOrder
+      x-public: family
+      x-package: "15"
+      tags:
+        - treasury
+      summary: Change what was ordered
+      description: |
+        While the form is open and nobody sent a proof: `canChange`; if not, 409 `order-form-closed` or `order-not-editable`. The items it
+        already had keep their price. 409 `order-changed` if it is no longer that version.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/AppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderChange"
+      responses:
+        "200":
+          description: Change what was ordered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyOrderForm"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/orders/{id}/cancel:
+    post:
+      operationId: cancelOrder
+      x-public: family
+      x-package: "15"
+      tags:
+        - treasury
+      summary: Order nothing in the end
+      description: |
+        Under the same conditions as changing it. Its payment is no longer asked for, and another order can be placed. Idempotent.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/AppVersion"
+      responses:
+        "200":
+          description: Order nothing in the end
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyOrderForm"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
   /v1/family/payments:
     get:
       operationId: listMyPayments
@@ -5163,6 +5356,156 @@ components:
           type: integer
         hasMore:
           type: boolean
+    FamilyOrder:
+      x-public: family
+      type: object
+      required:
+        - id
+        - version
+        - lines
+        - totalCents
+        - paymentId
+        - paymentStatus
+        - canChange
+        - delivered
+        - placedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyOrderLine"
+        totalCents:
+          type: integer
+          description: In cents of euro
+        paymentId:
+          type: string
+          format: uuid
+        paymentStatus:
+          type: string
+          enum:
+            - pending
+            - in-review
+            - paid
+            - rejected
+            - cancelled
+          description: Cancelled if the group decided not to ask for it
+        canChange:
+          type: boolean
+          description: The form is open and nobody sent a proof
+        delivered:
+          type: boolean
+        placedAt:
+          type: string
+          format: date-time
+    FamilyOrderForm:
+      x-public: family
+      type: object
+      required:
+        - id
+        - title
+        - open
+        - orderBy
+        - payBy
+        - items
+        - members
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        open:
+          type: boolean
+        orderBy:
+          type: string
+          format: date
+          description: The last day to order, by the group's clock
+        payBy:
+          type: string
+          format: date
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyOrderItem"
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyOrderMember"
+    FamilyOrderForms:
+      x-public: family
+      type: object
+      required:
+        - forms
+      properties:
+        forms:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyOrderForm"
+    FamilyOrderItem:
+      x-public: family
+      type: object
+      required:
+        - id
+        - name
+        - priceCents
+        - sizes
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        priceCents:
+          type: integer
+          description: In cents of euro
+        sizes:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            minLength: 1
+            maxLength: 20
+          description: In the order they are chosen from; empty if there is only one
+    FamilyOrderLine:
+      x-public: family
+      type: object
+      required:
+        - itemId
+        - name
+        - quantity
+        - priceCents
+      properties:
+        itemId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        size:
+          type: string
+          description: Without it, the item has only one
+        quantity:
+          type: integer
+        priceCents:
+          type: integer
+          description: Of each one when it was ordered, in cents of euro
+    FamilyOrderMember:
+      x-public: family
+      type: object
+      required:
+        - member
+      properties:
+        member:
+          $ref: "#/components/schemas/PaymentMember"
+        order:
+          $ref: "#/components/schemas/FamilyOrder"
     FamilyPaidTogether:
       x-public: family
       type: object
@@ -5210,6 +5553,7 @@ components:
             - fee
             - activity
             - individual
+            - order
         title:
           type: string
         instalment:
@@ -5240,6 +5584,10 @@ components:
           type: string
           format: uuid
           description: The activity it is of, if it is of one
+        orderFormId:
+          type: string
+          format: uuid
+          description: Where it was ordered, if it is of an order
         together:
           $ref: "#/components/schemas/FamilyPaidTogether"
     FamilyPaymentDetail:
@@ -6704,6 +7052,32 @@ components:
           $ref: "#/components/schemas/HealthContent"
         declaration:
           $ref: "#/components/schemas/SignedHealthDeclaration"
+    NewOrder:
+      x-public: family
+      type: object
+      required:
+        - id
+        - memberId
+        - lines
+        - totalCents
+      properties:
+        id:
+          type: string
+          format: uuid
+        memberId:
+          type: string
+          format: uuid
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/OrderChoice"
+        totalCents:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+          description: What the family saw, in cents of euro
     NewProofFile:
       x-public: family
       type: object
@@ -6928,6 +7302,45 @@ components:
         or cancelled. `resolutions`: news of my own requests and applications. `requests`: something new the group asks for (a document, a text
         to sign, reviewing data, the renewal, authorizing an activity or accepting the place it offers). `reminders`: something still to do, a
         document about to expire or the reminder of an announcement. `membership`: a change of section, a withdrawal or coming of age.
+    OrderChange:
+      x-public: family
+      type: object
+      required:
+        - version
+        - lines
+        - totalCents
+      properties:
+        version:
+          type: integer
+          format: int64
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/OrderChoice"
+        totalCents:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+          description: What the family saw, in cents of euro
+    OrderChoice:
+      x-public: family
+      type: object
+      required:
+        - itemId
+        - quantity
+      properties:
+        itemId:
+          type: string
+          format: uuid
+        size:
+          type: string
+          maxLength: 20
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 20
     PaymentAccount:
       x-public: family
       type: object
@@ -8074,6 +8487,21 @@ x-error-codes:
   payments-left-changed:
     status: 409
     description: What is left to pay is no longer what the proof says it pays, because another guardian paid a part or the group changed them. It is read again.
+  order-form-changed:
+    status: 409
+    description: The form is no longer the one they saw, by its version, its prices or what it offers. It is read again.
+  order-form-closed:
+    status: 409
+    description: Its last day to order passed, or the group closed it.
+  order-exists:
+    status: 409
+    description: That member already has an order of this form, placed by another guardian or from another phone. It is read again.
+  order-changed:
+    status: 409
+    description: The order is no longer the version they saw. It is read again.
+  order-not-editable:
+    status: 409
+    description: Its proof was already sent, or it was handed over or cancelled (detail `orderStatus`).
   group-account-missing:
     status: 409
     description: The group has not said which account to transfer to, so nothing can be paid or asked for yet. The treasury sets it in the settings.

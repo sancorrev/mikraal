@@ -1,0 +1,32 @@
+meta {
+  name: An order of nothing
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{url}}/v1/family/order-forms/{{fo_form}}/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "id": "{{fo_order}}", "memberId": "{{id_lucia}}", "lines": [], "totalCents": 2500 }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+docs {
+  Package 15.
+}

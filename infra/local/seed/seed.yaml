@@ -211,6 +211,16 @@ groups:
         - { id: 019af232-b330-7030-8030-000000000030, member: mario, position: "2", discount_percent: "10", status: in-review, paid_with: { id: 019af232-b317-7017-8017-000000000017, sender: javier } }
         - { id: 019af232-b318-7018-8018-000000000018, member: mario, title: "Fular (muestra)", amount_cents: "900", due_date: "2027-01-15", status: paid, proof: { id: 019af232-b319-7019-8019-000000000019, sender: ana } }
         - { id: 019af232-b31a-701a-801a-00000000001a, member: lucia, title: "Salida de otoño (muestra)", amount_cents: "1500", due_date: "2026-11-20", status: paid, refund: activity-cancelled, proof: { id: 019af232-b31b-701b-801b-00000000001b, sender: ana } }
+      # Package 15: what families can order, and an order that is not paid yet.
+      order_form:
+        id: 019af232-b340-7040-8040-000000000040
+        title: "Uniforme (muestra)"
+        order_by: "2027-02-10"
+        pay_by: "2027-02-28"
+        items:
+          - { id: 019af232-b341-7041-8041-000000000041, name: "Polar (muestra)", price_cents: "2500", sizes: [S, M, L] }
+          - { id: 019af232-b342-7042-8042-000000000042, name: "Pañoleta (muestra)", price_cents: "600" }
+        order: { id: 019af232-b343-7043-8043-000000000043, member: lucia, account: ana, size: M, payment: 019af232-b344-7044-8044-000000000044 }
 
   - key: drago
     id: 019af232-b225-70da-92cb-9038314e15ad
@@ -361,6 +371,16 @@ groups:
         - { id: 019af232-b332-7032-8032-000000000032, member: noa, position: "2", status: in-review, paid_with: { id: 019af232-b331-7031-8031-000000000031, sender: ivan } }
         - { id: 019af232-b326-7026-8026-000000000026, member: noa, title: "Fular (muestra)", amount_cents: "900", due_date: "2027-01-15", status: paid, proof: { id: 019af232-b327-7027-8027-000000000027, sender: ivan } }
         - { id: 019af232-b328-7028-8028-000000000028, member: noa, title: "Salida de otoño (muestra)", amount_cents: "1500", due_date: "2026-11-20", status: paid, refund: activity-cancelled, proof: { id: 019af232-b329-7029-8029-000000000029, sender: ivan } }
+      # Package 15: what families can order, and an order that is not paid yet.
+      order_form:
+        id: 019af232-b350-7050-8050-000000000050
+        title: "Uniforme (muestra)"
+        order_by: "2027-02-10"
+        pay_by: "2027-02-28"
+        items:
+          - { id: 019af232-b351-7051-8051-000000000051, name: "Polar (muestra)", price_cents: "2500", sizes: [S, M, L] }
+          - { id: 019af232-b352-7052-8052-000000000052, name: "Pañoleta (muestra)", price_cents: "600" }
+        order: { id: 019af232-b353-7053-8053-000000000053, member: noa, account: ivan, size: M, payment: 019af232-b354-7054-8054-000000000054 }
 
 # Accounts: one per person across the platform. idp_subject is the user id in the local Keycloak.
 # Those with a position also have the second factor (TOTP) with the seed's test secret.

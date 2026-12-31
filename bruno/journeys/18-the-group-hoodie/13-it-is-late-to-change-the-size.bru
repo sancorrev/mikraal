@@ -1,0 +1,32 @@
+meta {
+  name: It is late to change the size
+  type: http
+  seq: 13
+}
+
+put {
+  url: {{url}}/v1/family/orders/{{j18_order}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "version": 2, "lines": [{ "itemId": "{{j18_hoodie}}", "size": "M", "quantity": 1 }], "totalCents": 2500 }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq order-not-editable
+}
+
+docs {
+  Package 15.
+}

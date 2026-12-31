@@ -147,7 +147,7 @@ class FeeBook {
     }
 
     private static PaymentBook.New payment(Owed o, UUID member) {
-        return new PaymentBook.New(Ids.newId(), member, o.fee().round(), Payments.FEE, o.fee().id(), o.position(), null, null, null, o.fee().title(),
+        return new PaymentBook.New(Ids.newId(), member, o.fee().round(), Payments.FEE, o.fee().id(), o.position(), null, null, null, null, o.fee().title(),
                 o.part().baseCents(), o.part().discountCents(), o.part().amountCents(), null, o.dueDate());
     }
 
@@ -270,7 +270,7 @@ class FeeBook {
      */
     void confirm(PlanRow plan, UUID account) {
         List<PaymentBook.New> payments = lines(List.of(plan.id())).getOrDefault(plan.id(), List.of()).stream().filter(l -> l.amountCents() > 0)
-                .map(l -> new PaymentBook.New(Ids.newId(), plan.member(), plan.round(), Payments.FEE, l.fee(), l.position(), null, null, null, l.title(),
+                .map(l -> new PaymentBook.New(Ids.newId(), plan.member(), plan.round(), Payments.FEE, l.fee(), l.position(), null, null, null, null, l.title(),
                         l.adjusted() ? l.amountCents() : l.baseCents(), l.adjusted() ? 0 : l.discountCents(), l.amountCents(),
                         l.adjusted() ? plan.reason() : null, l.dueDate())).toList();
         db.jdbc().sql("""

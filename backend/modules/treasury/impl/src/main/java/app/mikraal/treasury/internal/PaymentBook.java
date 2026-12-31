@@ -12,6 +12,7 @@ import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.id.Ids;
 import app.mikraal.platform.outbox.Event;
 import app.mikraal.platform.outbox.Outbox;
+import app.mikraal.treasury.api.Payments;
 import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -52,15 +53,20 @@ class PaymentBook {
     static final String MEMBER_WITHDRAWN = "member-withdrawn";
     static final String FEE_CLOSED = "fee-closed";
     static final String INSTALMENTS_CHANGED = "instalments-changed";
+    static final String ORDER_CANCELLED = "order-cancelled";
 
     /**
      * What is asked for. {@code fee} and {@code position}, for an instalment of a fee; {@code signup}, {@code activity} and
-     * {@code position} of how many {@code parts}, for an activity.
+     * {@code position} of how many {@code parts}, for an activity; {@code order}, for what a family ordered.
      *
      * @param adjustmentReason if the treasury changed what it should be, why
      */
-    record New(UUID id, UUID member, UUID round, String kind, UUID fee, Integer position, Integer parts, UUID signup, UUID activity, String title,
-               int baseCents, int discountCents, int amountCents, String adjustmentReason, LocalDate dueDate) {
+    record New(UUID id, UUID member, UUID round, String kind, UUID fee, Integer position, Integer parts, UUID signup, UUID activity, UUID order,
+               String title, int baseCents, int discountCents, int amountCents, String adjustmentReason, LocalDate dueDate) {
+
+        static New order(UUID member, UUID round, UUID order, String title, int cents, LocalDate dueDate) {
+            return new New(Ids.newId(), member, round, Payments.ORDER, null, null, null, null, null, order, title, cents, 0, cents, null, dueDate);
+        }
     }
 
     private static final int ATTEMPTS = 10;
@@ -86,9 +92,9 @@ class PaymentBook {
 
     private static final String INSERT = """
             insert into payment (id, tenant_id, member_id, round_id, kind, fee_id, fee_position, source_id, source_position, source_parts, activity_id,
-              title, base_cents, discount_cents, amount_cents, adjusted, adjustment_reason, due_date, reference, method, status, created_by_account_id,
+              order_id, title, base_cents, discount_cents, amount_cents, adjusted, adjustment_reason, due_date, reference, method, status, created_by_account_id,
               created_at, updated_at)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?) on conflict do nothing""";
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?) on conflict do nothing""";
     private static final String STEP = """
             insert into payment_transition (id, tenant_id, payment_id, from_status, to_status, actor, actor_account_id, reason, occurred_at)
             values (?, ?, ?, ?, ?, ?, ?, ?, ?)""";
@@ -102,8 +108,8 @@ class PaymentBook {
             }
             if (db.jdbc().sql("""
                     select exists (select 1 from payment where id = ? or (source_id = ? and coalesce(source_position, 1) = ? and status <> 'cancelled')
-                      or (member_id = ? and fee_id = ? and fee_position = ?))""")
-                    .params(p.id(), p.signup(), p.position(), p.member(), p.fee(), p.position()).query(Boolean.class).single()
+                      or (member_id = ? and fee_id = ? and fee_position = ?) or order_id = ?)""")
+                    .params(p.id(), p.signup(), p.position(), p.member(), p.fee(), p.position(), p.order()).query(Boolean.class).single()
                     || i == ATTEMPTS - 1) {
                 return false; // On the last one, the id is of another group.
             }
@@ -137,7 +143,7 @@ class PaymentBook {
     private Object[] row(New p, Actor actor) {
         return new Object[] {p.id(), CurrentContext.tenantRequired(), p.member(), p.round(), p.kind(), p.fee(),
                 p.fee() == null ? null : p.position(), p.signup(), p.signup() == null ? null : p.position(), p.signup() == null ? null : p.parts(),
-                p.activity(), p.title(), p.baseCents(), p.discountCents(), p.amountCents(), p.adjustmentReason() != null, p.adjustmentReason(),
+                p.activity(), p.order(), p.title(), p.baseCents(), p.discountCents(), p.amountCents(), p.adjustmentReason() != null, p.adjustmentReason(),
                 p.dueDate(), PaymentReference.create(p.title(), p.dueDate().getYear(), random), TRANSFER, actor.account(), now(), now()};
     }
 

@@ -23,7 +23,8 @@
       "enum": [
         "fee",
         "activity",
-        "individual"
+        "individual",
+        "order"
       ]
     },
     "signupId": {

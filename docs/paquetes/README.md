@@ -51,8 +51,8 @@ Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../pro
   del kraal, responder esas peticiones y dar de baja. Falta probar en móviles reales, con lectores de pantalla y en Safari, y los textos
   legales de verdad (D6).
 
-- ¹¹ **15:** hecho en el servidor pagar entero o a plazos (cuotas y actividades). Falta el servidor de los pedidos y las pantallas de las dos
-  partes, que se enseñan antes de programarlas. La lotería está pospuesta.
+- ¹¹ **15:** hecho en el servidor pagar entero o a plazos (cuotas y actividades) y los pedidos (polar, uniformidad). Faltan las pantallas de las
+  dos partes, que se enseñan antes de programarlas. La lotería está pospuesta.
 
 Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../progreso-web-kraal.md):
 

@@ -1,0 +1,33 @@
+meta {
+  name: Ana's children
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{url}}/v1/family/children
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const list = res.body.children ?? res.body.members;
+  bru.setVar("id_lucia", list.find((c) => c.name === "Lucía").id);
+  bru.setVar("id_mario", list.find((c) => c.name === "Mario").id);
+}
+
+docs {
+  Setup. Package 15.
+}

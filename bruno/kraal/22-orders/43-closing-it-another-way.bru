@@ -1,0 +1,28 @@
+meta {
+  name: Closing it another way
+  type: http
+  seq: 43
+}
+
+post {
+  url: {{url}}/v1/kraal/order-forms/{{ko_form}}/close
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "cancel": "some" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+docs {
+  Package 15.
+}

@@ -8,6 +8,7 @@ import java.util.Set;
 import app.mikraal.platform.personaldata.Export;
 import app.mikraal.platform.personaldata.ExportScope;
 import app.mikraal.platform.personaldata.PersonalDataExporter;
+import app.mikraal.treasury.api.FamilyOrders;
 import app.mikraal.treasury.api.FamilyPayments;
 import app.mikraal.treasury.api.Payments;
 
@@ -21,9 +22,11 @@ final class TreasuryExporter implements PersonalDataExporter {
     private static final long RECEIPT = 200_000;
 
     private final FamilyPayments payments;
+    private final FamilyOrders orders;
 
-    TreasuryExporter(FamilyPayments payments) {
+    TreasuryExporter(FamilyPayments payments, FamilyOrders orders) {
         this.payments = payments;
+        this.orders = orders;
     }
 
     @Override
@@ -33,11 +36,12 @@ final class TreasuryExporter implements PersonalDataExporter {
 
     @Override
     public Set<String> sections() {
-        return Set.of("payments", "payment-proofs");
+        return Set.of("payments", "payment-proofs", "orders");
     }
 
     @Override
     public void export(ExportScope scope, Export out) {
+        List<FamilyOrders.Form> forms = orders.forms();
         for (ExportScope.Person p : scope.with("pay")) {
             FamilyPayments.Overview o = payments.overview(p.id());
             List<FamilyPayments.Payment> all = new ArrayList<>(o.toPay());
@@ -46,6 +50,10 @@ final class TreasuryExporter implements PersonalDataExporter {
             for (FamilyPayments.Payment x : all) {
                 payment(p, payments.detail(x.id()), out);
             }
+            forms.forEach(f -> f.members().stream().filter(m -> m.member().id().equals(p.id()) && m.order() != null)
+                    .forEach(m -> m.order().lines().forEach(l -> out.add("orders").text("person", p.fullName()).text("concept", f.title())
+                            .text("item", l.name()).text("size", l.size()).text("quantity", String.valueOf(l.quantity()))
+                            .cents("amountCents", l.quantity() * l.priceCents()).instant("placedAt", m.order().placedAt()))));
         }
     }
 

@@ -1,0 +1,30 @@
+meta {
+  name: It is one more payment
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{url}}/v1/family/payments/{{fo_payment}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.payment.kind: eq order
+  res.body.payment.amountCents: eq 2500
+  res.body.payment.orderFormId: eq {{fo_form}}
+}
+
+docs {
+  Package 15.
+}

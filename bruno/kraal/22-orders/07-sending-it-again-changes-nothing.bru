@@ -1,0 +1,27 @@
+meta {
+  name: Sending it again changes nothing
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{url}}/v1/kraal/order-forms
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "id": "{{ko_form}}", "title": "Bruno: uniforme (muestra)", "allSections": true, "sectionIds": [], "orderBy": "{{ko_order_by}}", "payBy": "{{ko_pay_by}}", "items": [{ "id": "{{ko_hoodie}}", "name": "Polar (muestra)", "priceCents": 2500, "sizes": ["S", "M", "L"] }, { "id": "{{ko_scarf}}", "name": "Pañoleta (muestra)", "priceCents": 600, "sizes": [] }] }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Package 15.
+}

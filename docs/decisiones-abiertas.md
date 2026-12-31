@@ -457,6 +457,13 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | S466 | Inscribirse con un plazo ya vencido | Se debe lo mismo que el resto: lo de los plazos pasados se suma al siguiente. Si han pasado todos, se pide entero | 15 |
 | S467 | Cambiar los plazos o el precio con gente inscrita | Solo cambia lo que nadie ha pagado ni enviado. La diferencia va a los últimos plazos, para no pedir más y antes de lo que se dijo. A quien ya lo tiene todo resuelto no se le vuelve a pedir nada | 15 |
 | S468 | Inscripción completa | Cuando no queda ningún plazo por pagar: pagados, o que la tesorería decidió no pedir | 15 |
+| S469 | Quién gestiona los pedidos | Quien lleva el dinero del grupo (tesorería y coordinación de grupo), como las cuotas. Lo que se ofrece no se avisa solo: el grupo lo cuenta con un aviso o en el tablón. | 15 |
+| S470 | Quién pide | Quien tiene el derecho de pagar por ese hijo, o la propia persona titular. Un pedido por hijo y por formulario, con todos los artículos dentro, y un solo pago. Quien no pide no debe nada, y no le sale como pendiente. | 15 |
+| S471 | Precio de lo ya pedido | Si el grupo cambia un precio, lo ya pedido conserva el suyo, también al cambiar talla o cantidad. Lo nuevo va al precio de hoy. Un artículo que se deja de ofrecer sigue en los pedidos que lo tenían. | 15 |
+| S472 | Hasta cuándo se cambia o se cancela un pedido | Mientras el plazo para pedir siga abierto y no se haya enviado el justificante. Después, solo lo cancela la tesorería: si estaba pagado, queda una devolución por anotar. | 15 |
+| S473 | Límites de un pedido | Hasta 30 artículos y 20 tallas por artículo; hasta 20 unidades de cada uno y 10.000 € en total. | 15 |
+| S474 | Pedidos de quien deja el grupo | Lo que no ha pagado se cancela solo. Lo pagado y sin entregar sigue como estaba, y decide la tesorería. | 15 |
+| S475 | Entregado | Lo anota la tesorería, esté pagado o no, y se puede deshacer. Un pedido entregado no se cancela. | 15 |
 
 ## Diferencias entre documentos ya resueltas
 

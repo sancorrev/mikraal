@@ -135,7 +135,7 @@ class PaymentManagementJdbc implements PaymentManagement {
                 receipts.of(id).orElse(null)));
         Map<UUID, NoticeAudiences.PersonName> senders = people.people(r.proofs().stream().map(PaymentData.ProofRow::person).collect(Collectors.toSet()));
         return new Detail(views(List.of(r.row()), today).getFirst(), r.row().baseCents(), r.row().discountCents(), r.row().adjustmentReason(),
-                r.row().activityId(), r.row().verifiedCents(), r.proofs().stream().map(p -> proof(p, senders.get(p.person()))).toList(),
+                r.row().activityId(), r.row().orderFormId(), r.row().verifiedCents(), r.proofs().stream().map(p -> proof(p, senders.get(p.person()))).toList(),
                 r.steps().stream().map(s -> new Step(s.from(), s.to(), s.actor(), s.reason(), s.at())).toList(), r.receipt());
     }
 
@@ -194,7 +194,7 @@ class PaymentManagementJdbc implements PaymentManagement {
         UUID round = groups.openRound().orElseThrow(PaymentManagementJdbc::noOpenRound).id();
         db.tx().inGroup(() -> {
             settings.required();
-            if (book.request(new PaymentBook.New(id, memberId, round, Payments.INDIVIDUAL, null, null, null, null, null, name, amountCents, 0, amountCents,
+            if (book.request(new PaymentBook.New(id, memberId, round, Payments.INDIVIDUAL, null, null, null, null, null, null, name, amountCents, 0, amountCents,
                     null, due), PaymentBook.Actor.kraal(account))) {
                 book.announce(memberId, List.of(id));
             } else if (!known(id, memberId, name, amountCents, dueDate)) {

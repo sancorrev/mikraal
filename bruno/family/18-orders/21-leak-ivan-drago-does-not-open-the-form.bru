@@ -1,0 +1,28 @@
+meta {
+  name: Leak: Ivan (Drago) does not open the form
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{url}}/v1/family/order-forms/{{fo_form}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 15.
+}

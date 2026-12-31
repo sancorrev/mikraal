@@ -1,0 +1,23 @@
+meta {
+  name: Pablo opens a form
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{url}}/v1/kraal/order-forms/{{ko_form}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 403
+}
+
+docs {
+  Package 15.
+}

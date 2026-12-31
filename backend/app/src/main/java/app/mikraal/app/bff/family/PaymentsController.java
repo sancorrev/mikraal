@@ -36,7 +36,8 @@ class PaymentsController {
     }
 
     record FamilyPayment(UUID id, PaymentMember member, String kind, String title, FamilyInstalment instalment, int amountCents, LocalDate dueDate,
-                         String status, boolean overdue, Instant sentAt, Instant paidAt, UUID activityId, FamilyPaidTogether together) {
+                         String status, boolean overdue, Instant sentAt, Instant paidAt, UUID activityId, UUID orderFormId,
+                         FamilyPaidTogether together) {
     }
 
     record FamilyPaidTogether(UUID paymentId, String reference, int amountCents, int payments) {
@@ -149,7 +150,7 @@ class PaymentsController {
     private static FamilyPayment view(FamilyPayments.Payment p) {
         return new FamilyPayment(p.id(), new PaymentMember(p.member().id(), p.member().name(), p.member().isMe()), p.kind(), p.title(),
                 instalment(p.instalment()), p.amountCents(), p.dueDate(),
-                p.status(), p.overdue(), p.sentAt(), p.paidAt(), p.activityId(), together(p.together()));
+                p.status(), p.overdue(), p.sentAt(), p.paidAt(), p.activityId(), p.orderFormId(), together(p.together()));
     }
 
     private static FamilyInstalment instalment(Payments.Instalment i) {

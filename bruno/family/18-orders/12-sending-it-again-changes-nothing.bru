@@ -1,0 +1,31 @@
+meta {
+  name: Sending it again changes nothing
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{url}}/v1/family/order-forms/{{fo_form}}/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+body:json {
+  { "id": "{{fo_order}}", "memberId": "{{id_lucia}}", "lines": [{ "itemId": "{{fo_hoodie}}", "size": "M", "quantity": 1 }], "totalCents": 2500 }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Package 15.
+}

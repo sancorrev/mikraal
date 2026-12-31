@@ -14,11 +14,13 @@ class MemberFees implements EventConsumer {
 
     private final ModuleDb db;
     private final FeeBook book;
+    private final OrderBook orders;
     private final TreasuryAccess access;
 
-    MemberFees(ModuleDb db, FeeBook book, TreasuryAccess access) {
+    MemberFees(ModuleDb db, FeeBook book, OrderBook orders, TreasuryAccess access) {
         this.db = db;
         this.book = book;
+        this.orders = orders;
         this.access = access;
     }
 
@@ -41,6 +43,7 @@ class MemberFees implements EventConsumer {
     public void process(EventReceived event) {
         UUID member = UUID.fromString(event.data().path("memberId").asString());
         if ("groups.person-withdrawn.v1".equals(event.type())) {
+            orders.leave(member);
             book.leave(member);
         } else {
             String round = event.data().path("roundId").asString("");

@@ -1,0 +1,35 @@
+meta {
+  name: Ana sees what can be ordered
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{url}}/v1/family/order-forms
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("nobody owes anything for it", function () {
+    const f = res.body.forms.find((x) => x.id === bru.getVar("fo_form"));
+    expect(f.open).to.eql(true);
+    expect(f.members.some((m) => m.member.id === bru.getVar("id_lucia") && !m.order)).to.eql(true);
+  });
+}
+
+docs {
+  Package 15.
+}

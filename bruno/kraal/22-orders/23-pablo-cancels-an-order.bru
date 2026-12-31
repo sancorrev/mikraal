@@ -1,0 +1,23 @@
+meta {
+  name: Pablo cancels an order
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{url}}/v1/kraal/orders/{{ko_order}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 403
+}
+
+docs {
+  Package 15.
+}

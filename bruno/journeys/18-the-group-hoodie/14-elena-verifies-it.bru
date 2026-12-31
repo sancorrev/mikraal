@@ -1,0 +1,28 @@
+meta {
+  name: Elena verifies it
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/{{j18_payment}}/verify
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "proofId": "{{j18_proof}}" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.payment.status: eq paid
+}
+
+docs {
+  Package 15.
+}
