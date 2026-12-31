@@ -19,9 +19,9 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 11 | Avisos, tablón y notificaciones | Terminado (en tres partes) | `feat(11): avisos de sección, cola de notificaciones y dispositivos (parte 1 de 3)`, `feat(11): notificaciones automáticas, preferencias y purga (parte 2 de 3)` y `feat(11): tablón, adjuntos y cuenta de correo del grupo (parte 3 de 3)` |
 | 12 | Calendario y actividades | Terminado (en dos partes) | `feat(12): actividades, calendario e inscripciones (parte 1 de 2)` y `feat(12): avisos, recordatorios y pendientes de las actividades (parte 2 de 2)` |
 | 13 | Pagos por transferencia | Terminado | `feat(13): transfer payments, proofs, receipts, fees, payment plans and refunds (backend)` |
-| 14 | Derechos sobre los datos y baja | Terminado, a la espera de tu revisión | `feat(14): data export, account deletion, rights requests and erasure (backend)` |
+| 14 | Derechos sobre los datos y baja | Terminado y aprobado (31 dic 2026) | `feat(14): data export, account deletion, rights requests and erasure (backend)` |
 
-**Para continuar:** parada obligatoria tras el 14. Con el visto bueno, sus pantallas (primero el diseño, como en el 12 y el 13).
+**Para continuar:** el servidor está aprobado entero. La propuesta de diseño de las pantallas del 14 está hecha (tanda 6 de la app y «Bajas y borrado de datos» del kraal) y espera el visto bueno. Después se programan.
 
 Lee este fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y
 `docs/paquetes/14-derechos-rgpd.md`; después `make up && make seed && make test && make bruno`. 

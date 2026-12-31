@@ -1,0 +1,48 @@
+diff --git a/web/kraal/components/roster/MemberPage.tsx b/web/kraal/components/roster/MemberPage.tsx
+index 2626c43..fd3813f 100644
+--- a/web/kraal/components/roster/MemberPage.tsx
++++ b/web/kraal/components/roster/MemberPage.tsx
+@@ -176,6 +176,7 @@ function Data({ member }: { member: MemberRecord }) {
+           ]}
+         />
+       </Section>
++      <Button asChild variant="ghost" className="self-center text-ink-soft hover:text-ink"><Link href={`/censo/${member.id}/baja?directa`} prefetch={false}>Dar de baja</Link></Button>
+     </div>
+   );
+ }
+diff --git a/web/kraal/lib/fake/server.ts b/web/kraal/lib/fake/server.ts
+index ea21bb5..2efa0d6 100644
+--- a/web/kraal/lib/fake/server.ts
++++ b/web/kraal/lib/fake/server.ts
+@@ -112,6 +112,7 @@ const summary: Operation = (request) => {
+         ? [area("data-changes", dataChangesOf(request).filter((one) => one.status === "submitted").map((one) => one.submittedAt))]
+         : []),
+       ...(reach.families ? [area("link-requests", linkRequestsOf(request).map((one) => one.createdAt))] : []),
++      ...(reach.families ? [area("rights-requests", ["2026-10-03T10:00:00Z", "2026-10-09T10:00:00Z", "2026-11-02T10:00:00Z"])] : []),
+       ...(reach.payments ? [area("payments", proofsWaiting(request))] : []),
+       ...reach.others,
+     ],
+diff --git a/web/kraal/lib/i18n/es-ES.ts b/web/kraal/lib/i18n/es-ES.ts
+index 921586b..a673659 100644
+--- a/web/kraal/lib/i18n/es-ES.ts
++++ b/web/kraal/lib/i18n/es-ES.ts
+@@ -160,6 +160,7 @@ export const esES = {
+   "bell.since": "Desde el {date}",
+   "area.enrollments": "Inscripciones",
+   "area.waitlist": "Lista de espera",
++  "area.rights-requests": "Bajas y borrado de datos",
+   "area.link-requests": "Peticiones de vínculo",
+   "area.documents": "Documentos",
+   "area.health": "Cambios de salud",
+diff --git a/web/kraal/lib/requests/areas.ts b/web/kraal/lib/requests/areas.ts
+index 981a550..5985c6e 100644
+--- a/web/kraal/lib/requests/areas.ts
++++ b/web/kraal/lib/requests/areas.ts
+@@ -10,6 +10,7 @@ export const REQUEST_AREAS = {
+   health: "/solicitudes/salud",
+   "data-changes": "/solicitudes/datos",
+   "link-requests": "/solicitudes/vinculos",
++  "rights-requests": "/solicitudes/bajas",
+ } as const;
+ export type RequestArea = keyof typeof REQUEST_AREAS;
+ 

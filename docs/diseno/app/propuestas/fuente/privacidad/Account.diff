@@ -1,0 +1,16 @@
+diff --git a/web/family/app/(inside)/familia/Account.tsx b/web/family/app/(inside)/familia/Account.tsx
+index b24bc51..c5a84f5 100644
+--- a/web/family/app/(inside)/familia/Account.tsx
++++ b/web/family/app/(inside)/familia/Account.tsx
+@@ -16,9 +16,10 @@ export function Account() {
+   return (
+     <Section title={t("family.account")} className={u.tight}>
+       <ul className={[u.rows, u.rowsPlain].join(" ")}>
+-        <li><Row plain href="/familia/mis-datos" lead={<RowIcon low name="person" />} title={t("family.details")} detail={[name, LANGUAGE_NAMES[account.language]].filter(Boolean).join(" · ")} /></li>
++        <li><Row plain href="/familia/mis-datos" lead={<RowIcon low name="person" />} title="Tu nombre e idioma" detail={[name, LANGUAGE_NAMES[account.language]].filter(Boolean).join(" · ")} /></li>
+         <li><HowWeTellRow /></li>
+         <li><Row plain href="/familia/seguridad" lead={<RowIcon low name="lock" />} title={t("family.security")} detail={t("family.securityDetail")} /></li>
++        <li><Row plain href="/familia/privacidad" lead={<RowIcon low name="eye" />} title="Tus datos y privacidad" detail="Llevarte una copia, darse de baja o eliminar la cuenta" /></li>
+         <li><Row plain href="/familia/cerrar-sesion" lead={<RowIcon low name="signOut" />} title={t("family.signOut")} detail={t("family.signOutDetail")} /></li>
+       </ul>
+     </Section>

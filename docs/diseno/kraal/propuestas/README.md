@@ -86,3 +86,35 @@ Montado con los componentes reales y datos inventados. Bocetos en [fuente/pagos/
 - Los bocetos pasan la revisión de tipos con los componentes reales. Se retiraron de `web/kraal` al terminar.
 
 **Sin comprobar:** lector de pantalla, uso solo con teclado, móviles reales y Safari. A 360 con letra al 200 %, el título «Justificantes» se parte. Sin dibujar: carga y error, que usan los componentes que ya hay.
+
+# Bajas y borrado de datos en la web del kraal
+
+**Pendiente de aprobar.** Paquete [14](../../../paquetes/14-derechos-rgpd.md). De un vistazo: [conjunto-bajas.png](conjunto-bajas.png). La app de familias, en su [tanda 6](../../app/propuestas/README.md#tanda-6-43-a-48-tus-datos-y-privacidad).
+
+Montado con los componentes reales y datos inventados. Bocetos en [fuente/bajas/](fuente/bajas/); capturas en [pantallas/](pantallas/), con `bajas-` delante.
+
+| Pantalla | Imágenes |
+|---|---|
+| Solicitudes: bajas y borrado de datos | `1-por-responder`, `1-lista` (móvil), `1-fuera-de-plazo`, `1-ya-fuera` |
+| Decidir | `1-dialogo-borrar`, `1-dialogo-rechazar` |
+| Respondidas | `2-aceptada`, `2-terminada`, `2-rechazada` |
+| Dar de baja | `3-tramitar`, `3-dialogo`, `3-hecha`, `3-sin-peticion` |
+| Entradas | `4-ficha`, `5-inicio` |
+
+## Reglas que propone para las bajas
+
+- **Es un tipo más de solicitud**, en la misma bandeja y con un filtro de estado. En el inicio sale en «Solicitudes» con su nombre.
+- **Manda la fecha límite.** La lista va por ella y avisa con palabra de lo que está fuera de plazo o a punto.
+- **Si la otra persona que responde no lo ha pedido**, se dice antes de decidir.
+- **Tramitar es una página, no un diálogo:** se pone el último día y se ve qué se cierra y qué se guarda o se borra.
+- **El botón dice lo que hace** («Dar de baja y borrar los datos») y se confirma con las fechas.
+- **Rechazar pide un motivo**, que lee la familia.
+- **Desde la ficha**, «Dar de baja» va discreto, al final de los datos. Solo da de baja: borrar tiene que pedirlo la familia.
+
+## Comprobado en las bajas
+
+- Sin errores y sin salirse de la pantalla: a 1440 en claro y oscuro, a 390, y a 360 con letra al 200 %.
+- Los datos dibujados están en el contrato.
+- Los bocetos pasan la revisión de tipos. Se retiraron de `web/kraal` al terminar.
+
+**Sin comprobar:** lector de pantalla, uso solo con teclado, móviles reales y Safari. Sin dibujar: carga y error, que usan los componentes que ya hay. En el móvil, el número del filtro «Tipo de solicitud» baja a otra línea: se arregla al programarla.

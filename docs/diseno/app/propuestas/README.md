@@ -369,3 +369,38 @@ Para repetir solo estas capturas: `node fuente/capturar.cjs pantallas 390 16 2 "
 - Los estilos nuevos no cambian las pantallas de 15 a 38. Siete capturas de 36 y 37 ya no coincidían antes de esta tanda con lo que dibujan sus fuentes; no se han tocado.
 
 **Sin comprobar:** lector de pantalla, móviles reales y otros idiomas.
+
+# Tanda 6 (43 a 48): tus datos y privacidad
+
+**Pendiente de aprobar.** Paquete [14](../../../paquetes/14-derechos-rgpd.md). De un vistazo: [conjunto-6-privacidad.png](conjunto-6-privacidad.png). Lo que ve el kraal, en [kraal/propuestas](../../kraal/propuestas/README.md#bajas-y-borrado-de-datos-en-la-web-del-kraal).
+
+Montada con los componentes reales y datos inventados. Bocetos en [fuente/privacidad/](fuente/privacidad/).
+
+| # | Pantalla | Imágenes |
+|---|---|---|
+| 43 | Entrada, en Familia | `43-familia` |
+| 43 | Tus datos y privacidad | `43-privacidad`, `43-con-peticion`, `43-de-quien` |
+| 44 | Llevarte una copia | `44-copia`, `-preparando`, `-lista`, `-incompleta`, `-caducada`, `-error` |
+| 45 | Cuánto tiempo se guarda cada cosa y textos legales | `45-cuanto-tiempo`, `45-texto-legal` |
+| 46 | Pedir la baja, con o sin borrado | `46-quien`, `46-que`, `46-baja`, `46-borrado`, `46-ya-fuera`, `46-enviada` |
+| 47 | Una petición, según cómo esté | `47-esperando`, `47-de-otro`, `47-aceptada`, `47-no-aceptada`, `47-terminada` |
+| 48 | Eliminar tu cuenta | `48-eliminar`, `-unico-tutor`, `-dos-grupos`, `-confirmar`, `-eliminada` |
+
+## Reglas que propone en la tanda 6
+
+- **Todo en un sitio**, dentro de Familia. La barra inferior no cambia (S418). «Tus datos e idioma» pasa a llamarse «Tu nombre e idioma», para que no se confunda.
+- **Una petición abierta va arriba**, en lila, con la fecha límite del grupo.
+- **La copia no la aprueba nadie.** Dice qué lleva, hasta cuándo se puede descargar y que lleva datos de salud.
+- **Baja y borrado se eligen en una pantalla**, sin nada marcado. Lo que pasa después aparece al elegir, antes de enviar.
+- **Antes de borrar se ofrece la copia.** No se pregunta el motivo ni se intenta retener a nadie.
+- **Darse de baja y eliminar la cuenta son cosas distintas** y cada pantalla lo dice.
+- **Si nadie más responde por un hijo**, se ofrece pedir antes su baja, pero no se impide eliminar la cuenta.
+- **Eliminar la cuenta pide entrar otra vez** y confirmarlo.
+- Los plazos y los textos legales salen marcados como **BORRADOR** (D6).
+
+## Comprobado en la tanda 6
+
+- A 390 y 360 con letra normal, y a 360 con letra al 200 %: sin cortes y con todo lo pulsable de 48 o más.
+- Los bocetos pasan la revisión de tipos con los componentes reales. Se retiraron de `web/family` al terminar.
+
+**Sin comprobar:** lector de pantalla, móviles reales y otros idiomas. Sin dibujar: carga y sin conexión, que usan los componentes que ya hay, y el titular («tú»).
