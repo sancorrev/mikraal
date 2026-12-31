@@ -12,6 +12,8 @@ export default defineConfig({
     locale: "es-ES",
     timezoneId: "Europe/Madrid",
     trace: "off",
+    // As on anybody's computer: without it, the browser cannot save a file whose name has an accent.
+    launchOptions: { env: { ...process.env, LC_ALL: "C.UTF-8" } as Record<string, string> },
   },
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01 } },
   snapshotPathTemplate: "{testDir}/__screenshots__/{projectName}/{arg}{ext}",

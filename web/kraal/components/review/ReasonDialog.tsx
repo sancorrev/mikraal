@@ -35,7 +35,8 @@ export function ReasonDialog({ isOpen, onOpenChange, ...form }: ReasonDialogProp
 
 type ReasonFormProps = Omit<ReasonDialogProps, "isOpen" | "onOpenChange"> & { onDone: () => void };
 
-function ReasonForm({ isReadByFamily, minLength = 1, maxLength = 1000, onConfirm, ...form }: ReasonFormProps) {
+/** The same, for a dialog that already is there. */
+export function ReasonForm({ isReadByFamily, minLength = 1, maxLength = 1000, onConfirm, ...form }: ReasonFormProps) {
   const t = useTexts();
   const field = useRef<HTMLTextAreaElement>(null);
   const [reason, setReason] = useState("");

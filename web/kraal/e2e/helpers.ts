@@ -27,6 +27,9 @@ export const ACTIVITY = { meeting: activityId(1), outing: activityId(3), line: a
 export const MONEY_DAY = "2026-11-03";
 export const PAYMENT = { inReview: paymentId(1), refund: paymentId(6), pending: paymentId(8), paid: paymentId(12) };
 
+/** Unai Soto: one part paid by hand and two left. */
+export const PAYER = "0193f1a0-0000-7000-8000-0000fd000006";
+
 /** What the families have asked about leaving: Lucía's is the usual one. */
 export const RIGHTS = { late: rightsRequestId(1), leaveAndDelete: rightsRequestId(2), onlyDelete: rightsRequestId(3), accepted: rightsRequestId(4) };
 export const LEAVING = { lucia: "/censo/0193f1a0-0000-7000-8000-0000000d0060/baja", vega: "/censo/0193f1a0-0000-7000-8000-0000000d0063/baja" };
@@ -86,6 +89,10 @@ const ALL_SCREENS = {
   cuota: { path: `/pagos/cuotas/${feeId(1)}`, day: MONEY_DAY, ready: "Cómo se pide" },
   "cuota-nueva": { path: "/pagos/cuotas/nueva", day: MONEY_DAY, ready: "Lo que pagará cada educando" },
   planes: { path: `/pagos/planes/${planId(1)}`, day: MONEY_DAY, ready: "Lo que pagará Teo Blanco" },
+  "quien-ha-pagado": { path: "/pagos/quien-ha-pagado", day: MONEY_DAY, ready: ["Todo lo pedido", "Sara Benet"] },
+  "quien-ha-pagado-cuota": { path: `/pagos/quien-ha-pagado/${feeId(1)}`, day: MONEY_DAY, ready: ["Sara Benet", "Unai Soto"] },
+  "pagos-de-una-persona": { path: `/pagos/quien-ha-pagado/persona/${PAYER}`, day: MONEY_DAY, ready: "Cuota de ronda, plazo 3" },
+  "ingresos-y-gastos": { path: "/pagos/ingresos-y-gastos", day: MONEY_DAY, ready: "Alquiler del local" },
   cuenta: { path: "/pagos/cuenta", day: MONEY_DAY, ready: "Guardar el descuento" },
   censo: { path: `${SAMPLES}/censo`, ready: "Mario Herrero" },
   solicitudes: { path: `${SAMPLES}/solicitudes`, ready: "Carmen Vega" },

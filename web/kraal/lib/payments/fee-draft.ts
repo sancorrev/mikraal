@@ -2,7 +2,7 @@ import { centsOf } from "../money";
 import type { FeeTerms, NewFee } from "./types";
 
 /** Limits of the contract. */
-export const LENGTHS = { title: 100, holder: 70, iban: 42, message: 500, reason: 500, search: 100 } as const;
+export const LENGTHS = { title: 100, holder: 70, iban: 42, message: 500, reason: 500, search: 100, note: 200 } as const;
 export const MOST_PARTS = 12;
 
 /** What is being written, as it is in the fields. */

@@ -10,3 +10,9 @@ export const CHANGE_ACCOUNT = `${ACCOUNT}/cambiar` as const;
 export const paymentHref = (id: string) => `${PAYMENTS}/${id}`;
 export const proofHref = (paymentId: string) => `${PROOFS}/${paymentId}`;
 export const feeHref = (id: string) => `${FEES}/${id}`;
+
+/** Who has paid: everything, or with the id of what it is looked at by. */
+export const CONTROL = `${PAYMENTS}/quien-ha-pagado` as const;
+export const controlHref = (sourceId: string | undefined) => (sourceId ? `${CONTROL}/${sourceId}` : CONTROL);
+export const payerHref = (memberId: string) => `${CONTROL}/persona/${memberId}`;
+export const LEDGER = `${PAYMENTS}/ingresos-y-gastos` as const;

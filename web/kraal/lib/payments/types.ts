@@ -8,6 +8,18 @@ export type PaymentPage = Schemas["KraalPayments"];
 export type PaymentsSummary = Schemas["PaymentsSummary"];
 export type NewPayment = Schemas["NewPayment"];
 export type PayingMember = Schemas["PayingMember"];
+export type PayMethod = Schemas["PaidByHand"]["method"];
+export type HandRecord = Schemas["HandRecord"];
+export type PaymentsByHand = Schemas["PaymentsByHand"];
+export type PaymentSource = Schemas["PaymentSource"];
+export type PaymentBoard = Schemas["PaymentBoard"];
+export type BoardRow = Schemas["BoardRow"];
+export type BoardPart = Schemas["BoardPart"];
+export type BoardPayment = Schemas["BoardPayment"];
+export type Ledger = Schemas["Ledger"];
+export type LedgerSource = Schemas["LedgerSource"];
+export type Movement = Schemas["LedgerMovement"];
+export type NewMovement = Schemas["NewMovement"];
 export type RefundOutcome = Schemas["RefundSettlement"]["outcome"];
 export type Fee = Schemas["Fee"];
 export type FeeTerms = Schemas["FeeTerms"];
@@ -70,4 +82,33 @@ export interface TreasuryDesk {
   current(signal: AbortSignal): Promise<TreasurySettings>;
   changeAccount(id: string, account: { holder: string; iban: string }): Promise<TreasurySettings>;
   changeDiscount(discount: SiblingDiscount): Promise<TreasurySettings>;
+}
+
+export const BOARD_STATES = ["overdue", "left", "paid"] as const;
+export type BoardState = (typeof BOARD_STATES)[number];
+export interface BoardQuery {
+  /** Only of one fee, activity or order form. */
+  sourceId?: string;
+  sectionId?: string;
+  state?: BoardState;
+  search?: string;
+}
+
+/** Who has paid what, person by person, and marking it by hand. */
+export interface ControlDesk {
+  board(query: BoardQuery, signal: AbortSignal): Promise<PaymentBoard>;
+  /** The same rows, for a spreadsheet. Taking it is recorded. */
+  file(query: BoardQuery): Promise<Blob>;
+  /** All of them or none. The id is the caller's: sending it again marks nothing twice. */
+  mark(payments: PaymentsByHand): Promise<void>;
+  /** With it go back the others that share its receipt. */
+  undo(paymentId: string, reason: string): Promise<PaymentDetail>;
+}
+
+/** What came in and what was spent. Nobody asks what there is in the bank. */
+export interface LedgerDesk {
+  /** Of the open round, unless another is asked for. */
+  of(roundId: string | undefined, signal: AbortSignal): Promise<Ledger>;
+  record(movement: NewMovement): Promise<void>;
+  voidOne(id: string, reason: string): Promise<void>;
 }

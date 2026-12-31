@@ -1,5 +1,5 @@
 import { body, type KraalApi } from "../api/client";
-import type { FeeDesk, PaymentDesk, PlanDesk, TreasuryDesk } from "./types";
+import type { ControlDesk, FeeDesk, LedgerDesk, PaymentDesk, PlanDesk, TreasuryDesk } from "./types";
 
 const of = (id: string) => ({ path: { id } });
 
@@ -42,5 +42,22 @@ export function apiTreasury(api: KraalApi): TreasuryDesk {
     current: (signal) => body(api.GET("/v1/kraal/treasury-settings", { signal })),
     changeAccount: (id, account) => body(api.PUT("/v1/kraal/treasury-settings/accounts/{id}", { params: of(id), body: account })),
     changeDiscount: (discount) => body(api.PUT("/v1/kraal/treasury-settings/sibling-discount", { body: discount })),
+  };
+}
+
+export function apiControl(api: KraalApi): ControlDesk {
+  return {
+    board: (query, signal) => body(api.GET("/v1/kraal/payment-board", { params: { query }, signal })),
+    file: async (query) => (await body(api.GET("/v1/kraal/payment-board/file", { params: { query }, parseAs: "blob" }))) as unknown as Blob,
+    mark: async (payments) => void (await body(api.POST("/v1/kraal/payments/by-hand", { body: payments }))),
+    undo: (id, reason) => body(api.POST("/v1/kraal/payments/{id}/undo", { params: of(id), body: { reason } })),
+  };
+}
+
+export function apiLedger(api: KraalApi): LedgerDesk {
+  return {
+    of: (roundId, signal) => body(api.GET("/v1/kraal/ledger", { params: { query: { roundId } }, signal })),
+    record: async (movement) => void (await body(api.POST("/v1/kraal/ledger/movements", { body: movement }))),
+    voidOne: async (id, reason) => void (await body(api.POST("/v1/kraal/ledger/movements/{id}/void", { params: of(id), body: { reason } }))),
   };
 }

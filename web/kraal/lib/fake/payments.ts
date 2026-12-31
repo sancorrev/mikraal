@@ -12,11 +12,21 @@ type Fee = Schemas["Fee"];
 type Plan = Schemas["PaymentPlan"];
 type Discount = Schemas["SiblingDiscount"];
 type Step = Schemas["PaymentStep"];
+type Source = Schemas["PaymentSource"];
+type Movement = Schemas["LedgerMovement"];
+
+/** With what it is of, that the contract only tells in the table. */
+type FakePayment = Detail & { feeId?: string; source?: Source };
 
 export interface FakeTreasury {
   account?: Schemas["GroupAccount"];
   siblingDiscount: Discount;
-  payments: (Detail & { feeId?: string })[];
+  payments: FakePayment[];
+  /** The other parts of the round's fee: only the table of who has paid shows them, so that the list stays short. */
+  later: FakePayment[];
+  movements: Movement[];
+  /** What each marking by hand did, by its id: the parts that share a receipt go back together. */
+  marks: { id: string; paymentIds: readonly string[]; before: Payment["status"][] }[];
   fees: Fee[];
   plans: Plan[];
   receipts: number;
@@ -35,6 +45,8 @@ const NEW_PEOPLE: readonly Member[] = [
   { id: id("fd", 90), name: "Teo", surnames: "Blanco", section: troop },
   { id: id("fd", 91), name: "Olivia", surnames: "Ramos", section: cubs },
 ];
+/** Left the group with something paid: what they paid stays. */
+const LEFT = PEOPLE[12]!.id;
 const personOf = (whole: string) => PEOPLE.find(({ name, surnames }) => `${name} ${surnames}` === whole)!;
 
 interface Sample {
@@ -54,12 +66,13 @@ interface Sample {
   receipt?: number;
   refund?: boolean;
   feeId?: string;
+  source?: Source;
   isPicture?: boolean;
 }
 
-function sample(n: number, one: Sample): FakeTreasury["payments"][number] {
+function sample(n: number, one: Sample): FakePayment {
   const at = (days: number, hour = "17:20") => `${addDays(today(), days)}T${hour}:00Z`;
-  const { who, title, reference, cents, due, status, kind = "fee", part, discount = 0, sent, message, receipt, refund, feeId: fee, isPicture } = one;
+  const { who, title, reference, cents, due, status, kind = "fee", part, discount = 0, sent, message, receipt, refund, feeId: fee, source, isPicture } = one;
   const member = personOf(who);
   const family = { name: "Eva", surnames: member.surnames };
   const isPaid = status === "paid";
@@ -96,12 +109,33 @@ function sample(n: number, one: Sample): FakeTreasury["payments"][number] {
     proofs,
     steps,
     ...(fee ? { feeId: fee } : {}),
+    ...(source ? { source } : {}),
   };
 }
 
-const ROUND_FEE = { title: "Cuota de ronda", part: 1, due: 12, feeId: feeId(1) };
-const JOINING = { title: "Matrícula", cents: 2500, due: -19, feeId: feeId(2) };
-const OUTING = { title: "Acampada de otoño", kind: "activity" as const, cents: 1800, due: 7 };
+/** The same without what a family sends: somebody of the treasury said that it was paid. */
+function byHand(one: FakePayment, method: Schemas["PaidByHand"]["method"], receivedOn: string): FakePayment {
+  const { name, surnames } = FAKE_PEOPLE.treasurer;
+  const recordedAt = `${receivedOn}T19:05:00Z`;
+  return {
+    ...one,
+    payment: { ...one.payment, byHand: { method, receivedOn } },
+    proofs: [],
+    steps: [one.steps[0]!, { from: "pending", to: "paid", actor: "kraal", at: recordedAt }],
+    handRecords: [{ method, receivedOn, name, surnames, recordedAt, receiptNumber: one.receipt!.number }],
+  };
+}
+
+const sourceId = (n: number) => id("f8", n);
+const ROUND: Source = { id: feeId(1), kind: "fee", title: "Cuota de ronda" };
+const JOIN: Source = { id: feeId(2), kind: "fee", title: "Matrícula" };
+const AUTUMN: Source = { id: sourceId(1), kind: "activity", title: "Acampada de otoño" };
+const PLANETARIUM: Source = { id: sourceId(2), kind: "activity", title: "Salida al planetario" };
+const SOURCES: readonly Source[] = [AUTUMN, ROUND, PLANETARIUM, JOIN];
+
+const ROUND_FEE = { title: "Cuota de ronda", part: 1, due: 12, feeId: feeId(1), source: ROUND };
+const JOINING = { title: "Matrícula", cents: 2500, due: -19, feeId: feeId(2), source: JOIN };
+const OUTING = { source: AUTUMN, title: "Acampada de otoño", kind: "activity" as const, cents: 1800, due: 7 };
 
 /** One of each kind, with its days told from the group's today. */
 export function fakeTreasury(): FakeTreasury {
@@ -112,7 +146,7 @@ export function fakeTreasury(): FakeTreasury {
     { ...OUTING, who: "Vera Costa", status: "in-review", sent: -1, reference: "ACA26-9FX-R3B" },
     { who: "Aitor Ruiz", title: "Fular de la sección", kind: "individual", cents: 900, due: -5, status: "pending", reference: "FUL26-T7K-4WN" },
     { ...JOINING, who: "Lola Vidal", status: "pending", reference: "MAT26-C8Q-H5J" },
-    { who: "Unai Soto", title: "Salida al planetario", kind: "activity", cents: 1200, due: -11, status: "paid", sent: -14, receipt: 57, refund: true, reference: "SAL26-V6D-3XE" },
+    { who: "Unai Soto", title: "Salida al planetario", kind: "activity", source: PLANETARIUM, cents: 1200, due: -11, status: "paid", sent: -14, receipt: 57, refund: true, reference: "SAL26-V6D-3XE" },
     { ...OUTING, who: "Alba Ferrer", status: "rejected", message: "Es el de otra transferencia. Envía el de los 18 €.", reference: "ACA26-K2M-8GT" },
     { ...ROUND_FEE, who: "Mario Molina", cents: 5400, discount: 600, status: "pending", reference: "CUT26-P9R-5ZC" },
     { ...ROUND_FEE, who: "Leo Navarro", cents: 6000, status: "pending", reference: "CUT26-E3H-6YV" },
@@ -123,6 +157,31 @@ export function fakeTreasury(): FakeTreasury {
     { ...ROUND_FEE, who: "Bruno Sáez", cents: 6000, status: "pending", reference: "CUT26-Y6J-3QH" },
     { ...OUTING, who: "Bruno Sáez", status: "cancelled", reference: "ACA26-F4C-6WU" },
   ];
+  const firstParts = samples.map((one, n) => ({ ...one, n })).filter(({ source }) => source === ROUND);
+  const laterParts = firstParts.flatMap(({ who, cents, discount, reference, n }) =>
+    [2, 3].map((part) =>
+      sample(100 * part + n, { ...ROUND_FEE, who, cents, part, due: part === 2 ? 89 : 178, status: "pending", reference: `${reference.slice(0, -1)}${part}`, ...(discount ? { discount } : {}) }),
+    ),
+  );
+  // Whoever is only in the table: paid whole or in part, with a proof or by hand.
+  const already = ({ who, parts, paid, method }: { who: string; parts: number; paid: number; method?: Schemas["PaidByHand"]["method"] }, n: number) =>
+    Array.from({ length: parts }, (_, at): FakePayment => {
+      const part = at + 1;
+      const isPaid = part <= paid;
+      const one = sample(1000 + 10 * n + part, {
+        ...ROUND_FEE, who, cents: 6000, part, due: [12, 89, 178][at]!, status: isPaid ? "paid" : "pending", reference: `CUT26-Q${n}H-4N${part}`, ...(isPaid ? { sent: -9, receipt: 58 + n } : {}),
+      });
+      return isPaid && method ? byHand(one, method, day(-8)) : one;
+    });
+  const settled = [
+    { who: "Sara Benet", parts: 3, paid: 3, method: "cash" as const },
+    { who: "Vera Costa", parts: 3, paid: 3 },
+    { who: "Julia Roca", parts: 1, paid: 1 },
+    { who: "Unai Soto", parts: 3, paid: 1, method: "transfer" as const },
+  ].map(already);
+  const movement = (n: number, kind: Movement["kind"], concept: string, amountCents: number, days: number, more: Partial<Movement> = {}): Movement => ({
+    id: id("f7", n), kind, concept, amountCents, date: day(days), recordedAt: `${day(days)}T19:10:00Z`, ...more,
+  });
   const roundName = FAKE_GROUP.round.name;
   const whole = { allSections: true, sections: [], roundName, createdAt: `${day(-30)}T18:00:00Z` };
   const line = (n: number, title: string, part: number | undefined, due: number, baseCents: number, siblingDiscountCents: number): Plan["lines"][number] => ({
@@ -136,6 +195,17 @@ export function fakeTreasury(): FakeTreasury {
     account: { id: id("f9", 1), holder: "Grupo Scout Brezo 214", iban: "ES9121000418450200051332", since: "2026-09-01T10:00:00Z" },
     siblingDiscount: { twoPercent: 10, threeOrMorePercent: 20 },
     payments: samples.map((one, n) => sample(n + 1, one)),
+    later: [...laterParts, ...settled.flat()],
+    movements: [
+      movement(1, "expense", "Alquiler del local", 12000, -1),
+      movement(2, "expense", "Material de los talleres", 3850, -4),
+      movement(3, "income", "Subvención del ayuntamiento", 30000, -13),
+      movement(4, "expense", "Autobús al planetario", 9600, -15, { source: PLANETARIUM }),
+      movement(5, "expense", "Autobús al planetario", 6900, -16, { source: PLANETARIUM, voidedAt: `${day(-15)}T19:00:00Z`, voidReason: "El importe estaba mal" }),
+    ],
+    marks: settled
+      .map((parts, n) => ({ id: id("f5", n), paymentIds: parts.filter(({ payment }) => payment.byHand).map(({ payment }) => payment.id) }))
+      .map((mark) => ({ ...mark, before: mark.paymentIds.map(() => "pending" as const) })),
     fees: [
       { ...whole, id: feeId(1), title: "Cuota de ronda", amountCents: 18000, instalments: [12, 89, 178].map((due, n) => ({ position: n + 1, dueDate: day(due), amountCents: 6000 })), siblingDiscount: true, status: "active", members: 52, askedCents: 882000, paidCents: 264600 },
       { ...whole, id: feeId(2), title: "Matrícula", amountCents: 2500, instalments: [{ position: 1, dueDate: day(-19), amountCents: 2500 }], siblingDiscount: false, status: "active", members: 52, askedCents: 130000, paidCents: 125000 },
@@ -154,7 +224,7 @@ const total = (lines: Plan["lines"]) => lines.reduce((sum, { amountCents }) => s
 function moneyOf({ persona, world, scenario }: FakeRequest): FakeTreasury {
   if (!FAKE_PEOPLE[persona].reach.payments) throw new FakeProblem(403, "forbidden");
   const { treasury } = world;
-  if (scenario === "no-account" && treasury.receipts > 0) Object.assign(treasury, { account: undefined, payments: [], fees: [], plans: [], receipts: 0 });
+  if (scenario === "no-account" && treasury.receipts > 0) Object.assign(treasury, { account: undefined, payments: [], later: [], movements: [], fees: [], plans: [], receipts: 0 });
   return treasury;
 }
 
@@ -226,13 +296,15 @@ const list: Operation = (request) => {
   return ok<Schemas["KraalPayments"]>({ payments: matching.slice(start, start + PAGE), hasMore: matching.length > start + PAGE });
 };
 
+const everyPayment = ({ payments, later }: FakeTreasury) => [...payments, ...later];
+
 function detailOf(request: FakeRequest) {
-  const found = moneyOf(request).payments.find(({ payment }) => payment.id === request.id);
+  const found = everyPayment(moneyOf(request)).find(({ payment }) => payment.id === request.id);
   if (!found) throw new FakeProblem(404, "not-found");
   return found;
 }
 /** What is only of this server is not told. */
-const told = ({ feeId: _, ...detail }: FakeTreasury["payments"][number]) => ok<Detail>(structuredClone(detail));
+const told = ({ feeId: _, source: __, ...detail }: FakePayment) => ok<Detail>(structuredClone(detail));
 const one: Operation = (request) => told(detailOf(request));
 
 function move(detail: Detail, to: Payment["status"]) {
@@ -400,6 +472,158 @@ const closeFee: Operation = (request) => {
   return ok(fee);
 };
 
+// ---- Who has paid, and marking it by hand
+
+const titled = ({ payment: { title } }: FakePayment, source: Source | undefined) => source?.title ?? title;
+
+const boardOf = (request: FakeRequest): Schemas["PaymentBoard"] => {
+  const money = moneyOf(request);
+  const [of, sectionId, state, search] = ["sourceId", "sectionId", "state", "search"].map((name) => request.query.get(name));
+  const asked = everyPayment(money).filter(({ payment }) => payment.status !== "cancelled" && payment.refund?.outcome !== "refunded");
+  const sources = SOURCES.filter(({ id: one }) => asked.some(({ source }) => source?.id === one));
+  const source = sources.find((one) => one.id === of);
+  if (of && !source) throw new FakeProblem(404, "not-found");
+  const shown = asked.filter((one) => !source || one.source?.id === source.id);
+  const people = new Map(shown.map(({ payment }) => [payment.member.id, payment.member]));
+  const sum = (some: { amountCents: number }[]) => some.reduce((total_, { amountCents }) => total_ + amountCents, 0);
+  const rows = [...people.values()].sort((a, b) => a.surnames.localeCompare(b.surnames) || a.name.localeCompare(b.name)).map((member): Schemas["BoardRow"] => {
+    const own = shown.filter(({ payment }) => payment.member.id === member.id);
+    const all = own.map((one): Schemas["BoardPayment"] => {
+      const { payment } = one;
+      return {
+        id: payment.id, title: titled(one, one.source), position: payment.instalment?.position ?? 1, amountCents: payment.amountCents,
+        status: payment.status as Schemas["BoardPayment"]["status"], overdue: payment.overdue, ...(payment.byHand ? { byHand: payment.byHand.method } : {}),
+      };
+    });
+    const paidCents = sum(all.filter(({ status }) => status === "paid"));
+    return { member, inGroup: member.id !== LEFT, askedCents: sum(all), paidCents, leftCents: sum(all) - paidCents, payments: all };
+  });
+  const first = new Map(shown.map(({ payment }) => [payment.instalment?.position ?? 1, payment.dueDate]));
+  const matching = rows
+    .filter(({ member }) => !sectionId || member.section?.id === sectionId)
+    .filter(({ member }) => !search || plain(`${member.name} ${member.surnames}`).includes(plain(search)))
+    .filter(({ payments: all, leftCents }) => (state === "overdue" ? all.some(({ overdue }) => overdue) : state === "left" ? leftCents > 0 : state === "paid" ? leftCents === 0 : true));
+  return {
+    sources, ...(source ? { source } : {}),
+    parts: source ? [...first].sort(([a], [b]) => a - b).map(([position, dueDate]) => ({ position, dueDate })) : [],
+    people: rows.length,
+    askedCents: rows.reduce((all, one) => all + one.askedCents, 0),
+    paidCents: rows.reduce((all, one) => all + one.paidCents, 0),
+    rows: matching,
+  };
+};
+
+const boardFile: Operation = (request) => {
+  const lines = boardOf(request).rows.map(({ member, askedCents, paidCents }) => [`${member.name} ${member.surnames}`, member.section?.name ?? "", askedCents / 100, paidCents / 100].join(";"));
+  return { bytes: new TextEncoder().encode(["Persona;Sección;Pedido;Pagado", ...lines].join("\r\n")), type: "text/csv" };
+};
+
+/** All of them or none. In `overtaken`, a colleague has just marked the first one. */
+const markByHand: Operation = (request) => {
+  const money = moneyOf(request);
+  const { id: asId, paymentIds, method, receivedOn, note } = request.body as Schemas["PaymentsByHand"];
+  const chosen = paymentIds.map((one) => everyPayment(money).find(({ payment }) => payment.id === one)).filter((one) => one !== undefined);
+  if (!money.marks.some((one) => one.id === asId)) {
+    if (receivedOn > today()) throw new FakeProblem(400, "invalid-request", { fields: ["receivedOn"] });
+    if (request.scenario === "overtaken") throw new FakeProblem(409, "payments-not-open", { paymentIds: paymentIds.slice(0, 1) });
+    const closed = chosen.filter(({ payment }) => !isToPay(payment)).map(({ payment }) => payment.id);
+    if (closed.length > 0 || chosen.length < paymentIds.length) throw new FakeProblem(409, "payments-not-open", { paymentIds: closed });
+    const { name, surnames } = FAKE_PEOPLE[request.persona];
+    // One receipt for each person and thing, with all its parts.
+    const receipts = new Map<string, { id: string; number: string }>();
+    for (const detail of chosen) {
+      const { payment } = detail;
+      const key = `${payment.member.id}/${detail.source?.id ?? payment.id}`;
+      if (!receipts.has(key)) {
+        money.receipts += 1;
+        receipts.set(key, { id: key, number: `${instant().getUTCFullYear()}/${String(money.receipts).padStart(4, "0")}` });
+        const together = chosen.filter((other) => other.payment.member.id === payment.member.id && (other === detail || (detail.source && other.source?.id === detail.source.id)));
+        money.marks.push({ id: asId, paymentIds: together.map((other) => other.payment.id), before: together.map((other) => other.payment.status) });
+      }
+      const { number } = receipts.get(key)!;
+      move(detail, "paid");
+      Object.assign(payment, { paidAt: now(), byHand: { method, receivedOn } });
+      detail.verifiedCents = payment.amountCents;
+      detail.receipt = { number, issuedAt: now() };
+      detail.handRecords = [{ method, receivedOn, ...(note ? { note } : {}), name, surnames, recordedAt: now(), receiptNumber: number }, ...(detail.handRecords ?? [])];
+    }
+  }
+  return ok<Schemas["RecordedPayments"]>({ payments: structuredClone(chosen.map(({ payment }) => payment)) });
+};
+
+const undo: Operation = (request) => {
+  const money = moneyOf(request);
+  const detail = detailOf(request);
+  const mark = [...money.marks].reverse().find(({ paymentIds }) => paymentIds.includes(request.id));
+  if (!mark) throw new FakeProblem(409, "payment-not-by-hand");
+  if (detail.payment.status !== "paid") return told(detail);
+  if (detail.payment.refund) throw new FakeProblem(409, "payment-has-refund");
+  mark.paymentIds.forEach((one, n) => {
+    const other = everyPayment(money).find(({ payment }) => payment.id === one)!;
+    move(other, mark.before[n]!);
+    other.payment.overdue = other.payment.dueDate < today();
+    delete other.payment.paidAt;
+    delete other.payment.byHand;
+    delete other.receipt;
+    delete other.verifiedCents;
+    Object.assign(other.handRecords![0]!, { undoneAt: now(), undoneReason: (request.body as Schemas["PaymentUndo"]).reason });
+  });
+  return told(detail);
+};
+
+// ---- Income and expenses
+
+const LAST_ROUND: Schemas["LedgerRound"] = { id: id("f6", 1), name: "2025–26" };
+
+const ledger: Operation = (request) => {
+  const money = moneyOf(request);
+  const asked = request.query.get("roundId");
+  const { round } = FAKE_GROUP;
+  const rounds = [round, LAST_ROUND];
+  const which = rounds.find(({ id: one }) => one === (asked ?? round.id));
+  if (!which) throw new FakeProblem(404, "not-found");
+  const isLast = which === LAST_ROUND;
+  const paid = isLast ? [] : everyPayment(money).filter(({ payment }) => payment.status === "paid");
+  const movements = isLast ? [{ id: id("f7", 90), kind: "income" as const, concept: "Rastrillo de primavera", amountCents: 41200, date: "2026-05-16", recordedAt: "2026-05-17T09:00:00Z" }] : money.movements;
+  const counted: readonly Movement[] = movements.filter((one: Movement) => !one.voidedAt);
+  const sum = (some: readonly { amountCents: number }[]) => some.reduce((all, { amountCents }) => all + amountCents, 0);
+  const of = (source: Source | undefined): Schemas["LedgerSource"] => {
+    const own = paid.filter((one) => one.source?.id === source?.id).map(({ payment }) => payment);
+    const noted = (kind: Movement["kind"]) => sum(counted.filter((one) => one.kind === kind && source !== undefined && one.source?.id === source.id));
+    const [paidCents, refundedCents] = [sum(own), sum(own.filter(({ refund }) => refund?.outcome === "refunded"))];
+    const [otherIncomeCents, expenseCents] = [noted("income"), noted("expense")];
+    return { ...(source ? { source } : {}), payments: own.length, paidCents, refundedCents, otherIncomeCents, expenseCents, resultCents: paidCents - refundedCents + otherIncomeCents - expenseCents };
+  };
+  const sources = [...SOURCES, undefined].map(of).filter((one) => one.payments > 0 || one.expenseCents > 0 || one.otherIncomeCents > 0);
+  const all = (key: "paidCents" | "refundedCents") => sources.reduce((so, one) => so + one[key], 0);
+  const [income, expense] = (["income", "expense"] as const).map((kind) => sum(counted.filter((one) => one.kind === kind))) as [number, number];
+  return ok<Schemas["Ledger"]>({
+    round: { id: which.id, name: which.name }, rounds: rounds.map(({ id: one, name }) => ({ id: one, name })),
+    familiesCents: all("paidCents"), otherIncomeCents: income, expenseCents: expense, refundedCents: all("refundedCents"),
+    resultCents: all("paidCents") - all("refundedCents") + income - expense,
+    sources, movements: structuredClone([...movements].sort((a, b) => b.date.localeCompare(a.date))),
+  });
+};
+
+const recordMovement: Operation = (request) => {
+  const money = moneyOf(request);
+  const { sourceId: of, ...written } = request.body as Schemas["NewMovement"];
+  const known = money.movements.find((one) => one.id === written.id);
+  if (known) return ok(known);
+  const source = SOURCES.find((one) => one.id === of);
+  if (of && !source) throw new FakeProblem(404, "not-found");
+  const made: Movement = { ...written, ...(source ? { source } : {}), recordedAt: now() };
+  money.movements.unshift(made);
+  return ok(made);
+};
+
+const voidMovement: Operation = (request) => {
+  const found = moneyOf(request).movements.find((one) => one.id === request.id);
+  if (!found) throw new FakeProblem(404, "not-found");
+  if (!found.voidedAt) Object.assign(found, { voidedAt: now(), voidReason: (request.body as Schemas["MovementVoiding"]).reason });
+  return ok(found);
+};
+
 // ---- Plans
 
 /** In `overtaken`, a colleague has just changed it. */
@@ -445,6 +669,13 @@ export const paymentOperations: Operations = {
   "POST /v1/kraal/payments/{id}/refund": settleRefund,
   "GET /v1/kraal/payments/{id}/receipt": receipt,
   "GET /v1/kraal/payments/{id}/proofs/{id}/link": proofLink,
+  "GET /v1/kraal/payment-board": (request) => ok(boardOf(request)),
+  "GET /v1/kraal/payment-board/file": boardFile,
+  "POST /v1/kraal/payments/by-hand": markByHand,
+  "POST /v1/kraal/payments/{id}/undo": undo,
+  "GET /v1/kraal/ledger": ledger,
+  "POST /v1/kraal/ledger/movements": recordMovement,
+  "POST /v1/kraal/ledger/movements/{id}/void": voidMovement,
   "GET /v1/kraal/fees": (request) => ok<Schemas["Fees"]>({ fees: moneyOf(request).fees }),
   "POST /v1/kraal/fees": createFee,
   "POST /v1/kraal/fees/preview": preview,

@@ -4,7 +4,7 @@ import { HandCoins, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { EVERY, type Option } from "@/lib/choices";
-import { fees, payments, treasury } from "@/lib/payments";
+import { control, fees, ledger, payments, treasury } from "@/lib/payments";
 import { ACCOUNT } from "@/lib/payments/routes";
 import { FILTERS, type PaymentFilter, type TreasurySettings } from "@/lib/payments/types";
 import { useResource } from "@/lib/use-resource";
@@ -25,8 +25,11 @@ import { Card } from "../ui/card";
 import { AskPayment } from "./AskPayment";
 import { MoneyStrip } from "./MoneyStrip";
 import { PaymentsTable } from "./PaymentsTable";
-import { AccountPanel, FeesPanel } from "./SidePanels";
+import { AccountPanel, ControlPanel, FeesPanel, LedgerPanel } from "./SidePanels";
 import { usePayments } from "./use-payments";
+
+const everybody = (signal: AbortSignal) => control.board({}, signal);
+const thisRound = (signal: AbortSignal) => ledger.of(undefined, signal);
 
 /** What is asked for and what came in. What waits for the treasury goes first. */
 export function PaymentsPage() {
@@ -78,6 +81,8 @@ function Board({ settings, isAsking, onAsking }: BoardProps) {
   const [done, setDone] = useState<string>();
   const [summary, reloadSummary] = useResource(payments.summary);
   const [active, reloadFees] = useResource(fees.list);
+  const [board, reloadBoard] = useResource(everybody);
+  const [book, reloadBook] = useResource(thisRound);
   const search = useSettled(written);
   const list = usePayments(which === EVERY ? undefined : which, search);
   const isNarrowed = which !== EVERY || search.trim() !== "";
@@ -86,6 +91,8 @@ function Board({ settings, isAsking, onAsking }: BoardProps) {
     <PageLayout
       actions={
         <>
+          <ControlPanel board={board} onRetry={reloadBoard} />
+          <LedgerPanel book={book} onRetry={reloadBook} />
           <FeesPanel fees={active} onRetry={reloadFees} />
           <AccountPanel settings={settings} />
         </>
@@ -124,6 +131,7 @@ function Board({ settings, isAsking, onAsking }: BoardProps) {
             setDone(text);
             list.reload();
             reloadSummary();
+            reloadBoard();
           }}
         />
       </ReviewDialog>

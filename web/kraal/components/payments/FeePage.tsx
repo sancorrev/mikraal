@@ -6,7 +6,7 @@ import { fullDate } from "@/lib/dates";
 import { euros } from "@/lib/money";
 import { fees } from "@/lib/payments";
 import { feeState, percentOf, whomOf } from "@/lib/payments/describe";
-import { FEES, PAYMENTS } from "@/lib/payments/routes";
+import { controlHref, FEES, PAYMENTS } from "@/lib/payments/routes";
 import type { Fee } from "@/lib/payments/types";
 import { useResource } from "@/lib/use-resource";
 import { BrandPanel } from "../BrandPanel";
@@ -25,6 +25,7 @@ import { ResourceView } from "../states/ResourceView";
 import { StatusChip } from "../StatusChip";
 import { useTexts, useTextsLocale } from "../Texts";
 import { Button } from "../ui/button";
+import { PanelLinks } from "./PanelLinks";
 
 /** They are few, and the server gives them all together. */
 async function oneOf(id: string, signal: AbortSignal): Promise<Fee> {
@@ -79,6 +80,7 @@ function Loaded({ fee, onChanged }: { fee: Fee; onChanged: () => void }) {
             <span className="text-ink-soft tabular-nums">{t("fees.collected.outOf", { asked: euros(fee.askedCents, locale) })}</span>
           </p>
           <Meter value={fee.paidCents} max={fee.askedCents} tone="settled" />
+          <PanelLinks links={[{ label: t("control.title"), href: controlHref(fee.id) }]} />
         </Section>
         <HowAsked fee={fee} />
       </PageLayout>

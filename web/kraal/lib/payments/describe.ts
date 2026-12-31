@@ -59,7 +59,10 @@ export interface Happened {
 
 /** What has happened to a payment, the last thing first. Without names: neither the family's nor the kraal's. */
 export function historyOf(t: Translate, { steps, payment: { refund } }: PaymentDetail): Happened[] {
-  const happened = steps.map(({ to, reason, at }) => ({ what: reason ? t(`payment.reason.${reason}`) : t(STEPS[to]), at }));
+  const happened = steps.map(({ from, to, reason, at }) => ({
+    what: reason ? t(`payment.reason.${reason}`) : t(from === "paid" ? "payment.step.reopened" : STEPS[to]),
+    at,
+  }));
   if (refund) {
     happened.push({ what: t(`payment.reason.${refund.reason}`), at: refund.since });
     if (refund.outcome && refund.settledAt) happened.push({ what: t(`payment.refund.${refund.outcome}`), at: refund.settledAt });

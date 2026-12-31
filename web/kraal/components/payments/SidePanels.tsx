@@ -1,7 +1,8 @@
 import type { Translate } from "@/lib/i18n";
+import { euros, signedEuros } from "@/lib/money";
 import { collected, percentOf, readableIban } from "@/lib/payments/describe";
-import { ACCOUNT, FEES, NEW_FEE } from "@/lib/payments/routes";
-import type { Fee, SiblingDiscount, TreasurySettings } from "@/lib/payments/types";
+import { ACCOUNT, CONTROL, FEES, LEDGER, NEW_FEE } from "@/lib/payments/routes";
+import type { Fee, Ledger, PaymentBoard, SiblingDiscount, TreasurySettings } from "@/lib/payments/types";
 import type { Resource } from "@/lib/resource";
 import { Facts } from "../Facts";
 import { Meter } from "../Meter";
@@ -11,6 +12,47 @@ import { useTexts, useTextsLocale } from "../Texts";
 import { PanelLinks } from "./PanelLinks";
 
 /** What is set up once goes apart, so that every day starts with what waits. */
+
+/** How much of all that has been asked for is in, and the way to who has paid it. */
+export function ControlPanel({ board, onRetry }: { board: Resource<PaymentBoard>; onRetry: () => void }) {
+  const t = useTexts();
+  const locale = useTextsLocale();
+  return (
+    <Section level={2} title={t("control.title")} note={board.status === "ready" && board.data.people > 0 ? t("fees.percent", { percent: percentOf(board.data) }) : undefined}>
+      <ResourceView resource={board} onRetry={onRetry}>
+        {(data) => (
+          <div className="flex flex-col gap-1">
+            <span className="tabular-nums">{t("fees.collected.line", { amounts: collected(t, data, locale) })}</span>
+            <Meter value={data.paidCents} max={data.askedCents} tone="settled" />
+          </div>
+        )}
+      </ResourceView>
+      <PanelLinks links={[{ label: t("control.panel.open"), href: CONTROL }]} />
+    </Section>
+  );
+}
+
+export function LedgerPanel({ book, onRetry }: { book: Resource<Ledger>; onRetry: () => void }) {
+  const t = useTexts();
+  const locale = useTextsLocale();
+  return (
+    <Section level={2} title={t("ledger.title")}>
+      <ResourceView resource={book} onRetry={onRetry}>
+        {({ familiesCents, otherIncomeCents, expenseCents, refundedCents, resultCents }) => (
+          <Facts
+            size="lines"
+            facts={[
+              { label: t("ledger.in"), value: <span className="tabular-nums">{euros(familiesCents + otherIncomeCents, locale)}</span> },
+              { label: t("ledger.expense"), value: <span className="tabular-nums">{euros(expenseCents + refundedCents, locale)}</span> },
+              { label: t("ledger.result"), value: <span className="text-strong tabular-nums">{signedEuros(resultCents, locale)}</span> },
+            ]}
+          />
+        )}
+      </ResourceView>
+      <PanelLinks links={[{ label: t("ledger.panel.open"), href: LEDGER }]} />
+    </Section>
+  );
+}
 
 export function FeesPanel({ fees, onRetry }: { fees: Resource<Fee[]>; onRetry: () => void }) {
   const t = useTexts();

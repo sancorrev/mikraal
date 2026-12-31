@@ -25,15 +25,22 @@ export function MoneyStrip({ summary, onRefunds }: { summary: PaymentsSummary; o
     asks: count > 0,
   });
   return (
+    <Strip>
+      <Figure label={t("payments.summary.proofs")} href={PROOFS} {...waits(inReview, "payments.summary.toReview")} />
+      <Figure label={t("payments.summary.plans")} href={PLANS} {...waits(plansToConfirm, "payments.summary.toConfirm")} />
+      <Figure label={t("payments.summary.refunds")} onSelect={refundsDue > 0 ? onRefunds : undefined} {...waits(refundsDue, "payments.summary.toSettle")} />
+      <Figure label={t("payments.summary.toPay")} value={euros(toPayCents, locale)} note={countOf(t, toPay)} />
+      <Figure label={t("payments.summary.overdue")} value={euros(overdueCents, locale)} note={countOf(t, overdue)} />
+    </Strip>
+  );
+}
+
+/** Some figures side by side, in one surface. */
+export function Strip({ children }: { children: React.ReactNode }) {
+  return (
     <Card className="overflow-hidden p-0">
       {/* Each figure draws the line before it, and the first of each row falls out. */}
-      <ul className="-ml-px grid grid-cols-[repeat(auto-fit,minmax(min(9.5rem,100%),1fr))]">
-        <Figure label={t("payments.summary.proofs")} href={PROOFS} {...waits(inReview, "payments.summary.toReview")} />
-        <Figure label={t("payments.summary.plans")} href={PLANS} {...waits(plansToConfirm, "payments.summary.toConfirm")} />
-        <Figure label={t("payments.summary.refunds")} onSelect={refundsDue > 0 ? onRefunds : undefined} {...waits(refundsDue, "payments.summary.toSettle")} />
-        <Figure label={t("payments.summary.toPay")} value={euros(toPayCents, locale)} note={countOf(t, toPay)} />
-        <Figure label={t("payments.summary.overdue")} value={euros(overdueCents, locale)} note={countOf(t, overdue)} />
-      </ul>
+      <ul className="-ml-px grid grid-cols-[repeat(auto-fit,minmax(min(9.5rem,100%),1fr))]">{children}</ul>
     </Card>
   );
 }
@@ -48,7 +55,7 @@ interface FigureProps {
   onSelect?: () => void;
 }
 
-function Figure({ label, value, note, asks, href, onSelect }: FigureProps) {
+export function Figure({ label, value, note, asks, href, onSelect }: FigureProps) {
   return (
     <li className="relative -mt-px flex flex-col border-t border-l border-line px-4 py-3">
       <span className="flex items-center justify-between gap-2 text-label text-ink-soft">
