@@ -2484,6 +2484,9 @@ paths:
         `reference` is what has to be written in the transfer, exactly: it never changes. `account` comes only while there is
         something to pay, and is null if the group has not said where yet: then nothing can be sent. `account.changed` says that it
         is not the one this family knew: the app highlights it until `acknowledge`. A cancelled payment is `not-found`.
+
+        `remaining` comes if there is more than one part left to pay of the same thing: paying all of them is one transfer of its
+        `amountCents` with its `reference`, whose proof is started in its `paymentId`.
       parameters:
         - $ref: "#/components/parameters/AppVersion"
         - name: id
@@ -2523,6 +2526,9 @@ paths:
         A photo or a PDF, of at most 10 MB, that the device uploads to `uploadUrl`. Idempotent by `id`. Nothing is sent to the
         treasury until `send`; what is not sent is deleted a day later. 409 `payment-not-open` if the payment waits for nothing from
         the family and `group-account-missing` if the group has no account.
+
+        To pay all that is left at once, `alsoPays` names the other payments of `remaining`, in the payment `remaining` says. If they
+        are no longer those (the other guardian paid one, or the group changed them), 409 `payments-left-changed`.
       parameters:
         - $ref: "#/components/parameters/AppVersion"
         - name: id
@@ -2613,8 +2619,9 @@ paths:
         - treasury
       summary: Send the proof to the treasury
       description: |
-        What was uploaded is checked and the payment stays in review. Idempotent. A file that is not what it says to be is deleted and
-        answers `file-type-not-allowed`: another one is uploaded, with a new id.
+        What was uploaded is checked and the payment stays in review, with the others the proof pays. Idempotent. A file that is not
+        what it says to be is deleted and answers `file-type-not-allowed`: another one is uploaded, with a new id. If one of those it
+        pays was sent, paid or changed meanwhile, 409 `payment-not-open` or `payments-left-changed`, and nothing is sent.
       parameters:
         - $ref: "#/components/parameters/AppVersion"
         - name: id
@@ -4419,6 +4426,19 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/FamilyActivityMember"
+    FamilyActivityInstalment:
+      x-public: family
+      type: object
+      required:
+        - dueDate
+        - amountCents
+      properties:
+        dueDate:
+          type: string
+          format: date
+        amountCents:
+          type: integer
+          description: In cents of euro
     FamilyActivityMember:
       x-public: family
       type: object
@@ -5143,6 +5163,29 @@ components:
           type: integer
         hasMore:
           type: boolean
+    FamilyPaidTogether:
+      x-public: family
+      type: object
+      description: "Only if it was sent, or paid, in one transfer with other parts: the same in all of them"
+      required:
+        - paymentId
+        - reference
+        - amountCents
+        - payments
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+          description: The one that carries the reference and the receipt
+        reference:
+          type: string
+        amountCents:
+          type: integer
+          description: Of the whole transfer, in cents of euro
+        payments:
+          type: integer
+          minimum: 2
+          description: How many
     FamilyPayment:
       x-public: family
       type: object
@@ -5197,6 +5240,8 @@ components:
           type: string
           format: uuid
           description: The activity it is of, if it is of one
+        together:
+          $ref: "#/components/schemas/FamilyPaidTogether"
     FamilyPaymentDetail:
       x-public: family
       type: object
@@ -5229,6 +5274,27 @@ components:
           $ref: "#/components/schemas/FamilyReceipt"
         canSend:
           type: boolean
+        remaining:
+          $ref: "#/components/schemas/FamilyPaymentsLeft"
+    FamilyPaymentLeft:
+      x-public: family
+      type: object
+      required:
+        - id
+        - amountCents
+        - dueDate
+      properties:
+        id:
+          type: string
+          format: uuid
+        instalment:
+          $ref: "#/components/schemas/FamilyInstalment"
+        amountCents:
+          type: integer
+          description: In cents of euro
+        dueDate:
+          type: string
+          format: date
     FamilyPaymentRound:
       x-public: family
       type: object
@@ -5246,6 +5312,31 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/FamilyPayment"
+    FamilyPaymentsLeft:
+      x-public: family
+      type: object
+      required:
+        - paymentId
+        - reference
+        - amountCents
+        - payments
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+          description: The first of them, where the proof is started
+        reference:
+          type: string
+          description: What to write in the transfer, exactly
+        amountCents:
+          type: integer
+          description: Of all of them, in cents of euro
+        payments:
+          type: array
+          minItems: 2
+          items:
+            $ref: "#/components/schemas/FamilyPaymentLeft"
+          description: Soonest first
     FamilyPaymentsOverview:
       x-public: family
       type: object
@@ -5432,6 +5523,11 @@ components:
           type: integer
           minimum: 0
           description: 0 if it is free
+        instalments:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyActivityInstalment"
+          description: "If it can be paid in parts: what someone who signs up today would pay, and when. A part whose day passed is added to the next one, so there can be only one. It always adds up to the price, and all of it can be paid at once. Without it, it is paid at once. Package 15"
         places:
           type: integer
           description: Without it there is no limit
@@ -6633,6 +6729,13 @@ components:
         name:
           type: string
           maxLength: 200
+        alsoPays:
+          type: array
+          maxItems: 11
+          items:
+            type: string
+            format: uuid
+          description: "To pay all that is left at once: the other payments. Without it, only this one"
     NewRightsRequest:
       x-public: family
       type: object
@@ -7968,6 +8071,9 @@ x-error-codes:
   payment-not-open:
     status: 409
     description: The payment is not in a state that allows it (detail `paymentStatus`, the current one). It is read again.
+  payments-left-changed:
+    status: 409
+    description: What is left to pay is no longer what the proof says it pays, because another guardian paid a part or the group changed them. It is read again.
   group-account-missing:
     status: 409
     description: The group has not said which account to transfer to, so nothing can be paid or asked for yet. The treasury sets it in the settings.

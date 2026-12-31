@@ -1,0 +1,39 @@
+meta {
+  name: Both parts are to refund
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{url}}/v1/kraal/payments?status=refund-due
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  const axios = require("axios");
+  for (let i = 0; i < 40; i++) {
+    const r = await axios.get(`${bru.getEnvVar("url")}/v1/kraal/payments?status=refund-due`, { headers: { Authorization: `Bearer ${bru.getVar("token_treasurer")}`, "Mikraal-App": "1.0.0" } }).catch(() => null);
+    if (r && ["j17_payment", "j17_other"].every((k) => r.data.payments.some((p) => p.id === bru.getVar(k)))) break;
+    await bru.sleep(500);
+  }
+}
+
+tests {
+  test("because it was cancelled", function () {
+    const p = res.body.payments.find((x) => x.id === bru.getVar("j17_payment"));
+    expect(p.refund.reason).to.eql("activity-cancelled");
+  });
+}
+
+docs {
+  It arrives with an event. Package 15.
+}

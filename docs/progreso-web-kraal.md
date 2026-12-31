@@ -247,7 +247,7 @@ Con el diseño aprobado por el usuario, en [diseno/kraal/propuestas](diseno/kraa
 
 **Resultados (31 dic 2026, Chromium):** 327 pruebas de funciones sueltas, 8 nuevas. Las 678 de Playwright con datos de mentira, enteras: fallaron 27, todas por
 lo nuevo (tres solicitudes más que contar, una fila más en el inicio, «Dar de baja» en la ficha y el número de los filtros); corregidas o con la
-captura renovada tras mirarla, y repetidas. 3 nuevas contra el backend real. Bruno: los recorridos, enteros.
+captura renovada tras mirarla, y repetidas. 3 nuevas contra el backend real; la batería real entera, 47 de 47. Bruno: los recorridos, enteros.
 
 ## Decisiones tomadas por mi cuenta (revisables)
 

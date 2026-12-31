@@ -15,7 +15,10 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Package 13. The files of the proofs: the same checks as any other ({@link UploadedFiles}), encrypted with a key of the group.
@@ -56,14 +59,18 @@ class ProofFiles implements PaymentFiles {
     }
 
     /** Inside the transaction, with everything else checked. Idempotent by its id. */
-    Payments.Upload start(UUID payment, UUID account, UUID person, UUID id, String mime, long size, String name) {
+    Payments.Upload start(UUID payment, Set<UUID> alsoPays, UUID account, UUID person, UUID id, String mime, long size, String name) {
         int created = db.jdbc().sql("""
                 insert into proof (id, tenant_id, payment_id, account_id, person_id, status, declared_mime, declared_size, name, created_at)
                 values (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?) on conflict (id) do nothing""")
                 .params(id, CurrentContext.tenantRequired(), payment, account, person, mime, size, UploadedFiles.cleanName(name), now()).update();
         if (created == 0) {
             data.proof(id).filter(f -> PENDING.equals(f.status()) && f.account().equals(account) && f.paymentId().equals(payment)
-                    && f.declaredMime().equals(mime)).orElseThrow(ProofFiles::notAvailable);
+                    && f.declaredMime().equals(mime) && data.paidWith(id).equals(Stream.concat(Stream.of(payment), alsoPays.stream()).collect(Collectors.toSet())))
+                    .orElseThrow(ProofFiles::notAvailable);
+        } else {
+            alsoPays.forEach(p -> db.jdbc().sql("insert into proof_also_pays (tenant_id, proof_id, payment_id) values (?, ?, ?)")
+                    .params(CurrentContext.tenantRequired(), id, p).update());
         }
         return new Payments.Upload(id, store.uploadUrl(uploadKey(id), mime, UploadedFiles.UPLOAD_VALIDITY), Map.of("Content-Type", mime),
                 clock.instant().plus(UploadedFiles.UPLOAD_VALIDITY));

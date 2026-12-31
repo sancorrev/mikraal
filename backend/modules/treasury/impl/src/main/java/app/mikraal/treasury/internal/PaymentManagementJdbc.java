@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -70,7 +71,7 @@ class PaymentManagementJdbc implements PaymentManagement {
                   coalesce(sum(amount_cents) filter (where status in ('pending', 'rejected')), 0),
                   count(*) filter (where status in ('pending', 'rejected') and due_date < ?),
                   coalesce(sum(amount_cents) filter (where status in ('pending', 'rejected') and due_date < ?), 0),
-                  count(*) filter (where status = 'in-review'),
+                  (select count(*) from proof where status = 'sent'),
                   (select count(*) from refund where outcome is null), (select count(*) from payment_plan where status = 'proposed')
                 from payment""").params(today, today)
                 .query((rs, n) -> new Summary(rs.getInt(1), rs.getLong(2), rs.getInt(3), rs.getLong(4), rs.getInt(5), rs.getInt(6), rs.getInt(7)))
@@ -101,7 +102,7 @@ class PaymentManagementJdbc implements PaymentManagement {
 
     private static Payment view(PaymentData.Row r, Member m, Refund refund, LocalDate today) {
         return new Payment(r.id(), m, r.kind(), r.title(), r.instalment(), r.amountCents(), r.dueDate(), r.status(), r.overdue(today),
-                r.reference(), r.sentAt(), r.paidAt(), refund);
+                r.reference(), r.sentAt(), r.paidAt(), refund, r.together());
     }
 
     /** Also of whoever left: what they paid stays. Without a name if the group no longer keeps it. */
@@ -193,7 +194,7 @@ class PaymentManagementJdbc implements PaymentManagement {
         UUID round = groups.openRound().orElseThrow(PaymentManagementJdbc::noOpenRound).id();
         db.tx().inGroup(() -> {
             settings.required();
-            if (book.request(new PaymentBook.New(id, memberId, round, Payments.INDIVIDUAL, null, null, null, null, name, amountCents, 0, amountCents,
+            if (book.request(new PaymentBook.New(id, memberId, round, Payments.INDIVIDUAL, null, null, null, null, null, name, amountCents, 0, amountCents,
                     null, due), PaymentBook.Actor.kraal(account))) {
                 book.announce(memberId, List.of(id));
             } else if (!known(id, memberId, name, amountCents, dueDate)) {
@@ -218,7 +219,7 @@ class PaymentManagementJdbc implements PaymentManagement {
     }
 
     private PaymentData.ProofRow proofOf(UUID payment, UUID proof) {
-        return data.proof(proof).filter(p -> p.paymentId().equals(payment) && p.sentAt() != null).orElseThrow(TreasuryAccess::notFound);
+        return data.proof(proof).filter(p -> p.sentAt() != null && data.paidWith(proof).contains(payment)).orElseThrow(TreasuryAccess::notFound);
     }
 
     /** One that already had its answer does not get another, even if a later one is now in review. */
@@ -240,20 +241,32 @@ class PaymentManagementJdbc implements PaymentManagement {
         String group = access.groupName();
         Member m = members(Set.of(before.memberId())).get(before.memberId());
         db.tx().inGroup(() -> {
-            PaymentData.Row r = data.lock(id).orElseThrow(TreasuryAccess::notFound);
+            List<PaymentData.Row> transfer = transfer(id, proofId);
             PaymentData.ProofRow p = proofOf(id, proofId);
             if (ProofFiles.ACCEPTED.equals(p.status())) {
                 return null;
             }
-            requireWaiting(p, r);
-            PaymentStateMachine.check(r.status(), Payments.PAID);
+            requireWaiting(p, transfer.getFirst());
             reviewed(p, ProofFiles.ACCEPTED, account, null);
-            book.paid(r, PaymentBook.Actor.kraal(account), new Receipts.Content(group, (m.name() + " " + m.surnames()).strip(), r.title(),
-                    r.instalment() == null ? null : r.instalment().position() + "/" + r.instalment().of(), r.baseCents(), r.discountCents(),
-                    r.amountCents(), r.reference(), today));
+            book.paid(transfer, PaymentBook.Actor.kraal(account), content(transfer, group, (m.name() + " " + m.surnames()).strip(), today));
             return null;
         });
         return read(id);
+    }
+
+    /** All that the proof pays, locked. */
+    private List<PaymentData.Row> transfer(UUID payment, UUID proof) {
+        proofOf(payment, proof);
+        return data.lock(data.paidWith(proof));
+    }
+
+    private static Receipts.Content content(List<PaymentData.Row> transfer, String group, String member, LocalDate paidOn) {
+        PaymentData.Row first = PaymentBook.lead(transfer);
+        String parts = first.instalment() == null ? null : transfer.stream().sorted(Comparator.comparingInt(PaymentData.Row::position))
+                .map(p -> String.valueOf(p.position())).collect(Collectors.joining(", ")) + "/" + first.instalment().of();
+        return new Receipts.Content(group, member, first.title(), parts, transfer.stream().mapToInt(PaymentData.Row::baseCents).sum(),
+                transfer.stream().mapToInt(PaymentData.Row::discountCents).sum(), transfer.stream().mapToInt(PaymentData.Row::amountCents).sum(),
+                first.reference(), paidOn);
     }
 
     @Override
@@ -264,15 +277,14 @@ class PaymentManagementJdbc implements PaymentManagement {
             throw TreasuryAccess.invalid(proofId == null ? "proofId" : "familyMessage");
         }
         db.tx().inGroup(() -> {
-            PaymentData.Row r = data.lock(id).orElseThrow(TreasuryAccess::notFound);
+            List<PaymentData.Row> transfer = transfer(id, proofId);
             PaymentData.ProofRow p = proofOf(id, proofId);
             if (ProofFiles.REJECTED.equals(p.status())) {
                 return null;
             }
-            requireWaiting(p, r);
-            PaymentStateMachine.check(r.status(), Payments.REJECTED);
+            requireWaiting(p, transfer.getFirst());
             reviewed(p, ProofFiles.REJECTED, account, message);
-            book.rejected(r, PaymentBook.Actor.kraal(account));
+            book.rejected(transfer, PaymentBook.Actor.kraal(account));
             return null;
         });
         return read(id);

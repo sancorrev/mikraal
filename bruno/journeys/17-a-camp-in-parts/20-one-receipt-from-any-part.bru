@@ -1,0 +1,33 @@
+meta {
+  name: One receipt, from any part
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{url}}/v1/family/payments/{{j17_other}}/receipt
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("a PDF", function () {
+    expect(res.getHeader("content-type")).to.contain("application/pdf");
+  });
+}
+
+docs {
+  Package 15.
+}

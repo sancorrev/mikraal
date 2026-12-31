@@ -1,0 +1,34 @@
+meta {
+  name: She can pay all that is left
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{url}}/v1/family/payments/{{j17_other}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.remaining.amountCents: eq 29000
+}
+
+tests {
+  test("with the reference of the next part", function () {
+    expect(res.body.remaining.paymentId).to.eql(bru.getVar("j17_payment"));
+  });
+}
+
+docs {
+  The same from any of its parts. Package 15.
+}

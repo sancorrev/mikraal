@@ -1,0 +1,23 @@
+meta {
+  name: Ana uploads the proof
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{proof_url}}
+  body: file
+  auth: none
+}
+
+body:file {
+  file: @file(../samples/identity-document.pdf) @contentType(application/pdf)
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Straight to the storage, outside the API. Any made-up PDF. Package 15.
+}

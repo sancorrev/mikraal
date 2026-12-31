@@ -1,0 +1,24 @@
+meta {
+  name: Marta cancels the camp
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{url}}/v1/kraal/activities/{{j17}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq cancelled
+}
+
+docs {
+  Package 15.
+}

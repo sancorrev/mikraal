@@ -1,0 +1,42 @@
+meta {
+  name: Mario's signup is complete
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{url}}/v1/family/activities/{{j17}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  const axios = require("axios");
+  for (let i = 0; i < 40; i++) {
+    const r = await axios.get(`${bru.getEnvVar("url")}/v1/family/activities/${bru.getVar("j17")}`, { headers: { Authorization: `Bearer ${bru.getVar("token_ana")}`, "Mikraal-App": "1.0.0" } }).catch(() => null);
+    if (r && (r.data.members.find((m) => m.id === bru.getVar("id_mario")).signup.complete)) break;
+    await bru.sleep(500);
+  }
+}
+
+tests {
+  test("signed and paid", function () {
+    expect(res.body.members.find((m) => m.id === bru.getVar("id_mario")).signup.complete).to.eql(true);
+  });
+}
+
+docs {
+  It arrives with an event. Package 15.
+}

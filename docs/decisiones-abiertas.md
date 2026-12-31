@@ -450,6 +450,13 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | S459 | Entrar otra vez para eliminar la cuenta | `POST /v1/session/sign-in` acepta `sign-in-again`, que siempre pide la contraseña. Con `sign-in`, quien había entrado hacía menos de 30 minutos no la tenía que escribir, y al pasar 10 el servidor la seguía pidiendo sin salida. Quien decide sigue siendo el servidor al eliminar: hace falta haber entrado hace menos de 10 minutos | 14 |
 | S460 | De la petición a la ficha | En las peticiones de baja y borrado, el contrato del kraal dice el identificador de cada persona. El servidor ya lo mandaba y el contrato no: la web lo necesita para ir a «Tramitar la baja» | 14 |
 | S461 | Tramitar una baja | Si la familia la ha pedido, dar de baja desde la ficha responde a su petición: no hay dos caminos. El último día empieza en hoy y se puede cambiar | 14 |
+| S462 | Pagar entero o a plazos | El grupo da de alta un solo cobro con sus plazos. La familia paga el siguiente plazo o todo lo que queda, y nada intermedio: con un solo justificante, una sola respuesta de la tesorería y un solo recibo por el total. Se paga con la referencia del siguiente plazo | 15 |
+| S463 | Justificante de todo que no vale | Cada plazo vuelve a como estaba, con su fecha. Solo el siguiente queda como rechazado, y la familia puede volver a elegir entre un plazo o todo | 15 |
+| S464 | Lo que queda ha cambiado | Si entre elegir «todo» y enviar el justificante cambia algo (el otro tutor pagó un plazo, el grupo anuló otro), no se envía y la app enseña lo que queda de verdad (`payments-left-changed`) | 15 |
+| S465 | Plazos de una actividad | De 2 a 12, con su fecha y su importe, y suman el precio. El último, como mucho un año después de que termine. Sin plazos, se paga de una vez, como hasta ahora | 15 |
+| S466 | Inscribirse con un plazo ya vencido | Se debe lo mismo que el resto: lo de los plazos pasados se suma al siguiente. Si han pasado todos, se pide entero | 15 |
+| S467 | Cambiar los plazos o el precio con gente inscrita | Solo cambia lo que nadie ha pagado ni enviado. La diferencia va a los últimos plazos, para no pedir más y antes de lo que se dijo. A quien ya lo tiene todo resuelto no se le vuelve a pedir nada | 15 |
+| S468 | Inscripción completa | Cuando no queda ningún plazo por pagar: pagados, o que la tesorería decidió no pedir | 15 |
 
 ## Diferencias entre documentos ya resueltas
 

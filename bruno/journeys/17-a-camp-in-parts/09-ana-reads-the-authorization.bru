@@ -1,0 +1,32 @@
+meta {
+  name: Ana reads the authorization
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{url}}/v1/family/activities/{{j17}}/authorization?memberId={{id_mario}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  for (const k of ["language", "wording", "sha256"]) bru.setVar("j17_" + k, res.body[k]);
+  bru.setVar("j17_version", res.body.versionId);
+}
+
+docs {
+  Package 15.
+}

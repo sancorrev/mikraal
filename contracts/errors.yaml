@@ -497,6 +497,11 @@ codes:
     audience: common
     package: "13"
     description: The payment is not in a state that allows it (detail `paymentStatus`, the current one). It is read again.
+  payments-left-changed:
+    status: 409
+    audience: family
+    package: "15"
+    description: What is left to pay is no longer what the proof says it pays, because another guardian paid a part or the group changed them. It is read again.
   group-account-missing:
     status: 409
     audience: common

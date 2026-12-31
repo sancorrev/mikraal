@@ -12,7 +12,7 @@ class PaymentStateMachineTest {
     @Test
     void only_these_transitions_exist() {
         Set<String> yes = Set.of("null>pending", "pending>in-review", "pending>cancelled", "in-review>paid", "in-review>rejected",
-                "rejected>in-review", "rejected>cancelled");
+                "in-review>pending",                "rejected>in-review", "rejected>cancelled");
         Set<String> all = PaymentStateMachine.TRANSITIONS.keySet();
         for (String to : all) {
             assertThat(PaymentStateMachine.allowed(null, to)).as("null>" + to).isEqualTo(yes.contains("null>" + to));

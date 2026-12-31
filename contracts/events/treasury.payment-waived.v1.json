@@ -21,6 +21,10 @@
     "signupId": {
       "type": "string",
       "format": "uuid"
+    },
+    "signupSettled": {
+      "type": "boolean",
+      "description": "With `signupId`: whether nothing else is left to pay of that signup. Without it, true (package 15)"
     }
   }
 }

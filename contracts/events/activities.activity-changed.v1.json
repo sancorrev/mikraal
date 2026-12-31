@@ -29,7 +29,7 @@
           "other"
         ]
       },
-      "description": "`authorization`: what was authorized changed, so whoever had signed has to sign again"
+      "description": "`price`: how much it costs, or in which parts and when it is paid. `authorization`: what was authorized changed, so whoever had signed has to sign again"
     },
     "priceCents": {
       "type": "integer",

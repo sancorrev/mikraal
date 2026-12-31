@@ -8,7 +8,7 @@ import java.time.Clock;
 import java.util.Set;
 import java.util.UUID;
 
-/** Package 13. A signup whose price is paid, or that the treasury decided not to ask for, no longer lacks it. */
+/** Package 13. A signup whose price is paid whole, or that the treasury decided not to ask for, no longer lacks it. */
 class SettledSignups implements EventConsumer {
 
     private final ModuleDb db;
@@ -36,7 +36,7 @@ class SettledSignups implements EventConsumer {
 
     @Override
     public void process(EventReceived event) {
-        if (event.data().hasNonNull("signupId")) {
+        if (event.data().hasNonNull("signupId") && event.data().path("signupSettled").asBoolean(true)) {
             db.jdbc().sql("update activity_signup set payment_settled_at = ? where id = ? and payment_settled_at is null")
                     .params(Timestamp.from(clock.instant()), UUID.fromString(event.data().path("signupId").asString())).update();
         }

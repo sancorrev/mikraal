@@ -24,7 +24,8 @@ class ActivityChargesJdbc implements ActivityCharges {
     public Optional<Charge> charge(UUID activityId) {
         return db.tx().inGroup(() -> activities.find(activityId, false)
                 .filter(a -> a.content().signUp() != null && Activities.PUBLISHED.equals(a.status()))
-                .map(a -> new Charge(a.id(), a.content().title(), a.content().signUp().priceCents(), a.content().signUp().until(),
+                .map(a -> new Charge(a.id(), a.content().title(), a.content().signUp().priceCents(), a.content().signUp().instalments(),
+                        a.content().signUp().until(),
                         a.content().dates().startDate(), signups.live(a.id()).stream()
                         .filter(s -> ActivitySignups.ACCEPTED.equals(s.status())).map(s -> new Signup(s.id(), s.memberId())).toList())));
     }

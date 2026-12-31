@@ -1589,6 +1589,13 @@ components:
       properties:
         timeZone: { type: string, description: "The group's, such as Atlantic/Canary" }
         activities: { type: array, items: { $ref: "#/components/schemas/FamilyCalendarActivity" } }
+    FamilyActivityInstalment:
+      x-public: family
+      type: object
+      required: [dueDate, amountCents]
+      properties:
+        dueDate: { type: string, format: date }
+        amountCents: { type: integer, description: "In cents of euro" }
     FamilySignUpConditions:
       x-public: family
       type: object
@@ -1598,6 +1605,13 @@ components:
         closedReason: { type: string, enum: [deadline-passed, started, cancelled] }
         until: { type: string, format: date, description: "The last day to sign up, included. Without it, until it starts" }
         priceCents: { type: integer, minimum: 0, description: "0 if it is free" }
+        instalments:
+          type: array
+          items: { $ref: "#/components/schemas/FamilyActivityInstalment" }
+          description: >-
+            If it can be paid in parts: what someone who signs up today would pay, and when. A part whose day passed is added to the
+            next one, so there can be only one. It always adds up to the price, and all of it can be paid at once. Without it, it is
+            paid at once. Package 15
         places: { type: integer, description: Without it there is no limit }
         freePlaces: { type: integer, minimum: 0, description: "With `places`. An offered place is not free" }
         full: { type: boolean, description: "There is no place, or someone is waiting for it: one can only join the waiting list" }
@@ -1712,12 +1726,26 @@ components:
       properties:
         url: { type: string, format: uri, description: "Whoever has it sees the calendar. Shown only once; never log it" }
         createdAt: { type: string, format: date-time }
+    ActivityInstalment:
+      x-public: kraal
+      type: object
+      required: [dueDate, amountCents]
+      properties:
+        dueDate: { type: string, format: date, description: "By the group's clock" }
+        amountCents: { type: integer, minimum: 1, maximum: 1000000, description: "In cents of euro" }
     ActivitySignUpConditions:
       x-public: kraal
       type: object
       properties:
         until: { type: string, format: date, description: "The last day to sign up, included, by the group's clock; no later than the first day. Without it, until it starts" }
         priceCents: { type: integer, minimum: 0, maximum: 1000000, default: 0 }
+        instalments:
+          type: array
+          maxItems: 12
+          items: { $ref: "#/components/schemas/ActivityInstalment" }
+          description: >-
+            To let it be paid in parts, from 2 to 12: each day after the previous one, and all of them add up to `priceCents`. Empty or
+            missing, it is paid at once. Changing them only changes what nobody has sent a proof of. Package 15
         places: { type: integer, minimum: 1, maximum: 1000, description: Without it there is no limit }
         waitlist: { $ref: "#/components/schemas/WaitlistOrder" }
         offerHours: { type: integer, minimum: 12, maximum: 168, default: 48, description: "How long a family has to accept a place offered from the waiting list. Never beyond the start" }

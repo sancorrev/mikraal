@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.springframework.http.CacheControl;
@@ -35,7 +36,16 @@ class PaymentsController {
     }
 
     record FamilyPayment(UUID id, PaymentMember member, String kind, String title, FamilyInstalment instalment, int amountCents, LocalDate dueDate,
-                         String status, boolean overdue, Instant sentAt, Instant paidAt, UUID activityId) {
+                         String status, boolean overdue, Instant sentAt, Instant paidAt, UUID activityId, FamilyPaidTogether together) {
+    }
+
+    record FamilyPaidTogether(UUID paymentId, String reference, int amountCents, int payments) {
+    }
+
+    record FamilyPaymentLeft(UUID id, FamilyInstalment instalment, int amountCents, LocalDate dueDate) {
+    }
+
+    record FamilyPaymentsLeft(UUID paymentId, String reference, int amountCents, List<FamilyPaymentLeft> payments) {
     }
 
     record FamilyPaymentRound(UUID id, String name, List<FamilyPayment> payments) {
@@ -54,14 +64,17 @@ class PaymentsController {
     }
 
     record FamilyPaymentDetail(FamilyPayment payment, String reference, int baseCents, int siblingDiscountCents, PaymentAccount account,
-                               List<FamilyProof> proofs, FamilyReceipt receipt, boolean canSend) {
+                               List<FamilyProof> proofs, FamilyReceipt receipt, boolean canSend, FamilyPaymentsLeft remaining) {
     }
 
-    record NewProofFile(UUID id, String mimeType, Long size, String name) {
+    record NewProofFile(UUID id, String mimeType, Long size, String name, List<UUID> alsoPays) {
     }
 
     record ProofUpload(UUID id, URI uploadUrl, String method, Map<String, String> headers, Instant expiresAt) {
     }
+
+    /** The others, of the twelve something can be paid in. */
+    private static final int MAX_PARTS = 11;
 
     private final FamilyPayments payments;
 
@@ -83,12 +96,14 @@ class PaymentsController {
 
     @PostMapping(path = "/v1/family/payments/{id}/proofs", consumes = "application/json", produces = "application/json")
     ProofUpload startProof(@PathVariable UUID id, @RequestBody NewProofFile b) {
-        List<String> missing = Stream.of(b.id() == null ? "id" : null, b.mimeType() == null ? "mimeType" : null, b.size() == null ? "size" : null)
+        List<String> missing = Stream.of(b.id() == null ? "id" : null, b.mimeType() == null ? "mimeType" : null, b.size() == null ? "size" : null,
+                        b.alsoPays() != null && (b.alsoPays().contains(null) || b.alsoPays().size() > MAX_PARTS) ? "alsoPays" : null)
                 .filter(Objects::nonNull).toList();
         if (!missing.isEmpty()) {
             throw new BusinessError("invalid-request", 400, Map.of("fields", missing));
         }
-        Payments.Upload u = payments.startProof(id, b.id(), b.mimeType(), b.size(), b.name());
+        Payments.Upload u = payments.startProof(id, b.id(), b.mimeType(), b.size(), b.name(),
+                b.alsoPays() == null ? Set.of() : Set.copyOf(b.alsoPays()));
         return new ProofUpload(u.id(), u.uploadUrl(), "PUT", u.headers(), u.expiresAt());
     }
 
@@ -122,7 +137,9 @@ class PaymentsController {
         return new FamilyPaymentDetail(view(d.payment()), d.reference(), d.baseCents(), d.siblingDiscountCents(),
                 a == null ? null : new PaymentAccount(a.id(), a.holder(), a.iban(), a.since(), a.changed()),
                 d.proofs().stream().map(p -> new FamilyProof(p.id(), p.status(), p.sentAt(), p.sentByMe(), p.familyMessage())).toList(),
-                d.receipt() == null ? null : new FamilyReceipt(d.receipt().number(), d.receipt().issuedAt()), d.canSend());
+                d.receipt() == null ? null : new FamilyReceipt(d.receipt().number(), d.receipt().issuedAt()), d.canSend(),
+                d.remaining() == null ? null : new FamilyPaymentsLeft(d.remaining().paymentId(), d.remaining().reference(), d.remaining().amountCents(),
+                        d.remaining().payments().stream().map(l -> new FamilyPaymentLeft(l.id(), instalment(l.instalment()), l.amountCents(), l.dueDate())).toList()));
     }
 
     private static List<FamilyPayment> views(List<FamilyPayments.Payment> l) {
@@ -131,7 +148,15 @@ class PaymentsController {
 
     private static FamilyPayment view(FamilyPayments.Payment p) {
         return new FamilyPayment(p.id(), new PaymentMember(p.member().id(), p.member().name(), p.member().isMe()), p.kind(), p.title(),
-                p.instalment() == null ? null : new FamilyInstalment(p.instalment().position(), p.instalment().of()), p.amountCents(), p.dueDate(),
-                p.status(), p.overdue(), p.sentAt(), p.paidAt(), p.activityId());
+                instalment(p.instalment()), p.amountCents(), p.dueDate(),
+                p.status(), p.overdue(), p.sentAt(), p.paidAt(), p.activityId(), together(p.together()));
+    }
+
+    private static FamilyInstalment instalment(Payments.Instalment i) {
+        return i == null ? null : new FamilyInstalment(i.position(), i.of());
+    }
+
+    private static FamilyPaidTogether together(Payments.Together t) {
+        return t == null ? null : new FamilyPaidTogether(t.paymentId(), t.reference(), t.amountCents(), t.payments());
     }
 }

@@ -41,7 +41,11 @@ class ActivitiesController {
     record FamilyCalendar(String timeZone, List<FamilyCalendarActivity> activities) {
     }
 
-    record FamilySignUpConditions(boolean open, String closedReason, LocalDate until, int priceCents, Integer places, Integer freePlaces,
+    record FamilyActivityInstalment(LocalDate dueDate, int amountCents) {
+    }
+
+    record FamilySignUpConditions(boolean open, String closedReason, LocalDate until, int priceCents,
+                                  List<FamilyActivityInstalment> instalments, Integer places, Integer freePlaces,
                                   boolean full, String waitlist) {
     }
 
@@ -88,6 +92,7 @@ class ActivitiesController {
                 sections(a), ActivityDates.of(a.dates()), s.timeZone().getId(), a.place(),
                 s.organizer() == null ? null : new NoticesController.NoticeSender(s.organizer().name(), s.organizer().surnames()),
                 u == null ? null : new FamilySignUpConditions(u.closedReason() == null, u.closedReason(), u.until(), u.priceCents(),
+                        u.instalments().isEmpty() ? null : u.instalments().stream().map(i -> new FamilyActivityInstalment(i.dueDate(), i.amountCents())).toList(),
                         u.places(), u.freePlaces(), u.full(), u.waitlist()),
                 s.members().stream().map(ActivitiesController::member).toList());
     }

@@ -1,0 +1,29 @@
+meta {
+  name: Elena writes the second down
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/{{j17_other}}/refund
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "outcome": "refunded" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.payment.refund.outcome: eq refunded
+  res.body.payment.status: eq paid
+}
+
+docs {
+  mikraal moves no money: it keeps what the treasury says. Package 15.
+}

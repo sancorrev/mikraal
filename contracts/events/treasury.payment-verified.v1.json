@@ -30,6 +30,19 @@
       "type": "string",
       "format": "uuid",
       "description": "The signup it was for, if it was of an activity"
+    },
+    "alsoPaid": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "description": "The other payments the same transfer paid (package 15)"
+    },
+    "signupSettled": {
+      "type": "boolean",
+      "description": "With `signupId`: whether nothing else is left to pay of that signup. Without it, true (package 15)"
     }
   }
 }

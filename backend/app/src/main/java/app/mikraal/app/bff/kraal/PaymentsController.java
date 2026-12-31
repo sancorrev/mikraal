@@ -41,7 +41,11 @@ class PaymentsController {
     }
 
     record KraalPayment(UUID id, PayingMember member, String kind, String title, KraalInstalment instalment, int amountCents, LocalDate dueDate,
-                        String status, boolean overdue, String reference, Instant sentAt, Instant paidAt, PaymentRefund refund) {
+                        String status, boolean overdue, String reference, Instant sentAt, Instant paidAt, PaymentRefund refund,
+                        KraalPaidTogether together) {
+    }
+
+    record KraalPaidTogether(UUID paymentId, String reference, int amountCents, int payments) {
     }
 
     record KraalPayments(List<KraalPayment> payments, boolean hasMore) {
@@ -161,8 +165,10 @@ class PaymentsController {
 
     private static KraalPayment view(PaymentManagement.Payment p) {
         PaymentManagement.Refund r = p.refund();
+        Payments.Together t = p.together();
         return new KraalPayment(p.id(), member(p.member()), p.kind(), p.title(), instalment(p.instalment()), p.amountCents(), p.dueDate(), p.status(),
-                p.overdue(), p.reference(), p.sentAt(), p.paidAt(), r == null ? null : new PaymentRefund(r.reason(), r.since(), r.outcome(), r.settledAt()));
+                p.overdue(), p.reference(), p.sentAt(), p.paidAt(), r == null ? null : new PaymentRefund(r.reason(), r.since(), r.outcome(), r.settledAt()),
+                t == null ? null : new KraalPaidTogether(t.paymentId(), t.reference(), t.amountCents(), t.payments()));
     }
 
     private static KraalPaymentDetail view(PaymentManagement.Detail d) {

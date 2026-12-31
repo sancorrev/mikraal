@@ -582,6 +582,13 @@
   account: kept
   why: "Accounting. The file can be opened in the app."
 
+- table: treasury.proof_also_pays
+  category: payments
+  export: payments
+  member: kept
+  account: none
+  why: "Accounting: which other parts were paid with a transfer."
+
 - table: treasury.receipt
   category: payments
   export: payments

@@ -141,6 +141,11 @@ class TreasurySeeder implements Seeder {
                         part ? position : null, title, money.baseCents(), money.discountCents(), money.amountCents(), due, reference, status,
                         paid ? money.amountCents() : null, paid ? now() : null, by, now(), now()).update();
         step(tenant, id, null, Payments.PENDING, "kraal", by);
+        if (p.has("paid_with")) {
+            db.jdbc().sql("insert into proof_also_pays (tenant_id, proof_id, payment_id) values (?, ?, ?)")
+                    .params(tenant, p.node("paid_with").id("id"), id).update();
+            step(tenant, id, Payments.PENDING, Payments.IN_REVIEW, "family", accounts.get(p.node("paid_with").text("sender")));
+        }
         if (!p.has("proof")) {
             return;
         }

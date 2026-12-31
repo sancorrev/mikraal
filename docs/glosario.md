@@ -398,6 +398,7 @@ aquí antes de usarlo.
 | inscripcion-no-admite-el-cambio | activity-signup-not-open |
 | proveedor-de-correo-sin-respuesta | email-provider-unavailable |
 | pago-no-admite-el-cambio | payment-not-open |
+| lo-que-queda-por-pagar-ha-cambiado | payments-left-changed |
 | falta-la-cuenta-del-grupo | group-account-missing |
 | hay-que-volver-a-entrar | sign-in-again-required |
 | nada-que-devolver | refund-not-due |

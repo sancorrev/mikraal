@@ -78,7 +78,7 @@ class FamilyPaymentsJdbc implements FamilyPayments {
     private static Payment view(PaymentData.Row r, TreasuryAccess.Payer me, LocalDate today) {
         NoticeAudiences.Mine m = me.members().get(r.memberId());
         return new Payment(r.id(), new Member(m.id(), m.name(), m.isMe()), r.kind(), r.title(), r.instalment(), r.amountCents(), r.dueDate(),
-                r.status(), r.overdue(today), r.sentAt(), r.paidAt(), r.activityId());
+                r.status(), r.overdue(today), r.sentAt(), r.paidAt(), r.activityId(), r.together());
     }
 
     /** One that was cancelled is no longer the family's concern. */
@@ -102,7 +102,13 @@ class FamilyPaymentsJdbc implements FamilyPayments {
         Account account = r.toPay() ? account(me) : null;
         return new Detail(view(r, me, today), r.reference(), r.baseCents(), r.discountCents(), account,
                 data.proofs(r.id()).stream().map(p -> new Proof(p.id(), p.status(), p.sentAt(), p.account().equals(me.account()), p.familyMessage()))
-                        .toList(), receipts.of(r.id()).orElse(null), account != null);
+                        .toList(), receipts.of(r.id()).orElse(null), account != null, account == null ? null : remaining(data.left(r)));
+    }
+
+    private static Remaining remaining(List<PaymentData.Row> left) {
+        return left.size() < 2 ? null : new Remaining(left.getFirst().id(), left.getFirst().reference(),
+                left.stream().mapToInt(PaymentData.Row::amountCents).sum(),
+                left.stream().map(p -> new Left(p.id(), p.instalment(), p.amountCents(), p.dueDate())).toList());
     }
 
     private Account account(TreasuryAccess.Payer me) {
@@ -120,15 +126,26 @@ class FamilyPaymentsJdbc implements FamilyPayments {
     }
 
     @Override
-    public Payments.Upload startProof(UUID paymentId, UUID proofId, String mimeType, long size, String name) {
+    public Payments.Upload startProof(UUID paymentId, UUID proofId, String mimeType, long size, String name, Set<UUID> alsoPays) {
         TreasuryAccess.Payer me = access.payer();
         String mime = UploadedFiles.declared(mimeType, size);
         UUID person = people.me().orElseThrow(Forbidden::new).personId();
         return db.tx().inGroup(() -> {
             PaymentData.Row r = mine(data.find(paymentId), me);
             open(r);
-            return files.start(r.id(), me.account(), person, proofId, mime, size, name);
+            if (!alsoPays.isEmpty()) {
+                requireAllThatIsLeft(r, alsoPays);
+            }
+            return files.start(r.id(), alsoPays, me.account(), person, proofId, mime, size, name);
         });
+    }
+
+    /** From the first of them, so that whoever pays it writes the same reference. */
+    private void requireAllThatIsLeft(PaymentData.Row first, Set<UUID> others) {
+        List<UUID> left = data.left(first).stream().map(PaymentData.Row::id).toList();
+        if (!left.getFirst().equals(first.id()) || !Set.copyOf(left.subList(1, left.size())).equals(others)) {
+            throw new BusinessError("payments-left-changed", 409);
+        }
     }
 
     private void open(PaymentData.Row r) {
@@ -143,15 +160,21 @@ class FamilyPaymentsJdbc implements FamilyPayments {
         TreasuryAccess.Payer me = access.payer();
         LocalDate today = access.today();
         Optional<BusinessError> refused = db.tx().inGroup(() -> {
-            PaymentData.Row r = mine(data.lock(paymentId), me);
-            PaymentData.ProofRow f = own(r, proofId, me);
+            mine(data.find(paymentId), me);
+            Set<UUID> paid = data.paidWith(proofId);
+            List<PaymentData.Row> transfer = data.lock(paid.isEmpty() ? Set.of(paymentId) : paid);
+            PaymentData.ProofRow f = own(paymentId, proofId, me);
             if (f.sentAt() != null) {
                 return Optional.empty();
             }
-            open(r);
+            PaymentData.Row first = transfer.stream().filter(p -> p.id().equals(f.paymentId())).findFirst().orElseThrow(TreasuryAccess::notFound);
+            open(first);
+            if (transfer.size() > 1) {
+                requireAllThatIsLeft(first, transfer.stream().map(PaymentData.Row::id).filter(p -> !p.equals(first.id())).collect(Collectors.toSet()));
+            }
             Optional<BusinessError> e = files.send(f);
             if (e.isEmpty()) {
-                book.sent(r, me.account());
+                book.sent(transfer, me.account());
             }
             return e;
         });
@@ -161,14 +184,14 @@ class FamilyPaymentsJdbc implements FamilyPayments {
         return db.tx().readOnly(() -> detail(mine(data.find(paymentId), me), me, today));
     }
 
-    private PaymentData.ProofRow own(PaymentData.Row r, UUID proof, TreasuryAccess.Payer me) {
-        return data.proof(proof).filter(f -> f.paymentId().equals(r.id()) && f.account().equals(me.account())).orElseThrow(TreasuryAccess::notFound);
+    private PaymentData.ProofRow own(UUID payment, UUID proof, TreasuryAccess.Payer me) {
+        return data.proof(proof).filter(f -> data.paidWith(proof).contains(payment) && f.account().equals(me.account())).orElseThrow(TreasuryAccess::notFound);
     }
 
     @Override
     public Payments.Link proofLink(UUID paymentId, UUID proofId) {
         TreasuryAccess.Payer me = access.payer();
-        PaymentData.ProofRow f = db.tx().readOnly(() -> own(mine(data.find(paymentId), me), proofId, me));
+        PaymentData.ProofRow f = db.tx().readOnly(() -> own(mine(data.find(paymentId), me).id(), proofId, me));
         if (f.sentAt() == null) {
             throw TreasuryAccess.notFound();
         }

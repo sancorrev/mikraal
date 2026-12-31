@@ -23,7 +23,10 @@ class ActivitiesController {
 
     private static final Set<String> STATUSES = Set.of(Activities.DRAFT, Activities.PUBLISHED, Activities.CANCELLED);
 
-    record ActivitySignUpConditions(LocalDate until, Integer priceCents, Integer places, String waitlist, Integer offerHours,
+    record ActivityInstalment(LocalDate dueDate, Integer amountCents) {
+    }
+
+    record ActivitySignUpConditions(LocalDate until, Integer priceCents, List<ActivityInstalment> instalments, Integer places, String waitlist, Integer offerHours,
                                     String authorizationDetails) {
     }
 
@@ -139,7 +142,14 @@ class ActivitiesController {
         ActivitySignUpConditions s = b.signUp();
         return new Activities.Content(b.type(), b.title(), b.description(), b.whatToBring(), b.allSections(), b.sectionIds(),
                 b.dates() == null ? null : b.dates().read(), b.place(), s == null ? null
-                        : new Activities.Conditions(s.until(), s.priceCents(), s.places(), s.waitlist(), s.offerHours(), s.authorizationDetails()));
+                        : new Activities.Conditions(s.until(), s.priceCents(), instalments(s.instalments()), s.places(), s.waitlist(), s.offerHours(), s.authorizationDetails()));
+    }
+
+    private static List<Activities.Instalment> instalments(List<ActivityInstalment> all) {
+        if (all != null && all.stream().anyMatch(i -> i == null || i.dueDate() == null || i.amountCents() == null)) {
+            throw invalid("instalments");
+        }
+        return all == null ? List.of() : all.stream().map(i -> new Activities.Instalment(i.dueDate(), i.amountCents())).toList();
     }
 
     private static KraalActivity view(Activities.Managed a) {
@@ -148,7 +158,8 @@ class ActivitiesController {
         return new KraalActivity(a.id(), a.version(), a.status(), c.type(), c.title(), c.description(), c.whatToBring(), c.allSections(),
                 a.sections().stream().map(NoticesController::section).toList(), ActivityDates.of(c.dates()), a.timeZone().getId(), c.place(),
                 a.organizer() == null ? null : new NoticesController.NoticeSender(a.organizer().name(), a.organizer().surnames()),
-                s == null ? null : new ActivitySignUpConditions(s.until(), s.priceCents(), s.places(), s.waitlist(), s.offerHours(),
+                s == null ? null : new ActivitySignUpConditions(s.until(), s.priceCents(),
+                        s.instalments().stream().map(i -> new ActivityInstalment(i.dueDate(), i.amountCents())).toList(), s.places(), s.waitlist(), s.offerHours(),
                         s.authorizationDetails()),
                 a.signups() == null ? null : ActivitySignupsController.summary(a.signups()), a.publishedAt(), a.cancelledAt(), a.canManage());
     }

@@ -20,8 +20,9 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 12 | Calendario y actividades | Terminado (en dos partes) | `feat(12): actividades, calendario e inscripciones (parte 1 de 2)` y `feat(12): avisos, recordatorios y pendientes de las actividades (parte 2 de 2)` |
 | 13 | Pagos por transferencia | Terminado | `feat(13): transfer payments, proofs, receipts, fees, payment plans and refunds (backend)` |
 | 14 | Derechos sobre los datos y baja | Terminado y aprobado (31 dic 2026) | `feat(14): data export, account deletion, rights requests and erasure (backend)` |
+| 15 | Entero o a plazos, pedidos y lotería | En curso: hecha la parte 1 (entero o a plazos). La lotería, pospuesta | `feat(15): pay all that is left at once and activities in parts (backend)` |
 
-**Para continuar:** el servidor de 00 a 14 está aprobado y las pantallas del 14, hechas. Sigue el [15](paquetes/15-plazos-pedidos-y-loteria.md): pagar entero o a plazos y pedidos, con el servidor primero. La lotería está pospuesta y no se programa.
+**Para continuar:** el servidor de 00 a 14 está aprobado y las pantallas del 14, hechas. Del [15](paquetes/15-plazos-pedidos-y-loteria.md) está hecho el servidor de la parte 1 (entero o a plazos) y sigue el de la parte 2 (pedidos); sus pantallas se enseñan antes de programarlas. La lotería está pospuesta y no se programa.
 
 Lee este fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y
 `docs/paquetes/14-derechos-rgpd.md`; después `make up && make seed && make test && make bruno`. 
@@ -29,6 +30,38 @@ Lee este fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md`
 **Entorno de la nube (22 dic 2026):** Maven Central respondió 429 a Gradle. Se usó, solo en la máquina de la sesión y
 fuera del repositorio, un `~/.gradle/init.d/mirror.gradle` que antepone el espejo de Google
 (`maven-central.storage-download.googleapis.com/maven2`). Si vuelve a pasar, crea ese fichero; el repositorio no cambia.
+
+---
+
+## 15 · Entero o a plazos (parte 1, 31 dic 2026, solo el servidor)
+
+Un cobro del grupo, con sus plazos: la familia paga el siguiente o todo lo que queda, con una transferencia, un justificante y un recibo.
+Vale para las cuotas, que ya tenían plazos, y para las actividades, que los estrenan. Decisiones S462 a S468.
+
+**Dónde está.** En `treasury`, `PaymentData` y `PaymentBook` (los pagos de un mismo justificante cambian juntos), `Receipts` y
+`SignupInstalments` (el reparto de lo que queda de una actividad). En `activities`, los plazos de las condiciones y
+`ActivityCharges.owedFrom`. **Migraciones:** `V4` de `treasury` y `V11` de `activities`. **Contrato:** ninguna operación nueva; campos nuevos en
+las que había y el error `payments-left-changed`. **Eventos:** `payment-verified` y `payment-waived` dicen si la inscripción ya no debe nada.
+
+| Criterio | Prueba (`InstalmentsTest`) |
+|---|---|
+| 195 € en 3 plazos de una vez: un justificante, una respuesta, un recibo | `a_fee_in_three_parts_paid_at_once_is_one_transfer_one_answer_and_one_receipt` |
+| Un plazo y después el resto suman la cuota | `the_first_part_and_then_the_rest_add_up_to_the_fee` |
+| Un justificante que no vale deja cada plazo como estaba | `a_proof_that_is_not_good_leaves_each_part_as_it_was` |
+| Dos tutores a la vez no pagan dos veces | `two_guardians_at_once_one_a_part_and_the_other_all_only_the_first_counts` |
+| Campamento de 290 € en dos plazos: completo cuando está todo pagado | `a_camp_in_two_parts_is_complete_when_all_of_it_is_paid`; Bruno `journeys/17-a-camp-in-parts` |
+| Quien se inscribe tarde, y cambiar los plazos con gente inscrita | `whoever_signs_up_late_…`, `changing_the_parts_…`, `what_the_treasury_forgives_…`; `SignupInstalmentsTest` |
+| Fuga, permisos y sin sesión | `only_whoever_can_pay_and_never_from_another_group`, `IsolationAndSeedTest` |
+
+**Lo que encontraron las pruebas**
+
+- Al quitar los plazos de una actividad, quien ya había pagado el primero dejaba de deber el resto. Corregido.
+- Dos pruebas del 14 fallaban si se ejecutaban después del mediodía: la semilla se cargaba con la hora real y las pruebas van a las 12:00. Ahora
+  se carga con la hora del principio del día. Solo era de las pruebas.
+
+**Resultados (31 dic 2026).** Batería completa del backend: 815 pruebas; falló una de rendimiento (`FeesTest.many_members_at_once`, 6,3 s con
+la máquina ocupada en otra cosa, máximo 5), que repetida sola tres veces tarda 1,6 s. Bruno: 1937 peticiones, 0 fallos, y todas las operaciones tienen
+la suya. Webs: tipos y pruebas unitarias en verde; sus pantallas no cambian todavía.
 
 ---
 

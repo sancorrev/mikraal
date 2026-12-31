@@ -58,7 +58,7 @@ final class TreasuryExporter implements PersonalDataExporter {
             out.add("payment-proofs").text("person", p.fullName()).text("concept", x.title()).code("proofStatus", f.status())
                     .instant("sentAt", f.sentAt()).text("messageFromGroup", f.familyMessage());
         }
-        if (d.receipt() != null) {
+        if (d.receipt() != null && (x.together() == null || x.together().paymentId().equals(x.id()))) {
             String name = p.fullName() + " - " + x.title() + " - " + d.receipt().number().replace('/', '-') + ".pdf";
             if (out.fits(name, RECEIPT)) {
                 out.file("receipts", name, "application/pdf", payments.receipt(x.id()).content());

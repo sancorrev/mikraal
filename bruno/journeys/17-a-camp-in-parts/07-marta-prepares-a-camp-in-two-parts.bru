@@ -1,0 +1,46 @@
+meta {
+  name: Marta prepares a camp in two parts
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{url}}/v1/kraal/activities
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "id": "{{j17}}", "type": "camp", "title": "Bruno: campamento (muestra)", "allSections": true, "dates": { "startDate": "{{j17_date}}", "startTime": "10:00", "endDate": "{{j17_date}}", "endTime": "18:00" }, "place": "Sierra Inventada", "signUp": { "priceCents": 29000, "instalments": [{ "dueDate": "{{j17_first}}", "amountCents": 10000 }, { "dueDate": "{{j17_second}}", "amountCents": 19000 }] } }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq draft
+  res.body.signUp.instalments.length: eq 2
+}
+
+script:pre-request {
+  function uuid7() {
+    const h = Date.now().toString(16).padStart(12, "0");
+    const r = () => Math.floor(Math.random() * 16).toString(16);
+    let s = h + "7"; for (let i = 0; i < 19; i++) s += r();
+    s = s.slice(0, 16) + "8" + s.slice(17);
+    return `${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20,32)}`;
+  }
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  bru.setVar("j17", uuid7());
+  bru.setVar("j17_mario", uuid7());
+  bru.setVar("j17_proof_x", uuid7());
+  bru.setVar("j17_date", day(25));
+  bru.setVar("j17_first", day(5));
+  bru.setVar("j17_second", day(20));
+}
+
+docs {
+  Package 15.
+}

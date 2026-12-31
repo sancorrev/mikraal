@@ -147,7 +147,7 @@ class FeeBook {
     }
 
     private static PaymentBook.New payment(Owed o, UUID member) {
-        return new PaymentBook.New(Ids.newId(), member, o.fee().round(), Payments.FEE, o.fee().id(), o.position(), null, null, o.fee().title(),
+        return new PaymentBook.New(Ids.newId(), member, o.fee().round(), Payments.FEE, o.fee().id(), o.position(), null, null, null, o.fee().title(),
                 o.part().baseCents(), o.part().discountCents(), o.part().amountCents(), null, o.dueDate());
     }
 
@@ -227,7 +227,7 @@ class FeeBook {
         Map<String, FeeCalculator.Part> parts = new HashMap<>();
         fees().stream().filter(FeeRow::siblingDiscount)
                 .forEach(f -> owed(f, siblings, discount).forEach(o -> parts.put(f.id() + "/" + o.position(), o.part())));
-        db.jdbc().sql("select id, fee_id || '/' || fee_position from payment where member_id = ? and kind = 'fee' and status = 'pending' and due_date >= ?")
+        db.jdbc().sql("select id, fee_id || '/' || fee_position from payment where member_id = ? and kind = 'fee' and status = 'pending' and due_date >= ? order by id")
                 .params(member, today).query((rs, n) -> Map.entry(rs.getObject(1, UUID.class), rs.getString(2))).list().forEach(e -> {
                     FeeCalculator.Part part = parts.get(e.getValue());
                     PaymentData.Row p = data.lock(e.getKey()).orElseThrow();
@@ -270,7 +270,7 @@ class FeeBook {
      */
     void confirm(PlanRow plan, UUID account) {
         List<PaymentBook.New> payments = lines(List.of(plan.id())).getOrDefault(plan.id(), List.of()).stream().filter(l -> l.amountCents() > 0)
-                .map(l -> new PaymentBook.New(Ids.newId(), plan.member(), plan.round(), Payments.FEE, l.fee(), l.position(), null, null, l.title(),
+                .map(l -> new PaymentBook.New(Ids.newId(), plan.member(), plan.round(), Payments.FEE, l.fee(), l.position(), null, null, null, l.title(),
                         l.adjusted() ? l.amountCents() : l.baseCents(), l.adjusted() ? 0 : l.discountCents(), l.amountCents(),
                         l.adjusted() ? plan.reason() : null, l.dueDate())).toList();
         db.jdbc().sql("""

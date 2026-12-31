@@ -3153,8 +3153,8 @@ paths:
       summary: The group's payments
       description: |
         `status` is one of the payment's, or `overdue` (to pay, and its day passed) or `refund-due` (paid, for something that is not
-        going to happen). Those in review come with whoever has waited longest first; the paid ones, the last first; the rest, by
-        their day. `search` looks in the person's name, the title and the reference, with or without hyphens. Pages of 50: with
+        going to happen). Those in review come with whoever has waited longest first, once for each transfer to look at (`together`);
+        the paid ones, the last first; the rest, by their day. `search` looks in the person's name, the title and the reference, with or without hyphens. Pages of 50: with
         `hasMore`, ask again with `before` = the last `id`.
       parameters:
         - name: status
@@ -4960,6 +4960,22 @@ components:
           maxLength: 200
         signUp:
           $ref: "#/components/schemas/ActivitySignUpConditions"
+    ActivityInstalment:
+      x-public: kraal
+      type: object
+      required:
+        - dueDate
+        - amountCents
+      properties:
+        dueDate:
+          type: string
+          format: date
+          description: By the group's clock
+        amountCents:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+          description: In cents of euro
     ActivityManagesFor:
       x-public: kraal
       type: object
@@ -5024,6 +5040,12 @@ components:
           minimum: 0
           maximum: 1000000
           default: 0
+        instalments:
+          type: array
+          maxItems: 12
+          items:
+            $ref: "#/components/schemas/ActivityInstalment"
+          description: "To let it be paid in parts, from 2 to 12: each day after the previous one, and all of them add up to `priceCents`. Empty or missing, it is paid at once. Changing them only changes what nobody has sent a proof of. Package 15"
         places:
           type: integer
           minimum: 1
@@ -7440,6 +7462,30 @@ components:
             $ref: "#/components/schemas/KraalNotice"
         hasMore:
           type: boolean
+    KraalPaidTogether:
+      x-public: kraal
+      type: object
+      description: "Only if it was sent, or paid, in one transfer with other parts: the same in all of them"
+      required:
+        - paymentId
+        - reference
+        - amountCents
+        - payments
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+          description: The one that carries the reference and the receipt
+        reference:
+          type: string
+          description: The one written in the transfer
+        amountCents:
+          type: integer
+          description: Of the whole transfer, in cents of euro
+        payments:
+          type: integer
+          minimum: 2
+          description: How many
     KraalPayment:
       x-public: kraal
       type: object
@@ -7495,6 +7541,8 @@ components:
           format: date-time
         refund:
           $ref: "#/components/schemas/PaymentRefund"
+        together:
+          $ref: "#/components/schemas/KraalPaidTogether"
     KraalPaymentDetail:
       x-public: kraal
       type: object
@@ -8893,6 +8941,7 @@ components:
             - activity-free
             - member-withdrawn
             - fee-closed
+            - instalments-changed
         at:
           type: string
           format: date-time

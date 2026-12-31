@@ -1,5 +1,6 @@
 package app.mikraal.treasury.internal;
 
+import app.mikraal.activities.api.Activities;
 import app.mikraal.activities.api.ActivityCharges;
 import app.mikraal.groups.api.BillableMembers;
 import app.mikraal.platform.db.ModuleDb;
@@ -8,11 +9,16 @@ import app.mikraal.platform.outbox.EventConsumer;
 import app.mikraal.platform.outbox.EventReceived;
 import app.mikraal.treasury.api.Payments;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Package 13. Whoever signs up for an activity with a price owes it. It looks at how things are now, not at what the event
@@ -58,8 +64,7 @@ class ActivityPayments implements EventConsumer {
     @Override
     public void process(EventReceived event) {
         if ("activities.signup-cancelled.v1".equals(event.type())) {
-            data.ofSignup(id(event, "signupId")).stream().findFirst()
-                    .ifPresent(p -> book.over(p, REASONS.get(event.data().path("reason").asString())));
+            data.ofSignup(id(event, "signupId")).forEach(p -> book.over(p, REASONS.get(event.data().path("reason").asString())));
             return;
         }
         activities.charge(id(event, "activityId")).ifPresent(this::bring);
@@ -72,24 +77,53 @@ class ActivityPayments implements EventConsumer {
             return;
         }
         LocalDate today = access.today();
-        for (ActivityCharges.Signup s : a.accepted()) {
-            Optional<PaymentData.Row> last = data.ofSignup(s.id()).stream().findFirst();
-            if (last.isPresent() && !becameFree(last.get())) {
-                book.change(last.get(), a.title(), a.priceCents(), 0, day(a, last.get().dueDate()));
-            } else {
-                UUID id = Ids.newId();
-                UUID round = groups.openRound().orElseThrow(PaymentManagementJdbc::noOpenRound).id();
-                if (book.request(new PaymentBook.New(id, s.memberId(), round, Payments.ACTIVITY, null, null, s.id(), a.activityId(), a.title(),
-                        a.priceCents(), 0, a.priceCents(), null, day(a, today)), PaymentBook.Actor.SYSTEM)) {
-                    book.announce(s.memberId(), List.of(id));
-                }
-            }
-        }
+        a.accepted().forEach(s -> bring(a, s, today));
     }
 
-    /** If it stopped being asked for because it was free, and it no longer is. What the treasury cancelled stays cancelled. */
-    private boolean becameFree(PaymentData.Row p) {
-        return Payments.CANCELLED.equals(p.status()) && PaymentBook.ACTIVITY_FREE.equals(data.steps(p.id()).getLast().reason());
+    private void bring(ActivityCharges.Charge a, ActivityCharges.Signup s, LocalDate today) {
+        List<PaymentData.Row> asked = data.ofSignup(s.id()).stream().filter(p -> !askedForAgain(p)).toList();
+        if (!asked.isEmpty() && asked.stream().noneMatch(p -> p.toPay() || Payments.IN_REVIEW.equals(p.status()))) {
+            return; // It is settled: a change of price does not open it again.
+        }
+        List<Activities.Instalment> plan = plan(a, asked, today);
+        Map<Integer, PaymentData.Row> open = asked.stream().filter(PaymentData.Row::untouched)
+                .collect(Collectors.toMap(PaymentData.Row::position, Function.identity()));
+        Map<Integer, Integer> fixed = asked.stream().filter(p -> !p.untouched())
+                .collect(Collectors.toMap(PaymentData.Row::position, PaymentData.Row::amountCents, Integer::sum));
+        List<SignupInstalments.Part> parts = SignupInstalments.open(plan, fixed, open.keySet());
+        int of = Stream.of(Stream.of(plan.size()), fixed.keySet().stream(), parts.stream().map(SignupInstalments.Part::position)).flatMap(Function.identity())
+                .mapToInt(Integer::intValue).max().orElseThrow();
+        List<UUID> created = new ArrayList<>();
+        for (SignupInstalments.Part p : parts) {
+            PaymentData.Row was = open.remove(p.position());
+            if (was != null) {
+                book.change(was, a.title(), p.amountCents(), 0, p.dueDate());
+                continue;
+            }
+            UUID id = Ids.newId();
+            UUID round = groups.openRound().orElseThrow(PaymentManagementJdbc::noOpenRound).id();
+            if (book.request(new PaymentBook.New(id, s.memberId(), round, Payments.ACTIVITY, null, p.position(), of, s.id(), a.activityId(), a.title(),
+                    p.amountCents(), 0, p.amountCents(), null, p.dueDate()), PaymentBook.Actor.SYSTEM)) {
+                created.add(id);
+            }
+        }
+        open.values().forEach(p -> book.cancel(p, PaymentBook.Actor.SYSTEM, PaymentBook.INSTALMENTS_CHANGED));
+        book.numbered(s.id(), of);
+        book.announce(s.memberId(), created);
+    }
+
+    /** Whoever signed up when a part had passed keeps what they were told then: it is added to the next one. */
+    private List<Activities.Instalment> plan(ActivityCharges.Charge a, List<PaymentData.Row> asked, LocalDate today) {
+        LocalDate since = asked.stream().map(p -> LocalDate.ofInstant(p.createdAt(), access.zone())).min(Comparator.naturalOrder()).orElse(today);
+        List<Activities.Instalment> parts = ActivityCharges.owedFrom(a.instalments(), since);
+        LocalDate from = asked.stream().map(PaymentData.Row::dueDate).min(Comparator.naturalOrder()).orElse(today);
+        return parts.isEmpty() ? List.of(new Activities.Instalment(day(a, from), a.priceCents())) : parts;
+    }
+
+    /** What stopped being asked for because of the activity, and not because the treasury decided so, can be asked for again. */
+    private boolean askedForAgain(PaymentData.Row p) {
+        return Payments.CANCELLED.equals(p.status()) && Set.of(PaymentBook.ACTIVITY_FREE, PaymentBook.INSTALMENTS_CHANGED)
+                .contains(Objects.requireNonNullElse(data.steps(p.id()).getLast().reason(), ""));
     }
 
     /** The last day to sign up, if there is one; signed after it (by the kraal, on the spot), when it starts; and never a day that already passed. */

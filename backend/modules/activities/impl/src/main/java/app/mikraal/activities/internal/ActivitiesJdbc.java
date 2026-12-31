@@ -2,6 +2,7 @@ package app.mikraal.activities.internal;
 
 import app.mikraal.access.api.Forbidden;
 import app.mikraal.activities.api.Activities;
+import app.mikraal.activities.api.ActivityCharges;
 import app.mikraal.activities.api.Notices;
 import app.mikraal.groups.api.ActivityAuthorizations;
 import app.mikraal.groups.api.DocumentReview;
@@ -158,7 +159,7 @@ class ActivitiesJdbc implements Activities {
         Map<UUID, List<String>> signers = c.signUp() == null ? Map.of() : authorizations.whoCanSign(v.called());
         NoticeAudiences.PersonName author = a.author() == null ? null : groups.people(List.of(a.author())).get(a.author());
         SignUp signUp = c.signUp() == null ? null : new SignUp(closed(a, zone), c.signUp().until(), c.signUp().priceCents(),
-                c.signUp().places(), v.counts().free(c), !v.counts().room(c, 1), c.signUp().waitlist());
+                ActivityCharges.owedFrom(c.signUp().instalments(), LocalDate.ofInstant(clock.instant(), zone)), c.signUp().places(), v.counts().free(c), !v.counts().room(c, 1), c.signUp().waitlist());
         return new Shown(brief(a, sectionsOf(List.of(a)), follower, v.current(), zone), c.description(), c.whatToBring(), zone, sender(author),
                 signUp, follower.members().stream().map(m -> called(m, v, zone, follower, signers)).toList());
     }
@@ -362,9 +363,17 @@ class ActivitiesJdbc implements Activities {
         if (before.signUp() != null && after.signUp() != null && Objects.equals(before.signUp().until(), after.signUp().until())) {
             late.remove("until");
         }
+        if (before.signUp() != null && after.signUp() != null && days(before).containsAll(days(after).stream()
+                .filter(d -> d.isBefore(LocalDate.ofInstant(clock.instant(), zone))).toList())) {
+            late.remove("instalments");
+        }
         if (!late.isEmpty()) {
             throw ActivityRules.invalid(late);
         }
+    }
+
+    private static List<LocalDate> days(Content c) {
+        return c.signUp().instalments().stream().map(Instalment::dueDate).toList();
     }
 
     /** The authorization of a published activity: a new version if its text changes, to be signed again if what it authorizes does. */
@@ -398,7 +407,8 @@ class ActivitiesJdbc implements Activities {
         if (!Objects.equals(before.place(), after.place())) {
             r.add("place");
         }
-        if (before.signUp() != null && !before.signUp().priceCents().equals(after.signUp().priceCents())) {
+        if (before.signUp() != null && !(before.signUp().priceCents().equals(after.signUp().priceCents())
+                && before.signUp().instalments().equals(after.signUp().instalments()))) {
             r.add("price");
         }
         if (a.text() != null && text.lowestValid() > a.text().lowestValid()) {

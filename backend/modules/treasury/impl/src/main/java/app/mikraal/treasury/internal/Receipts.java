@@ -27,12 +27,20 @@ import tools.jackson.databind.json.JsonMapper;
  */
 class Receipts {
 
-    /** What it says, encrypted in its row. */
+    /**
+     * What it says, encrypted in its row.
+     *
+     * @param instalment which part, as «2/3»; with several, «1, 2, 3/3»
+     */
     record Content(String group, String member, String title, String instalment, int baseCents, int discountCents, int amountCents,
                    String reference, LocalDate paidOn) {
     }
 
     private static final String CATALOG = "receipt";
+    /** The one of the transfer that paid it, which is of the payment with the reference. */
+    private static final String OF_PAYMENT = """
+            from receipt r where r.payment_id = (select s.payment_id from proof_pays x join proof s on s.id = x.proof_id
+              where x.payment_id = ? and s.status = 'accepted')""";
 
     private final ModuleDb db;
     private final FieldEncryption encryption;
@@ -64,14 +72,14 @@ class Receipts {
     }
 
     Optional<Payments.Receipt> of(UUID payment) {
-        return db.jdbc().sql("select year, number, issued_at from receipt where payment_id = ?").param(payment)
+        return db.jdbc().sql("select year, number, issued_at " + OF_PAYMENT).param(payment)
                 .query((rs, n) -> new Payments.Receipt(number(rs.getInt(1), rs.getInt(2)), rs.getTimestamp(3).toInstant())).optional();
     }
 
     Optional<Payments.File> pdf(UUID payment, ZoneId zone, Language language) {
         record Row(UUID id, String number, byte[] content, Instant at) {
         }
-        return db.jdbc().sql("select id, year, number, content, issued_at from receipt where payment_id = ?").param(payment)
+        return db.jdbc().sql("select id, year, number, content, issued_at " + OF_PAYMENT).param(payment)
                 .query((rs, n) -> new Row(rs.getObject(1, UUID.class), number(rs.getInt(2), rs.getInt(3)), rs.getBytes(4),
                         rs.getTimestamp(5).toInstant())).optional()
                 .map(r -> new Payments.File(render(r.number(), json.readValue(encryption.decrypt(r.content(), location(r.id())), Content.class),
@@ -85,7 +93,8 @@ class Receipts {
         lines.add(new PlainPdf.Line(c.group(), false));
         lines.add(PlainPdf.Line.BLANK);
         lines.add(field("member", c.member(), language));
-        lines.add(field("concept", c.title() + (c.instalment() == null ? "" : " (" + text("instalment", language) + " " + c.instalment() + ")"), language));
+        lines.add(field("concept", c.title() + (c.instalment() == null ? "" : " (" + text(c.instalment().contains(",") ? "instalments" : "instalment",
+                language) + " " + c.instalment() + ")"), language));
         if (c.discountCents() > 0) {
             lines.add(field("base", money(c.baseCents(), language), language));
             lines.add(field("discount", "-" + money(c.discountCents(), language), language));

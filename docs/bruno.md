@@ -45,6 +45,7 @@ Cada petición lleva un bloque `docs` con qué hace, quién puede usarla y qué 
 | 14 | Aislamiento: Tomás (coordinación) e Iván (familia), de Drago, intentan cada operación sensible sobre Lucía, de Brezo; todo responde como si no existiera (14) |
 | 15 | Entrar como un navegador: Ana pasa por el formulario de Keycloak, vuelve con la sesión en cookie, cambia algo desde la app y no desde otra web, sale, y ni la cookie antigua ni el proveedor la dejan entrar sin contraseña (02) |
 | 16 | Las dos webs en un navegador: Carmen entra en la app de familias y después en la web del kraal, que vuelve a pedirle contraseña y código; ninguna sesión vale en la otra web, y salir de una cierra las dos (02) |
+| 17 | Campamento en dos plazos: Ana lo paga entero con un solo justificante, la tesorería responde una vez, hay un recibo por el total y la inscripción queda completa; se cancela y se anotan las dos devoluciones (15) |
 
 Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un reloj que se puede mover **solo en el perfil local**. Un test comprueba que ese endpoint no existe en producción.
 

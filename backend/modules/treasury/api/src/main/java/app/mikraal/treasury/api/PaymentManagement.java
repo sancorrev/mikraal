@@ -30,7 +30,7 @@ public interface PaymentManagement {
     }
 
     record Payment(UUID id, Member member, String kind, String title, Payments.Instalment instalment, int amountCents, LocalDate dueDate,
-                   String status, boolean overdue, String reference, Instant sentAt, Instant paidAt, Refund refund) {
+                   String status, boolean overdue, String reference, Instant sentAt, Instant paidAt, Refund refund, Payments.Together together) {
     }
 
     record Page(List<Payment> payments, boolean hasMore) {

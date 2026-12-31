@@ -74,7 +74,10 @@ class ActivitiesSeeder implements Seeder {
         UUID id = a.id("id");
         List<UUID> sections = a.has("section") ? List.of(ids(g.list("sections")).get(a.text("section"))) : List.of();
         Activities.Conditions signUp = !a.has("sign_up") ? null : new Activities.Conditions(LocalDate.parse(a.node("sign_up").text("until")),
-                Integer.valueOf(a.node("sign_up").text("price_cents")), Integer.valueOf(a.node("sign_up").text("places")), null, null, null);
+                Integer.valueOf(a.node("sign_up").text("price_cents")),
+                a.node("sign_up").has("instalments") ? a.node("sign_up").list("instalments").stream().map(i -> new Activities.Instalment(
+                        LocalDate.parse(i.text("due_date")), Integer.parseInt(i.text("amount_cents")))).toList() : List.of(),
+                Integer.valueOf(a.node("sign_up").text("places")), null, null, null);
         Activities.Content c = ActivityRules.checked(new Activities.Content(a.text("type"), a.text("title"), text(a, "description"), null,
                 sections.isEmpty(), sections, new Activities.Dates(LocalDate.parse(a.text("start_date")), time(a, "start_time"),
                         LocalDate.parse(a.text("end_date")), time(a, "end_time")), text(a, "place"), signUp), s -> true);

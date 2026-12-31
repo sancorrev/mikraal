@@ -9,7 +9,10 @@ info:
 
     A payment is `pending`, `in-review` (a proof was sent), `paid` or `rejected` (another proof is needed), or `cancelled` if
     nobody asks for it any more. That it is overdue follows from its day and is not a state. It comes from a fee (set up for
-    many, perhaps in parts), from an activity somebody signed up for, or is asked of one family.
+    many, perhaps in parts), from an activity somebody signed up for (also perhaps in parts), or is asked of one family.
+
+    Each part is a payment. A family can pay the next one, or all that is left at once (package 15): one transfer, with the
+    reference of the next one, one proof, one answer from the treasury and one receipt for all of them.
 
     Amounts are in cents of euro. They are seen by whoever may pay for the member and by whoever handles the group's money
     (treasury and group coordination), and never leave the server in a notification or an email.
@@ -50,6 +53,9 @@ paths:
         `reference` is what has to be written in the transfer, exactly: it never changes. `account` comes only while there is
         something to pay, and is null if the group has not said where yet: then nothing can be sent. `account.changed` says that it
         is not the one this family knew: the app highlights it until `acknowledge`. A cancelled payment is `not-found`.
+
+        `remaining` comes if there is more than one part left to pay of the same thing: paying all of them is one transfer of its
+        `amountCents` with its `reference`, whose proof is started in its `paymentId`.
       parameters:
         - { $ref: "#/components/parameters/AppVersion" }
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -72,6 +78,9 @@ paths:
         A photo or a PDF, of at most 10 MB, that the device uploads to `uploadUrl`. Idempotent by `id`. Nothing is sent to the
         treasury until `send`; what is not sent is deleted a day later. 409 `payment-not-open` if the payment waits for nothing from
         the family and `group-account-missing` if the group has no account.
+
+        To pay all that is left at once, `alsoPays` names the other payments of `remaining`, in the payment `remaining` says. If they
+        are no longer those (the other guardian paid one, or the group changed them), 409 `payments-left-changed`.
       parameters:
         - { $ref: "#/components/parameters/AppVersion" }
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -96,8 +105,9 @@ paths:
       tags: [treasury]
       summary: Send the proof to the treasury
       description: |
-        What was uploaded is checked and the payment stays in review. Idempotent. A file that is not what it says to be is deleted and
-        answers `file-type-not-allowed`: another one is uploaded, with a new id.
+        What was uploaded is checked and the payment stays in review, with the others the proof pays. Idempotent. A file that is not
+        what it says to be is deleted and answers `file-type-not-allowed`: another one is uploaded, with a new id. If one of those it
+        pays was sent, paid or changed meanwhile, 409 `payment-not-open` or `payments-left-changed`, and nothing is sent.
       parameters:
         - { $ref: "#/components/parameters/AppVersion" }
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -199,8 +209,8 @@ paths:
       summary: The group's payments
       description: |
         `status` is one of the payment's, or `overdue` (to pay, and its day passed) or `refund-due` (paid, for something that is not
-        going to happen). Those in review come with whoever has waited longest first; the paid ones, the last first; the rest, by
-        their day. `search` looks in the person's name, the title and the reference, with or without hyphens. Pages of 50: with
+        going to happen). Those in review come with whoever has waited longest first, once for each transfer to look at (`together`);
+        the paid ones, the last first; the rest, by their day. `search` looks in the person's name, the title and the reference, with or without hyphens. Pages of 50: with
         `hasMore`, ask again with `before` = the last `id`.
       parameters:
         - { name: status, in: query, required: false, schema: { type: string, enum: [pending, in-review, paid, rejected, cancelled, overdue, refund-due] }, description: "Which ones" }
@@ -628,6 +638,35 @@ components:
         sentAt: { type: string, format: date-time }
         paidAt: { type: string, format: date-time }
         activityId: { type: string, format: uuid, description: "The activity it is of, if it is of one" }
+        together: { $ref: "#/components/schemas/FamilyPaidTogether" }
+    FamilyPaidTogether:
+      x-public: family
+      type: object
+      description: "Only if it was sent, or paid, in one transfer with other parts: the same in all of them"
+      required: [paymentId, reference, amountCents, payments]
+      properties:
+        paymentId: { type: string, format: uuid, description: "The one that carries the reference and the receipt" }
+        reference: { type: string }
+        amountCents: { type: integer, description: "Of the whole transfer, in cents of euro" }
+        payments: { type: integer, minimum: 2, description: "How many" }
+    FamilyPaymentLeft:
+      x-public: family
+      type: object
+      required: [id, amountCents, dueDate]
+      properties:
+        id: { type: string, format: uuid }
+        instalment: { $ref: "#/components/schemas/FamilyInstalment" }
+        amountCents: { type: integer, description: "In cents of euro" }
+        dueDate: { type: string, format: date }
+    FamilyPaymentsLeft:
+      x-public: family
+      type: object
+      required: [paymentId, reference, amountCents, payments]
+      properties:
+        paymentId: { type: string, format: uuid, description: "The first of them, where the proof is started" }
+        reference: { type: string, description: "What to write in the transfer, exactly" }
+        amountCents: { type: integer, description: "Of all of them, in cents of euro" }
+        payments: { type: array, minItems: 2, items: { $ref: "#/components/schemas/FamilyPaymentLeft" }, description: "Soonest first" }
     FamilyPaymentRound:
       x-public: family
       type: object
@@ -685,6 +724,7 @@ components:
         proofs: { type: array, items: { $ref: "#/components/schemas/FamilyProof" } }
         receipt: { $ref: "#/components/schemas/FamilyReceipt" }
         canSend: { type: boolean }
+        remaining: { $ref: "#/components/schemas/FamilyPaymentsLeft" }
     NewProofFile:
       x-public: family
       type: object
@@ -694,6 +734,7 @@ components:
         mimeType: { type: string, enum: [application/pdf, image/jpeg, image/png] }
         size: { type: integer, format: int64, minimum: 1, maximum: 10485760 }
         name: { type: string, maxLength: 200 }
+        alsoPays: { type: array, maxItems: 11, items: { type: string, format: uuid }, description: "To pay all that is left at once: the other payments. Without it, only this one" }
     ProofUpload:
       x-public: family
       type: object
@@ -762,6 +803,17 @@ components:
         sentAt: { type: string, format: date-time }
         paidAt: { type: string, format: date-time }
         refund: { $ref: "#/components/schemas/PaymentRefund" }
+        together: { $ref: "#/components/schemas/KraalPaidTogether" }
+    KraalPaidTogether:
+      x-public: kraal
+      type: object
+      description: "Only if it was sent, or paid, in one transfer with other parts: the same in all of them"
+      required: [paymentId, reference, amountCents, payments]
+      properties:
+        paymentId: { type: string, format: uuid, description: "The one that carries the reference and the receipt" }
+        reference: { type: string, description: "The one written in the transfer" }
+        amountCents: { type: integer, description: "Of the whole transfer, in cents of euro" }
+        payments: { type: integer, minimum: 2, description: "How many" }
     KraalPayments:
       x-public: kraal
       type: object
@@ -802,7 +854,7 @@ components:
         from: { type: string, enum: [pending, in-review, paid, rejected, cancelled] }
         to: { type: string, enum: [pending, in-review, paid, rejected, cancelled] }
         actor: { type: string, enum: [family, kraal, system] }
-        reason: { type: string, enum: [signup-cancelled, activity-cancelled, activity-free, member-withdrawn, fee-closed] }
+        reason: { type: string, enum: [signup-cancelled, activity-cancelled, activity-free, member-withdrawn, fee-closed, instalments-changed] }
         at: { type: string, format: date-time }
     KraalReceipt:
       x-public: kraal

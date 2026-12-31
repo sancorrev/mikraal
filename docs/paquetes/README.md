@@ -26,7 +26,7 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 | 12 | [Calendario y actividades](12-calendario-y-actividades.md) | 06, 09, 11 | Terminado | En curso ⁸ | En curso ⁸ |
 | 13 | [Pagos por transferencia](13-pagos.md) | 04, 09, 11, 12 | Terminado | En curso ⁹ | En curso ⁹ |
 | 14 | [Derechos sobre los datos y baja](14-derechos-rgpd.md) | 02–13 | Terminado | En curso ¹⁰ | En curso ¹⁰ |
-| 15 | [Entero o a plazos, pedidos y lotería](15-plazos-pedidos-y-loteria.md), sin la lotería por ahora | 09, 11, 12, 13 | Pendiente | Pendiente | Pendiente |
+| 15 | [Entero o a plazos, pedidos y lotería](15-plazos-pedidos-y-loteria.md), sin la lotería por ahora | 09, 11, 12, 13 | En curso ¹¹ | Pendiente | Pendiente |
 
 Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../progreso-app.md):
 
@@ -50,6 +50,9 @@ Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../pro
 - ¹⁰ **14:** hechas en la app «Tus datos y privacidad» (43 a 48): la copia, los plazos, pedir la baja o el borrado y eliminar la cuenta. En la web
   del kraal, responder esas peticiones y dar de baja. Falta probar en móviles reales, con lectores de pantalla y en Safari, y los textos
   legales de verdad (D6).
+
+- ¹¹ **15:** hecho en el servidor pagar entero o a plazos (cuotas y actividades). Falta el servidor de los pedidos y las pantallas de las dos
+  partes, que se enseñan antes de programarlas. La lotería está pospuesta.
 
 Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../progreso-web-kraal.md):
 

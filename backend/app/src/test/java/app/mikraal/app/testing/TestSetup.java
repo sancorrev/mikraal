@@ -22,6 +22,29 @@ import org.springframework.web.bind.annotation.RestController;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestSetup {
 
+    /**
+     * The seed is loaded as of the start of the day: many tests go to that day at noon, and past noon what the seed links would not
+     * have started yet.
+     */
+    @Bean
+    @org.springframework.core.annotation.Order(org.springframework.core.Ordered.HIGHEST_PRECEDENCE)
+    org.springframework.boot.ApplicationRunner seedAtTheStartOfTheDay(java.time.Clock clock) {
+        return args -> {
+            if (clock instanceof app.mikraal.platform.clock.AdjustableClock c) {
+                c.set(java.time.LocalDate.now(java.time.ZoneOffset.UTC).atStartOfDay(java.time.ZoneOffset.UTC).toInstant());
+            }
+        };
+    }
+
+    @Bean
+    org.springframework.context.ApplicationListener<org.springframework.boot.context.event.ApplicationReadyEvent> clockBackInTime(java.time.Clock clock) {
+        return ready -> {
+            if (clock instanceof app.mikraal.platform.clock.AdjustableClock c) {
+                c.reset();
+            }
+        };
+    }
+
     @Bean
     @Primary
     JwtDecoder testDecoder(@Qualifier("jwtDecoder") JwtDecoder real, org.springframework.core.env.Environment env) throws Exception {

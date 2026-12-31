@@ -4,8 +4,10 @@ import app.mikraal.activities.api.Activities;
 import app.mikraal.activities.api.Activities.Conditions;
 import app.mikraal.activities.api.Activities.Content;
 import app.mikraal.activities.api.Activities.Dates;
+import app.mikraal.activities.api.Activities.Instalment;
 import app.mikraal.platform.errors.BusinessError;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -21,6 +23,7 @@ import java.util.function.Predicate;
 final class ActivityRules {
 
     static final int DEFAULT_OFFER_HOURS = 48;
+    private static final int MAX_INSTALMENTS = 12;
     private static final Set<String> TYPES = Set.of(Activities.MEETING, Activities.OUTING, Activities.CAMP, Activities.GENERAL,
             Activities.COUNCIL);
     private static final Set<String> WAITLISTS = Set.of(Activities.BY_ARRIVAL, Activities.BY_COORDINATION);
@@ -114,6 +117,10 @@ final class ActivityRules {
         if (price < 0 || price > 1_000_000) {
             wrong.add("priceCents");
         }
+        List<Instalment> instalments = s.instalments() == null ? List.of() : s.instalments();
+        if (!instalments.isEmpty() && !addUp(instalments, price, dates)) {
+            wrong.add("instalments");
+        }
         if (s.places() != null && (s.places() < 1 || s.places() > 1000)) {
             wrong.add("places");
         }
@@ -125,8 +132,22 @@ final class ActivityRules {
         if (hours < 12 || hours > 168) {
             wrong.add("offerHours");
         }
-        return new Conditions(s.until(), price, s.places(), waitlist, hours,
+        return new Conditions(s.until(), price, instalments, s.places(), waitlist, hours,
                 text(s.authorizationDetails(), 2000, "authorizationDetails", wrong));
+    }
+
+    /** One after the other, up to a year after it ends, and the price between all of them. */
+    private static boolean addUp(List<Instalment> all, int price, Dates dates) {
+        if (all.size() < 2 || all.size() > MAX_INSTALMENTS || all.stream().anyMatch(i -> i == null || i.dueDate() == null || i.amountCents() < 1)) {
+            return false;
+        }
+        for (int i = 1; i < all.size(); i++) {
+            if (!all.get(i).dueDate().isAfter(all.get(i - 1).dueDate())) {
+                return false;
+            }
+        }
+        return all.stream().mapToLong(Instalment::amountCents).sum() == price
+                && (dates == null || dates.endDate() == null || !all.getLast().dueDate().isAfter(dates.endDate().plusYears(1)));
     }
 
     /** What the calendar does not let: an activity that already ended, or sign-ups that nobody could make. */
@@ -141,6 +162,9 @@ final class ActivityRules {
             }
             if (ActivityTimes.deadlinePassed(c.signUp().until(), zone, now)) {
                 r.add("until");
+            }
+            if (c.signUp().instalments().stream().anyMatch(i -> i.dueDate().isBefore(LocalDate.ofInstant(now, zone)))) {
+                r.add("instalments");
             }
         }
         return r;

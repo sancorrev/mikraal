@@ -67,8 +67,9 @@ public interface Activities {
      * @param closedReason why it is no longer time to sign up, or null if it still is
      * @param freePlaces   null if there is no limit
      * @param full         there is no place, or someone is waiting for it
+     * @param instalments  what someone who signs up today would pay and when; empty if it is paid at once
      */
-    record SignUp(String closedReason, LocalDate until, int priceCents, Integer places, Integer freePlaces, boolean full, String waitlist) {
+    record SignUp(String closedReason, LocalDate until, int priceCents, List<Instalment> instalments, Integer places, Integer freePlaces, boolean full, String waitlist) {
     }
 
     String OTHER_SECTION = "other-section";
@@ -103,8 +104,16 @@ public interface Activities {
 
     // --- Kraal ---
 
-    /** What is not given takes its default value. */
-    record Conditions(LocalDate until, Integer priceCents, Integer places, String waitlist, Integer offerHours,
+    /** One of the parts the price is paid in. */
+    record Instalment(LocalDate dueDate, int amountCents) {
+    }
+
+    /**
+     * What is not given takes its default value.
+     *
+     * @param instalments soonest first; empty if it is paid at once
+     */
+    record Conditions(LocalDate until, Integer priceCents, List<Instalment> instalments, Integer places, String waitlist, Integer offerHours,
                       String authorizationDetails) {
     }
 

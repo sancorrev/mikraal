@@ -1,0 +1,32 @@
+meta {
+  name: Elena sees one transfer
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{url}}/v1/kraal/payments?status=in-review
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("once, with what was transferred", function () {
+    const all = res.body.payments.filter((p) => [bru.getVar("j17_payment"), bru.getVar("j17_other")].includes(p.id));
+    expect(all.length).to.eql(1);
+    expect(all[0].together.amountCents).to.eql(29000);
+    expect(all[0].together.payments).to.eql(2);
+  });
+}
+
+docs {
+  Package 15.
+}

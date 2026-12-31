@@ -15,24 +15,39 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** Package 13. Reads of the payments and what hangs from them, always inside a transaction with the group set (RLS). */
 class PaymentData {
 
     /**
+     * @param position   which part of its fee or of its signup
      * @param overReason what it was for ended while its proof waited, and why
      * @param sentAt     when the proof that waits was sent, or null
+     * @param together   the transfer that waits or that paid it, if it is of several
+     * @param proven     the family sent a proof of it once, whatever became of it
      */
-    record Row(UUID id, UUID memberId, UUID roundId, String kind, UUID feeId, Payments.Instalment instalment, UUID signupId, UUID activityId,
+    record Row(UUID id, UUID memberId, UUID roundId, String kind, UUID feeId, int position, Payments.Instalment instalment, UUID signupId, UUID activityId,
                String title, int baseCents, int discountCents, int amountCents, boolean adjusted, String adjustmentReason, LocalDate dueDate,
-               String reference, String status, Integer verifiedCents, Instant paidAt, String overReason, Instant createdAt, Instant sentAt) {
+               String reference, String status, Integer verifiedCents, Instant paidAt, String overReason, Instant createdAt, Instant sentAt,
+               Payments.Together together, boolean proven) {
         boolean toPay() {
             return PaymentStateMachine.toPay(status);
         }
 
         boolean overdue(LocalDate today) {
             return toPay() && dueDate.isBefore(today);
+        }
+
+        /** The family has not transferred anything for it, so what it asks for can still change. */
+        boolean untouched() {
+            return Payments.PENDING.equals(status) && !proven;
+        }
+
+        /** Whether it is the one that speaks for its transfer. */
+        boolean leads() {
+            return together == null || together.paymentId().equals(id);
         }
     }
 
@@ -45,11 +60,19 @@ class PaymentData {
 
     private static final String FROM = """
             from payment p left join lateral (select count(*)::int as parts from fee_instalment i where i.fee_id = p.fee_id) f on p.fee_id is not null
-            left join proof s on s.payment_id = p.id and s.status = 'sent' left join refund r on r.payment_id = p.id\s""";
+            left join lateral (select s.id, s.payment_id, case when s.status = 'sent' then s.sent_at end as sent_at from proof_pays x
+              join proof s on s.id = x.proof_id where x.payment_id = p.id and s.status in ('sent', 'accepted')) s on true
+            left join refund r on r.payment_id = p.id\s""";
     private static final String FIELDS = """
-            select p.id, p.member_id, p.round_id, p.kind, p.fee_id, p.fee_position, f.parts, p.source_id, p.activity_id, p.title, p.base_cents,
+            select p.id, p.member_id, p.round_id, p.kind, p.fee_id, coalesce(p.fee_position, p.source_position, 1) as position,
+              coalesce(f.parts, p.source_parts) as parts, p.source_id, p.activity_id, p.title, p.base_cents,
               p.discount_cents, p.amount_cents, p.adjusted, p.adjustment_reason, p.due_date, p.reference, p.status, p.verified_cents, p.paid_at,
-              p.over_reason, p.created_at, s.sent_at\s""" + FROM;
+              p.over_reason, p.created_at, s.sent_at, s.payment_id as lead_id, t.reference as lead_reference, t.amount_cents as together_cents,
+              t.payments as together_payments,
+              exists (select 1 from proof_pays x join proof y on y.id = x.proof_id where x.payment_id = p.id and y.sent_at is not null) as proven
+            """ + FROM + """
+            left join lateral (select max(q.reference) filter (where q.id = s.payment_id) as reference, sum(q.amount_cents)::int as amount_cents,
+              count(*)::int as payments from proof_pays x join payment q on q.id = x.payment_id where x.proof_id = s.id) t on t.payments > 1\s""";
 
     private final ModuleDb db;
 
@@ -63,8 +86,37 @@ class PaymentData {
 
     /** With its row locked, and read once it is. */
     Optional<Row> lock(UUID id) {
-        db.jdbc().sql("select id from payment where id = ? for update").param(id).query(UUID.class).optional();
-        return find(id);
+        return lock(Set.of(id)).stream().findFirst();
+    }
+
+    /**
+     * Always in the same order, so that two never wait for each other, and along with the other parts of the same signup: only
+     * then it is known whether anything of it is left to pay.
+     */
+    List<Row> lock(Set<UUID> ids) {
+        UUID[] all = ids.toArray(UUID[]::new);
+        db.jdbc().sql("""
+                select id from payment where id = any(?) or source_id in (select source_id from payment where id = any(?)) order by id for update""")
+                .params(all, all).query(UUID.class).list();
+        return db.jdbc().sql(FIELDS + "where p.id = any(?) order by p.due_date, p.id").param(all).query(PaymentData::row).list();
+    }
+
+    /** The parts still to be paid of what this one is a part of, soonest first. */
+    List<Row> left(Row p) {
+        return p.feeId() == null && p.signupId() == null ? (p.toPay() ? List.of(p) : List.of())
+                : db.jdbc().sql(FIELDS + "where p.member_id = ? and p.status in ('pending', 'rejected') and (p.fee_id = ? or p.source_id = ?) "
+                        + "order by p.due_date, p.id").params(p.memberId(), p.feeId(), p.signupId()).query(PaymentData::row).list();
+    }
+
+    /** Every payment a proof pays. */
+    Set<UUID> paidWith(UUID proof) {
+        return db.jdbc().sql("select payment_id from proof_pays where proof_id = ?").param(proof).query(UUID.class).set();
+    }
+
+    /** Whether nothing of a signup waits to be paid or checked. */
+    boolean settled(UUID signup) {
+        return db.jdbc().sql("select not exists (select 1 from payment where source_id = ? and status in ('pending', 'rejected', 'in-review'))")
+                .param(signup).query(Boolean.class).single();
     }
 
     /** The last one first. There is more than one only if its activity became free and stopped being so. */
@@ -111,6 +163,9 @@ class PaymentData {
         } else if (status != null) {
             where.append("and p.status = ? ");
             params.add(status);
+            if (Payments.IN_REVIEW.equals(status)) {
+                where.append("and s.payment_id = p.id "); // Once for each transfer.
+            }
             latestFirst = Payments.PAID.equals(status);
             key = latestFirst ? "p.paid_at" : Payments.IN_REVIEW.equals(status) ? "s.sent_at" : key;
         }
@@ -145,7 +200,7 @@ class PaymentData {
 
     /** Those that reached the treasury, newest first. */
     List<ProofRow> proofs(UUID payment) {
-        return db.jdbc().sql(PROOF + "where payment_id = ? and sent_at is not null order by sent_at desc, id desc").param(payment)
+        return db.jdbc().sql(PROOF + "where id in (select proof_id from proof_pays where payment_id = ?) and sent_at is not null order by sent_at desc, id desc").param(payment)
                 .query(PaymentData::proof).list();
     }
 
@@ -171,12 +226,14 @@ class PaymentData {
     private static Row row(ResultSet rs, int n) throws SQLException {
         int parts = rs.getInt("parts");
         return new Row(rs.getObject("id", UUID.class), rs.getObject("member_id", UUID.class), rs.getObject("round_id", UUID.class),
-                rs.getString("kind"), rs.getObject("fee_id", UUID.class),
-                parts > 1 ? new Payments.Instalment(rs.getInt("fee_position"), parts) : null, rs.getObject("source_id", UUID.class),
+                rs.getString("kind"), rs.getObject("fee_id", UUID.class), rs.getInt("position"),
+                parts > 1 ? new Payments.Instalment(rs.getInt("position"), parts) : null, rs.getObject("source_id", UUID.class),
                 rs.getObject("activity_id", UUID.class), rs.getString("title"), rs.getInt("base_cents"), rs.getInt("discount_cents"),
                 rs.getInt("amount_cents"), rs.getBoolean("adjusted"), rs.getString("adjustment_reason"), rs.getObject("due_date", LocalDate.class),
                 rs.getString("reference"), rs.getString("status"), (Integer) rs.getObject("verified_cents"), instant(rs, "paid_at"),
-                rs.getString("over_reason"), rs.getTimestamp("created_at").toInstant(), instant(rs, "sent_at"));
+                rs.getString("over_reason"), rs.getTimestamp("created_at").toInstant(), instant(rs, "sent_at"),
+                rs.getObject("together_payments") == null ? null : new Payments.Together(rs.getObject("lead_id", UUID.class),
+                        rs.getString("lead_reference"), rs.getInt("together_cents"), rs.getInt("together_payments")), rs.getBoolean("proven"));
     }
 
     static Instant instant(ResultSet rs, String column) throws SQLException {

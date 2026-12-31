@@ -26,6 +26,14 @@ public interface Payments {
     record Instalment(int position, int of) {
     }
 
+    /**
+     * One transfer that pays several parts, the same for all of them.
+     *
+     * @param paymentId the one with the reference that goes in the transfer, and with the receipt
+     */
+    record Together(UUID paymentId, String reference, int amountCents, int payments) {
+    }
+
     record Receipt(String number, Instant issuedAt) {
     }
 

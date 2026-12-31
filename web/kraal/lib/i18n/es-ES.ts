@@ -1383,6 +1383,7 @@ export const esES = {
   "payment.reason.activity-free": "La actividad dejó de costar dinero",
   "payment.reason.member-withdrawn": "Dejó el grupo",
   "payment.reason.fee-closed": "Se cerró la cuota",
+  "payment.reason.instalments-changed": "Cambiaron los plazos de la actividad",
 
   "fees.title": "Cuotas",
   "fees.new": "Nueva cuota",

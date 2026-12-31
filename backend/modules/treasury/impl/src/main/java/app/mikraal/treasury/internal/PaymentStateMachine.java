@@ -14,17 +14,18 @@ import java.util.Set;
  * Package 13. States of a payment and their transitions. Any other is rejected on the server.
  * <pre>
  * pending → in-review | cancelled
- * in-review → paid | rejected
+ * in-review → paid | rejected | pending
  * rejected → in-review | cancelled
  * </pre>
  * That it is overdue is not a state: it follows from its day. A proof that was sent always gets its answer, so what is in
- * review is not cancelled: it is rejected first.
+ * review is not cancelled: it is rejected first. It goes back to pending if it was paid along with the one that is rejected, which is
+ * the one that needs another proof.
  */
 final class PaymentStateMachine {
 
     static final Map<String, Set<String>> TRANSITIONS = Map.of(
             PENDING, Set.of(IN_REVIEW, CANCELLED),
-            IN_REVIEW, Set.of(PAID, REJECTED),
+            IN_REVIEW, Set.of(PAID, REJECTED, PENDING),
             REJECTED, Set.of(IN_REVIEW, CANCELLED),
             PAID, Set.of(),
             CANCELLED, Set.of());

@@ -47,7 +47,7 @@ class PaymentsPendingProvider implements PendingProvider {
         return new Snapshot(rows.stream().filter(PaymentData.Row::toPay).map(r -> new Pending(
                         Payments.REJECTED.equals(r.status()) ? "payment-rejected" : "payment-to-send", member(r, me), reference(r), r.dueDate(),
                         r.overdue(today), true, r.createdAt(), PAY, new Target(SCREEN, r.id()))).toList(),
-                rows.stream().filter(r -> Payments.IN_REVIEW.equals(r.status())).map(r -> new InReview("payment-in-review", member(r, me),
+                rows.stream().filter(r -> Payments.IN_REVIEW.equals(r.status()) && r.leads()).map(r -> new InReview("payment-in-review", member(r, me),
                         reference(r), r.sentAt(), PAY, new Target(SCREEN, r.id()))).toList());
     }
 

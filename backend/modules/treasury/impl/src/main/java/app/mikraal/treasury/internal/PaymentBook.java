@@ -51,14 +51,16 @@ class PaymentBook {
     static final String ACTIVITY_FREE = "activity-free";
     static final String MEMBER_WITHDRAWN = "member-withdrawn";
     static final String FEE_CLOSED = "fee-closed";
+    static final String INSTALMENTS_CHANGED = "instalments-changed";
 
     /**
-     * What is asked for. {@code fee} and {@code position}, for an instalment; {@code signup} and {@code activity}, for an activity.
+     * What is asked for. {@code fee} and {@code position}, for an instalment of a fee; {@code signup}, {@code activity} and
+     * {@code position} of how many {@code parts}, for an activity.
      *
      * @param adjustmentReason if the treasury changed what it should be, why
      */
-    record New(UUID id, UUID member, UUID round, String kind, UUID fee, Integer position, UUID signup, UUID activity, String title, int baseCents,
-               int discountCents, int amountCents, String adjustmentReason, LocalDate dueDate) {
+    record New(UUID id, UUID member, UUID round, String kind, UUID fee, Integer position, Integer parts, UUID signup, UUID activity, String title,
+               int baseCents, int discountCents, int amountCents, String adjustmentReason, LocalDate dueDate) {
     }
 
     private static final int ATTEMPTS = 10;
@@ -83,10 +85,10 @@ class PaymentBook {
     }
 
     private static final String INSERT = """
-            insert into payment (id, tenant_id, member_id, round_id, kind, fee_id, fee_position, source_id, activity_id, title, base_cents,
-              discount_cents, amount_cents, adjusted, adjustment_reason, due_date, reference, method, status, created_by_account_id, created_at,
-              updated_at)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?) on conflict do nothing""";
+            insert into payment (id, tenant_id, member_id, round_id, kind, fee_id, fee_position, source_id, source_position, source_parts, activity_id,
+              title, base_cents, discount_cents, amount_cents, adjusted, adjustment_reason, due_date, reference, method, status, created_by_account_id,
+              created_at, updated_at)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?) on conflict do nothing""";
     private static final String STEP = """
             insert into payment_transition (id, tenant_id, payment_id, from_status, to_status, actor, actor_account_id, reason, occurred_at)
             values (?, ?, ?, ?, ?, ?, ?, ?, ?)""";
@@ -99,9 +101,9 @@ class PaymentBook {
                 return true;
             }
             if (db.jdbc().sql("""
-                    select exists (select 1 from payment where id = ? or (source_id = ? and status <> 'cancelled')
+                    select exists (select 1 from payment where id = ? or (source_id = ? and coalesce(source_position, 1) = ? and status <> 'cancelled')
                       or (member_id = ? and fee_id = ? and fee_position = ?))""")
-                    .params(p.id(), p.signup(), p.member(), p.fee(), p.position()).query(Boolean.class).single()
+                    .params(p.id(), p.signup(), p.position(), p.member(), p.fee(), p.position()).query(Boolean.class).single()
                     || i == ATTEMPTS - 1) {
                 return false; // On the last one, the id is of another group.
             }
@@ -133,7 +135,8 @@ class PaymentBook {
     }
 
     private Object[] row(New p, Actor actor) {
-        return new Object[] {p.id(), CurrentContext.tenantRequired(), p.member(), p.round(), p.kind(), p.fee(), p.position(), p.signup(),
+        return new Object[] {p.id(), CurrentContext.tenantRequired(), p.member(), p.round(), p.kind(), p.fee(),
+                p.fee() == null ? null : p.position(), p.signup(), p.signup() == null ? null : p.position(), p.signup() == null ? null : p.parts(),
                 p.activity(), p.title(), p.baseCents(), p.discountCents(), p.amountCents(), p.adjustmentReason() != null, p.adjustmentReason(),
                 p.dueDate(), PaymentReference.create(p.title(), p.dueDate().getYear(), random), TRANSFER, actor.account(), now(), now()};
     }
@@ -146,31 +149,54 @@ class PaymentBook {
         }
     }
 
-    void sent(PaymentData.Row p, UUID account) {
-        move(p, IN_REVIEW, Actor.family(account), null);
+    void sent(List<PaymentData.Row> transfer, UUID account) {
+        transfer.forEach(p -> move(p, IN_REVIEW, Actor.family(account), null));
     }
 
-    /** The money arrived: its receipt is issued in the same transaction. */
-    void paid(PaymentData.Row p, Actor actor, Receipts.Content content) {
-        PaymentStateMachine.check(p.status(), PAID);
-        db.jdbc().sql("update payment set verified_cents = amount_cents, paid_at = ?, status = 'paid', updated_at = ?, version = version + 1 where id = ?")
-                .params(now(), now(), p.id()).update();
-        step(p.id(), p.status(), PAID, actor, null);
-        UUID receipt = receipts.issue(p.id(), content);
-        Map<String, Object> d = new HashMap<>(Map.of("paymentId", p.id().toString(), "memberId", p.memberId().toString(), "kind", p.kind()));
-        if (p.signupId() != null) {
-            d.put("signupId", p.signupId().toString());
+    /** The money arrived, for all that the transfer pays: its only receipt is issued in the same transaction. */
+    void paid(List<PaymentData.Row> transfer, Actor actor, Receipts.Content content) {
+        for (PaymentData.Row p : transfer) {
+            PaymentStateMachine.check(p.status(), PAID);
+            db.jdbc().sql("update payment set verified_cents = amount_cents, paid_at = ?, status = 'paid', updated_at = ?, version = version + 1 where id = ?")
+                    .params(now(), now(), p.id()).update();
+            step(p.id(), p.status(), PAID, actor, null);
+        }
+        PaymentData.Row first = lead(transfer);
+        UUID receipt = receipts.issue(first.id(), content);
+        Map<String, Object> d = new HashMap<>(Map.of("paymentId", first.id().toString(), "memberId", first.memberId().toString(), "kind", first.kind()));
+        if (transfer.size() > 1) {
+            d.put("alsoPaid", transfer.stream().filter(p -> p != first).map(p -> p.id().toString()).toList());
+        }
+        if (first.signupId() != null) {
+            d.put("signupId", first.signupId().toString());
+            d.put("signupSettled", data.settled(first.signupId()));
         }
         outbox.publish(Event.of("treasury.payment-verified.v1", d));
-        outbox.publish(Event.of("treasury.receipt-issued.v1", Map.of("receiptId", receipt.toString(), "paymentId", p.id().toString(),
-                "memberId", p.memberId().toString())));
-        if (p.overReason() != null) {
-            refund(p, p.overReason());
+        outbox.publish(Event.of("treasury.receipt-issued.v1", Map.of("receiptId", receipt.toString(), "paymentId", first.id().toString(),
+                "memberId", first.memberId().toString())));
+        transfer.stream().filter(p -> p.overReason() != null).forEach(p -> refund(p, p.overReason()));
+    }
+
+    static PaymentData.Row lead(List<PaymentData.Row> transfer) {
+        return transfer.stream().filter(PaymentData.Row::leads).findFirst().orElseThrow();
+    }
+
+    /** The one with the reference needs another proof; the others it paid stay as they were before it was sent. */
+    void rejected(List<PaymentData.Row> transfer, Actor actor) {
+        PaymentData.Row first = lead(transfer);
+        for (PaymentData.Row p : transfer) {
+            if (p != first) {
+                move(p, data.steps(p.id()).getLast().from(), actor, null);
+                if (p.overReason() != null) {
+                    cancel(data.find(p.id()).orElseThrow(), Actor.SYSTEM, p.overReason());
+                }
+            }
         }
+        rejected(first, actor);
     }
 
     /** With nothing left to pay for, it is cancelled instead of asking for another proof. */
-    void rejected(PaymentData.Row p, Actor actor) {
+    private void rejected(PaymentData.Row p, Actor actor) {
         move(p, REJECTED, actor, null);
         if (p.overReason() != null) {
             cancel(data.find(p.id()).orElseThrow(), Actor.SYSTEM, p.overReason());
@@ -188,7 +214,7 @@ class PaymentBook {
         cancel(p, actor, null);
         if (p.signupId() != null) {
             outbox.publish(Event.of("treasury.payment-waived.v1", Map.of("paymentId", p.id().toString(), "memberId", p.memberId().toString(),
-                    "signupId", p.signupId().toString())));
+                    "signupId", p.signupId().toString(), "signupSettled", data.settled(p.signupId()))));
         }
     }
 
@@ -219,13 +245,21 @@ class PaymentBook {
      * whoever wrote it down can still use it.
      */
     void change(PaymentData.Row p, String title, int baseCents, int discountCents, LocalDate dueDate) {
-        if (!PENDING.equals(p.status()) || (p.title().equals(title) && p.baseCents() == baseCents && p.discountCents() == discountCents && p.dueDate().equals(dueDate))) {
+        if (!p.untouched() || (p.title().equals(title) && p.baseCents() == baseCents && p.discountCents() == discountCents && p.dueDate().equals(dueDate))) {
             return;
         }
         db.jdbc().sql("""
                 update payment set title = ?, base_cents = ?, discount_cents = ?, amount_cents = ?, due_date = ?, updated_at = ?, version = version + 1,
                   overdue_told_at = case when due_date = ? then overdue_told_at end where id = ?""")
                 .params(title, baseCents, discountCents, baseCents - discountCents, dueDate, now(), dueDate, p.id()).update();
+    }
+
+    /** How many parts its signup has now: only what the family reads («1 of 3»). */
+    void numbered(UUID signup, int parts) {
+        db.jdbc().sql("""
+                update payment set source_position = coalesce(source_position, 1), source_parts = ?
+                where source_id = ? and status <> 'cancelled' and source_parts is distinct from ?""")
+                .params(parts, signup, parts).update();
     }
 
     /** Those whose day passed without a proof and nobody was told of. Returns how many. */
