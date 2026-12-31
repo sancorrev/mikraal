@@ -27,6 +27,7 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 | 13 | [Pagos por transferencia](13-pagos.md) | 04, 09, 11, 12 | Terminado | En curso ⁹ | En curso ⁹ |
 | 14 | [Derechos sobre los datos y baja](14-derechos-rgpd.md) | 02–13 | Terminado | En curso ¹⁰ | En curso ¹⁰ |
 | 15 | [Entero o a plazos, pedidos y lotería](15-plazos-pedidos-y-loteria.md), sin la lotería por ahora | 09, 11, 12, 13 | En curso ¹¹ | Pendiente | Pendiente |
+| 16 | [Pagar en la app y banco conectado](16-cobro-en-la-app-y-banco.md), propuesta sin aprobar | 13, 15 | Pendiente | Pendiente | Pendiente |
 
 Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../progreso-app.md):
 
