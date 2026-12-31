@@ -19,7 +19,7 @@ test("the coordination sees how the group is, with the way to everything", async
   await open(page, "inicio");
   await expect(page.getByText("Hola, Marta")).toBeVisible();
   await expect(page.getByText("Así va Brezo 214 en la ronda 2026–27.")).toBeVisible();
-  await expect(figure(page, "Solicitudes por decidir")).toContainText("18");
+  await expect(figure(page, "Solicitudes por decidir")).toContainText("21");
   await expect(figure(page, "Educandos")).toContainText(/65.*En 4 secciones/);
   await expect(row(page, "Inscripciones").getByRole("cell")).toContainText(["Inscripciones", "5", "mié 28 oct"]);
   await expect(panel(page, "Plazas por sección").getByRole("listitem")).toHaveText([
@@ -59,7 +59,7 @@ test("answering something takes it off the home, without loading the page again"
   await expect(page.getByText("Petición de Vega Montes Rey atendida.")).toBeVisible();
   await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Inicio" }).click();
   await expect(row(page, "Peticiones de vínculo").getByRole("cell").nth(1)).toHaveText(/1$/);
-  await expect(figure(page, "Solicitudes por decidir")).toContainText("17");
+  await expect(figure(page, "Solicitudes por decidir")).toContainText("20");
 });
 
 test("what comes next, with what each one needs, and the way to it", async ({ page }) => {

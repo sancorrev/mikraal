@@ -25,15 +25,15 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 | 11 | [Avisos, tablón y notificaciones](11-avisos-y-notificaciones.md) | 03, 09 | Terminado | En curso ⁷ | Pendiente |
 | 12 | [Calendario y actividades](12-calendario-y-actividades.md) | 06, 09, 11 | Terminado | En curso ⁸ | En curso ⁸ |
 | 13 | [Pagos por transferencia](13-pagos.md) | 04, 09, 11, 12 | Terminado | En curso ⁹ | En curso ⁹ |
-| 14 | [Derechos sobre los datos y baja](14-derechos-rgpd.md) | 02–13 | Terminado | Pendiente | Pendiente |
+| 14 | [Derechos sobre los datos y baja](14-derechos-rgpd.md) | 02–13 | Terminado | En curso ¹⁰ | En curso ¹⁰ |
 | 15 | [Entero o a plazos, pedidos y lotería](15-plazos-pedidos-y-loteria.md), sin la lotería por ahora | 09, 11, 12, 13 | Pendiente | Pendiente | Pendiente |
 
 Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../progreso-app.md):
 
 - ¹ **01:** aviso de versión nueva, decir que no hay conexión en la bienvenida, pantalla de arranque del iPhone, y los componentes de dentro que aún no hacen falta (importe). Probar en móviles reales.
 - ² **02:** entrar con el proveedor y la sesión en cookie ya funcionan en local. Las páginas del proveedor llevan el diseño de mikraal.
-  Hechas también 20 a 23: tus datos, sesiones, invitaciones y elegir grupo. Faltan elegir el proveedor de producción (D4), condiciones,
-  privacidad y cambiar la contraseña desde la app (necesita backend, S251).
+  Hechas también 20 a 23: tus datos, sesiones, invitaciones y elegir grupo. Faltan elegir el proveedor de producción (D4), condiciones
+  y cambiar la contraseña desde la app (necesita backend, S251).
 - ³ **04:** ya funciona con la API real, desde buscar grupo hasta enviar la solicitud. «Para mí», «Ya estoy dentro», escanear el QR, y seguir o retirar una solicitud enviada.
 - ⁵ **03 y 05 a 09:** hechas las pantallas 15 a 31, con la ficha propia de un titular, la de salud, los cambios de datos y la revisión en un
   periodo. Falta probar en móviles reales.
@@ -47,6 +47,10 @@ Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../pro
   los justificantes, pedir un pago, las cuotas, los planes de quien entra, las devoluciones, la cuenta y el descuento, y «Cuotas y pagos»
   en el inicio. Falta probar en móviles reales, con lectores de pantalla y en Safari, y decir a la familia que un pago se ha devuelto (S440).
 
+- ¹⁰ **14:** hechas en la app «Tus datos y privacidad» (43 a 48): la copia, los plazos, pedir la baja o el borrado y eliminar la cuenta. En la web
+  del kraal, responder esas peticiones y dar de baja. Falta probar en móviles reales, con lectores de pantalla y en Safari, y los textos
+  legales de verdad (D6).
+
 Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../progreso-web-kraal.md):
 
 - ⁴ **01:** la base está hecha y el servidor dice qué destinos ve cada persona (S200). Falta probar en WebKit, con lectores
@@ -55,7 +59,7 @@ Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../p
   salud y de datos, y peticiones de vínculo. Se consulta el censo y la ficha, con lo que firmó cada familia, y se pide a las
   familias que revisen sus datos. También se crean los documentos y los textos para firmar, se piden, se invita a las familias y se
   cambian los ajustes del grupo. Aprobado el aspecto de las partes 2 y 3 (documentos, familias y ajustes).
-  Faltan alta, baja, derechos y documento de custodia (03), bloquear y desbloquear una cuenta (04), el formulario de salud del grupo (07) y
+  Faltan alta, derechos y documento de custodia (03), bloquear y desbloquear una cuenta (04), el formulario de salud del grupo (07) y
   activar el segundo paso por primera vez (02).
 
 Primera versión que se puede enseñar a una familia: **00 a 06**. Se registra, inscribe a su hija, la admiten, entrega un documento y firma los consentimientos.

@@ -11,6 +11,7 @@ import { memberOperations } from "./members";
 import { FakeProblem, isReached, now, ok, type FakeAnswer, type FakeRequest, type Operation, type Operations } from "./operation";
 import { paymentOperations, proofFileOf, proofsWaiting } from "./payments";
 import { periodOperations } from "./periods";
+import { openRights, rightsOperations } from "./rights";
 import { settingsOperations } from "./settings";
 import type { Scenario } from "./simulation";
 
@@ -112,6 +113,7 @@ const summary: Operation = (request) => {
         ? [area("data-changes", dataChangesOf(request).filter((one) => one.status === "submitted").map((one) => one.submittedAt))]
         : []),
       ...(reach.families ? [area("link-requests", linkRequestsOf(request).map((one) => one.createdAt))] : []),
+      ...(reach.families ? [area("rights-requests", openRights(request).map(({ request: one }) => one.submittedAt))] : []),
       ...(reach.payments ? [area("payments", proofsWaiting(request))] : []),
       ...reach.others,
     ],
@@ -282,6 +284,7 @@ const OPERATIONS: Operations = {
   ...settingsOperations,
   ...activityOperations,
   ...paymentOperations,
+  ...rightsOperations,
 };
 
 const UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;

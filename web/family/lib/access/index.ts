@@ -27,6 +27,12 @@ export const access: Access = {
   ...adapter,
   signOut: leaving(adapter.signOut),
   signOutEverywhere: leaving(adapter.signOutEverywhere),
+  /** The server may still say no, so nothing is erased here until the account no longer exists. It forgets the phone itself. */
+  async deleteAccount() {
+    await adapter.deleteAccount();
+    // It is already done: what fails here must not say otherwise.
+    await Promise.allSettled([clearDrafts(), phone.forget()]);
+  },
 };
 
 /** People sign in at the provider's pages. */

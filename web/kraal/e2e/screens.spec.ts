@@ -8,7 +8,7 @@ const SIZES = {
 } as const;
 
 /** The ones where most of the drawing is; the rest are looked at on the desktop and on a phone. */
-const AT_1200: readonly ScreenName[] = ["inicio", "censo", "solicitudes", "inscripciones", "documentos", "salud", "datos", "educandos", "tutores", "vinculos", "ajustes", "revisiones", "pedir-revision", "revision", "tipos", "tipo", "tipo-nuevo", "texto", "actividades", "actividad", "actividad-espera", "actividad-nueva", "pagos", "justificantes", "cuota-nueva", "planes", "galeria"];
+const AT_1200: readonly ScreenName[] = ["inicio", "censo", "solicitudes", "inscripciones", "documentos", "salud", "datos", "educandos", "tutores", "vinculos", "ajustes", "revisiones", "pedir-revision", "revision", "tipos", "tipo", "tipo-nuevo", "texto", "actividades", "actividad", "actividad-espera", "actividad-nueva", "pagos", "justificantes", "cuota-nueva", "planes", "bajas", "dar-de-baja", "galeria"];
 
 for (const scheme of ["light", "dark"] as const) {
   const theme = scheme === "light" ? "claro" : "oscuro";
@@ -27,7 +27,7 @@ for (const scheme of ["light", "dark"] as const) {
   }
 }
 
-for (const name of ["inicio", "censo", "solicitudes", "inscripciones", "documentos", "salud", "datos", "educandos", "tutores", "vinculos", "ajustes", "revisiones", "pedir-revision", "revision", "tipos", "tipo", "tipo-nuevo", "texto", "actividades", "actividad", "actividad-espera", "actividad-nueva", "pagos", "justificantes", "cuota-nueva", "planes", "galeria"] as const) {
+for (const name of ["inicio", "censo", "solicitudes", "inscripciones", "documentos", "salud", "datos", "educandos", "tutores", "vinculos", "ajustes", "revisiones", "pedir-revision", "revision", "tipos", "tipo", "tipo-nuevo", "texto", "actividades", "actividad", "actividad-espera", "actividad-nueva", "pagos", "justificantes", "cuota-nueva", "planes", "bajas", "dar-de-baja", "galeria"] as const) {
   for (const size of ["360", "1200"] as const) {
     test(`${name} · ${size} · text at 200 %`, async ({ page }) => {
       await page.setViewportSize(SIZES[size]);

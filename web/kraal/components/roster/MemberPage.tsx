@@ -8,6 +8,7 @@ import { peopleOfRecord } from "@/lib/families/people";
 import { ROUTES } from "@/lib/navigation/routes";
 import { relationshipText } from "@/lib/relationship";
 import { openAreas, REQUEST_AREAS } from "@/lib/requests/areas";
+import { withdrawalHref } from "@/lib/rights-requests/routes";
 import { roster } from "@/lib/roster";
 import type { MemberRecord, RecordGuardian } from "@/lib/roster/types";
 import { useResource } from "@/lib/use-resource";
@@ -150,8 +151,11 @@ function PendingData({ id }: { id: string | undefined }) {
 function Data({ member }: { member: MemberRecord }) {
   const t = useTexts();
   const locale = useTextsLocale();
-  const { timeZone } = useFrame().workspace.group;
+  const { summary, workspace } = useFrame();
+  const { timeZone } = workspace.group;
   const day = (date: string) => fullDate(date, timeZone, locale);
+  // Whoever answers what the families ask about leaving is who can handle it, as the server says.
+  const canWithdraw = summary.status === "ready" && openAreas(summary.data).some(({ key }) => key === "rights-requests");
   const section = member.section?.name ?? t("roster.noSection");
   const optional = (["address", "phone", "school"] as const).flatMap((field): Fact[] => {
     const value = fieldText(member, field, day);
@@ -176,6 +180,11 @@ function Data({ member }: { member: MemberRecord }) {
           ]}
         />
       </Section>
+      {canWithdraw && (
+        <Button asChild variant="ghost" className="self-center text-ink-soft hover:text-ink">
+          <Link href={withdrawalHref(member.id)} prefetch={false}>{t("leave.open")}</Link>
+        </Button>
+      )}
     </div>
   );
 }

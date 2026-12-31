@@ -11,6 +11,7 @@ import { fakeMembers, type FakeMember } from "./members";
 import { fakeTreasury, type FakeTreasury } from "./payments";
 import { fakePeriods, type FakePeriod } from "./periods";
 import { FAKE_GROUP } from "./people";
+import { fakeRights, type FakeRights } from "./rights";
 import { fakeSettings, type FakeSettings } from "./settings";
 
 /** What the fake server remembers of one browser: what has been decided in it, and nothing of any other. */
@@ -29,6 +30,7 @@ export interface World {
   activities: FakeActivity[];
   settings: FakeSettings;
   treasury: FakeTreasury;
+  rights: FakeRights;
   /** In `overtaken`, whether a colleague has already changed the settings. */
   wasOvertaken?: boolean;
   activeGroupId?: string;
@@ -56,6 +58,7 @@ export function worldOf(id: string): World {
     activities: fakeActivities(),
     settings: fakeSettings(),
     treasury: fakeTreasury(),
+    rights: fakeRights(fakeMembers()),
     activeGroupId: FAKE_GROUP.id,
   };
   // The oldest one goes: this is a server for trying things, and it never stops being asked for new ones by the tests.

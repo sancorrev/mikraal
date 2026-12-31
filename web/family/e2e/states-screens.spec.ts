@@ -19,7 +19,10 @@ async function compare(page: Page, name: string, { halfway = false, whole = fals
   await settle(page, { halfway });
   await expect(page).toHaveScreenshot(`${name}-390.png`);
   expect(await smallTargets(page)).toEqual([]);
+  // At its end nothing is left under the bar at the bottom, wherever the fold is.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await noViolations(page, whole);
+  await page.evaluate(() => window.scrollTo(0, 0));
   await bigText(page);
   await settle(page, { halfway });
   await expect(page).toHaveScreenshot(`${name}-letra-200.png`);

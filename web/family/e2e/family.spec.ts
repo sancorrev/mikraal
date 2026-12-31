@@ -49,7 +49,7 @@ test.describe("20 · your details", () => {
     await inside(page, "familia");
     const sent = sendsTo(page, "PATCH", "/accounts/me");
     await page.goto("/familia");
-    await page.getByRole("link", { name: /Tus datos e idioma/ }).click();
+    await page.getByRole("link", { name: /Tu nombre e idioma/ }).click();
     await page.getByLabel("Nombre").fill("  Carla María ");
     await page.getByLabel("Móvil").fill("600 111 222");
     await page.getByRole("button", { name: "Guardar" }).dblclick();

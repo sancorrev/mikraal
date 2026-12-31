@@ -9,6 +9,7 @@ import type { PendingInvitation } from "../../invitations/types";
 import type { AnnouncementCalendar, FamilyAnnouncement, FamilyNotice } from "../../notices/types";
 import { TOPICS, type Permission, type Preference } from "../../notifications/types";
 import type { ConsentAnswer, FamilyRenewal, RenewalActor, RenewalAnswer, RenewalStep, SavedStep } from "../../renewal/types";
+import type { DataExport, RightsRequest } from "../../privacy/types";
 import type { Confirmation, UpdatePeriod } from "../../update-periods/types";
 import type { FamilySignature } from "../../signatures/types";
 import { FAKE_GROUPS } from "../groups";
@@ -108,6 +109,9 @@ export interface FakePayment extends Omit<FamilyPayment, "member" | "overdue" | 
   round: { id: string; name: string };
 }
 
+/** A copy, and when the invented server finishes it: never, for the one that is to be seen being prepared. */
+export type FakeExport = DataExport & { readyFrom?: number };
+
 export interface World {
   groups: { id: string; name: string }[];
   activeGroupId?: string;
@@ -143,6 +147,12 @@ export interface World {
   devices: Set<string>;
   preferences: Preference[];
   invitations: FakeInvitation[];
+  exports: FakeExport[];
+  rightsRequests: RightsRequest[];
+  /** By person, the last day of whoever has left or is leaving. */
+  lastDays: Record<string, string>;
+  /** For whom nobody else answers. */
+  alone: string[];
   /** Those that cannot be accepted any more, with the code the server answers. */
   closedInvitations: Record<string, string>;
   /** The areas of the home that fail. */
@@ -254,7 +264,7 @@ const PREFERENCES: Preference[] = TOPICS.map((type) => ({ type, push: true, emai
 const CHOSEN = PREFERENCES.map((p) => (p.type === "reminders" ? { ...p, push: false, email: false } : p.type === "membership" ? { ...p, push: false } : p));
 const noticesByPush = PREFERENCES.map((p) => (p.type === "notices" ? { ...p, email: false } : p));
 const empty = (): World => ({
-  groups: [], children: [], types: [], requests: [], signatures: [], texts: {}, dataChanges: {}, health: {}, healthOpened: new Set(), updatePeriods: [], notices: [], announcements: [], activities: [], payments: [], proofUploads: new Map(), invitations: [], closedInvitations: { ...CLOSED_INVITATIONS }, failing: [], today: "2026-11-16", uploads: new Map(),
+  groups: [], children: [], types: [], requests: [], signatures: [], texts: {}, dataChanges: {}, health: {}, healthOpened: new Set(), updatePeriods: [], notices: [], announcements: [], activities: [], payments: [], proofUploads: new Map(), invitations: [], exports: [], rightsRequests: [], lastDays: {}, alone: [], closedInvitations: { ...CLOSED_INVITATIONS }, failing: [], today: "2026-11-16", uploads: new Map(),
   phone: "no-key", phoneAnswer: "allowed", devices: new Set(), preferences: PREFERENCES.map((p) => ({ ...p })),
 });
 const inBrezo = (changes: Partial<World>): World => ({
@@ -483,6 +493,19 @@ const paying = (payments: FakePayment[], changes: Partial<World> = {}) =>
   });
 const allToPay = () => [outingOf(NORA), feeOf(NORA), feeOf(MARIO), scarf(), ...settled()];
 
+/** The examples of 43 to 48. */
+const NORA_ASKED = { id: NORA, name: "Nora", surnames: "Vidal Molina", isMe: false };
+const askedFor = (r: Partial<RightsRequest> = {}): RightsRequest => ({
+  id: id(951), kind: "withdrawal", status: "submitted", member: NORA_ASKED, submittedAt: "2026-11-05T18:30:00Z", submittedByMe: true, answerBy: "2026-12-05", canCancel: true, ...r,
+});
+const answeredTo = (r: Partial<RightsRequest>) => askedFor({ canCancel: false, resolvedAt: "2026-11-12T18:00:00Z", ...r });
+const copyMade = (c: Partial<FakeExport>): FakeExport => ({
+  id: id(961), status: "ready", requestedAt: "2026-11-05T18:28:00Z", readyAt: "2026-11-05T18:30:00Z", expiresAt: "2026-11-08T18:30:00Z", size: 17_300_000, ...c,
+});
+const onlySergioSigns = () => CHILDREN.map((c) => (c.id === MARIO ? { ...c, myRights: SERGIO_RIGHTS } : c));
+/** Nothing else pending. */
+const calm = (changes: Partial<World> = {}) => active([], { today: "2026-11-05", ...changes });
+
 const WORLDS: Record<FamilyName, () => World> = {
   "sin-grupo": empty,
   familia: usual,
@@ -606,6 +629,22 @@ const WORLDS: Record<FamilyName, () => World> = {
   "pagos-de-otra-persona": () => paying([feeOf(NORA), scarf({ sentByMe: false }), ...settled()]),
   "pagos-sin-permiso": () => paying(allToPay(), { children: CHILDREN.map((c) => ({ ...c, myRights: SERGIO_RIGHTS })) }),
   "pagos-titular": () => ({ ...WORLDS.titular(), today: DAY_OF_NOTICES, payments: [feeOf(SOFIA, { baseCents: 5400, siblingDiscountCents: 0 })], groupAccount: { ...ACCOUNT } }),
+  privacidad: () => calm(),
+  "privacidad-sin-permiso": () => calm({ children: onlySergioSigns() }),
+  "privacidad-peticion": () => calm({ rightsRequests: [askedFor()] }),
+  "privacidad-peticion-otro": () =>
+    calm({ children: onlySergioSigns(), rightsRequests: [askedFor({ member: { ...NORA_ASKED, id: MARIO, name: "Mario" }, submittedByMe: false, submittedByName: "Sergio", canCancel: false })] }),
+  "privacidad-aceptada": () => calm({ today: "2026-11-13", lastDays: { [NORA]: "2026-11-15" }, rightsRequests: [answeredTo({ kind: "erasure", status: "accepted", lastDay: "2026-11-15" })] }),
+  "privacidad-rechazada": () =>
+    calm({ today: "2026-11-13", rightsRequests: [answeredTo({ status: "rejected", reason: "Hemos hablado con las dos familias y Nora se queda hasta junio. Si cambiáis de idea, volved a pedirlo y lo hacemos." })] }),
+  "privacidad-terminada": () =>
+    calm({ lastDays: { [NORA]: "2026-06-30" }, rightsRequests: [answeredTo({ status: "completed", submittedAt: "2026-06-10T18:30:00Z", answerBy: "2026-07-10", resolvedAt: "2026-06-12T18:00:00Z", lastDay: "2026-06-30" })] }),
+  "privacidad-copia-preparando": () => calm({ exports: [copyMade({ status: "preparing", readyAt: undefined, expiresAt: undefined, size: undefined })] }),
+  "privacidad-copia-lista": () => calm({ exports: [copyMade({})] }),
+  "privacidad-copia-incompleta": () => calm({ exports: [copyMade({ size: 200_000_000, filesLeftOut: 3 })] }),
+  "privacidad-copia-caducada": () => calm({ exports: [copyMade({ status: "expired", requestedAt: "2026-11-02T18:28:00Z", readyAt: "2026-11-02T18:30:00Z", expiresAt: "2026-11-05T18:30:00Z", size: undefined })] }),
+  "privacidad-copia-error": () => calm({ exports: [copyMade({ status: "failed", readyAt: undefined, expiresAt: undefined, size: undefined })] }),
+  "privacidad-unico-tutor": () => calm({ alone: [MARIO] }),
   invitacion: () => ({ ...empty(), invitations: [invitation(901, BREZO, CHILDREN)] }),
   "invitacion-titular": () => ({
     ...empty(),

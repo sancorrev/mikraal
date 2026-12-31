@@ -7,6 +7,8 @@ const CODES: ReadonlySet<string> = new Set([
   "change-request-already-resolved",
   "update-period-closed",
   "document-type-archived",
+  "rights-request-closed",
+  "member-withdrawn",
 ]);
 
 /** Somebody got there first. `what` says how it is now, in the person's language, to be shown as it is. */

@@ -50,9 +50,11 @@ export interface Access {
   signOut(): Promise<void>;
   /** Every session of the account, this one too. */
   signOutEverywhere(): Promise<void>;
+  /** The account stops existing, and every session of it. `sign-in-again-required` if the person signed in a while ago. */
+  deleteAccount(): Promise<void>;
 }
 
-/** Signing in and up at the identity provider's own pages (D8): the browser leaves the app and comes back to `/entrando`. */
+/** Signing in and up at the identity provider's own pages (D8): the browser leaves the app and comes back to `/entrando`. `sign-in-again` always asks for the password. */
 export interface Provider {
-  start(intent: "sign-in" | "sign-up", returnTo?: string): Promise<void>;
+  start(intent: "sign-in" | "sign-in-again" | "sign-up", returnTo?: string): Promise<void>;
 }

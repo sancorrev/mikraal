@@ -9399,14 +9399,14 @@ components:
         status:
           $ref: "#/components/schemas/RightsRequestStatus"
         member:
-          $ref: "#/components/schemas/PersonName"
+          $ref: "#/components/schemas/NamedPerson"
         section:
           $ref: "#/components/schemas/SectionSummary"
         submittedAt:
           type: string
           format: date-time
         submittedBy:
-          $ref: "#/components/schemas/PersonName"
+          $ref: "#/components/schemas/NamedPerson"
         answerBy:
           type: string
           format: date
@@ -9444,7 +9444,7 @@ components:
               - asked
             properties:
               person:
-                $ref: "#/components/schemas/PersonName"
+                $ref: "#/components/schemas/NamedPerson"
               relationship:
                 type: string
               asked:
@@ -9483,7 +9483,7 @@ components:
           type: string
           format: date-time
         by:
-          $ref: "#/components/schemas/PersonName"
+          $ref: "#/components/schemas/NamedPerson"
     RightsRequests:
       x-public: kraal
       type: object

@@ -22,6 +22,8 @@ interface Session {
   email?: string;
   /** Where the person was going, until it is told. */
   returnTo?: string;
+  /** When the person last went through the provider. */
+  signedInAt?: number;
 }
 
 export const TERMS = { version: "BORRADOR-2026-12", draft: true, termsUrl: "/condiciones", privacyUrl: "/privacidad" };
@@ -96,14 +98,14 @@ export function leave(s: Session, body: Record<string, unknown>) {
 export function signUp(s: Session, body: Record<string, unknown>) {
   if (!isEmail(body.email)) throw new Problem(400, "invalid-data");
   const email = body.email.trim().toLowerCase();
-  Object.assign(s, { stage: step(memory.accounts.get(email)), email });
+  Object.assign(s, { stage: step(memory.accounts.get(email)), email, signedInAt: Date.now() });
 }
 
 export function signIn(s: Session, body: Record<string, unknown>) {
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const account = memory.accounts.get(email);
   if (!account) throw new Problem(401, "invalid-credentials");
-  Object.assign(s, { stage: step(account), email });
+  Object.assign(s, { stage: step(account), email, signedInAt: Date.now() });
 }
 
 /** Being an adult and the terms, in 05. Repeating it leaves the same account. */
@@ -143,6 +145,15 @@ export function changeAccount(id: string | undefined, body: Record<string, unkno
   const { name, surnames, phone, language } = account;
   saveDetails(s, { name, surnames, phone, language, ...body });
   return { ...account, dataComplete: complete(account), version: 1 };
+}
+
+/** deleteMyAccount: only for whoever has just signed in. Every session of the account goes with it. */
+export function deleteAccount(id: string | undefined): string {
+  const { email = "", signedInAt = 0 } = requireVerified(id);
+  if (Date.now() - signedInAt > 600_000) throw new Problem(403, "sign-in-again-required");
+  memory.accounts.delete(email);
+  for (const [other, s] of memory.sessions) if (s.email === email) memory.sessions.delete(other);
+  return email;
 }
 
 /** Searching and enrolling need an account with the email verified, as in the contract. */

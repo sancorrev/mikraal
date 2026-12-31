@@ -1,4 +1,4 @@
-import { test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { activityAt, CHRISTMAS, MARIO, meanwhile, NORA, OUTING, PLANETARIUM, ROUTE, SALE, SOFIA_PRIETO, TROOP_MEETING } from "./inside-helpers";
 import { heading, shoot, type Shown } from "./shown";
 
@@ -48,13 +48,16 @@ activity("36-reunion", TROOP_MEETING, { ready: "Reunión de Tropa" });
 activity("36-cancelada", SALE, { ready: "Rastrillo solidario" });
 activity("36-titular", OUTING, { family: "actividades-titular", as: SOFIA_PRIETO });
 
+/** The last day to pay comes with the payment, after the sign-up. */
+const untilWhen = (page: Page) => expect(page.getByText(/Tienes hasta el/)).toBeVisible();
+
 const signUp = activityAt(OUTING, "/inscribir");
 activity("37-inscribir", OUTING, { at: signUp, ready: "¿Quién va?" });
 activity("37-inscribir-elegidos", OUTING, { at: signUp, ready: "¿Quién va?", then: async (page) => { await mark("Nora", "Mario")(page); await bottom(page); } });
 activity("37-inscribir-resto", OUTING, { at: signUp, ready: "Inscribir a Mario", family: "actividades-con-plaza" });
-activity("37-hecho", OUTING, { at: signUp, ready: "¿Quién va?", then: (page) => both(page, "Ya tienen plaza") });
+activity("37-hecho", OUTING, { at: signUp, ready: "¿Quién va?", then: async (page) => { await both(page, "Ya tienen plaza"); await untilWhen(page); } });
 activity("37-agotadas", OUTING, { at: signUp, ready: "¿Quién va?", then: oneLeft });
-activity("37-hecho-uno", OUTING, { at: signUp, ready: "¿Quién va?", then: async (page) => { await oneLeft(page); await press(/^Va Nora/, "Ya tiene plaza")(page); } });
+activity("37-hecho-uno", OUTING, { at: signUp, ready: "¿Quién va?", then: async (page) => { await oneLeft(page); await press(/^Va Nora/, "Ya tiene plaza")(page); await untilWhen(page); } });
 activity("37-esperar", OUTING, { at: signUp, ready: "¿Quién espera?", family: "actividades-los-dos-esperan", then: mark("Nora") });
 activity("37-en-espera", ROUTE, { ready: "Ruta de los molinos", family: "actividades-completa", then: press("Apuntar a la lista de espera", "En lista de espera") });
 activity("37-plaza", ROUTE, { at: activityAt(ROUTE, "/firmar"), ready: "Hay una plaza para Nora" });

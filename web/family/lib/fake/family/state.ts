@@ -24,6 +24,9 @@ export function chooseFamily(sessionId: string | undefined, name: FamilyName) {
   memory.set(email(sessionId), createWorld(name));
 }
 
+/** The account is no longer there, and its family goes with it. */
+export const forgetFamily = (address: string) => void memory.delete(address);
+
 /** «Carla Molina Ruiz», of the account. */
 export function myName(sessionId: string | undefined) {
   const { account } = view(requireVerified(sessionId));

@@ -26,6 +26,7 @@ export const apiAccess: Access = {
     }),
   signOut: () => request<void>("DELETE", "/v1/session"),
   signOutEverywhere: () => orSignIn(() => request<void>("DELETE", "/v1/accounts/me/sessions")),
+  deleteAccount: () => orSignIn(() => request<void>("POST", "/v1/accounts/me/deletion")),
 };
 
 type ProviderCall = <T>(method: "POST", path: string, body: unknown, headers: Record<string, string>) => Promise<T>;

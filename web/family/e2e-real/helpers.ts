@@ -66,7 +66,9 @@ export async function choosePassword(page: Page, password: string) {
 /** At the provider's sign-in page. */
 export async function signInAtProvider(page: Page, email: string, password = SEED_PASSWORD) {
   await expect(page).toHaveURL(PROVIDER);
-  await page.locator("input[name=username]").fill(email);
+  // If it still remembers who it was, it only asks for the password again.
+  const username = page.locator("input[name=username]");
+  if (await username.isEditable()) await username.fill(email);
   await page.locator("input[name=password]").fill(password);
   await page.locator("[type=submit]").first().click();
 }

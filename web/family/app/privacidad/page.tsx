@@ -1,5 +1,8 @@
-import { Provisional } from "@/components/Provisional";
+import { t } from "@mikraal/common/i18n";
+import { LegalReading } from "@/components/LegalReading";
+import { getLocale } from "@/lib/locale-server";
 
-export default function Page() {
-  return <Provisional message="provisional.privacy" back="/crear-cuenta/tus-datos" />;
+/** The same text of 45, for whoever has no account yet. */
+export default async function Page() {
+  return <LegalReading which="privacy" back={{ href: "/crear-cuenta/tus-datos", label: "common.back", name: t("app.name", await getLocale()) }} />;
 }

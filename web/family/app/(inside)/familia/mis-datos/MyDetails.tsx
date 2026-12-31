@@ -20,7 +20,7 @@ import s from "../family.module.css";
 
 type Errors = Partial<Record<"name" | "surnames" | "phone", MessageKey>>;
 
-/** 20 · Tus datos e idioma. The language changes when it is pressed; the rest, with «Guardar». */
+/** 20 · Tu nombre e idioma. The language changes when it is pressed; the rest, with «Guardar». */
 export function MyDetails() {
   const t = useT();
   const nav = useStepNav();

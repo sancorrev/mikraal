@@ -97,6 +97,19 @@ const FAMILY_LABELS: Record<FamilyName, string> = {
   "movil-iphone": "Móvil: iPhone sin instalar",
   "movil-no-puede": "Móvil: no puede",
   "movil-sin-correo": "Móvil: sin correo y sin activar",
+  "privacidad": "Privacidad: nada pedido",
+  "privacidad-sin-permiso": "Privacidad: no puede pedir la baja de Mario",
+  "privacidad-peticion": "Privacidad: baja pedida",
+  "privacidad-peticion-otro": "Privacidad: baja pedida por el otro tutor",
+  "privacidad-aceptada": "Privacidad: borrado aceptado",
+  "privacidad-rechazada": "Privacidad: baja no aceptada",
+  "privacidad-terminada": "Privacidad: baja terminada",
+  "privacidad-copia-preparando": "Privacidad: copia preparándose",
+  "privacidad-copia-lista": "Privacidad: copia lista",
+  "privacidad-copia-incompleta": "Privacidad: copia incompleta",
+  "privacidad-copia-caducada": "Privacidad: copia caducada",
+  "privacidad-copia-error": "Privacidad: copia con error",
+  "privacidad-unico-tutor": "Privacidad: único tutor de Mario",
 };
 
 /** A tool for trying the screens, in Spanish because only the team sees it. Not a designed screen. */

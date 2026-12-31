@@ -22,6 +22,8 @@ Valen todas las reglas del [paquete 13](13-pagos.md): mikraal no toca el dinero,
 - Quien se inscribe cuando ya ha vencido un plazo debe lo mismo: lo vencido se suma al siguiente.
 - La inscripción a una actividad figura como pagada cuando está pagada entera. La plaza se tiene desde la firma, como ahora.
 
+**Cómo se hace en el servidor (propuesta técnica):** cada plazo sigue siendo un pago. Pagar todo lo que queda usa la referencia del siguiente plazo, y su justificante **cubre** además los otros: una tabla nueva dice qué pagos cubre cada justificante. Al comprobarlo se pagan todos a la vez y se emite un solo recibo por el total, que se abre desde cualquiera de ellos. Si se rechaza, todos vuelven a estar por pagar. No hay que cambiar los datos que ya existen.
+
 ## Parte 2 · Pedidos (polar, uniformidad)
 
 **Lo que pidió:** pagos opcionales. El grupo crea un formulario para pedir uniformidad y a quien lo rellena se le activa un pago pendiente con el importe que haya configurado el grupo.

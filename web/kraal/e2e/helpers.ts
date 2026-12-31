@@ -3,6 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { activityId } from "../lib/fake/activities";
 import { DAY_COOKIE } from "../lib/fake/clock";
 import { feeId, paymentId, planId } from "../lib/fake/payments";
+import { rightsRequestId } from "../lib/fake/rights";
 import { PERSONA_COOKIE, SCENARIO_COOKIE, type PersonaId, type Scenario } from "../lib/fake/simulation";
 export * from "./pickers";
 
@@ -25,6 +26,10 @@ export const ACTIVITY = { meeting: activityId(1), outing: activityId(3), line: a
 /** Twelve days before the first part of the round's fee. */
 export const MONEY_DAY = "2026-11-03";
 export const PAYMENT = { inReview: paymentId(1), refund: paymentId(6), pending: paymentId(8), paid: paymentId(12) };
+
+/** What the families have asked about leaving: Lucía's is the usual one. */
+export const RIGHTS = { late: rightsRequestId(1), leaveAndDelete: rightsRequestId(2), onlyDelete: rightsRequestId(3), accepted: rightsRequestId(4) };
+export const LEAVING = { lucia: "/censo/0193f1a0-0000-7000-8000-0000000d0060/baja", vega: "/censo/0193f1a0-0000-7000-8000-0000000d0063/baja" };
 
 /** The invented documents: one delivered, one with two published texts, and one to be signed without any. */
 export const TYPES = {
@@ -65,6 +70,13 @@ const ALL_SCREENS = {
   "actividad-monitor": { path: `/actividades/${ACTIVITY.outing}`, day: DAY, ready: "Lo que ven las familias", persona: "scouter" },
   "actividad-nueva": { path: "/actividades/nueva", day: DAY, ready: "Así lo verán las familias" },
   "actividad-editar": { path: `/actividades/${ACTIVITY.outing}/editar`, day: DAY, ready: "Guardar cambios" },
+  bajas: { path: "/solicitudes/bajas", day: DAY, ready: "Bruno Lara" },
+  "baja-pedida": { path: `/solicitudes/bajas/${RIGHTS.leaveAndDelete}`, day: DAY, ready: "Qué ha pasado" },
+  "baja-tarde": { path: `/solicitudes/bajas/${RIGHTS.late}`, day: DAY, ready: "Qué ha pasado" },
+  "baja-solo-borrar": { path: `/solicitudes/bajas/${RIGHTS.onlyDelete}`, day: DAY, ready: "Qué ha pasado" },
+  "baja-respondida": { path: `/solicitudes/bajas/${RIGHTS.accepted}`, day: DAY, ready: "Qué ha pasado" },
+  "dar-de-baja": { path: LEAVING.lucia, day: DAY, ready: "Qué se borra y qué se guarda" },
+  "dar-de-baja-sin-pedir": { path: LEAVING.vega, day: DAY, ready: "Qué se guarda" },
   pagos: { path: "/pagos", day: MONEY_DAY, ready: ["Nora Molina", "Planes de pago", "Ver las cuotas", "Matrícula"] },
   "pagos-sin-cuenta": { path: "/pagos", day: MONEY_DAY, ready: "Aún no hay pagos", scenario: "no-account" },
   justificantes: { path: `/pagos/justificantes/${PAYMENT.inReview}`, day: MONEY_DAY, ready: ["Búscalo en el banco", "Página 1 de 2"] },

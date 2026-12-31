@@ -12,4 +12,5 @@ export const fakeAccess: Access = {
   signOut: () => fakeRequest<void>("POST", "/v1/access/sign-out"),
   // Each browser has its own invented server memory: there is no other session to close.
   signOutEverywhere: () => fakeRequest<void>("POST", "/v1/access/sign-out"),
+  deleteAccount: () => fakeRequest<void>("POST", "/v1/accounts/me/deletion"),
 };

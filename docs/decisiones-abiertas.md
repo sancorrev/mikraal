@@ -448,6 +448,8 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | S457 | Textos legales | Aviso legal, privacidad y cookies se leen sin cuenta. Son muestras con «BORRADOR» y solo en castellano (D6) | 14 |
 | S458 | Lo que no hace todavía el 14 | Borrar solo por haber pasado las rondas, la consulta completa de la auditoría y dar de baja un grupo entero: el paquete los deja fuera | 14 |
 | S459 | Entrar otra vez para eliminar la cuenta | `POST /v1/session/sign-in` acepta `sign-in-again`, que siempre pide la contraseña. Con `sign-in`, quien había entrado hacía menos de 30 minutos no la tenía que escribir, y al pasar 10 el servidor la seguía pidiendo sin salida. Quien decide sigue siendo el servidor al eliminar: hace falta haber entrado hace menos de 10 minutos | 14 |
+| S460 | De la petición a la ficha | En las peticiones de baja y borrado, el contrato del kraal dice el identificador de cada persona. El servidor ya lo mandaba y el contrato no: la web lo necesita para ir a «Tramitar la baja» | 14 |
+| S461 | Tramitar una baja | Si la familia la ha pedido, dar de baja desde la ficha responde a su petición: no hay dos caminos. El último día empieza en hoy y se puede cambiar | 14 |
 
 ## Diferencias entre documentos ya resueltas
 

@@ -31,7 +31,7 @@ test("the application only offers what has a screen", async ({ page }) => {
   const links = page.getByRole("navigation", { name: "Principal" }).getByRole("link");
   await expect(links).toHaveText(["Inicio", /^Solicitudes/, "Censo", "Familias", "Documentos", "Actividades", "Pagos", "Ajustes del grupo"]);
   await expect(links.first()).toHaveAttribute("aria-current", "page");
-  await expect(links.nth(1)).toHaveAccessibleName(/18 por decidir/);
+  await expect(links.nth(1)).toHaveAccessibleName(/21 por decidir/);
 });
 
 test("choosing another destination while «Solicitudes» is still leading somewhere wins", async ({ page }) => {
@@ -105,10 +105,10 @@ test("the first stop of the keyboard skips to the content", async ({ page }) => 
 
 test("the bell says how many there are, what they are, and leads to what can be answered here", async ({ page }) => {
   await open(page, "censo");
-  await page.getByRole("button", { name: "Pendiente de tu decisión: 22" }).press("Enter");
+  await page.getByRole("button", { name: "Pendiente de tu decisión: 25" }).press("Enter");
   const panel = page.getByRole("dialog", { name: "Pendiente de tu decisión" });
-  await expect(panel.getByRole("listitem")).toHaveText([/Inscripciones.*5/, /Lista de espera.*2/, /Documentos.*3/, /Cambios de salud.*3/, /Cambios de datos.*3/, /Peticiones de vínculo.*2/, /Justificantes por revisar.*3/, /No continúan la próxima ronda.*1/]);
-  await expect(panel.getByRole("link")).toHaveCount(7);
+  await expect(panel.getByRole("listitem")).toHaveText([/Inscripciones.*5/, /Lista de espera.*2/, /Documentos.*3/, /Cambios de salud.*3/, /Cambios de datos.*3/, /Peticiones de vínculo.*2/, /Bajas y borrado de datos.*3/, /Justificantes por revisar.*3/, /No continúan la próxima ronda.*1/]);
+  await expect(panel.getByRole("link")).toHaveCount(8);
   await expect(panel.getByRole("listitem").last()).toContainText("Aún no se puede responder desde aquí");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /Pendiente/ })).toBeFocused();

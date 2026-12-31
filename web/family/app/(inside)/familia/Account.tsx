@@ -6,6 +6,7 @@ import { useInside } from "@/components/inside/InsideProvider";
 import { Row, RowIcon, Section } from "@/components/inside/pieces";
 import { useT } from "@/components/Locale";
 import { fullName } from "@/lib/people";
+import { PRIVACY } from "@/lib/privacy/places";
 import u from "@/components/inside/inside.module.css";
 
 /** «Tu cuenta», at the end of 20 whoever is there. */
@@ -19,6 +20,7 @@ export function Account() {
         <li><Row plain href="/familia/mis-datos" lead={<RowIcon low name="person" />} title={t("family.details")} detail={[name, LANGUAGE_NAMES[account.language]].filter(Boolean).join(" · ")} /></li>
         <li><HowWeTellRow /></li>
         <li><Row plain href="/familia/seguridad" lead={<RowIcon low name="lock" />} title={t("family.security")} detail={t("family.securityDetail")} /></li>
+        <li><Row plain href={PRIVACY} lead={<RowIcon low name="eye" />} title={t("privacy.title")} detail={t("privacy.detail")} /></li>
         <li><Row plain href="/familia/cerrar-sesion" lead={<RowIcon low name="signOut" />} title={t("family.signOut")} detail={t("family.signOutDetail")} /></li>
       </ul>
     </Section>

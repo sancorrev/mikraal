@@ -10,6 +10,7 @@ export const REQUEST_AREAS = {
   health: "/solicitudes/salud",
   "data-changes": "/solicitudes/datos",
   "link-requests": "/solicitudes/vinculos",
+  "rights-requests": "/solicitudes/bajas",
 } as const;
 export type RequestArea = keyof typeof REQUEST_AREAS;
 

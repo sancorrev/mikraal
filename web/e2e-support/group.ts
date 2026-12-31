@@ -355,3 +355,18 @@ export async function archiveType(name: string) {
     await call("PATCH", `${BACKEND}/v1/kraal/document-types/${id}`, marta, { archived: true });
   }
 }
+
+/** What the group answers to what a family asked for about the data of a member. */
+export const answerRightsRequest = async (id: string, answer: { lastDay: string } | { reason: string }) =>
+  call("POST", `${BACKEND}/v1/kraal/rights-requests/${id}/${"reason" in answer ? "reject" : "accept"}`, await staff(BREZO.coordinator), answer);
+
+/** The mother asks for one of her children to leave the group, with or without having the data deleted. */
+export async function askToLeave({ session }: Family, { id: memberId }: Child, kind: "withdrawal" | "erasure") {
+  const id = uuidv7();
+  await call("POST", `${BACKEND}/v1/family/rights-requests`, session, { id, memberId, kind });
+  return id;
+}
+
+/** What she has asked about her data, as her app sees it: the newest first. */
+export const rightsRequestsOf = ({ ask }: Family) =>
+  ask<{ requests: { id: string; status: string; reason?: string; lastDay?: string }[] }>("/v1/family/rights-requests");

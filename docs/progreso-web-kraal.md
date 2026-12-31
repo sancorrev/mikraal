@@ -49,11 +49,13 @@ rehicieron el 30 de diciembre con la propuesta que eligió: titular grande y una
 | Cuotas, una cuota y crear | `/pagos/cuotas`, `/pagos/cuotas/{id}`, `/pagos/cuotas/nueva` | `cuotas-*`, `cuota-*`, `cuota-nueva-*` |
 | Planes de quien entra | `/pagos/planes/{id}` | `planes-*` |
 | Cuenta del grupo y descuento por hermanos | `/pagos/cuenta` | `cuenta-*` |
+| Bajas y borrado de datos: por responder, fuera de plazo, solo borrar y respondida | `/solicitudes/bajas/{id}` | `bajas-*`, `baja-pedida-*`, `baja-tarde-*`, `baja-solo-borrar-*`, `baja-respondida-*` |
+| Dar de baja, con y sin petición de la familia | `/censo/{id}/baja` | `dar-de-baja-*`, `dar-de-baja-sin-pedir-*` |
 | Ajustes del grupo | `/ajustes` | `ajustes-*`, `ajustes-sin-verificar` |
 
-Falta la parte web de lo demás: alta, baja, derechos y documento de custodia (03), bloquear una cuenta que abusa (04), el
+Falta la parte web de lo demás: alta, derechos y documento de custodia (03), bloquear una cuenta que abusa (04), el
 formulario de salud del grupo (07), activar el segundo paso (02), rondas (10) y avisos (11). Lo decidido sin preguntar, en S260 a
-S275, S320 a S334, S370 a S388, S443 y S444 de [decisiones-abiertas.md](decisiones-abiertas.md). Para probarlo: [probar-la-app.md](probar-la-app.md).
+S275, S320 a S334, S370 a S388, S443, S444, S460 y S461 de [decisiones-abiertas.md](decisiones-abiertas.md). Para probarlo: [probar-la-app.md](probar-la-app.md).
 
 ## Cómo se arranca
 
@@ -232,6 +234,20 @@ respecto a él, en S443 y S444.
 **Resultados (30 dic 2026, Chromium):** 319 pruebas de funciones sueltas; las de Playwright con datos de mentira, enteras, y después las que
 hubo que tocar, con capturas nuevas de los pagos y renovadas las del inicio; y 44 contra el backend real, 4 de ellas nuevas. La batería real
 destapó cuatro pruebas de documentos y revisiones que buscaban un botón retirado con S427: corregidas y repetidas.
+
+## Bajas y borrado de datos (paquete 14): hechas el 31 de diciembre de 2026
+
+Con el diseño aprobado por el usuario, en [diseno/kraal/propuestas](diseno/kraal/propuestas/README.md#bajas-y-borrado-de-datos-en-la-web-del-kraal).
+
+- En `components/rights-requests` y `lib/rights-requests`. Los datos de mentira, en `lib/fake/rights.ts`.
+- **«Dar de baja» en la ficha** sale si el servidor dice que la persona responde estas peticiones, sin mirar su cargo.
+- **Dar de baja desde la ficha nunca borra datos**, salvo que la familia lo haya pedido: entonces es la misma pantalla y responde a su petición.
+- Lo que se cierra y lo que se guarda lo dice el servidor para el día elegido.
+- El número de los filtros ya no se queda solo en otra línea en el móvil.
+
+**Resultados (31 dic 2026, Chromium):** 327 pruebas de funciones sueltas, 8 nuevas. Las 678 de Playwright con datos de mentira, enteras: fallaron 27, todas por
+lo nuevo (tres solicitudes más que contar, una fila más en el inicio, «Dar de baja» en la ficha y el número de los filtros); corregidas o con la
+captura renovada tras mirarla, y repetidas. 3 nuevas contra el backend real. Bruno: los recorridos, enteros.
 
 ## Decisiones tomadas por mi cuenta (revisables)
 

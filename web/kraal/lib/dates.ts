@@ -22,3 +22,6 @@ export function yearAfter(day: string): string {
 
 /** `2026-11-02` with numbers, 02/11/2026: how the server writes the days in its mails. */
 export const numericDate = (day: string) => day.split("-").reverse().join("/");
+
+/** Some days after a day. */
+export const daysAfter = (day: string, count: number) => new Date(Date.parse(day) + count * 86_400_000).toISOString().slice(0, 10);

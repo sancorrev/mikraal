@@ -372,7 +372,7 @@ Para repetir solo estas capturas: `node fuente/capturar.cjs pantallas 390 16 2 "
 
 # Tanda 6 (43 a 48): tus datos y privacidad
 
-**Pendiente de aprobar.** Paquete [14](../../../paquetes/14-derechos-rgpd.md). De un vistazo: [conjunto-6-privacidad.png](conjunto-6-privacidad.png). Lo que ve el kraal, en [kraal/propuestas](../../kraal/propuestas/README.md#bajas-y-borrado-de-datos-en-la-web-del-kraal).
+**Aprobada por el usuario el 31 de diciembre de 2026 y programada.** Paquete [14](../../../paquetes/14-derechos-rgpd.md). De un vistazo: [conjunto-6-privacidad.png](conjunto-6-privacidad.png). Lo que ve el kraal, en [kraal/propuestas](../../kraal/propuestas/README.md#bajas-y-borrado-de-datos-en-la-web-del-kraal).
 
 Montada con los componentes reales y datos inventados. Bocetos en [fuente/privacidad/](fuente/privacidad/).
 

@@ -21,7 +21,7 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 13 | Pagos por transferencia | Terminado | `feat(13): transfer payments, proofs, receipts, fees, payment plans and refunds (backend)` |
 | 14 | Derechos sobre los datos y baja | Terminado y aprobado (31 dic 2026) | `feat(14): data export, account deletion, rights requests and erasure (backend)` |
 
-**Para continuar:** el servidor está aprobado entero. La propuesta de diseño de las pantallas del 14 está hecha (tanda 6 de la app y «Bajas y borrado de datos» del kraal) y espera el visto bueno. Después se programan.
+**Para continuar:** el servidor de 00 a 14 está aprobado y las pantallas del 14, hechas. Sigue el [15](paquetes/15-plazos-pedidos-y-loteria.md): pagar entero o a plazos y pedidos, con el servidor primero. La lotería está pospuesta y no se programa.
 
 Lee este fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y
 `docs/paquetes/14-derechos-rgpd.md`; después `make up && make seed && make test && make bruno`. 
@@ -34,7 +34,7 @@ fuera del repositorio, un `~/.gradle/init.d/mirror.gradle` que antepone el espej
 
 ## 14 · Derechos sobre los datos y baja (31 dic 2026, hecho el servidor)
 
-Faltan las pantallas: en la app, Familia > Tus datos y privacidad; en la web del kraal, Solicitudes > Derechos y tramitar una baja.
+Pantallas hechas: en la app, Familia > Tus datos y privacidad; en la web del kraal, Solicitudes > Bajas y borrado de datos, y tramitar una baja.
 
 | Parte | Qué |
 |---|---|

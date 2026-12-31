@@ -3,13 +3,14 @@ import { homeApi } from "../home/client";
 import { pendingPlace } from "../home/describe";
 import { announcementPlace, noticePlace, NOTICES } from "../notices/places";
 import { paymentPlace, PAYMENTS } from "../payments/places";
+import { PRIVACY } from "../privacy/places";
 import { RENEWAL } from "../renewal/places";
 import { everybody } from "../whose";
 
 /** Where the service worker leaves what a notification is about, after `#`: it never reaches a server. */
 export const OPEN = "/abrir";
 
-const SCREENS = ["home", "notice", "announcement", "enrollment", "child", "document", "signature", "update-period", "renewal", "activity", "payments", "payment"] as const;
+const SCREENS = ["home", "notice", "announcement", "enrollment", "child", "document", "signature", "update-period", "renewal", "activity", "payments", "payment", "privacy"] as const;
 type Screen = (typeof SCREENS)[number];
 export interface Opened {
   screen: Screen;
@@ -61,6 +62,8 @@ export async function placeOf({ screen, referenceId: id }: Opened): Promise<stri
       return PAYMENTS;
     case "payment":
       return id ? paymentPlace(id) : PAYMENTS;
+    case "privacy":
+      return PRIVACY;
     case "enrollment":
       return id ? `/solicitud/seguir/${id}` : HOME;
     case "update-period":

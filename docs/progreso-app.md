@@ -15,6 +15,7 @@ Lo lleva quien ejecuta [docs/prompts/app-entrada.md](prompts/app-entrada.md). Si
 | 9 | Renovación (32), avisos, tablón y notificaciones (33 y 34) | Hecho, con visto bueno. Falta probar una notificación de verdad |
 | 10 | Calendario y actividades (35 a 38) | Hecho el 30 dic 2026, con el diseño ya aprobado. La web del kraal, también |
 | 11 | Pagos (39 a 42) | Hecho el 30 dic 2026, con el diseño ya aprobado |
+| 12 | Tus datos y privacidad (43 a 48) | Hecho el 31 dic 2026, con el diseño ya aprobado |
 
 ## Cómo se arranca
 
@@ -503,6 +504,22 @@ Pantallas 39 a 42, con datos del backend. Lo decidido está en [decisiones-abier
 sueltas en la app y 49 en lo común; y 2 nuevas contra el backend real: un pago desde el inicio hasta su recibo, con un justificante
 devuelto por el camino, y una actividad con precio. De la batería real entera (63) falló una de
 actividades, porque el inicio enseña ahora también su pago: corregida la prueba y repetidas las de actividades.
+
+## Dentro de la app, parte 7 (31 dic 2026)
+
+43 a 48, del paquete 14, con el diseño de la [tanda 6](diseno/app/propuestas/README.md#tanda-6-43-a-48-tus-datos-y-privacidad).
+
+- En `app/(inside)/familia/privacidad`, `components/inside/privacy` y `lib/privacy`. Los datos de mentira, en 13 familias `privacidad*` de `/simulador`.
+- **La política de privacidad se lee también sin cuenta**, en `/privacidad`.
+- **Eliminar la cuenta pide entrar otra vez siempre**, aunque se acabe de entrar (S459). Al terminar se borran los borradores del móvil.
+- **La copia se descarga y no se guarda** en la app ni en el navegador.
+- Los plazos y los textos legales son muestras marcadas «BORRADOR» (D6).
+
+**Sin comprobar:** Safari, lectores de pantalla y móviles reales, y abrir la copia descargada desde un móvil de verdad.
+
+**Resultados (31 dic 2026, Chromium):** 215 pruebas de funciones sueltas, 12 nuevas. Las 1313 con datos de mentira, enteras: fallaron 62, casi todas por
+capturas nuevas o cambiadas por la fila de «Familia», y una porque no esperaba a que llegara la fecha de pago; corregidas y repetidas. Las 67 contra el
+backend real: falló la de eliminar la cuenta, porque la prueba escribía el correo cuando el proveedor solo pide la contraseña; corregida y repetida.
 
 ## Pendiente o sin comprobar
 

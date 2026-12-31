@@ -18,7 +18,7 @@
 .text { flex: 1 1 auto; min-width: 0; }
 .title { display: block; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; overflow-wrap: break-word; }
 .detail { display: block; color: var(--color-tinta-suave); font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; overflow-wrap: break-word; }
-.asks .detail { color: var(--color-tinta); }
+.asks .detail, .asks .state { color: var(--color-tinta); }
 .state { display: flex; align-items: flex-start; gap: 8px; margin-top: 6px; font: 600 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
 .state > svg, .soft > svg { height: 1.3125rem; }
 .soft { display: flex; align-items: flex-start; gap: 8px; color: var(--color-tinta-suave); font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }

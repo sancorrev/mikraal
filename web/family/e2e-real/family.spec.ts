@@ -156,7 +156,7 @@ test("my details: the language at once, the rest with «Guardar», and all of it
   const family = await newFamily("Helia");
   await enter(page, family.email);
   await page.getByRole("link", { name: "Familia", exact: true }).click();
-  await page.getByRole("link", { name: /Tus datos e idioma/ }).click();
+  await page.getByRole("link", { name: /Tu nombre e idioma/ }).click();
   await expect(page.getByText(family.email)).toBeVisible();
   const saved = page.waitForResponse((r) => r.request().method() === "PATCH" && r.url().endsWith("/v1/accounts/me"));
   await page.getByRole("radio", { name: "Català" }).click();

@@ -89,7 +89,7 @@ Montado con los componentes reales y datos inventados. Bocetos en [fuente/pagos/
 
 # Bajas y borrado de datos en la web del kraal
 
-**Pendiente de aprobar.** Paquete [14](../../../paquetes/14-derechos-rgpd.md). De un vistazo: [conjunto-bajas.png](conjunto-bajas.png). La app de familias, en su [tanda 6](../../app/propuestas/README.md#tanda-6-43-a-48-tus-datos-y-privacidad).
+**Aprobado por el usuario el 31 de diciembre de 2026 y programado.** Paquete [14](../../../paquetes/14-derechos-rgpd.md). De un vistazo: [conjunto-bajas.png](conjunto-bajas.png). La app de familias, en su [tanda 6](../../app/propuestas/README.md#tanda-6-43-a-48-tus-datos-y-privacidad).
 
 Montado con los componentes reales y datos inventados. Bocetos en [fuente/bajas/](fuente/bajas/); capturas en [pantallas/](pantallas/), con `bajas-` delante.
 
@@ -117,4 +117,4 @@ Montado con los componentes reales y datos inventados. Bocetos en [fuente/bajas/
 - Los datos dibujados están en el contrato.
 - Los bocetos pasan la revisión de tipos. Se retiraron de `web/kraal` al terminar.
 
-**Sin comprobar:** lector de pantalla, uso solo con teclado, móviles reales y Safari. Sin dibujar: carga y error, que usan los componentes que ya hay. En el móvil, el número del filtro «Tipo de solicitud» baja a otra línea: se arregla al programarla.
+**Sin comprobar:** lector de pantalla, uso solo con teclado, móviles reales y Safari. Sin dibujar: carga y error, que usan los componentes que ya hay.

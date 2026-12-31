@@ -31,8 +31,11 @@ export function Picker({ label, value, count, isNarrowing, children }: PickerPro
       <PopoverTrigger className={pickerLook({ isNarrowing })}>
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
           <span className="text-ink-soft">{label}</span>
-          <span className="min-w-0 text-small-strong wrap-anywhere">{value}</span>
-          {count !== undefined && <span className="text-ink-soft tabular-nums">{count}</span>}
+          {/* The number goes with the last word: on its own in another line it would be of nothing. */}
+          <span className="min-w-0 wrap-anywhere">
+            <span className="text-small-strong">{value}</span>
+            {count !== undefined && <span className="text-ink-soft tabular-nums">{"\u00a0\u00a0"}{count}</span>}
+          </span>
         </span>
         <ChevronDown aria-hidden="true" strokeWidth={1.75} className="size-icon-sm text-ink-soft" />
       </PopoverTrigger>

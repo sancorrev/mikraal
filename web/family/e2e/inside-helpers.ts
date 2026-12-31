@@ -139,3 +139,10 @@ export const paymentAt = (payment: string, rest = "") => `/pagos/${payment}${res
 /** What the treasury, or the other person of the family, does with a payment meanwhile. */
 export const treasuryDoes = (page: Page, payment: { id: string; reject?: string; verify?: boolean; sentByOther?: boolean }) => call(page, "POST", "/v1/dev/family", { payment });
 export const chooseProof = (page: Page, file: { name: string; mimeType: string; buffer: Buffer }) => page.getByTestId("files").setInputFiles(file);
+
+/** 43 to 48. */
+export const PRIVACY = "/familia/privacidad";
+export const REQUEST = id(951);
+export const leaveAt = (person: string) => `${PRIVACY}/baja/${person}`;
+/** What the group answers to the request that is waiting. Not in the contract. */
+export const groupAnswers = (page: Page, privacy: { reject?: string; accept?: string }) => call(page, "POST", "/v1/dev/family", { privacy });

@@ -76,7 +76,7 @@ test("two filters over the same tray, and the kind of request keeps its count", 
 test("the kinds of request: how many wait in each one, which is on screen, and the way to the others", async ({ page }) => {
   await open(page, "documentos");
   const areas = await openAreas(page);
-  await expect(areas).toHaveText([/Inscripciones\s*5/, /Lista de espera\s*2/, /Documentos\s*3/, /Cambios de salud\s*3/, /Cambios de datos\s*3/, /Peticiones de vínculo\s*2/]);
+  await expect(areas).toHaveText([/Inscripciones\s*5/, /Lista de espera\s*2/, /Documentos\s*3/, /Cambios de salud\s*3/, /Cambios de datos\s*3/, /Peticiones de vínculo\s*2/, /Bajas y borrado de datos\s*3/]);
   await expect(areas.and(page.locator("[aria-current=page]"))).toHaveText(/Documentos/);
   await page.keyboard.press("Escape");
   await expect(areaPicker(page)).toBeFocused();

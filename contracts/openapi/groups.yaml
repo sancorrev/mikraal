@@ -4654,10 +4654,10 @@ components:
         id: { type: string, format: uuid }
         kind: { $ref: "#/components/schemas/RightsRequestKind" }
         status: { $ref: "#/components/schemas/RightsRequestStatus" }
-        member: { $ref: "#/components/schemas/PersonName" }
+        member: { $ref: "#/components/schemas/NamedPerson" }
         section: { $ref: "#/components/schemas/SectionSummary" }
         submittedAt: { type: string, format: date-time }
-        submittedBy: { $ref: "#/components/schemas/PersonName" }
+        submittedBy: { $ref: "#/components/schemas/NamedPerson" }
         answerBy: { type: string, format: date }
         overdue: { type: boolean }
         resolvedAt: { type: string, format: date-time }
@@ -4675,7 +4675,7 @@ components:
       properties:
         status: { $ref: "#/components/schemas/RightsRequestStatus" }
         at: { type: string, format: date-time }
-        by: { $ref: "#/components/schemas/PersonName" }
+        by: { $ref: "#/components/schemas/NamedPerson" }
     RightsRequestDetail:
       x-public: kraal
       type: object
@@ -4692,7 +4692,7 @@ components:
             type: object
             required: [person, asked]
             properties:
-              person: { $ref: "#/components/schemas/PersonName" }
+              person: { $ref: "#/components/schemas/NamedPerson" }
               relationship: { type: string }
               asked: { type: boolean, description: Whoever sent the request }
         history: { type: array, items: { $ref: "#/components/schemas/RightsRequestStep" } }
