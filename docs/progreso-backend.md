@@ -69,7 +69,10 @@ familias (`manage_families`).
 - Preparar la copia contaba como haber abierto la ficha de salud, y dejaba confirmar los datos sin mirarla. Ahora se audita aparte.
 - Si la copia terminaba justo al eliminar la cuenta, quedaba un aviso para una cuenta que ya no existe.
 
-**Resultados del cierre.** Pendientes de la última ejecución.
+**Resultados del cierre (31 dic 2026).** Batería completa del backend: 798 pruebas, 0 fallos y 0 saltadas. Webs: 571 pruebas (49 comunes, 203
+de la app, 319 del kraal) y tipos en verde. Contratos: 8. `make up`, `make seed` y `make bruno` dos veces seguidas, todo en verde: 1913
+peticiones, y las 237 operaciones tienen la suya. No se han repetido las pruebas de pantalla de las webs: el único cambio en ellas es un
+texto de error en el catálogo del kraal.
 
 **Pendiente (nada escondido en el código)**
 

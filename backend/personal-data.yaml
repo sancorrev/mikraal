@@ -1,5 +1,5 @@
 # Where the personal data are (package 14). Every table of every module, once: a new one that is not here stops the build, and
-# whoever adds it has to decide what happens to it. Checked by PersonalDataInventoryTest, and by DataErasureTest with real data.
+# whoever adds it has to decide what happens to it. Checked by PersonalDataInventoryTest, and by DataRightsTest with real data.
 #
 # category: what retention it follows (mikraal.privacy.retention), "account" (goes with the account) or "none" (not about a person)
 # export:   the section of the copy it is in; without one, "why" says the reason
