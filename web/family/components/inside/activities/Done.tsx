@@ -53,7 +53,10 @@ export function Done(props: {
     price: price(locale, a.signUp?.priceCents ?? 0),
     date: until ? dayOfMonth(locale, until) : "",
   };
-  const said = people.length > 1 ? t(until ? "signUp.toPayManyUntil" : "signUp.toPayMany", toPay) : t(until ? "signUp.toPayUntil" : "signUp.toPay", toPay);
+  const inParts = (a.signUp?.instalments?.length ?? 0) > 1;
+  const said = inParts && until
+    ? t(people.length > 1 ? "signUp.toPayManyParts" : "signUp.toPayParts", toPay)
+    : people.length > 1 ? t(until ? "signUp.toPayManyUntil" : "signUp.toPayMany", toPay) : t(until ? "signUp.toPayUntil" : "signUp.toPay", toPay);
   const title = as === "waiting" ? t("signUp.doneWaiting") : as === "again" ? t("signUp.doneAgain") : sentence(t, locale, as === "allowed" ? ALLOWED : PLACE, people);
   const help = waiting.length > 0
     ? t(waiting.length > 1 ? "signUp.doneAndWaitsMany" : waiting[0]!.isMe ? "signUp.doneAndWaitsMe" : "signUp.doneAndWaits", { title: a.title, names: namesOf(t, locale, waiting) })

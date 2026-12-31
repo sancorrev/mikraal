@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { activityAt, chooseProof, OUTING, PAYMENT, paymentAt, pdf, photo, SOFIA_PRIETO } from "./inside-helpers";
+import { activityAt, CHRISTMAS, chooseProof, formAt, NORA, ORDER_PAYMENT, OUTING, PART, PAYMENT, paymentAt, pdf, photo, SOFIA_PRIETO } from "./inside-helpers";
 import { heading, shoot, type Shown } from "./shown";
 
 /** 39 to 42, and what 36 and 37 say about paying. */
@@ -53,4 +53,44 @@ pays("37-hecho-por-pagar", activityAt(OUTING, "/inscribir"), "¿Quién va?", {
     await heading(page, "Ya tienen plaza");
     await page.getByText(/Tienes hasta el/).waitFor();
   },
+});
+
+/** Entire or in parts, and what is ordered: 49 to 51. */
+const parts = (name: string, at: string, ready: string, more: Partial<Shown> = {}) => pays(name, at, ready, { family: "plazos", ...more });
+const orders = (name: string, at: string, ready: string, more: Partial<Shown> = {}) => pays(name, at, ready, { family: "pedidos", ...more });
+const all = (page: Page) => page.getByRole("radio", { name: /^Todo/ }).click();
+const add = (page: Page, what: string) => page.getByRole("button", { name: `Añadir uno: ${what}` }).click();
+const choose = async (page: Page) => {
+  await add(page, "Polar del grupo");
+  await page.getByRole("radio", { name: "M", exact: true }).click();
+  await add(page, "Pañoleta");
+};
+parts("39-plazos", "/pagos", "Por pagar");
+parts("40-plazos", paymentAt(PART.fee2), "Cuota de ronda");
+parts("40-plazos-todo", paymentAt(PART.fee2), "Cuota de ronda", { then: all });
+parts("40-plazos-primero", paymentAt(PART.camp1), "Campamento de Navidad");
+parts("40-plazos-en-revision", paymentAt(PART.fee2, "/justificante?todo=1"), "¿Tienes el justificante?", {
+  then: async (page) => {
+    await send(page);
+    await page.getByRole("button", { name: "Ver mis pagos" }).click();
+    await page.getByRole("link", { name: /plazos 2 y 3 de 3/ }).click();
+    await heading(page, "Cuota de ronda");
+  },
+});
+parts("36-a-plazos", activityAt(CHRISTMAS), "Campamento de Navidad");
+orders("39-pedir-al-grupo", "/pagos", "Pedir al grupo", { then: bottom });
+orders("49-sin-pedir", formAt(), "Uniforme y polar");
+orders("49-pedido", formAt(), "Uniforme y polar", { family: "pedido-hecho" });
+orders("49-terminado", formAt(), "Uniforme y polar", { family: "pedido-terminado" });
+orders("49-titular", formAt(), "Uniforme y polar", { family: "pedidos-titular", as: SOFIA_PRIETO });
+orders("49-pago", paymentAt(ORDER_PAYMENT), "Uniforme y polar", { family: "pedido-hecho", then: bottom });
+orders("50-vacio", formAt(`/pedir/${NORA}`), "Pedido para Nora");
+orders("50-elegido", formAt(`/pedir/${NORA}`), "Pedido para Nora", { then: choose });
+orders("50-cambiar", formAt(`/pedir/${NORA}`), "Cambiar el pedido de Nora", { family: "pedido-hecho" });
+orders("50-cancelar", formAt(`/pedir/${NORA}`), "Cambiar el pedido de Nora", {
+  family: "pedido-hecho",
+  then: async (page) => { await page.getByRole("button", { name: "Cancelar el pedido" }).click(); await heading(page, "¿Cancelar el pedido de Nora?"); },
+});
+orders("51-hecho", formAt(`/pedir/${NORA}`), "Pedido para Nora", {
+  then: async (page) => { await choose(page); await page.getByRole("button", { name: "Hacer el pedido" }).click(); await heading(page, "Pedido hecho"); },
 });

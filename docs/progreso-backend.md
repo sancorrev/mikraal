@@ -22,7 +22,7 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 14 | Derechos sobre los datos y baja | Terminado y aprobado (31 dic 2026) | `feat(14): data export, account deletion, rights requests and erasure (backend)` |
 | 15 | Entero o a plazos, pedidos y lotería | Hechas las partes 1 (entero o a plazos) y 2 (pedidos). La lotería, pospuesta | `feat(15): pay all that is left at once…`, `feat(15): orders (backend)` |
 
-**Para continuar:** el servidor de 00 a 14 está aprobado y las pantallas del 14, hechas. Del [15](paquetes/15-plazos-pedidos-y-loteria.md) está hecho el servidor de las partes 1 (entero o a plazos) y 2 (pedidos); las pantallas de las dos se enseñan antes de programarlas. La lotería está pospuesta y no se programa.
+**Para continuar:** el servidor de 00 a 14 está aprobado y las pantallas del 14, hechas. Del [15](paquetes/15-plazos-pedidos-y-loteria.md) está hecho el servidor de las partes 1 (entero o a plazos) y 2 (pedidos); y también sus pantallas en las dos webs. El [17](paquetes/17-control-de-pagos.md), hecho, en el servidor y en la web del kraal. La lotería está pospuesta y no se programa.
 
 Lee este fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y
 `docs/paquetes/14-derechos-rgpd.md`; después `make up && make seed && make test && make bruno`. 
@@ -83,7 +83,7 @@ los errores `order-form-changed`, `order-form-closed`, `order-exists`, `order-ch
 920 peticiones, todas bien; 250 de 250 operaciones con petición. Pruebas de los contratos en verde. En las webs solo se han añadido el tipo
 `order` y sus textos: tipos y pruebas unitarias en verde (49, 215 y 327); las de navegador no se han repetido.
 
-**Falta:** las pantallas. Propuesta en `docs/diseno/app/propuestas` (tanda 7) y `docs/diseno/kraal/propuestas`, a la espera de aprobación.
+**Las pantallas**, hechas el mismo día: [app](progreso-app.md#dentro-de-la-app-parte-8-31-dic-2026) y [web del kraal](progreso-web-kraal.md).
 
 ---
 

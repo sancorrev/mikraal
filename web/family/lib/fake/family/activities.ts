@@ -36,11 +36,11 @@ const isFull = (a: FakeActivity) => freeOf(a) === 0 || Boolean(a.signUp?.someone
 
 function conditions(w: World, a: FakeActivity): SignUpConditions | undefined {
   if (!a.signUp) return undefined;
-  const { until, priceCents, places, waitlist = "arrival" } = a.signUp;
+  const { until, priceCents, instalments, places, waitlist = "arrival" } = a.signUp;
   const closedReason = a.status === "cancelled" ? "cancelled" : started(w, a) ? "started" : until && w.today > until ? "deadline-passed" : undefined;
   const free = freeOf(a);
   return {
-    open: !closedReason, ...(closedReason ? { closedReason } : {}), ...(until ? { until } : {}), priceCents,
+    open: !closedReason, ...(closedReason ? { closedReason } : {}), ...(until ? { until } : {}), priceCents, ...(instalments ? { instalments } : {}),
     ...(places === undefined ? {} : { places, freePlaces: isFull(a) ? 0 : free, waitlist }), full: isFull(a),
   };
 }

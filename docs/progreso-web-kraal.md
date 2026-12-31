@@ -249,6 +249,21 @@ Con el diseño aprobado por el usuario, en [diseno/kraal/propuestas](diseno/kraa
 lo nuevo (tres solicitudes más que contar, una fila más en el inicio, «Dar de baja» en la ficha y el número de los filtros); corregidas o con la
 captura renovada tras mirarla, y repetidas. 3 nuevas contra el backend real; la batería real entera, 47 de 47. Bruno: los recorridos, enteros.
 
+## Pedidos, plazos y control de pagos (paquetes 15 y 17): hechos el 31 de diciembre de 2026
+
+Con el diseño aprobado, salvo «Ingresos y gastos», que no se había dibujado: **falta el visto bueno a su aspecto**.
+
+- **Pedidos**, en `components/orders`, `lib/orders` y `/pagos/pedidos`: abrir, cambiar y cerrar uno, qué hay que encargar por tallas, quién ha pedido, marcar
+  la entrega y cancelar. Los de mentira, en `lib/fake/orders.ts`.
+- **Plazos en una actividad:** `components/activities/PartsField.tsx`. Los plazos tienen que sumar el precio.
+- **Un justificante de varios plazos** se busca por el importe entero y se responde una vez (S484).
+- **Quién ha pagado**, marcar a mano y deshacerlo, y el archivo para Excel: `/pagos/quien-ha-pagado`.
+- **Ingresos y gastos:** `/pagos/ingresos-y-gastos`. Lo que pagan las familias cuenta solo; lo demás se apunta a mano. No sabe lo que hay en el banco, y lo dice.
+
+**Resultados (31 dic 2026, Chromium):** 356 pruebas de funciones sueltas. Las de Playwright con datos de mentira, enteras: 680 bien; fallaron tres por textos
+que habían cambiado, cuatro por un título repetido para lectores de pantalla en «Ingresos y gastos» (era un fallo de la pantalla) y las demás por capturas nuevas o cambiadas.
+Corregidas, renovadas y repetidas las afectadas. Las 50 contra el backend real, bien: 3 nuevas, un pedido hasta entregarlo, una transferencia que paga dos plazos, y un gasto apuntado y anulado.
+
 ## Decisiones tomadas por mi cuenta (revisables)
 
 - **shadcn/ui escrito a mano.** La red bloquea `ui.shadcn.com`, así que su herramienta no puede bajar nada. Los componentes siguen

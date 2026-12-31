@@ -473,6 +473,11 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | S481 | Archivo para Excel | CSV con punto y coma y coma decimal, que Excel abre bien en español. Solo nombre, sección, importes y estados. Un texto que empiece como una fórmula se guarda como texto. | 17 |
 | S482 | De qué ronda es cada cosa | Un pago cuenta en la ronda en que se pidió. Lo que se apunta a mano, en la que esté abierta ese día. | 17 |
 | S483 | Devoluciones en el resultado | Restan cuando tesorería anota que ha devuelto el dinero, no al quedar pendientes. | 17 |
+| S484 | Justificante de varios plazos, en el kraal | Se enseña el total de la transferencia y cuántos plazos paga. La lista de plazos que se dibujó no está, porque el servidor no la da en la bandeja. Se ve en cada pago. | 15 |
+| S485 | La misma cuota, una sola vez en la app | El servidor da todos los plazos y la app los junta por persona, título, tipo y número de plazos. Uno vencido o con el justificante rechazado sale siempre. El total de arriba suma solo lo que se ve; en la actividad se dice todo lo que falta. | 15 |
+| S486 | «Todo lo que queda», en la dirección | Se guarda como `?todo=1`, sin datos de nadie, para que volver atrás conserve lo elegido. Si lo que queda ha cambiado, no se envía nada y se dice. | 15 |
+| S487 | Un pedido no se guarda como borrador | Si se sale antes de enviarlo, hay que elegir otra vez. Son pocos toques, y los precios podrían haber cambiado. | 15 |
+| S488 | Cuándo desaparece un pedido de «Pagos» | Cuando ya no se puede pedir y no queda nada por entregar a la familia. | 15 |
 
 ## Diferencias entre documentos ya resueltas
 

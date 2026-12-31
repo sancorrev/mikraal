@@ -142,10 +142,10 @@ export const signupSeenBy = async (family: Family, activityId: string) =>
   (await family.ask<{ status: string; members: { signup?: { status: string; authorization?: string } }[] }>(`/v1/family/activities/${activityId}`));
 
 /** The mother of a family sends a photo of her transfer. */
-export async function sendProof({ session }: Family, paymentId: string) {
+export async function sendProof({ session }: Family, paymentId: string, alsoPays: string[] = []) {
   const id = uuidv7();
   const proofs = `${BACKEND}/v1/family/payments/${paymentId}/proofs`;
-  const upload = await call<{ uploadUrl: string; headers: Record<string, string> }>("POST", proofs, session, { id, name: "transfer.png", mimeType: "image/png", size: PICTURE.length });
+  const upload = await call<{ uploadUrl: string; headers: Record<string, string> }>("POST", proofs, session, { id, name: "transfer.png", mimeType: "image/png", size: PICTURE.length, alsoPays });
   const stored = await fetch(upload.uploadUrl, { method: "PUT", headers: upload.headers, body: PICTURE });
   if (!stored.ok) throw new Error(`The file store: ${stored.status}`);
   await call("POST", `${proofs}/${id}/send`, session);
@@ -153,6 +153,14 @@ export async function sendProof({ session }: Family, paymentId: string) {
 
 const toPay = async (family: Family) =>
   (await family.ask<{ toPay: { id: string; title: string; amountCents: number }[] }>("/v1/family/payments")).toPay;
+/** Every part still to be paid of what is called so, the soonest first. */
+export const partsCalled = async (family: Family, title: string) => (await toPay(family)).filter((payment) => payment.title === title).map(({ id }) => id);
+/** The mother orders so many of the last item of a form, the one without sizes. */
+export async function orderFor(family: Family, child: Child, formId: string, quantity: number) {
+  const at = `/v1/family/order-forms/${formId}`;
+  const item = (await family.ask<{ items: { id: string; priceCents: number }[] }>(at)).items.at(-1)!;
+  await call("POST", `${BACKEND}${at}/orders`, family.session, { id: uuidv7(), memberId: child.id, lines: [{ itemId: item.id, quantity }], totalCents: quantity * item.priceCents });
+}
 /** What the family still has to pay, by name. */
 export const toPaySeenBy = async (family: Family) => (await toPay(family)).map(({ title, amountCents }) => [title, amountCents]);
 export async function paymentCalled(family: Family, title: string): Promise<string> {

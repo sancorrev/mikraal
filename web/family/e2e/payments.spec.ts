@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { PaymentDetail, PaymentsOverview } from "../lib/payments/types";
 import { recordRequests } from "./account-helpers";
 import { problemsWith } from "./contract";
-import { activityAt, call, chooseProof, inside, noViolations, OUTING, PAYMENT, paymentAt, pdf, photo, SOFIA_PRIETO, treasuryDoes, writtenDown } from "./inside-helpers";
+import { activityAt, call, chooseProof, CHRISTMAS, inside, noViolations, OUTING, PART, PAYMENT, paymentAt, pdf, photo, SOFIA_PRIETO, treasuryDoes, writtenDown } from "./inside-helpers";
 
 // 39 to 42: the payments of the family. The people, the account and the proofs are invented.
 
@@ -18,7 +18,7 @@ test.use({ locale: "es-ES", timezoneId: "Europe/Madrid" });
 test.beforeEach(({ page }) => page.clock.setFixedTime(new Date(NOW)));
 
 test("the invented answers are as the contract says", async ({ page }) => {
-  for (const family of ["pagos", "pagos-atencion", "pagos-cuenta-cambiada", "pagos-sin-cuenta", "pagos-de-otra-persona"] as const) {
+  for (const family of ["pagos", "pagos-atencion", "pagos-cuenta-cambiada", "pagos-sin-cuenta", "pagos-de-otra-persona", "plazos", "pedido-hecho"] as const) {
     if (family === "pagos") await inside(page, family);
     else await call(page, "POST", "/v1/dev/family", { family });
     // Coming in is what chooses the only group.
@@ -292,4 +292,86 @@ test("nothing of a payment is written down by the browser", async ({ page }) => 
   await expect(page.getByText("IMG_Nora_Vidal.jpg")).toBeVisible();
   const written = JSON.stringify(await writtenDown(page));
   for (const secret of ["CUT26", IBAN, "2100", "Cuota de ronda", "IMG_Nora", "Brezo 214", "5400"]) expect(written).not.toContain(secret);
+});
+
+test.describe("what is paid in parts", () => {
+  test("is owed by its next part, in the list and at home", async ({ page }) => {
+    await inside(page, "plazos");
+    await page.goto("/pagos");
+    // 65 of the fee and 40 of the camp: the later parts are not added.
+    await expect(page.getByRole("status")).toContainText(/105\s€\s*por pagar, en 2 pagos/);
+    await expect(link(page, /Cuota de ronda.*plazo 2 de 3/)).toHaveCount(1);
+    await expect(link(page, /Cuota de ronda.*plazo 3 de 3/)).toHaveCount(0);
+    await page.goto("/inicio");
+    await expect(link(page, /Por pagar\s*105/)).toBeVisible();
+  });
+
+  test("all that is left goes in one transfer, and is one thing afterwards", async ({ page }) => {
+    await inside(page, "plazos");
+    await page.goto(paymentAt(PART.fee2));
+    await expect(page.getByRole("radio", { name: /^Este plazo/ })).toBeChecked();
+    await page.getByRole("radio", { name: /^Todo lo que queda/ }).click();
+    await expect(page.getByText("Nora, plazos 2 y 3 de 3")).toBeVisible();
+    // At the top, in its row and in what is copied to the bank.
+    await expect(page.getByText(/^130\s€$/)).toHaveCount(3);
+    await noViolations(page);
+    await link(page, "Ya la he hecho").click();
+    await expect(title(page, "¿Tienes el justificante?")).toBeVisible();
+    await page.goBack();
+    // What was chosen is still chosen.
+    await expect(page.getByRole("radio", { name: /^Todo lo que queda/ })).toBeChecked();
+    await link(page, "Ya la he hecho").click();
+    const sent = recordRequests(page);
+    await chooseProof(page, pdf());
+    await button(page, "Enviar justificante").click();
+    await expect(title(page, "Justificante enviado")).toBeVisible();
+    await expect(page.getByText(/130\s€/).first()).toBeVisible();
+    expect(sent.some((r) => r.body.includes(`"alsoPays":["${PART.fee3}"]`))).toBe(true);
+    // The next thing is the camp, not another part of the fee.
+    await expect(button(page, /^Pagar lo de Mario, 40/)).toBeVisible();
+    await page.goto("/pagos");
+    await expect(link(page, /Cuota de ronda.*plazos 2 y 3 de 3/)).toHaveCount(1);
+    await page.goto(paymentAt(PART.fee3));
+    await expect(page.getByText(/^Enviaste un justificante por los 2 plazos el/)).toBeVisible();
+    await expect(page.getByText(/te llegará un solo recibo por 130\s€/)).toBeVisible();
+    await treasuryDoes(page, { id: PART.fee2, verify: true });
+    await page.goto(paymentAt(PART.fee3));
+    await expect(button(page, /Recibo 2026-0099/)).toBeVisible();
+  });
+
+  test("the part is what is paid if nothing else is chosen", async ({ page }) => {
+    await inside(page, "plazos");
+    await page.goto(paymentAt(PART.camp1));
+    await expect(page.getByRole("radio", { name: /^El primer plazo/ })).toBeChecked();
+    await link(page, "Ya la he hecho").click();
+    const sent = recordRequests(page);
+    await chooseProof(page, pdf());
+    await button(page, "Enviar justificante").click();
+    await expect(title(page, "Justificante enviado")).toBeVisible();
+    expect(sent.map((r) => r.body).join()).not.toContain("alsoPays");
+    expect((await seen(page, PART.camp2)).payment.status).toBe("pending");
+  });
+
+  test("if what is left changes meanwhile, nothing is sent and it says so", async ({ page }) => {
+    await inside(page, "plazos");
+    await page.goto(paymentAt(PART.fee2, "/justificante?todo=1"));
+    await chooseProof(page, pdf());
+    await treasuryDoes(page, { id: PART.fee3, verify: true });
+    await button(page, "Enviar justificante").click();
+    await expect(title(page, "Lo que queda por pagar ha cambiado")).toBeVisible();
+    expect((await seen(page, PART.fee2)).payment.status).toBe("pending");
+    await noViolations(page);
+    await button(page, "Ver el pago").click();
+    await expect(page.getByRole("radio")).toHaveCount(0);
+    await expect(link(page, "Ya la he hecho")).toBeVisible();
+  });
+
+  test("an activity says its parts, and all that is left to pay for it", async ({ page }) => {
+    await inside(page, "plazos");
+    await page.goto(activityAt(CHRISTMAS));
+    await expect(page.getByText(/120\s€ por persona, de una vez o en 2 plazos/)).toBeVisible();
+    await expect(page.getByText(/40\s€ hasta el 25 de noviembre y 80\s€ hasta el 10 de diciembre/)).toBeVisible();
+    await expect(page.getByText(/Faltan 120\s€ por pagar/)).toBeVisible();
+    await expect(link(page, /^Pagar 40/)).toBeVisible();
+  });
 });

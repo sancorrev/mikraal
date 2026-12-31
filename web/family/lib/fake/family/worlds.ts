@@ -11,6 +11,7 @@ import { TOPICS, type Permission, type Preference } from "../../notifications/ty
 import type { ConsentAnswer, FamilyRenewal, RenewalActor, RenewalAnswer, RenewalStep, SavedStep } from "../../renewal/types";
 import type { DataExport, RightsRequest } from "../../privacy/types";
 import type { Confirmation, UpdatePeriod } from "../../update-periods/types";
+import type { Order, OrderForm } from "../../orders/types";
 import type { FamilySignature } from "../../signatures/types";
 import { FAKE_GROUPS } from "../groups";
 import { adjustedHealth, approvedHealth, firstHealthInReview, healthInReview, MARIO_CONTENT, NORA_CONTENT, rejectedHealth, SOFIA_CONTENT, unreadableHealth, type FakeHealth } from "./health-samples";
@@ -91,7 +92,7 @@ export interface FakeActivity {
   description?: string;
   whatToBring?: string;
   /** `others`, the places other families have. */
-  signUp?: { until?: string; priceCents: number; places?: number; others?: number; waitlist?: "arrival" | "coordination"; someoneWaits?: boolean };
+  signUp?: { until?: string; priceCents: number; instalments?: { dueDate: string; amountCents: number }[]; places?: number; others?: number; waitlist?: "arrival" | "coordination"; someoneWaits?: boolean };
   signups: FakeSignup[];
 }
 export interface FakeSignup {
@@ -107,6 +108,14 @@ export interface FakeSignup {
 export interface FakePayment extends Omit<FamilyPayment, "member" | "overdue" | "sentAt">, Pick<PaymentDetail, "reference" | "baseCents" | "siblingDiscountCents" | "proofs" | "receipt"> {
   memberId: string;
   round: { id: string; name: string };
+}
+
+/** What the group offers to order, with what was ordered by person. The payment is another one of `payments`. */
+export interface FakeOrderForm extends Omit<OrderForm, "members" | "open"> {
+  closed?: boolean;
+  /** The sections it is for; without them, all. */
+  sections?: SectionSummary[];
+  orders: (Pick<Order, "id" | "version" | "lines" | "paymentId" | "delivered" | "placedAt"> & { memberId: string })[];
 }
 
 /** A copy, and when the invented server finishes it: never, for the one that is to be seen being prepared. */
@@ -135,10 +144,11 @@ export interface World {
   announcements: FakeAnnouncement[];
   activities: FakeActivity[];
   payments: FakePayment[];
+  orderForms: FakeOrderForm[];
   /** Where the group wants to be paid, if it has said so. */
   groupAccount?: PaymentAccount;
   /** Proofs on their way, only their size: the bytes are not kept. */
-  proofUploads: Map<string, { paymentId: string; size: number; stored: boolean }>;
+  proofUploads: Map<string, { paymentId: string; alsoPays: string[]; size: number; stored: boolean }>;
   /** When the link to have the calendar elsewhere was made, if there is one. */
   calendarLink?: string;
   /** What the invented phone lets do, and what the person answers when it asks (34). */
@@ -264,7 +274,7 @@ const PREFERENCES: Preference[] = TOPICS.map((type) => ({ type, push: true, emai
 const CHOSEN = PREFERENCES.map((p) => (p.type === "reminders" ? { ...p, push: false, email: false } : p.type === "membership" ? { ...p, push: false } : p));
 const noticesByPush = PREFERENCES.map((p) => (p.type === "notices" ? { ...p, email: false } : p));
 const empty = (): World => ({
-  groups: [], children: [], types: [], requests: [], signatures: [], texts: {}, dataChanges: {}, health: {}, healthOpened: new Set(), updatePeriods: [], notices: [], announcements: [], activities: [], payments: [], proofUploads: new Map(), invitations: [], exports: [], rightsRequests: [], lastDays: {}, alone: [], closedInvitations: { ...CLOSED_INVITATIONS }, failing: [], today: "2026-11-16", uploads: new Map(),
+  groups: [], children: [], types: [], requests: [], signatures: [], texts: {}, dataChanges: {}, health: {}, healthOpened: new Set(), updatePeriods: [], notices: [], announcements: [], activities: [], payments: [], orderForms: [], proofUploads: new Map(), invitations: [], exports: [], rightsRequests: [], lastDays: {}, alone: [], closedInvitations: { ...CLOSED_INVITATIONS }, failing: [], today: "2026-11-16", uploads: new Map(),
   phone: "no-key", phoneAnswer: "allowed", devices: new Set(), preferences: PREFERENCES.map((p) => ({ ...p })),
 });
 const inBrezo = (changes: Partial<World>): World => ({
@@ -493,6 +503,41 @@ const paying = (payments: FakePayment[], changes: Partial<World> = {}) =>
   });
 const allToPay = () => [outingOf(NORA), feeOf(NORA), feeOf(MARIO), scarf(), ...settled()];
 
+/** Nora has paid the first part of her fee, and Mario has a place in a camp that is paid in two. */
+const inParts = () => {
+  const camp = planned().find((a) => a.id === ACTIVITIES.christmas)!;
+  const instalments = [{ dueDate: "2026-11-25", amountCents: 4000 }, { dueDate: "2026-12-10", amountCents: 8000 }];
+  const part = (n: number, position: number, more: Partial<FakePayment> = {}) =>
+    feeOf(NORA, { id: id(860 + n), instalment: { position, of: 3 }, amountCents: 6500, baseCents: 6500, siblingDiscountCents: 0, reference: `CUT26-3HD-9P${n}`, ...more });
+  const ofCamp = (n: number) =>
+    payment({ id: id(870 + n), memberId: MARIO, kind: "activity", activityId: camp.id, title: camp.title, instalment: { position: n, of: 2 }, reference: `CAM26-4KM-7R${n}`, ...instalments[n - 1]! });
+  return active([...meetings(), { ...camp, signUp: { ...camp.signUp!, priceCents: 12000, instalments }, signups: [signup(MARIO)] }], {
+    payments: [
+      part(2, 2, { dueDate: "2027-01-31" }), part(3, 3, { dueDate: "2027-04-30" }), ofCamp(1), ofCamp(2),
+      part(1, 1, { status: "paid", paidAt: "2026-10-20T16:00:00Z", receipt: { number: "2026-0011", issuedAt: "2026-10-20T16:00:00Z" } }),
+    ],
+  });
+};
+
+/** The examples of 49 to 51. */
+export const ORDERS = { uniform: id(901), shirts: id(902) };
+const [FLEECE, SHIRT, SCARF] = [
+  { id: id(911), name: "Polar del grupo", priceCents: 2500, sizes: ["8-10", "10-12", "S", "M", "L", "XL"] }, { id: id(912), name: "Camisa de uniforme", priceCents: 2200, sizes: ["8-10", "10-12", "S", "M", "L"] },
+  { id: id(913), name: "Pañoleta", priceCents: 600, sizes: [] },
+];
+const uniform = (more: Partial<FakeOrderForm> = {}): FakeOrderForm => ({
+  id: ORDERS.uniform, title: "Uniforme y polar", description: "Si pides ahora, llega antes del campamento de Navidad. La camisa es obligatoria en los desfiles; el polar, no.",
+  orderBy: "2026-11-20", payBy: "2026-11-30", items: [FLEECE, SHIRT, SCARF], orders: [], ...more,
+});
+/** Another one each time: what a session does with it is not seen in the others. */
+const noraOrder = (): FakeOrderForm["orders"][number] => ({
+  id: id(921), memberId: NORA, version: 1, paymentId: id(922), delivered: false, placedAt: "2026-11-04T18:00:00Z",
+  lines: [{ itemId: FLEECE.id, name: FLEECE.name, size: "M", quantity: 1, priceCents: 2500 }, { itemId: SCARF.id, name: SCARF.name, quantity: 2, priceCents: 600 }],
+});
+const orderPaid = (more: Partial<FakePayment> = {}) => payment({
+  id: noraOrder().paymentId, memberId: NORA, kind: "order", orderFormId: ORDERS.uniform, title: "Uniforme y polar", amountCents: 3700, dueDate: "2026-11-30", reference: "PED26-T4M-8XC", ...more,
+});
+
 /** The examples of 43 to 48. */
 const NORA_ASKED = { id: NORA, name: "Nora", surnames: "Vidal Molina", isMe: false };
 const askedFor = (r: Partial<RightsRequest> = {}): RightsRequest => ({
@@ -628,6 +673,14 @@ const WORLDS: Record<FamilyName, () => World> = {
   // Sergio sent the proof of the scarf.
   "pagos-de-otra-persona": () => paying([feeOf(NORA), scarf({ sentByMe: false }), ...settled()]),
   "pagos-sin-permiso": () => paying(allToPay(), { children: CHILDREN.map((c) => ({ ...c, myRights: SERGIO_RIGHTS })) }),
+  plazos: inParts,
+  pedidos: () => paying([feeOf(NORA)], { orderForms: [uniform()] }),
+  "pedido-hecho": () => paying([feeOf(NORA), orderPaid()], { orderForms: [uniform({ orders: [noraOrder()] })] }),
+  "pedido-terminado": () =>
+    paying([orderPaid({ status: "paid", paidAt: "2026-10-28T16:00:00Z", receipt: { number: "2026-0040", issuedAt: "2026-10-28T16:00:00Z" } })], {
+      orderForms: [uniform({ orderBy: "2026-10-20", payBy: "2026-10-30", orders: [noraOrder()] })],
+    }),
+  "pedidos-titular": () => ({ ...WORLDS.titular(), today: DAY_OF_NOTICES, orderForms: [uniform()], groupAccount: { ...ACCOUNT } }),
   "pagos-titular": () => ({ ...WORLDS.titular(), today: DAY_OF_NOTICES, payments: [feeOf(SOFIA, { baseCents: 5400, siblingDiscountCents: 0 })], groupAccount: { ...ACCOUNT } }),
   privacidad: () => calm(),
   "privacidad-sin-permiso": () => calm({ children: onlySergioSigns() }),

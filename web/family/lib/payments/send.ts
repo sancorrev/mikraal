@@ -28,12 +28,14 @@ export async function sendProof(
   tools: { api: Pick<Payments, "startProof" | "sendProof">; put: typeof putFile },
   keep: (now: ChosenProof) => void,
   signal: AbortSignal,
+  /** The other parts that the same transfer pays. */
+  alsoPays: string[] = [],
 ): Promise<PaymentDetail> {
   let now = chosen;
   try {
     if (!now.uploaded) {
       // Never the name it has on the device: it can say who it is about.
-      const upload = await tools.api.startProof(paymentId, { id: now.id, mimeType: now.mimeType, size: now.blob.size, name: NAME[now.mimeType] });
+      const upload = await tools.api.startProof(paymentId, { id: now.id, mimeType: now.mimeType, size: now.blob.size, name: NAME[now.mimeType], ...(alsoPays.length > 0 ? { alsoPays } : {}) });
       signal.throwIfAborted();
       await tools.put(upload, now.blob, () => undefined, signal);
       now = { ...now, uploaded: true };

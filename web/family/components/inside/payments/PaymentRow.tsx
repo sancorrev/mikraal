@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useLocale } from "@/components/Locale";
 import { price } from "@/lib/activities/describe";
-import type { PaymentTone } from "@/lib/payments/describe";
+import { amountOf, type PaymentTone } from "@/lib/payments/describe";
 import { paymentPlace } from "@/lib/payments/places";
 import type { FamilyPayment } from "@/lib/payments/types";
 import a from "../activities/activities.module.css";
@@ -20,7 +20,7 @@ export function PaymentRow({ payment, tone, children }: { payment: FamilyPayment
           <span className={a.title}>{payment.title}</span>
           {children}
         </span>
-        <span className={p.amount}>{price(locale, payment.amountCents)}</span>
+        <span className={p.amount}>{price(locale, amountOf(payment))}</span>
       </Link>
     </li>
   );

@@ -16,6 +16,7 @@ Lo lleva quien ejecuta [docs/prompts/app-entrada.md](prompts/app-entrada.md). Si
 | 10 | Calendario y actividades (35 a 38) | Hecho el 30 dic 2026, con el diseño ya aprobado. La web del kraal, también |
 | 11 | Pagos (39 a 42) | Hecho el 30 dic 2026, con el diseño ya aprobado |
 | 12 | Tus datos y privacidad (43 a 48) | Hecho el 31 dic 2026, con el diseño ya aprobado |
+| 13 | Pagar entero o a plazos (39 y 40) y pedidos (49 a 51) | Hecho el 31 dic 2026, con el diseño ya aprobado |
 
 ## Cómo se arranca
 
@@ -520,6 +521,23 @@ actividades, porque el inicio enseña ahora también su pago: corregida la prueb
 **Resultados (31 dic 2026, Chromium):** 215 pruebas de funciones sueltas, 12 nuevas. Las 1313 con datos de mentira, enteras: fallaron 62, casi todas por
 capturas nuevas o cambiadas por la fila de «Familia», y una porque no esperaba a que llegara la fecha de pago; corregidas y repetidas. Las 67 contra el
 backend real: falló la de eliminar la cuenta, porque la prueba escribía el correo cuando el proveedor solo pide la contraseña; corregida y repetida.
+
+## Dentro de la app, parte 8 (31 dic 2026)
+
+Del paquete 15, partes 1 y 2, con el diseño de la [tanda 7](diseno/app/propuestas/README.md). Lo decidido por mi cuenta, en S485 a S488.
+
+- **Plazos:** en `lib/payments/describe.ts`, qué sale en la lista y qué se puede pagar. Se elige este plazo o todo lo que queda, y viene elegido
+  el plazo. Lo que va en una transferencia es una sola cosa después, con su importe entero y un solo recibo.
+- **Actividades:** dicen su precio y sus plazos (hasta tres; con más, solo cuántos).
+- **Pedidos:** en `app/(inside)/pagos/pedidos`, `components/inside/orders` y `lib/orders`. Se cargan aparte de los pagos: si fallan, los pagos se ven.
+- **Pedir dos veces lo mismo hace un solo pedido.** Si el grupo cambia un precio o una talla mientras se elige, no se envía: se repasa y se vuelve a pulsar.
+- En `/simulador`: `plazos`, `pedidos`, `pedido-hecho`, `pedido-terminado` y `pedidos-titular`.
+
+**Sin comprobar:** Safari, lectores de pantalla y móviles reales.
+
+**Resultados (31 dic 2026, Chromium):** 228 pruebas de funciones sueltas, 13 nuevas. Con datos de mentira, las 1379: 430 en una tanda y el resto en otra,
+donde fallaron 3 capturas de «Cambiar el pedido» porque el servidor de mentira compartía un pedido de ejemplo entre sesiones; corregido, y repetidas
+las de pagos y pedidos (171), todas bien. Las 69 contra el backend real, bien: 2 nuevas, los dos plazos de una actividad en una transferencia y un pedido desde que se hace hasta que se cancela.
 
 ## Pendiente o sin comprobar
 

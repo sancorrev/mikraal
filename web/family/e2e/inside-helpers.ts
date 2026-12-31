@@ -136,6 +136,14 @@ export const writtenDown = (page: Page) =>
 /** 39 to 42: the payments of lib/fake/family. */
 export const PAYMENT = { nora: id(801), mario: id(802), outing: id(803), scarf: id(804), enrolNora: id(805) };
 export const paymentAt = (payment: string, rest = "") => `/pagos/${payment}${rest}`;
+/** «plazos»: the second and third parts of a fee, and the two of a camp. */
+export const PART = { fee2: id(862), fee3: id(863), fee1: id(861), camp1: id(871), camp2: id(872) };
+/** 49 to 51: what can be ordered. */
+export const ORDER_FORM = id(901);
+export const ORDER_PAYMENT = id(922);
+export const formAt = (rest = "") => `/pagos/pedidos/${ORDER_FORM}${rest}`;
+/** What the group, or the other person of the family, does with what can be ordered meanwhile. Not in the contract. */
+export const orderMeanwhile = (page: Page, order: { close?: boolean; price?: number; orderFor?: string }) => call(page, "POST", "/v1/dev/family", { order: { id: ORDER_FORM, ...order } });
 /** What the treasury, or the other person of the family, does with a payment meanwhile. */
 export const treasuryDoes = (page: Page, payment: { id: string; reject?: string; verify?: boolean; sentByOther?: boolean }) => call(page, "POST", "/v1/dev/family", { payment });
 export const chooseProof = (page: Page, file: { name: string; mimeType: string; buffer: Buffer }) => page.getByTestId("files").setInputFiles(file);

@@ -7,7 +7,7 @@ import { useLocale, useT } from "@/components/Locale";
 import { Icon, Notice } from "@/components/ui";
 import { price } from "@/lib/activities/describe";
 import { plainAmount, readableIban } from "@/lib/payments/describe";
-import type { PaymentAccount, PaymentDetail } from "@/lib/payments/types";
+import type { PaymentAccount, PaymentStatus } from "@/lib/payments/types";
 import a from "@/components/inside/activities/activities.module.css";
 import p from "@/components/inside/payments/payments.module.css";
 import u from "@/components/inside/inside.module.css";
@@ -22,18 +22,17 @@ interface Line {
 }
 
 /** What is written in the bank, each thing with its own «copy». */
-export function Slip({ detail, account }: { detail: PaymentDetail; account: PaymentAccount }) {
+export function Slip({ account, status, amountCents, reference: concept }: { account: PaymentAccount; status: PaymentStatus; amountCents: number; reference: string }) {
   const t = useT();
   const locale = useLocale();
   const [copied, setCopied] = useState<MessageKey>();
   const [failed, setFailed] = useState(false);
-  const { amountCents, status } = detail.payment;
   const lines: Line[] = [
     { label: "payment.holder", copy: "payment.copyHolder", copied: "payment.copiedHolder", shown: account.holder, value: account.holder },
     { label: "payment.iban", copy: "payment.copyIban", copied: "payment.copiedIban", shown: readableIban(account.iban), value: account.iban },
     { label: "payment.amount", copy: "payment.copyAmount", copied: "payment.copiedAmount", shown: price(locale, amountCents), value: plainAmount(locale, amountCents) },
   ];
-  const reference: Line = { label: "payment.reference", copy: "payment.copyReference", copied: "payment.copiedReference", shown: detail.reference, value: detail.reference };
+  const reference: Line = { label: "payment.reference", copy: "payment.copyReference", copied: "payment.copiedReference", shown: concept, value: concept };
   const copy = async ({ value, copied: said }: Line) => {
     setFailed(false);
     try {

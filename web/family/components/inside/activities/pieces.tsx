@@ -5,10 +5,10 @@ import type { MessageKey } from "@mikraal/common/i18n";
 import { LANGUAGE_NAMES } from "@mikraal/common/i18n/es-ES";
 import { useLocale, useT } from "@/components/Locale";
 import { Icon, type IconName } from "@/components/ui";
-import { timeSentence } from "@/lib/activities/days";
+import { dayOfMonth, timeSentence } from "@/lib/activities/days";
 import { price } from "@/lib/activities/describe";
 import type { FamilyActivity } from "@/lib/activities/types";
-import { fullName } from "@/lib/people";
+import { fullName, joinNames } from "@/lib/people";
 import { paragraphs } from "@/lib/signatures/same-text";
 import { CloseLink } from "../CloseLink";
 import { Zone } from "../pieces";
@@ -55,10 +55,15 @@ export function useFacts(a: FamilyActivity, { organizer = false }: { organizer?:
   const how = cancelled ? "cancelled" : a.type === "outing" || a.type === "camp" ? "trip" : "other";
   const time = timeSentence(t, locale, a.dates, a.timeZone, how);
   const cost = a.signUp?.priceCents;
+  const parts = a.signUp?.instalments ?? [];
   return [
     ...(time ? [{ icon: "clock", text: time } as const] : []),
     ...(a.place ? [{ icon: "pin", text: a.place } as const] : []),
-    ...(cancelled || cost === undefined ? [] : [{ icon: "euro", text: cost === 0 ? t("activity.free") : t("activity.perPerson", { price: price(locale, cost) }) } as const]),
+    ...(cancelled || cost === undefined ? [] : [{ icon: "euro", text: cost === 0 ? t("activity.free") : t(parts.length > 1 ? "activity.perPersonParts" : "activity.perPerson", { price: price(locale, cost), count: parts.length }) } as const]),
+    // With more it is a list, and it is in the payment.
+    ...(organizer && !cancelled && parts.length > 1 && parts.length <= 3
+      ? [{ icon: "calendar", text: t("activity.parts", { parts: joinNames(locale, parts.map((x) => t("activity.partUntil", { amount: price(locale, x.amountCents), date: dayOfMonth(locale, x.dueDate) }))) }) } as const]
+      : []),
     ...(organizer && !cancelled && a.organizer ? [{ icon: "person", text: t("activity.organizer", { name: fullName(a.organizer) }) } as const] : []),
   ];
 }

@@ -3,7 +3,8 @@ import type { IconName } from "@/components/ui";
 import { dayOfMonth, todayIn, weekday } from "../activities/days";
 import { price } from "../activities/describe";
 import { dayMonth } from "../dates";
-import type { FamilyPayment, PaymentDetail, PaymentProof, PaymentsOverview } from "./types";
+import { joinNames } from "../people";
+import type { FamilyPayment, PaymentDetail, PaymentProof, PaymentsLeft, PaymentsOverview } from "./types";
 
 type T = (key: MessageKey, values?: Record<string, string | number>) => string;
 
@@ -22,14 +23,76 @@ export function toPayState(p: Pick<FamilyPayment, "status" | "overdue">): Paymen
   return p.overdue ? { tone: "asks", text: "payments.overdue" } : { tone: "open" };
 }
 
-/** «Nora · plazo 1 de 3». */
-export const toPayDetail = (t: T, p: Pick<FamilyPayment, "member" | "instalment">) =>
-  [whose(t, p), p.instalment && t("payments.part", { ...p.instalment })].filter(Boolean).join(" · ");
+/** «plazo 2 de 3» or, in one transfer, «plazos 2 y 3 de 3». Nothing if it is not paid in parts. */
+export function partOf(t: T, { instalment, together }: Pick<FamilyPayment, "instalment" | "together">) {
+  if (!instalment) return undefined;
+  if (!together) return t("payments.part", { ...instalment });
+  const { position, of } = instalment;
+  // Only the first one is known here. If they are not all until the last one, how many they are is what is true.
+  if (position + together.payments - 1 !== of) return t("payments.partsCount", { count: together.payments });
+  return position === 1 ? t("payments.partsAll", { count: of }) : t(together.payments === 2 ? "payments.partsTwo" : "payments.partsRange", { from: position, to: of, of });
+}
+/** What a payment moves: the whole transfer if it went with others. */
+export const amountOf = ({ amountCents, together }: Pick<FamilyPayment, "amountCents" | "together">) => together?.amountCents ?? amountCents;
 
-/** «Mario · enviado el 3 nov», «Nora · 14 oct». */
+/** «Nora, plazo 1 de 3». */
+export const toPayDetail = (t: T, p: Pick<FamilyPayment, "member" | "instalment" | "together">) => [whose(t, p), partOf(t, p)].filter(Boolean).join(", ");
+
+/** «Mario, enviado el 3 nov», «Nora, 14 oct». */
 export const reviewDetail = (t: T, locale: Locale, p: FamilyPayment) =>
-  [whose(t, p), p.sentAt && t("payments.sentOn", { date: dayMonth(locale, p.sentAt) })].filter(Boolean).join(" · ");
-export const paidDetail = (t: T, locale: Locale, p: FamilyPayment) => [whose(t, p), p.paidAt && dayMonth(locale, p.paidAt)].filter(Boolean).join(" · ");
+  [toPayDetail(t, p), p.sentAt && t("payments.sentOn", { date: dayMonth(locale, p.sentAt) })].filter(Boolean).join(", ");
+export const paidDetail = (t: T, locale: Locale, p: FamilyPayment) => [toPayDetail(t, p), p.paidAt && dayMonth(locale, p.paidAt)].filter(Boolean).join(", ");
+
+// --- What is paid in parts ---
+
+/** What the parts of one thing have in common: the server does not say which thing it is. */
+const thingOf = (p: FamilyPayment) => [p.member.id, p.kind, p.title, p.activityId, p.instalment?.of].join("/");
+
+/**
+ * Each thing once, by the part that comes next. The others are not left out if something is wrong with them: late, or
+ * waiting for another proof.
+ */
+export function owedNow(toPay: readonly FamilyPayment[]) {
+  const seen = new Set<string>();
+  return toPay.filter((p) => {
+    if (!p.instalment) return true;
+    const thing = thingOf(p);
+    // The same part twice is of two things with the same name.
+    const again = `${thing}#${p.instalment.position}`;
+    const isNext = !seen.has(thing) || seen.has(again);
+    seen.add(thing).add(again);
+    return isNext || toPayState(p).tone === "asks";
+  });
+}
+export const sumOf = (payments: readonly Pick<FamilyPayment, "amountCents">[]) => payments.reduce((sum, p) => sum + p.amountCents, 0);
+
+/** One transfer, one row: the payment that carries its receipt. */
+export const onePerTransfer = (payments: readonly FamilyPayment[]) => payments.filter((p) => !p.together || p.together.paymentId === p.id);
+
+/** The two things that can be done with what is left, and what each one means. Nothing if there is only this one to pay. */
+export function waysToPay(t: T, locale: Locale, { payment, remaining }: PaymentDetail) {
+  if (!remaining || remaining.paymentId !== payment.id) return undefined;
+  const [, ...others] = remaining.payments;
+  const none = payment.instalment?.position === 1 && payment.instalment.of === remaining.payments.length;
+  const last = dayOnly(locale, others.at(-1)!.dueDate);
+  return {
+    next: {
+      title: t(none ? "payment.firstPart" : "payment.thisPart"),
+      detail: others.length === 1 ? t("payment.oneMore", { amount: price(locale, others[0]!.amountCents), date: last }) : t("payment.moreLeft", { count: others.length, date: last }),
+      cents: payment.amountCents,
+    },
+    all: {
+      title: t(none ? "payment.allAtOnce" : "payment.allLeft"),
+      detail: none ? t("payment.allParts", { count: remaining.payments.length }) : t("payment.theseParts", { parts: joinNames(locale, positionsOf(remaining)) }),
+      cents: remaining.amountCents,
+    },
+  };
+}
+const positionsOf = ({ payments }: PaymentsLeft) => payments.map((p) => String(p.instalment?.position ?? "")).filter(Boolean);
+
+/** Whose it is and what of it goes in the transfer: «Lucía, plazo 2 de 3», «Lucía, plazos 2 y 3 de 3». */
+export const goesInTransfer = (t: T, { payment, remaining }: PaymentDetail, all: boolean) =>
+  toPayDetail(t, all && remaining ? { ...payment, together: { ...remaining, payments: remaining.payments.length } } : payment);
 
 /** What there is to pay, by its last day, in the server's order. */
 export function byDueDate(payments: readonly FamilyPayment[]) {
@@ -71,12 +134,18 @@ export function breakdown(t: T, locale: Locale, { payment, baseCents, siblingDis
   return [[what, price(locale, baseCents)], ...(siblingDiscountCents > 0 ? [[t("payment.siblings"), price(locale, -siblingDiscountCents).replace("-", "−")] as [string, string]] : [])];
 }
 
-/** After sending one, the next that waits for a transfer. One that waits for another proof is not paid again. */
-export const nextToPay = (o: PaymentsOverview | undefined, done: string) => o?.toPay.find((p) => p.id !== done && p.status === "pending");
+/** Where the amount of all that is left comes from: its parts. */
+export const breakdownOfAll = (t: T, locale: Locale, { payments }: PaymentsLeft): [string, string][] =>
+  payments.map((p, i) => [p.instalment ? t("payment.part", { ...p.instalment }) : t("payment.partNumber", { position: i + 1 }), price(locale, p.amountCents)]);
+
+/** After sending one, the next thing that waits for a transfer: not the next part of the same one, nor one that waits for another proof. */
+export const nextToPay = (o: PaymentsOverview | undefined, done: FamilyPayment) =>
+  owedNow(o?.toPay ?? []).find((p) => p.id !== done.id && p.status === "pending" && !(p.instalment && thingOf(p) === thingOf(done)));
 
 // --- The payments of an activity (36) ---
 
 export const ofActivity = (o: PaymentsOverview | undefined, activityId: string) => ({
+  /** Every part of it. */
   toPay: o?.toPay.filter((p) => p.activityId === activityId) ?? [],
   inReview: o?.inReview.filter((p) => p.activityId === activityId) ?? [],
 });
@@ -84,7 +153,7 @@ export type ActivityPayments = ReturnType<typeof ofActivity>;
 
 /** What the payment of one of them says, beside their place. Nothing if there is nothing to say. */
 export function activityPaymentState(t: T, locale: Locale, { toPay, inReview }: ActivityPayments, memberId: string): { icon: IconName; text: string } | undefined {
-  const due = toPay.find((p) => p.member.id === memberId);
-  if (due) return { icon: "attention", text: due.status === "rejected" ? t("payments.anotherProof") : t("activity.toPay", { amount: price(locale, due.amountCents) }) };
+  const due = toPay.filter((p) => p.member.id === memberId);
+  if (due.length > 0) return { icon: "attention", text: due.some((p) => p.status === "rejected") ? t("payments.anotherProof") : t("activity.toPay", { amount: price(locale, sumOf(due)) }) };
   return inReview.some((p) => p.member.id === memberId) ? { icon: "clock", text: t("activity.payInReview") } : undefined;
 }

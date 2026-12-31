@@ -26,9 +26,9 @@ Si hay que repartir el trabajo, el orden dentro de un paquete es: backend, app y
 | 12 | [Calendario y actividades](12-calendario-y-actividades.md) | 06, 09, 11 | Terminado | En curso ⁸ | En curso ⁸ |
 | 13 | [Pagos por transferencia](13-pagos.md) | 04, 09, 11, 12 | Terminado | En curso ⁹ | En curso ⁹ |
 | 14 | [Derechos sobre los datos y baja](14-derechos-rgpd.md) | 02–13 | Terminado | En curso ¹⁰ | En curso ¹⁰ |
-| 15 | [Entero o a plazos, pedidos y lotería](15-plazos-pedidos-y-loteria.md), sin la lotería por ahora | 09, 11, 12, 13 | En curso ¹¹ | Pendiente | Pendiente |
+| 15 | [Entero o a plazos, pedidos y lotería](15-plazos-pedidos-y-loteria.md), sin la lotería por ahora | 09, 11, 12, 13 | En curso ¹¹ | En curso ¹¹ | En curso ¹¹ |
 | 16 | [Pagar en la app y banco conectado](16-cobro-en-la-app-y-banco.md), aplazado | 13, 15 | — | — | — |
-| 17 | [Control de pagos, ingresos y gastos](17-control-de-pagos.md) | 13, 15 | Terminado | — | Pendiente |
+| 17 | [Control de pagos, ingresos y gastos](17-control-de-pagos.md) | 13, 15 | Terminado | — | En curso ¹² |
 
 Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../progreso-app.md):
 
@@ -53,8 +53,10 @@ Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../pro
   del kraal, responder esas peticiones y dar de baja. Falta probar en móviles reales, con lectores de pantalla y en Safari, y los textos
   legales de verdad (D6).
 
-- ¹¹ **15:** hecho en el servidor pagar entero o a plazos (cuotas y actividades) y los pedidos (polar, uniformidad). Faltan las pantallas de las
-  dos partes, que se enseñan antes de programarlas. La lotería está pospuesta.
+- ¹¹ **15:** hechos en el servidor, la app (39, 40 y 49 a 51) y la web del kraal pagar entero o a plazos y los pedidos (polar, uniformidad).
+  Falta probar en móviles reales, con lectores de pantalla y en Safari. La lotería está pospuesta.
+- ¹² **17:** hechas quién ha pagado, marcar a mano, el archivo para Excel e ingresos y gastos. Falta el visto bueno al aspecto de «Ingresos y
+  gastos», y lo mismo que en el 15 sin probar.
 
 Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../progreso-web-kraal.md):
 

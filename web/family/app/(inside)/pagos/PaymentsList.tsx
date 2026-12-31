@@ -12,8 +12,9 @@ import { useLocale, useT } from "@/components/Locale";
 import { Icon } from "@/components/ui";
 import { price } from "@/lib/activities/describe";
 import { numberOf } from "@/lib/activities/days";
+import { OrdersToPlace, useOrderForms } from "@/components/inside/orders/OrdersToPlace";
 import { paymentsApi } from "@/lib/payments/client";
-import { byDueDate, isEmpty, paidDetail, reviewDetail, shortMonth, toPayDetail, toPayState } from "@/lib/payments/describe";
+import { byDueDate, isEmpty, onePerTransfer, owedNow, paidDetail, reviewDetail, shortMonth, sumOf, toPayDetail, toPayState } from "@/lib/payments/describe";
 import type { PaymentRound, PaymentsOverview } from "@/lib/payments/types";
 import { everybody, type Whose } from "@/lib/whose";
 import a from "@/components/inside/activities/activities.module.css";
@@ -31,6 +32,7 @@ export function PaymentsList() {
   const payers = people.data?.filter((x) => x.myRights.includes("pay")) ?? [];
   const chosen = payers.find((x) => x.id === person);
   const loaded = useLoaded(person ?? "all", async () => ({ person, overview: group ? await paymentsApi.overview(person) : NONE }), { watch: true });
+  const forms = useOrderForms();
   // What there is belongs to another person: it is not shown under the wrong name.
   const overview = loaded.data && loaded.data.person === person ? loaded.data.overview : undefined;
   const failed = loaded.error !== undefined && !loaded.loading;
@@ -46,19 +48,21 @@ export function PaymentsList() {
         <div className={[u.margin, a.body].join(" ")}>
           {failed && <Staleness at={loaded.at} error={loaded.error} />}
           {nothing ? <Nothing person={chosen} /> : <Lists key={person} overview={overview} />}
+          <OrdersToPlace of={forms} person={person} />
         </div>
       ) : failed ? <LoadFailed error={loaded.error} retry={loaded.reload} /> : <Loading untitled />}
     </main>
   );
 }
 
-function Total({ overview: { toPayCents, toPay } }: { overview: PaymentsOverview }) {
+function Total({ overview }: { overview: PaymentsOverview }) {
   const t = useT();
   const locale = useLocale();
-  const count = toPay.length;
+  const now = owedNow(overview.toPay);
+  const count = now.length;
   return (
     <div className={p.total} role="status">
-      <p className={[u.title, p.figure].join(" ")}>{price(locale, toPayCents)}</p>
+      <p className={[u.title, p.figure].join(" ")}>{price(locale, sumOf(now))}</p>
       <p className={a.strong}>{count === 0 ? t("payments.upToDate") : count === 1 ? t("payments.countOne") : t("payments.countMany", { count })}</p>
     </div>
   );
@@ -74,9 +78,10 @@ function Nothing({ person }: { person?: Whose }) {
   );
 }
 
-function Lists({ overview: { toPay, inReview, history } }: { overview: PaymentsOverview }) {
+function Lists({ overview: { inReview, history, ...overview } }: { overview: PaymentsOverview }) {
   const t = useT();
   const locale = useLocale();
+  const toPay = owedNow(overview.toPay);
   return (
     <>
       {toPay.length > 0 && (
@@ -108,7 +113,7 @@ function Lists({ overview: { toPay, inReview, history } }: { overview: PaymentsO
       {inReview.length > 0 && (
         <Section title={t("payments.inReview")} className={p.closer}>
           <ul className={p.plain}>
-            {inReview.map((x) => (
+            {onePerTransfer(inReview).map((x) => (
               <PaymentRow key={x.id} payment={x}><span className={a.soft}><Icon name="clock" size={18} /><span>{reviewDetail(t, locale, x)}</span></span></PaymentRow>
             ))}
           </ul>
@@ -136,7 +141,7 @@ function Paid({ rounds }: { rounds: readonly PaymentRound[] }) {
         <div key={round.id}>
           <h3 ref={i === shown - 1 ? last : undefined} tabIndex={-1} className={p.roundName}>{t("payments.round", { name: round.name })}</h3>
           <ul className={p.plain}>
-            {round.payments.map((x) => (
+            {onePerTransfer(round.payments).map((x) => (
               <PaymentRow key={x.id} payment={x}><span className={a.soft}><Icon name="check" size={18} /><span>{paidDetail(t, locale, x)}</span></span></PaymentRow>
             ))}
           </ul>

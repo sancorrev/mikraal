@@ -118,6 +118,7 @@ Por dentro, desde la carpeta de cada colección: `bru run -r --env local --env-v
 Para usarlo a mano: abrir la colección en Bruno, elegir el entorno `local`, rellenar la contraseña de prueba y ejecutar primero la carpeta de entrada.
 - `family/18-orders` y `kraal/22-orders` cierran el pedido que abren y cancelan lo que quede sin pagar. El recorrido 18 deja cada vez un pago
   pagado de Mario.
+- `kraal/23-who-has-paid` deshace lo que marca como pagado y anula lo que apunta en ingresos y gastos. Lo anulado y lo deshecho no se borran.
 - `family/17-your-data`, `kraal/21-rights-requests` y `journeys/14-isolation` piden y luego cancelan o rechazan, y dejan todo como estaba.
   Las dos que piden una copia de los datos de Ana gastan dos de las diez que una cuenta puede pedir al día: con más de cinco pasadas en un
   día, contestan `too-many-requests`. Aceptar de verdad va en `journeys/13-your-data`, con una familia nueva en cada ejecución.

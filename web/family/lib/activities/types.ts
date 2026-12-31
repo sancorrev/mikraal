@@ -79,6 +79,8 @@ export interface SignUpConditions {
   closedReason?: "deadline-passed" | "started" | "cancelled";
   until?: string;
   priceCents: number;
+  /** If it can be paid in parts: what whoever signs up today would pay, and when. Two or more only if there is something to choose. */
+  instalments?: { dueDate: string; amountCents: number }[];
   places?: number;
   freePlaces?: number;
   /** One can only join the waiting list. */

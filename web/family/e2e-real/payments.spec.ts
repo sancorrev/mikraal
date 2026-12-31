@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { askForPayment, newFamilyOf, publishOuting } from "../../e2e-support/group";
+import { askForPayment, inDays, letFamiliesOrder, newFamilyOf, publishOuting } from "../../e2e-support/group";
 import { enter, nothingPersonal } from "./helpers";
 
 // Package 13, 39 to 42, against the real backend and file store. What the treasury does goes through its API.
@@ -65,4 +65,70 @@ test("an activity with a price is paid from what was signed", async ({ page }) =
   }
   // Cancelled, nothing is owed for it.
   await expect.poll(async () => (await family.ask<{ toPay: unknown[] }>("/v1/family/payments")).toPay).toEqual([]);
+});
+
+test("the two parts of an activity in one transfer", async ({ page }) => {
+  const family = await newFamilyOf({ name: "Nora", birthDate: "2014-04-04" });
+  const name = `Ruta ${mark()}`;
+  const outing = await publishOuting(name, { places: 10, priceCents: 900, instalments: [{ dueDate: inDays(10), amountCents: 400 }, { dueDate: inDays(18), amountCents: 500 }] });
+  try {
+    await enter(page, family);
+    await page.goto(`/calendario/${outing.id}`);
+    await expect(page.getByText(/^9\s€ por persona, de una vez o en 2 plazos$/)).toBeVisible();
+    await page.goto(`/calendario/${outing.id}/inscribir`);
+    await button(page, "Firmar por Nora").click();
+    await expect(page.getByText(/^Quedan 9\s€ por pagar, de una vez o a plazos/)).toBeVisible({ timeout: 15_000 });
+    await button(page, "Pagar ahora").click();
+    // Only the part that comes next.
+    await link(page, new RegExp(`${name}.*plazo 1 de 2`)).click();
+    await page.getByRole("radio", { name: /^Todo de una vez/ }).click();
+    await link(page, "Ya la he hecho").click();
+    await page.getByTestId("files").setInputFiles(PDF);
+    await button(page, "Enviar justificante").click();
+    await expect(title(page, "Justificante enviado")).toBeVisible();
+    await expect(page.getByText("Nora, los 2 plazos")).toBeVisible();
+    expect((await family.ask<{ toPay: unknown[]; inReview: { together?: unknown }[] }>("/v1/family/payments"))).toMatchObject({
+      toPay: [], inReview: [{ together: { amountCents: 900, payments: 2 } }, { together: { amountCents: 900, payments: 2 } }],
+    });
+    await button(page, "Ver mis pagos").click();
+    await expect(link(page, new RegExp(name))).toHaveCount(1);
+  } finally {
+    await outing.cancel();
+  }
+});
+
+test("an order, its payment, and changing one's mind", async ({ page }) => {
+  const family = await newFamilyOf({ name: "Nora" });
+  const what = `Uniforme ${mark()}`;
+  const form = await letFamiliesOrder(what);
+  try {
+    await enter(page, family);
+    await page.goto("/pagos");
+    await link(page, new RegExp(what)).click();
+    await link(page, /^N?\s*Pedir para Nora/).click();
+    await button(page, "Añadir uno: Polar").click();
+    await page.getByRole("radio", { name: "M", exact: true }).click();
+    await button(page, "Añadir uno: Pañoleta").click();
+    await button(page, "Hacer el pedido").click();
+    await expect(title(page, "Pedido hecho")).toBeVisible();
+    // The payment is there at once.
+    await button(page, "Pagar ahora").click();
+    await expect(title(page, what)).toBeVisible();
+    await expect(page.getByText(/^31\s€$/).first()).toBeVisible();
+    await link(page, "Ver el pedido").click();
+    await link(page, "Cambiar o cancelar el pedido de Nora").click();
+    await button(page, "Quitar uno: Pañoleta").click();
+    await button(page, "Guardar los cambios").click();
+    await expect(title(page, "Pedido cambiado")).toBeVisible();
+    expect((await family.ask<{ toPayCents: number }>("/v1/family/payments")).toPayCents).toBe(2500);
+    await button(page, "Ver el pedido").click();
+    await link(page, "Cambiar o cancelar el pedido de Nora").click();
+    await button(page, "Cancelar el pedido").click();
+    await button(page, "Cancelar el pedido").click();
+    await expect(link(page, /Pedir para Nora/)).toBeVisible();
+    expect((await family.ask<{ toPay: unknown[] }>("/v1/family/payments")).toPay).toEqual([]);
+    await nothingPersonal(page, family, what, "Polar");
+  } finally {
+    await form.close();
+  }
 });

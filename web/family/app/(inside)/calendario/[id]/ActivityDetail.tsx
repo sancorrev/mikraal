@@ -18,7 +18,7 @@ import { answerPlace, CALENDAR, CALENDAR_MONTH, cancelPlace, signUpPlace } from 
 import type { ActivityMember, FamilyActivity } from "@/lib/activities/types";
 import { dayMonth, weekdayDate } from "@/lib/dates";
 import { useActivityPayments } from "@/components/inside/payments/useActivityPayments";
-import { activityPaymentState, type ActivityPayments } from "@/lib/payments/describe";
+import { activityPaymentState, owedNow, sumOf, type ActivityPayments } from "@/lib/payments/describe";
 import { paymentPlace, PAYMENTS } from "@/lib/payments/places";
 import type { FamilyPayment } from "@/lib/payments/types";
 import { eitherOf, joinNames } from "@/lib/people";
@@ -241,7 +241,7 @@ function Foot({ activity, candidates: can, wait, toPay }: { activity: FamilyActi
   const { id, signUp, members } = activity;
   const asks = activity.status !== "cancelled" && members.some(asksOf);
   // Only what waits for a transfer: one that needs another proof is not paid again, and says so beside its name.
-  const due = toPay.filter((p) => p.status === "pending");
+  const due = owedNow(toPay).filter((p) => p.status === "pending");
   const second = asks || due.length > 0;
   const kind = second ? "quiet" : "primary";
   let signingUp: ReactNode;
@@ -267,7 +267,7 @@ function Foot({ activity, candidates: can, wait, toPay }: { activity: FamilyActi
       {asks && <ButtonLink href={answerPlace(id)} arrow>{t("home.readAndSign")}</ButtonLink>}
       {due.length > 0 && (
         <ButtonLink href={due.length === 1 ? paymentPlace(due[0]!.id) : PAYMENTS} kind={asks ? "quiet" : "primary"} arrow={!asks} center={asks}>
-          {t("payment.pay", { amount: price(locale, due.reduce((sum, p) => sum + p.amountCents, 0)) })}
+          {t("payment.pay", { amount: price(locale, sumOf(due)) })}
         </ButtonLink>
       )}
       {signingUp}

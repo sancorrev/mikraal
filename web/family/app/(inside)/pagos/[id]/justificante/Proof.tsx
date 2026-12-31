@@ -16,8 +16,8 @@ import { ACCEPTED, preparePage } from "@/lib/documents/prepare";
 import { putFile } from "@/lib/documents/store";
 import { ApiError } from "@/lib/http";
 import { paymentsApi } from "@/lib/payments/client";
-import { nextToPay, whose } from "@/lib/payments/describe";
-import { paymentPlace, PAYMENTS } from "@/lib/payments/places";
+import { goesInTransfer, nextToPay } from "@/lib/payments/describe";
+import { choicePlace, paymentPlace, PAYMENTS } from "@/lib/payments/places";
 import { sendProof, type ChosenProof } from "@/lib/payments/send";
 import type { FamilyPayment, PaymentDetail } from "@/lib/payments/types";
 import { useStepNav } from "@/lib/step-nav";
@@ -27,12 +27,15 @@ import p from "@/components/inside/payments/payments.module.css";
 import u from "@/components/inside/inside.module.css";
 
 /** 41 and 42 · The proof of the transfer: one file, that is sent and leaves nothing here. */
-export function Proof({ id }: { id: string }) {
+export function Proof({ id, all }: { id: string; all: boolean }) {
   const t = useT();
   const { data, error, loading, reload } = useLoaded(id, () => paymentsApi.view(id));
   const [sent, setSent] = useState<{ next?: FamilyPayment }>();
-  if (data && sent) return <Sent payment={data.payment} next={sent.next} />;
-  if (data?.canSend) return <Choosing detail={data} onSent={setSent} onChanged={reload} />;
+  const [leftChanged, setLeftChanged] = useState(false);
+  // All that is left was chosen, and there is no longer more than this one: it is not decided for the family.
+  const changed = leftChanged || Boolean(data?.canSend && all && !data.remaining);
+  if (data && sent) return <Sent detail={data} all={all} next={sent.next} />;
+  if (data?.canSend && !changed) return <Choosing detail={data} all={all} onSent={setSent} onChanged={(code) => (code === LEFT_CHANGED ? setLeftChanged(true) : reload())} />;
   return (
     <main className={u.page} aria-busy={loading}>
       <div className={a.form}>
@@ -40,8 +43,8 @@ export function Proof({ id }: { id: string }) {
         {data && (
           <>
             <div className={p.heading}>
-              <Title as="h1" size={44}>{t("proof.notNeeded")}</Title>
-              <p>{t(data.payment.status === "in-review" ? "proof.notNeededHelp" : data.account || data.payment.status === "paid" ? "proof.notNeededNow" : "payment.noAccountHelp")}</p>
+              <Title as="h1" size={44}>{t(changed ? "proof.leftChanged" : "proof.notNeeded")}</Title>
+              <p>{t(changed ? "proof.leftChangedHelp" : data.payment.status === "in-review" ? "proof.notNeededHelp" : data.account || data.payment.status === "paid" ? "proof.notNeededNow" : "payment.noAccountHelp")}</p>
             </div>
             <SeePayment id={id} />
           </>
@@ -64,13 +67,15 @@ interface Chosen extends ChosenProof {
   preview?: string;
 }
 
+const LEFT_CHANGED = "payments-left-changed";
 /** What each refusal of a file means here. */
 const PROBLEMS: Partial<Record<string, MessageKey>> = { "file-type-not-allowed": "deliver.badType", "file-too-large": "proof.tooLarge", "file-empty": "deliver.empty" };
 /** Somebody else sent it, it was paid, or it is not asked for any more: it is read again. */
-const CHANGED = ["payment-not-open", "group-account-missing", "not-found", "missing-right"];
+const CHANGED = [LEFT_CHANGED, "payment-not-open", "group-account-missing", "not-found", "missing-right"];
+const othersOf = ({ payment, remaining }: PaymentDetail) => remaining?.payments.map((p) => p.id).filter((id) => id !== payment.id) ?? [];
 const codeOf = (e: unknown) => (e instanceof ApiError ? e.code : "server");
 
-function Choosing({ detail, onSent, onChanged }: { detail: PaymentDetail; onSent: (sent: { next?: FamilyPayment }) => void; onChanged: () => void }) {
+function Choosing({ detail, all, onSent, onChanged }: { detail: PaymentDetail; all: boolean; onSent: (sent: { next?: FamilyPayment }) => void; onChanged: (code: string) => void }) {
   const t = useT();
   const online = useOnline();
   const { payment } = detail;
@@ -115,16 +120,16 @@ function Choosing({ detail, onSent, onChanged }: { detail: PaymentDetail; onSent
     setSending(true);
     setError(undefined);
     try {
-      await sendProof(payment.id, chosen, { api: paymentsApi, put: putFile }, (now) => setChosen((c) => c && { ...c, ...now }), mine.signal);
+      await sendProof(payment.id, chosen, { api: paymentsApi, put: putFile }, (now) => setChosen((c) => c && { ...c, ...now }), mine.signal, all ? othersOf(detail) : []);
       // The next one is only offered: the proof is already with the treasury.
-      const next = await paymentsApi.overview().then((o) => nextToPay(o, payment.id), () => undefined);
+      const next = await paymentsApi.overview().then((o) => nextToPay(o, payment), () => undefined);
       put(undefined);
       return onSent({ next });
     } catch (e) {
       controller.current = undefined;
       if (mine.signal.aborted) return;
       const code = codeOf(e);
-      if (CHANGED.includes(code)) return onChanged();
+      if (CHANGED.includes(code)) return onChanged(code);
       if (PROBLEMS[code]) put(undefined);
       setFailed(!PROBLEMS[code]);
       setError(PROBLEMS[code] ?? (code === "offline" ? "proof.notSent" : "proof.notSentServer"));
@@ -140,8 +145,8 @@ function Choosing({ detail, onSent, onChanged }: { detail: PaymentDetail; onSent
       offlineMessage="proof.offline"
       header={
         <>
-          <CloseLink href={paymentPlace(payment.id)} />
-          <p className={a.backName}>{whose(t, payment)}</p>
+          <CloseLink href={choicePlace(payment.id, all)} />
+          <p className={a.backName}>{goesInTransfer(t, detail, all)}</p>
         </>
       }
       actions={action}
@@ -198,7 +203,8 @@ function File({ chosen, onRemove }: { chosen: Chosen; onRemove?: () => void }) {
 }
 
 /** 42 · It has reached the treasury, and the next one that waits for a transfer. */
-function Sent({ payment, next }: { payment: FamilyPayment; next?: FamilyPayment }) {
+function Sent({ detail, all, next }: { detail: PaymentDetail; all: boolean; next?: FamilyPayment }) {
+  const { payment, remaining } = detail;
   const t = useT();
   const locale = useLocale();
   const nav = useStepNav();
@@ -209,11 +215,11 @@ function Sent({ payment, next }: { payment: FamilyPayment; next?: FamilyPayment 
   };
   return (
     <SentPage
-      who={whose(t, payment)}
+      who={goesInTransfer(t, detail, all)}
       title={t("proof.sent")}
       long
-      help={t("proof.sentWhat", { title: payment.title, amount: price(locale, payment.amountCents) })}
-      points={[{ icon: "clock", text: t("proof.willCheck") }, { icon: "bell", text: t("proof.willTell") }]}
+      help={t("proof.sentWhat", { title: payment.title, amount: price(locale, all && remaining ? remaining.amountCents : payment.amountCents) })}
+      points={[{ icon: "clock", text: t("proof.willCheck") }, { icon: "bell", text: t(all ? "proof.willTellOne" : "proof.willTell") }]}
       button={(first ?? toPayments).label}
       onButton={(first ?? toPayments).onPress}
       second={first && toPayments}

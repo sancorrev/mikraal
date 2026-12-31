@@ -6,7 +6,7 @@ import { useLocale, useT } from "@/components/Locale";
 import { price } from "@/lib/activities/describe";
 import { ApiError } from "@/lib/http";
 import { paymentsApi } from "@/lib/payments/client";
-import { isEmpty } from "@/lib/payments/describe";
+import { isEmpty, owedNow, sumOf } from "@/lib/payments/describe";
 import { PAYMENTS } from "@/lib/payments/places";
 import type { PaymentsOverview } from "@/lib/payments/types";
 import type { Amounts } from "./rows";
@@ -49,7 +49,7 @@ export function PaymentsIn({ of, person, known }: { of: LoadedPayments; person?:
         href={PAYMENTS}
         className={p.balance}
         over={owes ? t("payments.toPay") : undefined}
-        title={owes ? <Title as="span" size={34}>{price(locale, overview.toPayCents)}</Title> : t("payments.homeUpToDate")}
+        title={owes ? <Title as="span" size={34}>{price(locale, sumOf(owedNow(overview.toPay)))}</Title> : t("payments.homeUpToDate")}
         detail={owes ? undefined : t("payments.homeUpToDateHelp")}
       />
     </Section>

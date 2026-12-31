@@ -310,10 +310,10 @@ export async function pinAnnouncement(title: string, text: string) {
 }
 
 const activities = (id = "", action = "") => `${BACKEND}/v1/kraal/activities${id && `/${id}`}${action}`;
-const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+export const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
 /** What the group's coordination does with an outing of the troop. Whoever publishes one cancels it. */
-export async function publishOuting(title: string, signUp: { places?: number; priceCents?: number } = {}) {
+export async function publishOuting(title: string, signUp: { places?: number; priceCents?: number; instalments?: { dueDate: string; amountCents: number }[] } = {}) {
   const id = uuidv7();
   const marta = () => staff(BREZO.coordinator);
   const content = {
@@ -345,6 +345,15 @@ export async function askForPayment(memberId: string, title: string, amountCents
     askForAnotherProof: async (familyMessage: string) => call("POST", payments(id, "/reject"), await staff(ELENA), { proofId: await proof(), familyMessage }),
     verify: async () => call("POST", payments(id, "/verify"), await staff(ELENA), { proofId: await proof() }),
   };
+}
+
+/** A thing with two sizes and another with none, that the families can order. Whoever opens it closes it. */
+export async function letFamiliesOrder(title: string) {
+  const id = uuidv7();
+  const forms = (rest = "") => `${BACKEND}/v1/kraal/order-forms${rest}`;
+  const items = [{ id: uuidv7(), name: "Polar", priceCents: 2500, sizes: ["S", "M"] }, { id: uuidv7(), name: "Pañoleta", priceCents: 600, sizes: [] }];
+  await call("POST", forms(), await staff(ELENA), { id, title, allSections: true, sectionIds: [], orderBy: inDays(10), payBy: inDays(20), items });
+  return { id, close: async () => call("POST", forms(`/${id}/close`), await staff(ELENA), { cancel: "all" }) };
 }
 
 /** The group's coordination stops asking for a document, by its name. What a test creates is not left asking the seed's families. */
