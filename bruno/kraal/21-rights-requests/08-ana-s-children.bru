@@ -1,5 +1,5 @@
 meta {
-  name: Ana s children
+  name: Ana's children
   type: http
   seq: 8
 }
@@ -8,6 +8,10 @@ get {
   url: {{url}}/v1/family/privacy
   body: none
   auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
 }
 
 auth:bearer {

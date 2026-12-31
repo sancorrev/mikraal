@@ -10,6 +10,10 @@ post {
   auth: bearer
 }
 
+headers {
+  Mikraal-App: {{app_version}}
+}
+
 auth:bearer {
   token: {{token_ana}}
 }

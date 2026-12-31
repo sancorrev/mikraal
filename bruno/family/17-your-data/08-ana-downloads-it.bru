@@ -16,8 +16,13 @@ auth:bearer {
 
 assert {
   res.status: eq 200
-  res.headers.content-type: eq application/zip
-  res.headers.cache-control: eq no-store
+}
+
+tests {
+  test("a ZIP that nobody keeps", function () {
+    expect(res.getHeader("content-type")).to.contain("application/zip");
+    expect(res.getHeader("cache-control")).to.equal("no-store");
+  });
 }
 
 docs {

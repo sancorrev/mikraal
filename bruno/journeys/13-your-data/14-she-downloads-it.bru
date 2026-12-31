@@ -16,7 +16,12 @@ auth:bearer {
 
 assert {
   res.status: eq 200
-  res.headers.content-type: eq application/zip
+}
+
+tests {
+  test("a ZIP", function () {
+    expect(res.getHeader("content-type")).to.contain("application/zip");
+  });
 }
 
 docs {
