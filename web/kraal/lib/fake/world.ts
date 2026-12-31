@@ -8,6 +8,7 @@ import { fakeLinkRequests, type FakeLinkRequest } from "./families";
 import { fakeHealthChanges, fakeHealthRecords, type FakeHealthChange, type FakeHealthRecord } from "./health";
 import { fakeMemberDocuments, type FakeMemberDocument } from "./member-documents";
 import { fakeMembers, type FakeMember } from "./members";
+import { withOrders } from "./orders";
 import { fakeTreasury, type FakeTreasury } from "./payments";
 import { fakePeriods, type FakePeriod } from "./periods";
 import { FAKE_GROUP } from "./people";
@@ -57,7 +58,7 @@ export function worldOf(id: string): World {
     linkRequests: fakeLinkRequests(),
     activities: fakeActivities(),
     settings: fakeSettings(),
-    treasury: fakeTreasury(),
+    treasury: withOrders(fakeTreasury()),
     rights: fakeRights(fakeMembers()),
     activeGroupId: FAKE_GROUP.id,
   };

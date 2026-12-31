@@ -3,8 +3,10 @@ import { addDays, ahead, behind, clock, daysBetween, daysOf, shortDay } from "@/
 import { countdown, forWhom, hasPlaceToOffer, hoursOf, howFull, howItGoes, inLine, isClosed, kindOf, lacksSignature, money, placed, prepares, spanOf, taken, withPlace } from "@/lib/activities/describe";
 import {
   activityGap, draftOf, editOf, EMPTY_DRAFT, FIELD_OF, firstDraft, isSameDraft, lateGap, lateGapOf, newActivityOf, rebased, unsavedOf, withChange, withPlaces,
+  type ActivityGap,
   type ActivityDraft,
 } from "@/lib/activities/draft";
+import { partAdded, partRemoved } from "@/lib/activities/parts";
 import { centsOf } from "@/lib/money";
 import { keep } from "@/lib/activities/keep";
 import type { Activity, ActivityList, Candidate, Signup, Signups, SignupSummary } from "@/lib/activities/types";
@@ -125,7 +127,7 @@ const draft = (part: Partial<ActivityDraft>): ActivityDraft => ({
 describe("writing one", () => {
   it("tells the first thing that is missing, in the order of the form", () => {
     const day = { endDate: "2026-11-14" };
-    const cases: [Partial<ActivityDraft>, ReturnType<typeof activityGap>][] = [
+    const cases: [Partial<ActivityDraft>, ActivityGap | undefined][] = [
       [{}, undefined],
       [{ sectionIds: new Set(), title: "" }, "no-sections"],
       [{ sectionIds: new Set(), isForAll: true }, undefined],
@@ -145,30 +147,60 @@ describe("writing one", () => {
       [{ places: "1001" }, "not-places"],
       [{ price: "18,555" }, "not-price"],
     ];
-    for (const [part, gap] of cases) expect(activityGap(draft(part)), JSON.stringify(part)).toBe(gap);
+    for (const [part, gap] of cases) expect(activityGap(draft(part))?.gap, JSON.stringify(part)).toBe(gap);
   });
   it("to publish it, it has to be in time by the group's clock", () => {
     expect(lateGap(draft({}), "2026-11-14")).toBeUndefined();
-    expect(lateGap(draft({}), "2026-11-15")).toBe("started");
+    expect(lateGap(draft({}), "2026-11-15")?.gap).toBe("started");
     expect(lateGap(draft({ takesSignUps: false }), "2026-11-15")).toBeUndefined();
-    expect(lateGap(draft({}), "2026-11-16")).toBe("past");
-    expect(lateGap(draft({ until: "2026-11-10" }), "2026-11-11")).toBe("past-until");
+    expect(lateGap(draft({}), "2026-11-16")?.gap).toBe("past");
+    expect(lateGap(draft({ until: "2026-11-10" }), "2026-11-11")?.gap).toBe("past-until");
     expect(FIELD_OF.started).toBe("startDate");
   });
+  it("in parts: equal until somebody writes other amounts, and as many as they add up", () => {
+    const amounts = ({ parts }: ActivityDraft) => parts.map(({ amount }) => amount);
+    const priced = draft({ price: "290" });
+    const two = { ...priced, parts: partAdded([], "290") };
+    expect(amounts(two)).toEqual(["145", "145"]);
+    expect(amounts(withChange(two, { price: "100,01" }))).toEqual(["50,01", "50"]);
+    expect(partAdded(two.parts, "290").map(({ amount }) => amount)).toEqual(["96,67", "96,67", "96,66"]);
+    const own = { ...two, parts: [{ date: "2026-11-20", amount: "100" }, { date: "2026-12-20", amount: "190" }] };
+    expect(amounts(withChange(own, { price: "300" }))).toEqual(["100", "190"]);
+    expect(partAdded(own.parts, "290").at(-1)).toEqual({ date: "", amount: "" });
+    expect(partRemoved(own.parts, 0, "290")).toEqual([]);
+    expect(newActivityOf("x", own).signUp?.instalments).toEqual([{ dueDate: "2026-11-20", amountCents: 10000 }, { dueDate: "2026-12-20", amountCents: 19000 }]);
+    // Without a price there is nothing to pay in parts.
+    expect(newActivityOf("x", { ...own, price: "" }).signUp?.instalments).toBeUndefined();
+  });
+  it("each part with its day and its amount, one after another", () => {
+    const [first, second] = [{ date: "2026-11-20", amount: "100" }, { date: "2026-12-20", amount: "190" }];
+    const missing = (parts: ActivityDraft["parts"], price = "290") => activityGap(draft({ price, parts }));
+    expect(missing([first, second])).toBeUndefined();
+    expect(missing([first, { ...second, date: "" }])).toEqual({ gap: "part-no-date", field: "part-date-1" });
+    expect(missing([first, { ...second, date: first.date }])).toEqual({ gap: "part-date-order", field: "part-date-1" });
+    expect(missing([first, { ...second, date: "2027-11-16" }])).toEqual({ gap: "part-too-late", field: "part-date-1" });
+    expect(missing([{ ...first, amount: "0" }, second])).toEqual({ gap: "part-no-amount", field: "part-amount-0" });
+    expect(missing([first, second], "300")).toEqual({ gap: "parts-sum", field: "parts" });
+    expect(missing([], "300")).toBeUndefined();
+    const before = draft({ price: "290", parts: [{ ...first, date: "2026-11-01" }, second] });
+    expect(lateGap(before, "2026-11-02")).toEqual({ gap: "part-past", field: "part-date-0" });
+    expect(lateGapOf({ ...before, title: "Otra" }, before, "2026-11-02")).toBeUndefined();
+    expect(lateGapOf({ ...before, parts: [{ ...first, date: "2026-10-30" }, second] }, before, "2026-11-02")?.gap).toBe("part-past");
+  });
   it("never fewer places than those that are taken", () => {
-    expect(activityGap(draft({ places: "27" }), 28)).toBe("fewer-places");
+    expect(activityGap(draft({ places: "27" }), 28)?.gap).toBe("fewer-places");
     for (const places of ["28", ""]) expect(activityGap(draft({ places }), 28)).toBeUndefined();
   });
   it("in one already published, what does not change is not in the way", () => {
     const before = draft({ until: "2026-11-10" });
     const today = "2026-11-15";
     expect(lateGapOf({ ...before, title: "Otra" }, before, today)).toBeUndefined();
-    expect(lateGapOf({ ...before, endDate: "2026-11-16" }, before, today)).toBe("started");
-    expect(lateGapOf({ ...before, until: "2026-11-12" }, before, "2026-11-13")).toBe("past-until");
+    expect(lateGapOf({ ...before, endDate: "2026-11-16" }, before, today)?.gap).toBe("started");
+    expect(lateGapOf({ ...before, until: "2026-11-12" }, before, "2026-11-13")?.gap).toBe("past-until");
     const without = { ...before, takesSignUps: false };
-    expect(lateGapOf(before, without, "2026-11-11")).toBe("past-until");
-    expect(lateGapOf({ ...without, takesSignUps: true, until: "" }, without, today)).toBe("started");
-    expect(lateGapOf({ ...without, endDate: "2026-11-14" }, without, today)).toBe("past");
+    expect(lateGapOf(before, without, "2026-11-11")?.gap).toBe("past-until");
+    expect(lateGapOf({ ...without, takesSignUps: true, until: "" }, without, today)?.gap).toBe("started");
+    expect(lateGapOf({ ...without, endDate: "2026-11-14" }, without, today)?.gap).toBe("past");
   });
   it("starts with the only section there is, if there is just one", () => {
     expect([...firstDraft({ allSections: false, sections: [troop] }).sectionIds]).toEqual([troop.id]);

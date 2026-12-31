@@ -19,6 +19,17 @@ export const partOf = (t: Translate, { instalment }: Titled) => (instalment && i
 /** «Cuota de ronda, 1 de 3». */
 export const titleOf = (t: Translate, one: Titled) => [one.title, partOf(t, one)].filter(Boolean).join(", ");
 
+interface Asked extends Titled {
+  amountCents: number;
+  reference: string;
+  together?: { amountCents: number; reference: string; payments: number };
+}
+/** What one transfer is of: with several parts in it, what has to be looked for is the whole. */
+export const transferOf = (t: Translate, { together, ...one }: Asked) =>
+  together
+    ? { title: t("payments.together", { title: one.title, count: together.payments }), amountCents: together.amountCents, reference: together.reference }
+    : { title: titleOf(t, one), amountCents: one.amountCents, reference: one.reference };
+
 /** The money came in for something that is not going to happen, and nobody has said yet what was done with it. */
 export const isRefundDue = ({ refund }: Pick<Payment, "refund">) => refund !== undefined && refund.outcome === undefined;
 /** Nothing came from the family that is still unanswered: it can stop being asked for. */

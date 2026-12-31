@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { activityId } from "../lib/fake/activities";
 import { DAY_COOKIE } from "../lib/fake/clock";
+import { orderFormId } from "../lib/fake/orders";
 import { feeId, paymentId, planId } from "../lib/fake/payments";
 import { rightsRequestId } from "../lib/fake/rights";
 import { PERSONA_COOKIE, SCENARIO_COOKIE, type PersonaId, type Scenario } from "../lib/fake/simulation";
@@ -92,6 +93,9 @@ const ALL_SCREENS = {
   "quien-ha-pagado": { path: "/pagos/quien-ha-pagado", day: MONEY_DAY, ready: ["Todo lo pedido", "Sara Benet"] },
   "quien-ha-pagado-cuota": { path: `/pagos/quien-ha-pagado/${feeId(1)}`, day: MONEY_DAY, ready: ["Sara Benet", "Unai Soto"] },
   "pagos-de-una-persona": { path: `/pagos/quien-ha-pagado/persona/${PAYER}`, day: MONEY_DAY, ready: "Cuota de ronda, plazo 3" },
+  pedidos: { path: "/pagos/pedidos", day: MONEY_DAY, ready: ["Uniforme y polar", "Pañoletas nuevas"] },
+  pedido: { path: `/pagos/pedidos/${orderFormId(1)}`, day: MONEY_DAY, ready: ["Para encargar", "Lola Vidal"] },
+  "pedido-editar": { path: `/pagos/pedidos/${orderFormId(1)}/editar`, day: MONEY_DAY, ready: "Artículos" },
   "ingresos-y-gastos": { path: "/pagos/ingresos-y-gastos", day: MONEY_DAY, ready: "Alquiler del local" },
   cuenta: { path: "/pagos/cuenta", day: MONEY_DAY, ready: "Guardar el descuento" },
   censo: { path: `${SAMPLES}/censo`, ready: "Mario Herrero" },

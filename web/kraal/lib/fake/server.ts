@@ -9,6 +9,7 @@ import { FAKE_ACCOUNT_ID, FAKE_COLLEAGUE_ID, FAKE_GROUP, FAKE_OTHER_GROUP, FAKE_
 import { memberDocumentOperations } from "./member-documents";
 import { memberOperations } from "./members";
 import { FakeProblem, isReached, now, ok, type FakeAnswer, type FakeRequest, type Operation, type Operations } from "./operation";
+import { orderOperations } from "./orders";
 import { paymentOperations, proofFileOf, proofsWaiting } from "./payments";
 import { periodOperations } from "./periods";
 import { openRights, rightsOperations } from "./rights";
@@ -284,6 +285,7 @@ const OPERATIONS: Operations = {
   ...settingsOperations,
   ...activityOperations,
   ...paymentOperations,
+  ...orderOperations,
   ...rightsOperations,
 };
 

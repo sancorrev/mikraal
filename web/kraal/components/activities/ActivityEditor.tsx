@@ -5,8 +5,8 @@ import { useRef, useState } from "react";
 import { activities } from "@/lib/activities";
 import { isClosed, taken } from "@/lib/activities/describe";
 import {
-  activityGap, draftOf, FIELD_OF, firstDraft, isSameDraft, lateGap, lateGapOf, rebased, takesSignUps, unsavedOf, withChange,
-  type ActivityDraft, type ActivityField, type ActivityGap,
+  activityGap, draftOf, firstDraft, isSameDraft, lateGap, lateGapOf, rebased, takesSignUps, unsavedOf, withChange,
+  type ActivityDraft, type MissingInActivity,
 } from "@/lib/activities/draft";
 import { keep } from "@/lib/activities/keep";
 import { ACTIVITIES, activityHref, editActivityHref } from "@/lib/activities/routes";
@@ -47,7 +47,7 @@ export function ActivityEditor({ managesFor, loaded }: ActivityEditorProps) {
   const [saved, setSaved] = useState(loaded);
   const [written, setWritten] = useDraft<ActivityDraft>(`activity:${saved?.id ?? "new"}`);
   const [wasKept, setWasKept] = useState(written !== undefined);
-  const [gap, setGap] = useState<ActivityGap>();
+  const [gap, setGap] = useState<MissingInActivity>();
   const [said, setSaid] = useState<string>();
   const [overtaken, setOvertaken] = useState<string>();
   /** The signatures the server has just said that would stop counting, when the page did not know yet. */
@@ -74,15 +74,15 @@ export function ActivityEditor({ managesFor, loaded }: ActivityEditorProps) {
     setSaid(undefined);
     setToRepeat(undefined);
   };
-  const missingIn = (field: ActivityField) => (gap && FIELD_OF[gap] === field ? t(`activities.form.${gap}`, { count: held }) : undefined);
+  const missingIn = (field: string) => (gap?.field === field ? t(`activities.form.${gap.gap}`, { count: held }) : undefined);
 
   /** Says what is missing and goes there. */
-  function isReady(late?: ActivityGap): boolean {
+  function isReady(late?: MissingInActivity): boolean {
     const missing = activityGap(draft, held) ?? late;
     setGap(missing);
     setSaid(undefined);
     if (!missing) return true;
-    form.current?.querySelector<HTMLElement>(`[data-field="${FIELD_OF[missing]}"] :is(input, textarea, button[role=checkbox])`)?.focus();
+    form.current?.querySelector<HTMLElement>(`[data-field="${missing.field}"] :is(input, textarea, button[role=checkbox])`)?.focus();
     return false;
   }
 

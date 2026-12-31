@@ -3,6 +3,7 @@ import type { Schemas } from "../api/client";
 import { instant, today } from "./clock";
 import { samplePdf } from "./files";
 import { FakeProblem, now, ok, type FakeRequest, type Operation, type Operations } from "./operation";
+import type { FakeOrder, FakeOrderForm } from "./orders";
 import { FAKE_GROUP, FAKE_PEOPLE, FAKE_SECTIONS } from "./people";
 
 type Payment = Schemas["KraalPayment"];
@@ -27,6 +28,8 @@ export interface FakeTreasury {
   movements: Movement[];
   /** What each marking by hand did, by its id: the parts that share a receipt go back together. */
   marks: { id: string; paymentIds: readonly string[]; before: Payment["status"][] }[];
+  orderForms: FakeOrderForm[];
+  orders: FakeOrder[];
   fees: Fee[];
   plans: Plan[];
   receipts: number;
@@ -47,9 +50,9 @@ const NEW_PEOPLE: readonly Member[] = [
 ];
 /** Left the group with something paid: what they paid stays. */
 const LEFT = PEOPLE[12]!.id;
-const personOf = (whole: string) => PEOPLE.find(({ name, surnames }) => `${name} ${surnames}` === whole)!;
+export const personOf = (whole: string) => PEOPLE.find(({ name, surnames }) => `${name} ${surnames}` === whole)!;
 
-interface Sample {
+export interface Sample {
   who: string;
   title: string;
   reference: string;
@@ -70,7 +73,7 @@ interface Sample {
   isPicture?: boolean;
 }
 
-function sample(n: number, one: Sample): FakePayment {
+export function sample(n: number, one: Sample): FakePayment {
   const at = (days: number, hour = "17:20") => `${addDays(today(), days)}T${hour}:00Z`;
   const { who, title, reference, cents, due, status, kind = "fee", part, discount = 0, sent, message, receipt, refund, feeId: fee, source, isPicture } = one;
   const member = personOf(who);
@@ -157,12 +160,19 @@ export function fakeTreasury(): FakeTreasury {
     { ...ROUND_FEE, who: "Bruno Sáez", cents: 6000, status: "pending", reference: "CUT26-Y6J-3QH" },
     { ...OUTING, who: "Bruno Sáez", status: "cancelled", reference: "ACA26-F4C-6WU" },
   ];
+  // Nora's family has paid the three parts at once.
+  const isWhole = (one: Sample) => one.who === "Nora Molina" && one.source === ROUND;
+  const together = ({ cents, reference }: Sample, n: number) => ({ paymentId: paymentId(n + 1), reference, amountCents: 3 * cents, payments: 3 });
+  const inOne = (detail: FakePayment, one: Sample, n: number): FakePayment => (isWhole(one) ? { ...detail, payment: { ...detail.payment, together: together(one, n) } } : detail);
   const firstParts = samples.map((one, n) => ({ ...one, n })).filter(({ source }) => source === ROUND);
-  const laterParts = firstParts.flatMap(({ who, cents, discount, reference, n }) =>
-    [2, 3].map((part) =>
-      sample(100 * part + n, { ...ROUND_FEE, who, cents, part, due: part === 2 ? 89 : 178, status: "pending", reference: `${reference.slice(0, -1)}${part}`, ...(discount ? { discount } : {}) }),
-    ),
-  );
+  const laterParts = firstParts.flatMap((first) => {
+    const { n, ...one } = first;
+    const { who, cents, discount, reference } = one;
+    const state = isWhole(one) ? { status: one.status, sent: one.sent } : { status: "pending" as const };
+    return [2, 3].map((part) =>
+      inOne(sample(100 * part + n, { ...ROUND_FEE, ...state, who, cents, part, due: part === 2 ? 89 : 178, reference: `${reference.slice(0, -1)}${part}`, ...(discount ? { discount } : {}) }), one, n),
+    );
+  });
   // Whoever is only in the table: paid whole or in part, with a proof or by hand.
   const already = ({ who, parts, paid, method }: { who: string; parts: number; paid: number; method?: Schemas["PaidByHand"]["method"] }, n: number) =>
     Array.from({ length: parts }, (_, at): FakePayment => {
@@ -194,7 +204,7 @@ export function fakeTreasury(): FakeTreasury {
   return {
     account: { id: id("f9", 1), holder: "Grupo Scout Brezo 214", iban: "ES9121000418450200051332", since: "2026-09-01T10:00:00Z" },
     siblingDiscount: { twoPercent: 10, threeOrMorePercent: 20 },
-    payments: samples.map((one, n) => sample(n + 1, one)),
+    payments: samples.map((one, n) => inOne(sample(n + 1, one), one, n)),
     later: [...laterParts, ...settled.flat()],
     movements: [
       movement(1, "expense", "Alquiler del local", 12000, -1),
@@ -206,6 +216,9 @@ export function fakeTreasury(): FakeTreasury {
     marks: settled
       .map((parts, n) => ({ id: id("f5", n), paymentIds: parts.filter(({ payment }) => payment.byHand).map(({ payment }) => payment.id) }))
       .map((mark) => ({ ...mark, before: mark.paymentIds.map(() => "pending" as const) })),
+    // `withOrders` puts them.
+    orderForms: [],
+    orders: [],
     fees: [
       { ...whole, id: feeId(1), title: "Cuota de ronda", amountCents: 18000, instalments: [12, 89, 178].map((due, n) => ({ position: n + 1, dueDate: day(due), amountCents: 6000 })), siblingDiscount: true, status: "active", members: 52, askedCents: 882000, paidCents: 264600 },
       { ...whole, id: feeId(2), title: "Matrícula", amountCents: 2500, instalments: [{ position: 1, dueDate: day(-19), amountCents: 2500 }], siblingDiscount: false, status: "active", members: 52, askedCents: 130000, paidCents: 125000 },
@@ -221,14 +234,14 @@ const total = (lines: Plan["lines"]) => lines.reduce((sum, { amountCents }) => s
 // ---- Who handles the money, and what the group has set up
 
 /** The money of the group, only for whoever handles it. In `no-account`, it has just started. */
-function moneyOf({ persona, world, scenario }: FakeRequest): FakeTreasury {
+export function moneyOf({ persona, world, scenario }: FakeRequest): FakeTreasury {
   if (!FAKE_PEOPLE[persona].reach.payments) throw new FakeProblem(403, "forbidden");
   const { treasury } = world;
-  if (scenario === "no-account" && treasury.receipts > 0) Object.assign(treasury, { account: undefined, payments: [], later: [], movements: [], fees: [], plans: [], receipts: 0 });
+  if (scenario === "no-account" && treasury.receipts > 0) Object.assign(treasury, { account: undefined, payments: [], later: [], movements: [], orderForms: [], orders: [], fees: [], plans: [], receipts: 0 });
   return treasury;
 }
 
-function withAccount(request: FakeRequest): FakeTreasury {
+export function withAccount(request: FakeRequest): FakeTreasury {
   const money = moneyOf(request);
   if (!money.account) throw new FakeProblem(409, "group-account-missing");
   return money;
@@ -296,7 +309,10 @@ const list: Operation = (request) => {
   return ok<Schemas["KraalPayments"]>({ payments: matching.slice(start, start + PAGE), hasMore: matching.length > start + PAGE });
 };
 
-const everyPayment = ({ payments, later }: FakeTreasury) => [...payments, ...later];
+/** What a payment can be of, for the table and the ledger. */
+const sourcesOf = ({ orderForms }: FakeTreasury): Source[] => [...SOURCES, ...orderForms.map(({ id: one, title }) => ({ id: one, kind: "order" as const, title }))];
+
+export const everyPayment = ({ payments, later }: FakeTreasury) => [...payments, ...later];
 
 function detailOf(request: FakeRequest) {
   const found = everyPayment(moneyOf(request)).find(({ payment }) => payment.id === request.id);
@@ -307,7 +323,7 @@ function detailOf(request: FakeRequest) {
 const told = ({ feeId: _, source: __, ...detail }: FakePayment) => ok<Detail>(structuredClone(detail));
 const one: Operation = (request) => told(detailOf(request));
 
-function move(detail: Detail, to: Payment["status"]) {
+export function move(detail: Detail, to: Payment["status"]) {
   detail.steps.push({ from: detail.payment.status, to, actor: "kraal", at: now() });
   detail.payment.status = to;
   if (to !== "pending" && to !== "rejected") detail.payment.overdue = false;
@@ -318,7 +334,7 @@ const members: Operation = (request) => {
   return ok<Schemas["PayingMembers"]>({ members: [...PEOPLE].sort((a, b) => a.surnames.localeCompare(b.surnames)) });
 };
 
-const notPast = (date: string, field: string) => {
+export const notPast = (date: string, field: string) => {
   if (date < today()) throw new FakeProblem(400, "invalid-request", { fields: [field] });
 };
 
@@ -352,14 +368,20 @@ function reviewable(request: FakeRequest) {
   return { detail, proof };
 }
 
-function accept(request: FakeRequest, detail: Detail) {
+/** With the others that its transfer pays: they are answered together. */
+const paidWith = (request: FakeRequest, detail: FakePayment) =>
+  detail.payment.together ? everyPayment(moneyOf(request)).filter(({ payment }) => payment.together?.paymentId === detail.payment.together!.paymentId) : [detail];
+
+function accept(request: FakeRequest, detail: FakePayment) {
   const money = moneyOf(request);
   money.receipts += 1;
-  Object.assign(detail.proofs.find(({ status }) => status === "sent")!, { status: "accepted", reviewedAt: now() });
-  move(detail, "paid");
-  detail.payment.paidAt = now();
-  detail.verifiedCents = detail.payment.amountCents;
-  detail.receipt = { number: `${instant().getUTCFullYear()}/${String(money.receipts).padStart(4, "0")}`, issuedAt: now() };
+  for (const one of paidWith(request, detail)) {
+    Object.assign(one.proofs.find(({ status }) => status === "sent")!, { status: "accepted", reviewedAt: now() });
+    move(one, "paid");
+    one.payment.paidAt = now();
+    one.verifiedCents = one.payment.amountCents;
+    one.receipt = { number: `${instant().getUTCFullYear()}/${String(money.receipts).padStart(4, "0")}`, issuedAt: now() };
+  }
 }
 
 const verify: Operation = (request) => {
@@ -369,11 +391,14 @@ const verify: Operation = (request) => {
 };
 
 const reject: Operation = (request) => {
-  const { detail, proof } = reviewable(request);
+  const { detail } = reviewable(request);
   const { familyMessage } = request.body as Schemas["ProofRejection"];
-  Object.assign(proof, { status: "rejected", reviewedAt: now(), familyMessage });
-  move(detail, "rejected");
-  delete detail.payment.sentAt;
+  for (const one of paidWith(request, detail)) {
+    Object.assign(one.proofs.find(({ status }) => status === "sent")!, { status: "rejected", reviewedAt: now(), familyMessage });
+    move(one, one === detail ? "rejected" : "pending");
+    delete one.payment.sentAt;
+    delete one.payment.together;
+  }
   return told(detail);
 };
 
@@ -480,7 +505,7 @@ const boardOf = (request: FakeRequest): Schemas["PaymentBoard"] => {
   const money = moneyOf(request);
   const [of, sectionId, state, search] = ["sourceId", "sectionId", "state", "search"].map((name) => request.query.get(name));
   const asked = everyPayment(money).filter(({ payment }) => payment.status !== "cancelled" && payment.refund?.outcome !== "refunded");
-  const sources = SOURCES.filter(({ id: one }) => asked.some(({ source }) => source?.id === one));
+  const sources = sourcesOf(money).filter(({ id: one }) => asked.some(({ source }) => source?.id === one));
   const source = sources.find((one) => one.id === of);
   if (of && !source) throw new FakeProblem(404, "not-found");
   const shown = asked.filter((one) => !source || one.source?.id === source.id);
@@ -594,7 +619,7 @@ const ledger: Operation = (request) => {
     const [otherIncomeCents, expenseCents] = [noted("income"), noted("expense")];
     return { ...(source ? { source } : {}), payments: own.length, paidCents, refundedCents, otherIncomeCents, expenseCents, resultCents: paidCents - refundedCents + otherIncomeCents - expenseCents };
   };
-  const sources = [...SOURCES, undefined].map(of).filter((one) => one.payments > 0 || one.expenseCents > 0 || one.otherIncomeCents > 0);
+  const sources = [...sourcesOf(money), undefined].map(of).filter((one) => one.payments > 0 || one.expenseCents > 0 || one.otherIncomeCents > 0);
   const all = (key: "paidCents" | "refundedCents") => sources.reduce((so, one) => so + one[key], 0);
   const [income, expense] = (["income", "expense"] as const).map((kind) => sum(counted.filter((one) => one.kind === kind))) as [number, number];
   return ok<Schemas["Ledger"]>({
@@ -610,7 +635,7 @@ const recordMovement: Operation = (request) => {
   const { sourceId: of, ...written } = request.body as Schemas["NewMovement"];
   const known = money.movements.find((one) => one.id === written.id);
   if (known) return ok(known);
-  const source = SOURCES.find((one) => one.id === of);
+  const source = sourcesOf(money).find((one) => one.id === of);
   if (of && !source) throw new FakeProblem(404, "not-found");
   const made: Movement = { ...written, ...(source ? { source } : {}), recordedAt: now() };
   money.movements.unshift(made);

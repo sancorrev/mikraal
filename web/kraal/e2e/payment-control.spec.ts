@@ -112,7 +112,7 @@ test.describe("one person", () => {
     await press(page, "Marcar como pagado: Cuota de ronda, plazo 2");
     await confirm(page, "Marcar 60 € como pagados");
     await expect(page.getByText(/^60\s€ marcados como pagados/)).toBeVisible();
-    await expect(main(page)).toContainText("3 de 4 pagados");
+    await expect(main(page)).toContainText("4 de 5 pagados");
     await press(page, "Deshacer Cuota de ronda, plazo 2");
     await expect(dialog(page)).toContainText("2026/0064");
     await confirm(page, "Deshacer el pago");
@@ -121,7 +121,7 @@ test.describe("one person", () => {
     await expectNoAxeProblems(page);
     await confirm(page, "Deshacer el pago");
     await expect(page.getByText("Pago deshecho. La familia vuelve a verlo por pagar.")).toBeVisible();
-    await expect(main(page)).toContainText("2 de 4 pagados");
+    await expect(main(page)).toContainText("3 de 5 pagados");
     await main(page).getByRole("link", { name: "Cuota de ronda, plazo 2" }).click();
     await expect(main(page)).toContainText(/Marcado a mano.*Lo marcó .* Recibo 2026\/0064\..*Deshecho el 3 nov 2026, recibo anulado: Era de otra familia/);
     await expect(main(page)).toContainText("El kraal deshizo el pago");
@@ -140,8 +140,8 @@ test.describe("one person", () => {
 test.describe("income and expenses", () => {
   test("what families pay counts by itself, and the voided does not", async ({ page }) => {
     await open(page, "ingresos-y-gastos");
-    await expect(main(page)).toContainText(/\+\s587,50\s€/);
-    await expect(main(page)).toContainText(/Pagos de familias\+\s542\s€/);
+    await expect(main(page)).toContainText(/\+\s731,50\s€/);
+    await expect(main(page)).toContainText(/Pagos de familias\+\s686\s€/);
     await expect(row(page, "Salida al planetario")).toContainText(/12\s€.*96\s€.*−\s84\s€/);
     await expect(main(page)).toContainText("Anulado: El importe estaba mal");
   });
@@ -158,13 +158,13 @@ test.describe("income and expenses", () => {
     await expectNoAxeProblems(page);
     await confirm(page, "Apuntar");
     await expect(page.getByText(/^Gasto apuntado: Comida de la acampada, 87,50\s€\.$/)).toBeVisible();
-    await expect(main(page)).toContainText(/\+\s500\s€/);
+    await expect(main(page)).toContainText(/\+\s644\s€/);
     await expect(row(page, "Acampada de otoño")).toContainText(/−\s87,50\s€/);
     await press(page, "Anular Comida de la acampada");
     await dialog(page).getByRole("textbox").fill("Lo pagó otra persona");
     await confirm(page, "Anular");
     await expect(page.getByText("Anulado. Ya no cuenta.")).toBeVisible();
-    await expect(main(page)).toContainText(/\+\s587,50\s€/);
+    await expect(main(page)).toContainText(/\+\s731,50\s€/);
   });
 
   test("another round is only looked at", async ({ page }) => {

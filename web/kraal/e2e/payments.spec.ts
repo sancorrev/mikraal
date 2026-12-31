@@ -97,7 +97,7 @@ test.describe("the proofs", () => {
     await open(page, "justificantes");
     await expect(main(page)).toContainText("El justificante solo no basta: comprueba que el dinero ha llegado.");
     await expect(page.getByText("Página 1 de 2")).toBeVisible();
-    await button(page, "Marcar pagado").click();
+    await button(page, "Marcar pagados los 3").click();
     await expect(page.getByText("Pagado. El recibo 2026/0064 ya está en la app de la familia de Nora Molina.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Hugo Marín: Cuota de ronda, 1 de 3" })).toBeVisible();
     await button(page, "Pedir otro justificante").click();
@@ -124,7 +124,7 @@ test.describe("the proofs", () => {
   test("if a colleague answers first, it says so and goes on", async ({ page }) => {
     await open(page, "justificantes");
     await simulate(page, { scenario: "overtaken" });
-    await button(page, "Marcar pagado").click();
+    await button(page, "Marcar pagados los 3").click();
     await expect(page.getByText("Este justificante ya tiene respuesta.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Hugo Marín: Cuota de ronda, 1 de 3" })).toBeVisible();
   });

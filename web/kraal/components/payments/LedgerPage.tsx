@@ -137,8 +137,8 @@ function Sources({ sources }: { sources: readonly LedgerSource[] }) {
   const t = useTexts();
   const locale = useTextsLocale();
   return (
-    <section aria-labelledby="ledger-sources" className="flex flex-col gap-3">
-      <h2 id="ledger-sources" className="text-strong">{t("ledger.sources")}</h2>
+    <div className="flex flex-col gap-3">
+      <h2 className="text-strong">{t("ledger.sources")}</h2>
       <DataTable
         label={t("ledger.sources")}
         rows={sources}
@@ -152,7 +152,7 @@ function Sources({ sources }: { sources: readonly LedgerSource[] }) {
         })}
         empty={<p className="text-ink-soft">{t("ledger.source.none")}</p>}
       />
-    </section>
+    </div>
   );
 }
 

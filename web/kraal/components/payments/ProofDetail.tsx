@@ -4,7 +4,7 @@ import { shortDate } from "@mikraal/common/formats";
 import { useCallback, useState } from "react";
 import { euros } from "@/lib/money";
 import { payments } from "@/lib/payments";
-import { isRefundDue, nameOf, proofToReview, titleOf } from "@/lib/payments/describe";
+import { isRefundDue, nameOf, proofToReview, transferOf } from "@/lib/payments/describe";
 import { LENGTHS } from "@/lib/payments/fee-draft";
 import type { PaymentDetail, Proof } from "@/lib/payments/types";
 import { decide, Overtaken } from "@/lib/requests/overtaken";
@@ -50,6 +50,8 @@ function Waiting({ detail: { payment }, proof, onSettled }: { detail: PaymentDet
   const { timeZone } = useFrame().workspace.group;
   const [isRejecting, setIsRejecting] = useState(false);
   const name = nameOf(payment.member);
+  const { title, amountCents, reference } = transferOf(t, payment);
+  const parts = payment.together?.payments;
   const date = shortDate(proof.sentAt, timeZone, locale);
   const gone = async () => t("proofs.gone");
 
@@ -69,21 +71,22 @@ function Waiting({ detail: { payment }, proof, onSettled }: { detail: PaymentDet
     <>
       <DetailLayout
         header={
-          <ReviewHeader title={t("proofs.of", { name, title: titleOf(t, payment) })}>
+          <ReviewHeader title={t("proofs.of", { name, title })}>
             {[payment.member.section?.name, proof.name && proof.surnames ? t("proofs.sentBy", { who: nameOf({ name: proof.name, surnames: proof.surnames }), date }) : t("proofs.sent", { date })]
               .filter(Boolean)
               .join(" · ")}
           </ReviewHeader>
         }
-        state={<LookForIt amount={euros(payment.amountCents, locale)} reference={payment.reference} />}
+        state={<LookForIt amount={euros(amountCents, locale)} reference={reference} />}
         actions={
           <div className="flex flex-col gap-2 border-t border-line pt-4">
             <Button variant="primary" size="lg" aria-disabled={accept.isBusy} onClick={() => void accept.run()}>
-              {t(accept.isBusy ? "common.busy" : "proofs.accept")}
+              {accept.isBusy ? t("common.busy") : parts ? t("proofs.accept.many", { count: parts }) : t("proofs.accept")}
             </Button>
             <Button size="lg" aria-disabled={accept.isBusy} onClick={() => !accept.isBusy && setIsRejecting(true)}>
               {t("proofs.reject")}
             </Button>
+            {parts && <p className="text-small text-ink-soft">{t("proofs.together", { count: parts })}</p>}
             <ProblemText problem={accept.problem} />
           </div>
         }
@@ -94,7 +97,7 @@ function Waiting({ detail: { payment }, proof, onSettled }: { detail: PaymentDet
         isOpen={isRejecting}
         onOpenChange={setIsRejecting}
         title={t("proofs.reject.title", { name })}
-        description={t("proofs.reject.text")}
+        description={t(parts ? "proofs.reject.text.many" : "proofs.reject.text")}
         confirmLabel={t("proofs.reject.confirm")}
         isReadByFamily
         maxLength={LENGTHS.message}

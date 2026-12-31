@@ -185,7 +185,10 @@ function Summary({ detail: { payment, siblingDiscountCents, adjustmentReason, re
             ...(part ? [{ label: t("payment.part"), value: part }] : []),
             ...(siblingDiscountCents > 0 ? [{ label: t("payment.discount"), value: t("payment.discount.value", { amount: euros(siblingDiscountCents, locale) }) }] : []),
             ...(adjustmentReason ? [{ label: t("payment.adjusted"), value: adjustmentReason }] : []),
-            { label: t("payments.reference"), value: <span className="tabular-nums">{payment.reference}</span> },
+            { label: t("payments.reference"), value: <span className="tabular-nums">{payment.together?.reference ?? payment.reference}</span> },
+            ...(payment.together
+              ? [{ label: t("payment.together"), value: t("payment.together.value", { amount: euros(payment.together.amountCents, locale), count: payment.together.payments }) }]
+              : []),
             ...(receipt ? [{ label: t("payment.receipt"), value: receipt.number }] : []),
           ]}
         />

@@ -118,6 +118,7 @@ function Seen({ draft, managesFor, saved }: Pick<ActivityPreviewProps, "draft" |
           ]}
         />
       )}
+      {takesSignUps(draft) && Boolean(cents) && draft.parts.length > 0 && <p>{t("activities.preview.parts", { count: draft.parts.length })}</p>}
       {description.trim() && <p className="whitespace-pre-line">{description.trim()}</p>}
       {whatToBring.trim() && <Facts facts={[{ label: t("activities.about.bring"), value: <span className="whitespace-pre-line">{whatToBring.trim()}</span> }]} />}
       {!takesSignUps(draft) && <p className="text-strong">{t("activities.preview.noSignUp")}</p>}

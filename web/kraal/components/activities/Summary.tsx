@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { shortDay } from "@/lib/activities/days";
 import { countdown, forWhomFirst, hoursOf, money, spanOf } from "@/lib/activities/describe";
 import { editActivityHref } from "@/lib/activities/routes";
 import type { Activity } from "@/lib/activities/types";
@@ -37,6 +38,7 @@ export function Summary({ activity, today, canChange, onPlaces }: SummaryProps) 
             { label: t("activities.facts.hours"), value: hoursOf(t, dates, locale) },
             ...(place ? [{ label: t("activities.facts.place"), value: place }] : []),
             ...(signUp ? [{ label: t("activities.facts.price"), value: money(t, signUp.priceCents ?? 0, locale) }] : []),
+            ...(signUp?.instalments?.length ? [{ label: t("activities.facts.parts"), value: signUp.instalments.map(({ dueDate, amountCents }) => <span key={dueDate} className="block">{t("activities.facts.part", { amount: money(t, amountCents, locale), date: shortDay(dueDate, locale) })}</span>) }] : []),
             ...(organizer ? [{ label: t("activities.facts.organizer"), value: `${organizer.name} ${organizer.surnames}` }] : []),
           ]}
         />

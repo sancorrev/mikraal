@@ -1,6 +1,7 @@
-import { LENGTHS, OFFER_HOURS, takesSignUps, TYPES, type ActivityDraft, type ActivityField } from "@/lib/activities/draft";
+import { LENGTHS, OFFER_HOURS, takesSignUps, TYPES, type ActivityDraft } from "@/lib/activities/draft";
 import { forWhomFirst } from "@/lib/activities/describe";
 import type { Activity, ManagesFor } from "@/lib/activities/types";
+import { centsOf } from "@/lib/money";
 import { CheckboxRow } from "../CheckboxRow";
 import { ChoiceField, SelectField } from "../ChoiceField";
 import { Facts } from "../Facts";
@@ -9,12 +10,13 @@ import { MessageField } from "../review/MessageField";
 import { SectionsField } from "../SectionsField";
 import { useTexts, useTextsLocale } from "../Texts";
 import { ShortField } from "../ShortField";
+import { PartsField } from "./PartsField";
 
 interface PanelProps {
   draft: ActivityDraft;
   onChange: (part: Partial<ActivityDraft>) => void;
   /** What is missing in a field, once it has been tried to save without it. */
-  missingIn: (field: ActivityField) => string | undefined;
+  missingIn: (field: string) => string | undefined;
 }
 
 interface ActivityFieldsProps extends PanelProps {
@@ -138,6 +140,7 @@ function SignUpPanel({ draft, onChange, missingIn, isFixed, isPublished }: Panel
             <ShortField field="places" inputMode="numeric" label={t("activities.form.places")} help={t("activities.form.places.help")} value={draft.places} maxLength={4} missing={missingIn("places")} onChange={(places) => onChange({ places })} />
             <ShortField field="price" inputMode="decimal" label={t("activities.form.price")} help={t("activities.form.price.help")} value={draft.price} maxLength={8} missing={missingIn("price")} onChange={(price) => onChange({ price })} />
           </div>
+          {Boolean(centsOf(draft.price)) && <PartsField price={draft.price} parts={draft.parts} missingIn={missingIn} onChange={(parts) => onChange({ parts })} />}
           {draft.places.trim() && <Line draft={draft} onChange={onChange} />}
           <MessageField
             label={t("activities.form.details")}

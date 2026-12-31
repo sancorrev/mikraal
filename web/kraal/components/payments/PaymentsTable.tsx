@@ -1,6 +1,6 @@
 import type { Locale, Translate } from "@/lib/i18n";
 import { euros } from "@/lib/money";
-import { dueDay, isToPay, nameOf, partOf, stateOf, titleOf } from "@/lib/payments/describe";
+import { dueDay, isToPay, nameOf, partOf, stateOf, transferOf } from "@/lib/payments/describe";
 import { paymentHref, proofHref } from "@/lib/payments/routes";
 import type { Payment } from "@/lib/payments/types";
 import type { Action } from "@/lib/use-action";
@@ -10,6 +10,9 @@ import { StatusChip } from "../StatusChip";
 import { useTexts, useTextsLocale } from "../Texts";
 import { Avatar } from "../ui/avatar";
 import { Button } from "../ui/button";
+
+/** One transfer that pays several parts waits once for its answer, as what it is: all of them. */
+const whatWaits = (t: Translate, payment: Payment) => transferOf(t, payment.status === "in-review" ? payment : { ...payment, together: undefined });
 
 interface PaymentsTableProps {
   rows: readonly Payment[];
@@ -50,11 +53,12 @@ export function PaymentsTable({ rows, hasMore, more, empty }: PaymentsTableProps
 /** On a phone, when it is due only matters while it is waited for. */
 function inBrief(t: Translate, locale: Locale, payment: Payment): RowInBrief {
   const state = stateOf(t, payment);
+  const { title, amountCents } = whatWaits(t, payment);
   const isWaited = isToPay(payment) && !payment.overdue;
   return {
     lead: <Avatar name={nameOf(payment.member)} />,
-    aside: euros(payment.amountCents, locale),
-    details: [{ text: titleOf(t, payment) }],
+    aside: euros(amountCents, locale),
+    details: [{ text: title }],
     statuses: [isWaited && payment.status === "pending" ? { ...state, label: t("payments.dueOn", { date: dueDay(payment.dueDate, locale) }) } : state],
   };
 }
@@ -76,6 +80,7 @@ const columns = (t: Translate, locale: Locale): Column<Payment>[] => [
     header: t("payments.title"),
     width: 9.5,
     cell: (payment) => {
+      if (payment.status === "in-review" && payment.together) return whatWaits(t, payment).title;
       const part = partOf(t, payment);
       return (
         <>
@@ -87,6 +92,6 @@ const columns = (t: Translate, locale: Locale): Column<Payment>[] => [
   },
   { id: "reference", header: t("payments.reference"), width: 8.25, cell: ({ reference }) => <span className="whitespace-nowrap text-small text-ink-soft tabular-nums">{reference}</span> },
   { id: "due", header: t("payments.due"), width: 4.25, cell: ({ dueDate }) => dueDay(dueDate, locale) },
-  { id: "amount", header: t("payments.amount"), width: 4.25, cell: ({ amountCents }) => <span className="text-strong tabular-nums">{euros(amountCents, locale)}</span> },
+  { id: "amount", header: t("payments.amount"), width: 4.25, cell: (payment) => <span className="text-strong tabular-nums">{euros(whatWaits(t, payment).amountCents, locale)}</span> },
   { id: "state", header: t("payments.state"), width: 9.5, cell: (payment) => <StatusChip {...stateOf(t, payment)} /> },
 ];

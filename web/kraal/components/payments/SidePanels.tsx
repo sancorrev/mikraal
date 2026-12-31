@@ -1,5 +1,8 @@
 import type { Translate } from "@/lib/i18n";
 import { euros, signedEuros } from "@/lib/money";
+import { formState, toDeliver } from "@/lib/orders/describe";
+import { NEW_ORDER_FORM, ORDERS } from "@/lib/orders/routes";
+import type { OrderForm } from "@/lib/orders/types";
 import { collected, percentOf, readableIban } from "@/lib/payments/describe";
 import { ACCOUNT, CONTROL, FEES, LEDGER, NEW_FEE } from "@/lib/payments/routes";
 import type { Fee, Ledger, PaymentBoard, SiblingDiscount, TreasurySettings } from "@/lib/payments/types";
@@ -8,6 +11,7 @@ import { Facts } from "../Facts";
 import { Meter } from "../Meter";
 import { Section } from "../Section";
 import { ResourceView } from "../states/ResourceView";
+import { StatusChip } from "../StatusChip";
 import { useTexts, useTextsLocale } from "../Texts";
 import { PanelLinks } from "./PanelLinks";
 
@@ -80,6 +84,34 @@ function ActiveFees({ fees }: { fees: readonly Fee[] }) {
           </span>
           <Meter value={fee.paidCents} max={fee.askedCents} tone="settled" />
           <span className="text-small text-ink-soft tabular-nums">{t("fees.collected.line", { amounts: collected(t, fee, locale) })}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What can be ordered now, and what is left to hand over. */
+export function OrdersPanel({ forms, onRetry }: { forms: Resource<OrderForm[]>; onRetry: () => void }) {
+  const t = useTexts();
+  return (
+    <Section level={2} title={t("orders.title")}>
+      <ResourceView resource={forms} onRetry={onRetry}>
+        {(all) => <CurrentForms forms={all.filter((form) => form.open || toDeliver(form) > 0)} />}
+      </ResourceView>
+      <PanelLinks links={[{ label: t("orders.panel.all"), href: ORDERS }, { label: t("orders.new"), href: NEW_ORDER_FORM }]} />
+    </Section>
+  );
+}
+
+function CurrentForms({ forms }: { forms: readonly OrderForm[] }) {
+  const t = useTexts();
+  if (forms.length === 0) return <p className="text-ink-soft">{t("orders.panel.none")}</p>;
+  return (
+    <ul className="flex flex-col gap-3 compact:gap-2">
+      {forms.map((form) => (
+        <li key={form.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <span className="min-w-0 wrap-anywhere">{form.title}</span>
+          <StatusChip {...formState(t, form)} />
         </li>
       ))}
     </ul>

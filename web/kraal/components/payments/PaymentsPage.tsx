@@ -4,6 +4,7 @@ import { HandCoins, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { EVERY, type Option } from "@/lib/choices";
+import { orders } from "@/lib/orders";
 import { control, fees, ledger, payments, treasury } from "@/lib/payments";
 import { ACCOUNT } from "@/lib/payments/routes";
 import { FILTERS, type PaymentFilter, type TreasurySettings } from "@/lib/payments/types";
@@ -25,7 +26,7 @@ import { Card } from "../ui/card";
 import { AskPayment } from "./AskPayment";
 import { MoneyStrip } from "./MoneyStrip";
 import { PaymentsTable } from "./PaymentsTable";
-import { AccountPanel, ControlPanel, FeesPanel, LedgerPanel } from "./SidePanels";
+import { AccountPanel, ControlPanel, FeesPanel, LedgerPanel, OrdersPanel } from "./SidePanels";
 import { usePayments } from "./use-payments";
 
 const everybody = (signal: AbortSignal) => control.board({}, signal);
@@ -81,6 +82,7 @@ function Board({ settings, isAsking, onAsking }: BoardProps) {
   const [done, setDone] = useState<string>();
   const [summary, reloadSummary] = useResource(payments.summary);
   const [active, reloadFees] = useResource(fees.list);
+  const [forms, reloadForms] = useResource(orders.list);
   const [board, reloadBoard] = useResource(everybody);
   const [book, reloadBook] = useResource(thisRound);
   const search = useSettled(written);
@@ -94,6 +96,7 @@ function Board({ settings, isAsking, onAsking }: BoardProps) {
           <ControlPanel board={board} onRetry={reloadBoard} />
           <LedgerPanel book={book} onRetry={reloadBook} />
           <FeesPanel fees={active} onRetry={reloadFees} />
+          <OrdersPanel forms={forms} onRetry={reloadForms} />
           <AccountPanel settings={settings} />
         </>
       }

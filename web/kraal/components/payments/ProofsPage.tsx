@@ -2,7 +2,7 @@
 
 import { shortDate } from "@mikraal/common/formats";
 import { euros } from "@/lib/money";
-import { nameOf, titleOf } from "@/lib/payments/describe";
+import { nameOf, transferOf } from "@/lib/payments/describe";
 import { PAYMENTS, PROOFS } from "@/lib/payments/routes";
 import type { Payment } from "@/lib/payments/types";
 import { useQueue } from "@/lib/requests/use-queue";
@@ -27,12 +27,15 @@ export function ProofsPage() {
     refreshSummary();
   });
   const { openId, waiting } = queue;
-  const row = (payment: Payment): TrayItem => ({
-    id: payment.id,
-    title: nameOf(payment.member),
-    subtitle: t("proofs.row", { title: titleOf(t, payment), amount: euros(payment.amountCents, locale) }),
-    when: payment.sentAt ? shortDate(payment.sentAt, workspace.group.timeZone, locale) : "",
-  });
+  const row = (payment: Payment): TrayItem => {
+    const { title, amountCents } = transferOf(t, payment);
+    return {
+      id: payment.id,
+      title: nameOf(payment.member),
+      subtitle: t("proofs.row", { title, amount: euros(amountCents, locale) }),
+      when: payment.sentAt ? shortDate(payment.sentAt, workspace.group.timeZone, locale) : "",
+    };
+  };
   return (
     <KraalPage title={t("proofs.title")} trail={[{ label: t("nav.payments"), href: PAYMENTS }]}>
       <DoneNotice text={queue.outcome?.text} />

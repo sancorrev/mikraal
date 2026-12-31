@@ -131,7 +131,7 @@ export function fakeActivities(): FakeActivity[] {
     {
       ...published, id: activityId(10), type: "camp", title: "Campamento de Navidad", ...of(cubs, troop), organizer: MARTA,
       dates: { startDate: day(51), startTime: "10:00", endDate: day(54), endTime: "17:00" }, place: "Albergue El Robledal",
-      signUp: { ...conditions, until: day(35), priceCents: 6500, places: 45 },
+      signUp: { ...conditions, until: day(35), priceCents: 6500, instalments: [{ dueDate: day(37), amountCents: 2500 }, { dueDate: day(67), amountCents: 4000 }], places: 45 },
       signups: going(10, { sections: [cubs, troop], count: 21, lacking: Array<Lacking>(9).fill("to-sign-again"), priced: true }),
     },
     { ...published, id: activityId(11), type: "camp", title: "Acampada de patrullas", ...of(troop), status: "draft", publishedAt: undefined, dates: { startDate: day(72), endDate: day(73) } },
@@ -236,6 +236,7 @@ function check({ title, dates, place, signUp, type, allSections, sectionIds = []
     ...(signUp && type === "council" ? ["signUp"] : []),
     ...(signUp && !place?.trim() ? ["place"] : []),
     ...(signUp?.until && signUp.until > dates.startDate ? ["until"] : []),
+    ...(signUp?.instalments?.length && signUp.instalments.reduce((sum, { amountCents }) => sum + amountCents, 0) !== signUp.priceCents ? ["instalments"] : []),
   ];
   if (wrong.length > 0) throw invalid(...wrong);
 }
