@@ -734,6 +734,18 @@ class WebSessionTest extends IntegrationTest {
     }
 
     @Test
+    void signing_in_again_always_asks_for_the_password_and_comes_back_to_the_same_person() throws Exception {
+        Browser family = signInWithCode(browser(), MARTA);
+        String url = start(family, "sign-in-again", "/familia");
+        assertThat(Browser.query(url)).containsEntry("max_age", "0").containsEntry("prompt", "login");
+        HttpResponse<String> page = family.navigate(url);
+        assertThat(page.statusCode()).isEqualTo(200);
+        assertThat(page.body()).contains("name=\"password\"");
+        // Leaving it halfway closes nothing.
+        assertThat(stage(family)).isEqualTo("signed-in");
+    }
+
+    @Test
     void closing_one_web_closes_the_other_of_that_browser_and_neither_gets_stuck() throws Exception {
         Browser family = signInWithCode(browser(), MARTA);
         Browser kraal = signInWithCode(family.at(KRAAL), MARTA);

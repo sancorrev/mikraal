@@ -96,6 +96,7 @@ class SessionController {
         Web web = webs.ofOrigin(request.getHeader(HttpHeaders.ORIGIN)).orElseThrow(() -> new BusinessError("cross-site-request", 403));
         WebSessions.Intent intent = switch (start.intent() == null ? "" : start.intent()) {
             case "sign-in" -> WebSessions.Intent.SIGN_IN;
+            case "sign-in-again" -> WebSessions.Intent.SIGN_IN_AGAIN;
             case "sign-up" -> WebSessions.Intent.SIGN_UP;
             default -> throw new BusinessError("invalid-request", 400);
         };

@@ -89,7 +89,8 @@ class OidcWebSessions implements WebSessions {
         String verifier = OpaqueSecret.random().value();
         Instant now = clock.instant();
         attempts.insert(id, web, state, new SignInAttempts.OneTime(nonce, verifier), now, now.plus(attemptValidity));
-        OidcClient.Request request = new OidcClient.Request(intent == Intent.SIGN_UP, to.limits().signIn());
+        OidcClient.Request request = new OidcClient.Request(intent == Intent.SIGN_UP,
+                intent == Intent.SIGN_IN_AGAIN ? Duration.ZERO : to.limits().signIn());
         return new Started(provider.authorizationUrl(to.registration(), request, state.value(), nonce, challenge(verifier)),
                 id.value(), attemptValidity);
     }

@@ -447,6 +447,7 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | S456 | Copias de seguridad | Lo borrado sigue en las copias de seguridad hasta que caducan. El texto de privacidad lo dice; el plazo se fija con el alojamiento (D4) | 14 |
 | S457 | Textos legales | Aviso legal, privacidad y cookies se leen sin cuenta. Son muestras con «BORRADOR» y solo en castellano (D6) | 14 |
 | S458 | Lo que no hace todavía el 14 | Borrar solo por haber pasado las rondas, la consulta completa de la auditoría y dar de baja un grupo entero: el paquete los deja fuera | 14 |
+| S459 | Entrar otra vez para eliminar la cuenta | `POST /v1/session/sign-in` acepta `sign-in-again`, que siempre pide la contraseña. Con `sign-in`, quien había entrado hacía menos de 30 minutos no la tenía que escribir, y al pasar 10 el servidor la seguía pidiendo sin salida. Quien decide sigue siendo el servidor al eliminar: hace falta haber entrado hace menos de 10 minutos | 14 |
 
 ## Diferencias entre documentos ya resueltas
 

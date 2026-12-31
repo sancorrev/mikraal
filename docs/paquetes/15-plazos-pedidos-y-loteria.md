@@ -1,6 +1,6 @@
 # 15 · Pagar entero o a plazos, pedidos y lotería
 
-> **Pendiente de aprobar.** Lo pidió el usuario el 31 de diciembre de 2026. Los apartados «Lo que pidió» son suyos; el resto es la propuesta.
+> Lo pidió el usuario el 31 de diciembre de 2026. **Partes 1 y 2, planteamiento aprobado** ese mismo día: van después de las pantallas del 14, y su diseño se enseña antes de programarlo. **Parte 3 (lotería), aplazada:** falta volver a explicarla y decidirla; no se programa. Los apartados «Lo que pidió» son suyos.
 
 **Objetivo:** el grupo da de alta cada cosa una sola vez, aunque unas familias la paguen entera, otras a plazos, otras no la quieran y a cada una le toque un importe distinto.
 
@@ -34,7 +34,7 @@ Valen todas las reglas del [paquete 13](13-pagos.md): mikraal no toca el dinero,
 - Cambiar un precio no toca lo ya pedido.
 - **No es un constructor de formularios.** Es un formulario de artículos y tallas, que es lo que hace falta para calcular el importe.
 
-## Parte 3 · Lotería
+## Parte 3 · Lotería (aplazada, sin aprobar)
 
 **Lo que pidió:** es para todas las familias, si el grupo hace lotería, y se activa a todas como una cuota. En su grupo tocan 48 papeletas por familia, a 3 €; las que se devuelven se pagan a 0,60 €, el beneficio. Cada familia acaba pagando una cantidad distinta y no puede ser tedioso, uno a uno.
 

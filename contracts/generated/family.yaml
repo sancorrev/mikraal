@@ -7513,7 +7513,9 @@ components:
           type: string
           enum:
             - sign-in
+            - sign-in-again
             - sign-up
+          description: "`sign-in-again` always asks for the password: for what answers `sign-in-again-required`, as deleting the account"
         returnTo:
           type: string
           maxLength: 200

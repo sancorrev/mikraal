@@ -16,7 +16,8 @@ public interface WebSessions {
     /** Where the provider returns the person, on each web's own domain. Registered at the provider. */
     String CALLBACK_PATH = "/v1/session/callback";
 
-    enum Intent { SIGN_IN, SIGN_UP }
+    /** {@code SIGN_IN_AGAIN}: the provider always asks for the password, before something that cannot be undone. */
+    enum Intent { SIGN_IN, SIGN_IN_AGAIN, SIGN_UP }
 
     /**
      * @param authorizationUrl the provider's address, to take the person there
