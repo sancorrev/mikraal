@@ -16,7 +16,7 @@ Está montado con los componentes reales de `web/kraal` y datos inventados. Los 
 
 ## Reglas que propone
 
-- **Lista:** el día manda, como en la app. «Cómo va» dice una sola cosa, la más urgente: plaza por ofrecer, firmas por llegar o todo firmado. El color cálido solo sale a quien puede hacer algo.
+- **Lista:** el día manda, como en la app. «Cómo va» dice una sola cosa, la más urgente: plaza por ofrecer, firmas por llegar o todo firmado. El color lila solo sale a quien puede hacer algo.
 - **En el móvil**, los inscritos son la lista del Censo: iniciales, sección a la derecha y lo que falta. «Inscripción hecha por el kraal» solo se dice cuando es así. Las actividades son la misma lista, con el día en el sitio de las iniciales, y en el inicio igual.
 - **Una actividad:** primero quien no ha firmado. Una franja con «Recordar a 5 familias» lo resuelve de una vez, una vez al día (S414).
 - **Fichas de salud en un bloque aparte, no en una columna** (S417).
@@ -135,7 +135,7 @@ Montado con los componentes reales y datos inventados. Bocetos en [fuente/pedido
 
 ## Reglas que propone para los pedidos y los plazos
 
-- **Un estado por pedido, el siguiente paso:** por pagar, pago en revisión, por entregar o entregado. Solo «por entregar» va en naranja.
+- **Un estado por pedido, el siguiente paso:** por pagar, pago en revisión, por entregar o entregado. Solo «por entregar» va en lila, el color de lo que pide algo.
 - **«Para encargar»** suma las unidades por talla: es lo que se le pide al proveedor.
 - **Se entrega marcando a varios** y pulsando un botón.
 - **Al crear uno** se ve al lado lo que verá la familia. Las tallas se escriben con comas; sin tallas, no se pregunta.

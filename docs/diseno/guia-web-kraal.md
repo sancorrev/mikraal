@@ -22,12 +22,12 @@ Un significado, un color, siempre con icono y palabra:
 
 | Color | Significa | Ejemplos |
 |---|---|---|
-| Cálido suave (`attention`) | Pide algo a quien mira | Faltan 2, Puede estar repetida, un aviso con algo por hacer |
+| Lila suave, con texto morado oscuro (`attention`) | Pide algo a quien mira | Faltan 2, Puede estar repetida, un aviso con algo por hacer |
 | Verde suave (`settled`) | Resuelto | Al día, Autoriza, lo que se acaba de guardar |
 | Neutro (`muted`) | Espera, o está en manos de otra persona | En revisión, Sin entregar |
 | Sin fondo | Un dato que conviene saber, sin nada que hacer | Mayor de edad, Con hermanos en el grupo |
 
-El morado no avisa de nada. El naranja vivo solo aparece en el punto de la campana. El verde es el único color que no está en la paleta de mikraal.
+**Nada de naranja** (S476). El `morado` vivo es de la acción principal y del punto de la campana; lo que avisa va en morado oscuro sobre lila suave, siempre con icono. El verde es el único color que no está en la paleta de mikraal.
 
 ## El toque de mikraal
 

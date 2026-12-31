@@ -1,5 +1,5 @@
 {
-  "nota": "Aspecto de la web del kraal desde el 29 dic 2026 (S389): herramienta de gestion, sobria y densa. Sustituye, solo aqui, al aspecto de la app (S205). Cada papel apunta a un color de app/tokens-app.json, al naranja de tokens.json o a `propio`, o a la mezcla de dos. La app de familias no lee este archivo.",
+  "nota": "Aspecto de la web del kraal desde el 29 dic 2026 (S389): herramienta de gestion, sobria y densa. Sustituye, solo aqui, al aspecto de la app (S205). Cada papel apunta a un color de app/tokens-app.json, al verde de `propio` o a la mezcla de dos. La app de familias no lee este archivo.",
   "propio": {
     "verde": { "valor": "#1F9D68", "uso": "El unico color que no esta en la paleta de mikraal: hacia falta para lo resuelto. Solo se usa mezclado, nunca tal cual en texto." }
   },
@@ -19,9 +19,9 @@
     "brand-ink": { "claro": { "de": "morado", "con": "morado-oscuro", "parte": 35 }, "oscuro": "morado-suave", "uso": "Marca o icono morado sobre un fondo: la raya de la pestana actual y la de lo elegido." },
     "on-brand": { "claro": "blanco", "oscuro": "blanco", "uso": "Texto e iconos sobre `brand`." },
     "brand-light": { "claro": "morado-claro", "oscuro": "morado-claro", "uso": "Las teselas sobre `brand`, en tono sobre tono. Es un adorno: nunca con texto encima." },
-    "attention": { "claro": "naranja-claro", "oscuro": "naranja-claro", "uso": "Fondo de lo que pide atencion." },
-    "attention-ink": { "claro": { "de": "naranja", "con": "tinta", "parte": 45 }, "oscuro": { "de": "naranja", "con": "blanco", "parte": 55 }, "uso": "Texto e iconos de lo que pide atencion, y borde de un campo con error." },
-    "attention-mark": { "claro": "naranja", "oscuro": "naranja", "uso": "El punto de la campana. Nunca con texto encima." },
+    "attention": { "claro": { "de": "blanco", "con": "lila", "parte": 32 }, "oscuro": { "de": "tinta", "con": "morado-oscuro", "parte": 78 }, "uso": "Fondo de lo que pide atencion." },
+    "attention-ink": { "claro": "morado-oscuro", "oscuro": "lila", "uso": "Texto e iconos de lo que pide atencion, y borde de un campo con error." },
+    "attention-mark": { "claro": "morado", "oscuro": "morado-suave", "uso": "El punto de la campana. Nunca con texto encima." },
     "settled": { "claro": { "de": "blanco", "con": "verde", "parte": 12 }, "oscuro": { "de": "tinta", "con": "verde", "parte": 24 }, "uso": "Fondo de lo resuelto." },
     "settled-ink": { "claro": { "de": "verde", "con": "tinta", "parte": 42 }, "oscuro": { "de": "verde", "con": "blanco", "parte": 50 }, "uso": "Texto e iconos de lo resuelto." },
     "focus": { "claro": "tinta", "oscuro": "blanco", "uso": "Foco del teclado." },

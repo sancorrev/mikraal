@@ -15,10 +15,11 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | D6 | **Textos legales** (privacidad, condiciones, consentimientos): los redacta un profesional | Textos de muestra marcados «BORRADOR». Un control impide publicar en producción mientras quede alguno | 02, 04, 06, 07 |
 | D7 | **¿La plaza en una actividad se reserva antes de pagar?** La pantalla dice «Paso 2 de 3 · Inscrita» al final; los requisitos dicen que aceptar ya firma y genera el pago | Aceptar reserva la plaza. «Completa» es autorización firmada y pago verificado | 12, 13 |
 | D8 | **¿Las pantallas de crear cuenta y entrar son de la app o del proveedor de identidad?** | **Cerrada el 28 dic 2026:** las páginas de crear cuenta, entrar, verificar el correo y recuperar la contraseña son del proveedor de identidad, con el diseño de mikraal. La contraseña no pasa por la app ni por el backend. «Tus datos» (05) sigue en la app. Qué proveedor es sigue abierto (D4) | 02 · cerrada |
+| D9 | **¿Se paga en la app y se conecta el banco del grupo?** Lo pidió el usuario el 31 dic 2026 | Propuesta en el [paquete 16](paquetes/16-cobro-en-la-app-y-banco.md): Stripe con cuenta de cada grupo, y lectura del banco con un proveedor con licencia. No se programa hasta aprobarla | 13, 15, 16 |
 
 ## Cerradas el 18 de diciembre de 2026
 
-- **Color de los avisos:** en la app, violeta, como en las pantallas, y sin naranja. En la web del kraal, desde el 29 dic 2026, lo que pide atención va en un cálido suave que sale del naranja de la marca, y el morado deja de avisar (S389).
+- **Color de los avisos:** en la app, violeta, como en las pantallas, y sin naranja. En la web del kraal, tampoco naranja: lo que pide atención va en lila con texto morado oscuro (S476), que sustituye al cálido de S389.
 - **De 18 a 21 años:** cuenta propia para gestionarse: inscribirse, documentar, firmar y pagar. Su familia puede **seguir actuando por ellos**; tener cuenta es una opción, no una obligación. Amplía los requisitos del 2 de noviembre, que dejaban fuera las cuentas de educando. Los menores siguen sin cuenta.
 - **App de familias en PWA** (20 de diciembre): una sola aplicación web instalable para iPhone y Android, al menos durante los pilotos. Sustituye a las apps nativas de ARQ-02 **para familias**; la de scouters sigue prevista en nativo, por el uso sin conexión. Se revisa con datos de los pilotos.
 - **Monorepo**, sin microservicios.
@@ -464,6 +465,7 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | S473 | Límites de un pedido | Hasta 30 artículos y 20 tallas por artículo; hasta 20 unidades de cada uno y 10.000 € en total. | 15 |
 | S474 | Pedidos de quien deja el grupo | Lo que no ha pagado se cancela solo. Lo pagado y sin entregar sigue como estaba, y decide la tesorería. | 15 |
 | S475 | Entregado | Lo anota la tesorería, esté pagado o no, y se puede deshacer. Un pedido entregado no se cancela. | 15 |
+| S476 | Sin naranja en la web del kraal | Lo pidió el usuario el 31 de diciembre de 2026. Lo que pide atención pasa a lila con texto e iconos en morado oscuro, como en la app de familias; el punto de la campana, a morado. Verde para lo resuelto y gris para lo que espera, igual que antes. Corrige S389 en ese punto. **A tener en cuenta:** el fondo es el mismo tono que el de una fila elegida, porque uno más oscuro no deja ver el borde de los controles; ahí se distingue por el icono y el texto | Web del kraal |
 
 ## Diferencias entre documentos ya resueltas
 
