@@ -1,0 +1,30 @@
+/* Only what this proposal adds to the styles the app already has. */
+.ways { display: flex; flex-direction: column; gap: 8px; }
+.way {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 14px 20px; border: 0; text-align: left; cursor: pointer; background: var(--color-gris); color: var(--color-tinta);
+  border-radius: var(--radio-control) var(--radio-control) 0 var(--radio-control); font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif;
+}
+.way > span:nth-child(2) { flex: 1 1 auto; min-width: 0; }
+.way b { display: block; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; }
+.way[aria-checked="true"] { background: var(--color-morado); color: var(--color-blanco); }
+.dot { width: 24px; height: 24px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--color-gris-control); color: transparent; }
+.way[aria-checked="true"] .dot { background: var(--color-blanco); color: var(--color-morado); }
+
+.items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.items > li { display: flex; flex-direction: column; gap: 12px; padding: 18px 0; }
+.items > li + li { border-top: 2px solid var(--color-gris); }
+.item { display: flex; align-items: center; gap: 12px; }
+.item > div:first-child { flex: 1 1 auto; min-width: 0; }
+.item b { display: block; font: 600 1.0625rem/1.5rem var(--font-inter), system-ui, sans-serif; overflow-wrap: break-word; }
+.soft { color: var(--color-tinta-suave); font: 400 0.9375rem/1.3125rem var(--font-inter), system-ui, sans-serif; }
+.count { flex: none; display: flex; align-items: center; background: var(--color-gris); border-radius: var(--radio-control); }
+.count button { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; background: none; color: var(--color-tinta); cursor: pointer; border-radius: var(--radio-control); }
+.count output { min-width: 1.5rem; text-align: center; font: 700 1.375rem/1.5rem var(--font-bricolage), sans-serif; font-variant-numeric: tabular-nums; }
+.minus { display: block; width: 16px; height: 2.5px; border-radius: 2px; background: currentColor; }
+.sizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 8px; }
+.lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lines > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; }
+.lines b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.sum { padding-top: 10px; border-top: 2px solid var(--color-gris); }
+.footTotal { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
+@container app (max-width: 17em) { .item { flex-wrap: wrap; } .item > div:first-child { flex-basis: 100%; } .way { flex-wrap: wrap; } }

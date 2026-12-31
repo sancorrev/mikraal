@@ -118,3 +118,33 @@ Montado con los componentes reales y datos inventados. Bocetos en [fuente/bajas/
 - Los bocetos pasan la revisión de tipos. Se retiraron de `web/kraal` al terminar.
 
 **Sin comprobar:** lector de pantalla, uso solo con teclado, móviles reales y Safari. Sin dibujar: carga y error, que usan los componentes que ya hay.
+
+# Pedidos y plazos en la web del kraal
+
+**Propuesta, a la espera de aprobación.** Paquete [15](../../../paquetes/15-plazos-pedidos-y-loteria.md), partes 1 y 2. De un vistazo: [conjunto-pedidos.png](conjunto-pedidos.png). La app de familias, en su [tanda 7](../../app/propuestas/README.md#tanda-7-49-a-51-y-cambios-en-39-y-40-plazos-y-pedidos).
+
+Montado con los componentes reales y datos inventados. Bocetos en [fuente/pedidos/](fuente/pedidos/); capturas en [pantallas/](pantallas/), en `claro`, `oscuro` y `movil`, con `pedidos-` delante.
+
+| Pantalla | Imágenes |
+|---|---|
+| Pagos > Pedidos | `lista` |
+| Un pedido | `uno` |
+| Crear o editar | `nuevo` |
+| Un justificante que paga varios plazos | `justificante` |
+| Los plazos de una actividad | `actividad` |
+
+## Reglas que propone para los pedidos y los plazos
+
+- **Un estado por pedido, el siguiente paso:** por pagar, pago en revisión, por entregar o entregado. Solo «por entregar» va en naranja.
+- **«Para encargar»** suma las unidades por talla: es lo que se le pide al proveedor.
+- **Se entrega marcando a varios** y pulsando un botón.
+- **Al crear uno** se ve al lado lo que verá la familia. Las tallas se escriben con comas; sin tallas, no se pregunta.
+- **Un justificante de varios plazos** pide buscar el total en el banco y dice qué plazos paga. Se aceptan o se rechazan juntos.
+- **Las cuotas no cambian:** ya se crean con plazos. Las actividades ganan los suyos, con fecha e importe, y tienen que sumar el precio.
+
+## Comprobado en los pedidos
+
+- Sin salirse de la pantalla: a 1440 en claro y oscuro, a 390, y a 360 con letra al 200 %.
+- Los bocetos pasan la revisión de tipos. Se retiraron de `web/kraal` al terminar.
+
+**Sin comprobar:** lector de pantalla, uso solo con teclado, móviles reales y Safari. A 360 con letra al 200 %, el título «Justificantes» se parte, como ya pasaba. Sin dibujar: los diálogos de cerrar un pedido y de cancelar uno, carga y error, que usan los componentes que ya hay.

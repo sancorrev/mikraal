@@ -404,3 +404,34 @@ Montada con los componentes reales y datos inventados. Bocetos en [fuente/privac
 - Los bocetos pasan la revisión de tipos con los componentes reales. Se retiraron de `web/family` al terminar.
 
 **Sin comprobar:** lector de pantalla, móviles reales y otros idiomas. Sin dibujar: carga y sin conexión, que usan los componentes que ya hay, y el titular («tú»).
+
+# Tanda 7 (49 a 51, y cambios en 39 y 40): plazos y pedidos
+
+**Propuesta, a la espera de aprobación.** Paquete [15](../../../paquetes/15-plazos-pedidos-y-loteria.md), partes 1 y 2. De un vistazo: [conjunto-7-plazos-y-pedidos.png](conjunto-7-plazos-y-pedidos.png). Lo que ve el kraal, en [kraal/propuestas](../../kraal/propuestas/README.md#pedidos-y-plazos-en-la-web-del-kraal).
+
+Montada con los componentes reales y datos inventados. Bocetos en [fuente/pedidos/](fuente/pedidos/).
+
+| # | Pantalla | Imágenes |
+|---|---|---|
+| 39 | Pagos, con «Pedir al grupo» | `39-pedir-al-grupo` |
+| 40 | Un pago con plazos | `40-plazos`, `-todo`, `-campamento`, `-en-revision` |
+| 49 | Un pedido del grupo | `49-pedido`, `49-pedido-cerrado` |
+| 50 | Pedir para un hijo | `50-pedir`, `-lleno`, `-cambiar` |
+| 51 | Pedido hecho | `51-pedido-hecho` |
+
+## Reglas que propone en la tanda 7
+
+- **La cuota sale una sola vez en la lista**, por el plazo que toca. Al abrirla se elige pagar ese plazo o todo lo que queda.
+- **Viene elegido el plazo que toca**: pagar más nunca se da por hecho. El importe de arriba y el de la transferencia cambian con lo elegido.
+- **Una transferencia, un justificante y un recibo**, aunque pague varios plazos.
+- **Los pedidos van dentro de Pagos**, al final y sin lila: son opcionales y no se deben. La barra inferior no cambia (S418).
+- **Cada hijo tiene su pedido.** La talla aparece al añadir un artículo, y sin talla no se puede enviar.
+- **El total está siempre a la vista**, junto al botón.
+- **Se cambia o cancela** hasta la fecha del grupo, si aún no se ha enviado el justificante.
+
+## Comprobado en la tanda 7
+
+- A 390 y 360 con letra normal, y a 390 con letra al 200 %: sin cortes y con todo lo pulsable de 44 o más.
+- Los bocetos pasan la revisión de tipos. Se retiraron de `web/family` al terminar.
+
+**Sin comprobar:** lector de pantalla, móviles reales y otros idiomas. Sin dibujar: carga, error y sin conexión, que usan los componentes que ya hay; el pedido del titular («tú»); y la frase «en 2 plazos» en las condiciones de una actividad (36).
