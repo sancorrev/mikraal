@@ -1,0 +1,27 @@
+meta {
+  name: Elena's groups
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{url}}/v1/session/contexts
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("group_brezo", res.body.contexts.find((c) => c.groupName.includes("Brezo")).groupId);
+}
+
+docs {
+  Setup: the id of the group. Package 02.
+}

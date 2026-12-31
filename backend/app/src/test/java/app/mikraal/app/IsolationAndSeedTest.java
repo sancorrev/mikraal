@@ -76,8 +76,27 @@ class IsolationAndSeedTest extends IntegrationTest {
                 encryption.encrypt(Ids.newId(), "data", new FieldEncryption.Location("test", "c", Ids.newId()));
                 audit.register("test", "consultar", Ids.newId(), null);
             });
+            dataRights(group(g));
         }
         dispatcher.dispatch();
+    }
+
+    /** Package 14: a copy and an answered request of somebody of the group, as if the rest had happened. */
+    private static void dataRights(UUID group) {
+        UUID request = Ids.newId();
+        String member = "(select person_id from groups.membership where tenant_id = '" + group + "' limit 1)";
+        try (Connection c = TestDatabase.superuser(TestDatabase.url()); Statement s = c.createStatement()) {
+            s.execute("insert into groups.data_export (id, tenant_id, account_id, language, status, requested_at, next_attempt_at) values ('"
+                    + Ids.newId() + "', '" + group + "', '" + Ids.newId() + "', 'es-ES', 'failed', now(), now())");
+            s.execute("insert into groups.rights_request (id, tenant_id, member_id, kind, status, account_id, submitter_person_id, capacity, submitted_at,"
+                    + " answer_by, resolved_at) values ('" + request + "', '" + group + "', " + member + ", 'withdrawal', 'cancelled', '" + Ids.newId() + "', "
+                    + member + ", 'guardian', now(), current_date, now())");
+            s.execute("insert into groups.erasure_step (tenant_id, request_id, module, done_at) values ('" + group + "', '" + request + "', 'test', now())");
+            s.execute("insert into groups.blocked_identity (tenant_id, person_id, content, keep_until, created_at) values ('" + group + "', '"
+                    + Ids.newId() + "', '\\x00', current_date + 1, now())");
+        } catch (java.sql.SQLException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Test

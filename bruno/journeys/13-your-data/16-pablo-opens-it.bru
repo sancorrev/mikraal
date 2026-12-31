@@ -1,0 +1,24 @@
+meta {
+  name: Pablo opens it
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{url}}/v1/kraal/rights-requests/{{leave_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.request.id: eq {{leave_id}}
+}
+
+docs {
+  Journey 13 (package 14).
+}

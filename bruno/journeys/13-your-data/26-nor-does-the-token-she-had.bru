@@ -1,0 +1,29 @@
+meta {
+  name: Nor does the token she had
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{url}}/v1/family/home
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: neq 200
+}
+
+tests {
+  test("refused", function () {
+    expect([401, 403]).to.include(res.status);
+  });
+}
+
+docs {
+  Journey 13 (package 14).
+}

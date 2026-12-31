@@ -504,9 +504,9 @@ codes:
     description: The group has not said which account to transfer to, so nothing can be paid or asked for yet. The treasury sets it in the settings.
   sign-in-again-required:
     status: 403
-    audience: kraal
+    audience: common
     package: "13"
-    description: To change the group's account, the person has to have signed in a few minutes ago (detail `maxAgeSeconds`). The web asks the provider to identify them again and repeats the request with the same id.
+    description: To change the group's account or delete one's own, the person has to have signed in a few minutes ago (detail `maxAgeSeconds`). The web asks the provider to identify them again and repeats the request with the same id.
   refund-not-due:
     status: 409
     audience: kraal
@@ -522,3 +522,23 @@ codes:
     audience: kraal
     package: "13"
     description: The plan was already confirmed or cancelled (detail `planStatus`).
+  data-export-not-ready:
+    status: 409
+    audience: family
+    package: "14"
+    description: The copy of the data is still being prepared, or could not be prepared (detail `exportStatus`).
+  data-export-expired:
+    status: 409
+    audience: family
+    package: "14"
+    description: The copy can no longer be downloaded, because its time passed or because the account may no longer see something it held. It is asked for again.
+  rights-request-open:
+    status: 409
+    audience: family
+    package: "14"
+    description: There is already a request open for that member (detail `rightsRequestId`).
+  rights-request-closed:
+    status: 409
+    audience: common
+    package: "14"
+    description: The request was already answered or taken back (detail `requestStatus`). It is read again.

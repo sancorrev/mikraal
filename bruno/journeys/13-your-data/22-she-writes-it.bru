@@ -1,0 +1,36 @@
+meta {
+  name: She writes it
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{form_action}}
+  body: formUrlEncoded
+  auth: none
+}
+
+headers {
+  Cookie: {{provider_cookies}}
+}
+
+body:form-urlencoded {
+  username: {{family_email}}
+  password: {{seed_password}}
+}
+
+assert {
+  res.status: eq 302
+}
+
+script:pre-request {
+  req.setMaxRedirects(0);
+}
+
+script:post-response {
+  bru.setVar("way_back", res.getHeader("location").replace(bru.getEnvVar("web"), bru.getEnvVar("url")));
+}
+
+docs {
+  Journey 13 (package 14).
+}

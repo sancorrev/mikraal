@@ -1,0 +1,24 @@
+meta {
+  name: Ana cancels the request
+  type: http
+  seq: 31
+}
+
+post {
+  url: {{url}}/v1/family/rights-requests/{{target_request}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq cancelled
+}
+
+docs {
+  Clean-up. Journey 14 (package 14): somebody from Drago does not reach Brezo.
+}

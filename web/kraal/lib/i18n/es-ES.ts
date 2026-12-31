@@ -74,6 +74,7 @@ const errors = {
   "errors.email-connection-rejected": "El proveedor no ha aceptado la conexión del correo. Empieza otra vez.",
   "errors.email-provider-unavailable": "El proveedor de correo no responde ahora. No ha cambiado nada: inténtalo más tarde.",
   "errors.payment-not-open": "Este pago ha cambiado y ya no admite ese paso. Recarga la página para ver cómo está ahora.",
+  "errors.rights-request-closed": "Esta petición ya está respondida o la familia la ha retirado. Recarga la página para ver cómo está ahora.",
   "errors.group-account-missing": "Falta la cuenta del grupo. Añádela para poder pedir pagos.",
   "errors.sign-in-again-required": "Para cambiar la cuenta del grupo, entra otra vez con tu contraseña.",
   "errors.refund-not-due": "Ese pago no tiene ninguna devolución por anotar.",

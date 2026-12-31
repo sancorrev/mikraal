@@ -45,7 +45,8 @@ class AutomaticNotifications implements EventConsumer {
                 "groups.member-section-changed.v1", "groups.health-change-submitted.v1", "groups.member-data-changed.v1",
                 "treasury.payments-requested.v1", "treasury.payment-rejected.v1", "treasury.payment-verified.v1", "treasury.payment-overdue.v1",
                 "treasury.payment-no-longer-due.v1", "treasury.payment-plan-proposed.v1", "treasury.refund-due.v1",
-                "treasury.group-account-changed.v1");
+                "treasury.group-account-changed.v1", "groups.data-export-ready.v1", "groups.rights-request-submitted.v1",
+                "groups.rights-request-due.v1", "groups.rights-request-resolved.v1");
     }
 
     @Override
@@ -145,6 +146,20 @@ class AutomaticNotifications implements EventConsumer {
                 UUID account = id(d, "groupAccountId");
                 tell(Template.GROUP_ACCOUNT_CHANGED, "group-account/" + account, account, null, nobodyIn(audiences.groupCoordination()));
             }
+            case "groups.data-export-ready.v1" -> {
+                UUID export = id(d, "dataExportId");
+                tell(Template.DATA_EXPORT_READY, "data-export/" + export, export, null, nobodyIn(audiences.dataExport(export)));
+            }
+            case "groups.rights-request-submitted.v1" -> desk(Template.RIGHTS_REQUEST_SUBMITTED, d);
+            case "groups.rights-request-due.v1" -> desk(Template.RIGHTS_REQUEST_DUE, d);
+            case "groups.rights-request-resolved.v1" -> {
+                // The family cancelled it: they already know.
+                if (!"cancelled".equals(d.path("status").asString())) {
+                    UUID request = id(d, "rightsRequestId");
+                    tell(Template.RIGHTS_REQUEST_RESOLVED, "rights-request-resolved/" + request, request, null,
+                            nobodyIn(audiences.rightsRequestFamily(request)));
+                }
+            }
             default -> throw new IllegalArgumentException("Unknown event type");
         }
     }
@@ -161,6 +176,11 @@ class AutomaticNotifications implements EventConsumer {
 
     private void treasury(Template template, UUID reference, UUID member) {
         tell(template, template.kind() + "/" + reference, reference, null, nobodyIn(audiences.treasury(member)));
+    }
+
+    private void desk(Template template, JsonNode d) {
+        UUID request = id(d, "rightsRequestId");
+        tell(template, template.kind() + "/" + request, request, null, nobodyIn(audiences.rightsDesk(request)));
     }
 
     /** About no member. */

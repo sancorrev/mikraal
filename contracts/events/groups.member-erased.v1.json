@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.member-erased.v1",
+  "description": "The data of a former member were deleted from every module, except what the retention says is kept (package 14). Identifiers only, of somebody who can no longer be known by them.",
+  "type": "object",
+  "required": [
+    "memberId",
+    "rightsRequestId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "rightsRequestId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

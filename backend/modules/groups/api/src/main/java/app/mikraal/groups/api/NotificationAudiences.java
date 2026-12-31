@@ -59,4 +59,19 @@ public interface NotificationAudiences {
 
     /** Whether the member's birth date leaves them out of the ages of their section today. */
     boolean outsideSectionAge(UUID memberId);
+
+    /**
+     * Package 14: the accounts of whoever answers what the families ask about their data (the secretary and the group
+     * coordination), while that request waits for them.
+     */
+    Set<UUID> rightsDesk(UUID rightsRequestId);
+
+    /** Package 14: that request still waits for the group's answer. */
+    boolean awaitsRightsAnswer(UUID rightsRequestId);
+
+    /** Package 14: whoever sent that request, and the family's accounts of the member it is about. */
+    Set<UUID> rightsRequestFamily(UUID rightsRequestId);
+
+    /** Package 14: whoever asked for that copy of their data, while it can be downloaded. */
+    Set<UUID> dataExport(UUID dataExportId);
 }

@@ -1,0 +1,24 @@
+meta {
+  name: Leak: Ivan does not cancel it
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{url}}/v1/family/rights-requests/{{request_id}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Package 14.
+}

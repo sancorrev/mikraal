@@ -125,7 +125,7 @@ class RoundPlanningTest extends IntegrationTest {
     /** Removes a round planned by a test, with what hangs from it (the application role cannot delete). */
     void forget(UUID... rounds) throws Exception {
         for (UUID round : rounds) {
-            asOwner("delete from groups.round_stay where round_id = '" + round + "'");
+            asOwner("select set_config('app.erasing', 'on', false); delete from groups.round_stay where round_id = '" + round + "'");
             asOwner("delete from groups.round_section where round_id = '" + round + "'");
             asOwner("delete from groups.round where id = '" + round + "'");
         }

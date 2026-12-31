@@ -1,0 +1,22 @@
+# A stand-in for the reviewed legal texts: without the mark of the samples.
+notice:
+  version: "2027-01"
+  texts:
+    es-ES:
+      title: "Texto de prueba"
+      paragraphs:
+        - "Solo para las pruebas."
+privacy:
+  version: "2027-01"
+  texts:
+    es-ES:
+      title: "Texto de prueba"
+      paragraphs:
+        - "Solo para las pruebas."
+cookies:
+  version: "2027-01"
+  texts:
+    es-ES:
+      title: "Texto de prueba"
+      paragraphs:
+        - "Solo para las pruebas."

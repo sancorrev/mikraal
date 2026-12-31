@@ -45,6 +45,7 @@ final class HealthRecordsJdbc implements HealthRecords {
 
     static final String AUDIT_DATA = "health.record";
     static final String READ = "read";
+    static final String COPIED = "copied";
     static final String DENIED = "denied";
     static final String UPDATE = "update";
     static final String SECTION_COORDINATOR = "section_coordinator";
@@ -203,7 +204,9 @@ final class HealthRecordsJdbc implements HealthRecords {
     }
 
     private FamilyRecord familyRecord(UUID account, UUID person, UUID memberId, Language language) {
-        recordAccess(person.equals(memberId) ? "link:holder" : "link:guardian", memberId, READ);
+        // A copy of the data is not somebody looking at the record: whoever confirms it «unchanged» still has to open it.
+        boolean copying = CurrentContext.get().map(c -> DataExportsJdbc.COPYING.equals(c.onBehalfOf())).orElse(false);
+        recordAccess(person.equals(memberId) ? "link:holder" : "link:guardian", memberId, copying ? COPIED : READ);
         boolean[] unreadable = {false};
         Version approved = currentVersion(memberId).map(v -> readable(unreadable, () -> version(v))).orElse(null);
         Change pending = openRequest(memberId).map(q -> readable(unreadable, () -> familyChange(q))).orElse(null);

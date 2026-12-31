@@ -1,0 +1,24 @@
+meta {
+  name: Marta sees what deleting her account would mean
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{url}}/v1/accounts/me/deletion
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.groups[0].onlyCoordinator: eq true
+}
+
+docs {
+  She is the only coordinator. Package 14.
+}

@@ -1,0 +1,30 @@
+meta {
+  name: It is among the answered ones
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{url}}/v1/kraal/rights-requests?status=closed
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.requests: isArray
+}
+
+tests {
+  test("there it is", function () {
+    expect(res.body.requests.map((r) => r.id)).to.include(bru.getVar("request_id"));
+  });
+}
+
+docs {
+  Package 14.
+}

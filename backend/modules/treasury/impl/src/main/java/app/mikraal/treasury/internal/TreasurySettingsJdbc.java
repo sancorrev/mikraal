@@ -1,8 +1,8 @@
 package app.mikraal.treasury.internal;
 
 import app.mikraal.platform.audit.Audit;
-import app.mikraal.platform.context.Context;
 import app.mikraal.platform.context.CurrentContext;
+import app.mikraal.platform.context.RecentSignIn;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.errors.BusinessError;
 import app.mikraal.platform.id.Ids;
@@ -11,7 +11,6 @@ import app.mikraal.platform.outbox.Outbox;
 import app.mikraal.treasury.api.TreasurySettings;
 import java.sql.Timestamp;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
@@ -23,8 +22,6 @@ import java.util.UUID;
  */
 class TreasurySettingsJdbc implements TreasurySettings {
 
-    /** What the person has to change it since they signed in. */
-    static final Duration RECENT = Duration.ofMinutes(10);
     private static final int MAX_HOLDER = 70;
     private static final int MAX_PERCENT = 90;
     private static final String AUDITED = "treasury.group-account";
@@ -91,7 +88,7 @@ class TreasurySettingsJdbc implements TreasurySettings {
         if (done.isPresent()) {
             return done.get();
         }
-        requireRecentSignIn();
+        RecentSignIn.require(clock);
         Settings r = db.tx().inGroup(() -> {
             Instant now = clock.instant();
             db.jdbc().sql("select pg_advisory_xact_lock(hashtextextended('treasury.group-account:' || ?::text, 0))")
@@ -123,13 +120,6 @@ class TreasurySettingsJdbc implements TreasurySettings {
 
     private static BusinessError conflict() {
         return new BusinessError("conflict", 409);
-    }
-
-    private void requireRecentSignIn() {
-        Instant at = CurrentContext.get().map(Context::signedInAt).orElse(null);
-        if (at == null || at.isBefore(clock.instant().minus(RECENT))) {
-            throw new BusinessError("sign-in-again-required", 403, Map.of("maxAgeSeconds", RECENT.toSeconds()));
-        }
     }
 
     @Override

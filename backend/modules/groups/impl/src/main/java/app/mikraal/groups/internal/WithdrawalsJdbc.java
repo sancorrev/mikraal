@@ -67,7 +67,7 @@ final class WithdrawalsJdbc implements Withdrawals {
     record Current(UUID id, UUID sectionId, UUID roundId, Timestamp from, LocalDate roundEnd) {
     }
 
-    private Optional<Current> current(UUID member) {
+    Optional<Current> current(UUID member) {
         Timestamp now = reads.now();
         return db.jdbc().sql("""
                 select m.id, m.section_id, m.round_id, m.valid_from, r.valid_to
@@ -149,6 +149,33 @@ final class WithdrawalsJdbc implements Withdrawals {
             apply.to(() -> db.tx().inGroup(() -> delivered(event)));
         }
         return db.tx().inGroup(() -> view(find(w.id()).orElseThrow()));
+    }
+
+    // --- For the requests about data (package 14), inside a transaction ---
+
+    /** Whether leaving that membership is already handled, even if the last day has not come. */
+    boolean handled(UUID membership) {
+        return lastDayOf(membership).isPresent();
+    }
+
+    Optional<LocalDate> lastDayOf(UUID membership) {
+        return db.jdbc().sql("select last_day from withdrawal where membership_id = ?").param(membership).query(LocalDate.class).optional();
+    }
+
+    /** The last day of whoever is not in the group any more: with a withdrawal or because their round ended. */
+    Optional<LocalDate> lastDay(UUID member) {
+        Optional<LocalDate> handled = db.jdbc().sql("select last_day from withdrawal where member_id = ? order by registered_at desc limit 1")
+                .param(member).query(LocalDate.class).optional();
+        return handled.isPresent() ? handled : db.jdbc()
+                .sql("select max(valid_to) from membership where person_id = ? and role = 'member' and valid_to is not null").param(member)
+                .query((rs, n) -> Optional.ofNullable(rs.getTimestamp(1))).single()
+                .map(t -> LocalDate.ofInstant(t.toInstant().minusMillis(1), reads.zone()));
+    }
+
+    /** Out of the group, but the rest of the modules have not been told yet, or have not finished with it. */
+    boolean waiting(UUID member) {
+        return db.jdbc().sql("select exists (select 1 from withdrawal where member_id = ? and applied_at is null)").param(member)
+                .query(Boolean.class).single() || pendingEvent(member) != null;
     }
 
     private boolean delivered(UUID event) {

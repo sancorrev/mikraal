@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "access.account-deleted.v1",
+  "description": "A person deleted their mikraal account (package 14) and nothing of it is left to delete. Account event: it belongs to no group. Identifiers only.",
+  "x-scope": "account",
+  "type": "object",
+  "required": [
+    "accountId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "accountId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

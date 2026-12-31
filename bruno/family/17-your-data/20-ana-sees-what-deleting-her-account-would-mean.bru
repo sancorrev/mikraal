@@ -1,0 +1,32 @@
+meta {
+  name: Ana sees what deleting her account would mean
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{url}}/v1/accounts/me/deletion
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.groups: isArray
+}
+
+tests {
+  test("Javier would still be there", function () {
+    const g = res.body.groups[0];
+    expect(g.people.find((p) => p.name === "Lucía").onlyGuardian).to.equal(false);
+    expect(g.onlyCoordinator).to.equal(false);
+  });
+}
+
+docs {
+  Each group and each person of hers. Package 14.
+}

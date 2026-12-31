@@ -44,6 +44,16 @@ class GroupMailboxTest {
         public void withdraw(Collection<Tuple> tuples) {
             throw new UnsupportedOperationException();
         }
+
+        @Override
+        public void forgetAccount(UUID accountId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void forget(FgaObject object) {
+            throw new UnsupportedOperationException();
+        }
     };
 
     @Test

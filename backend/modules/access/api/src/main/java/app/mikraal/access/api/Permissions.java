@@ -40,4 +40,10 @@ public interface Permissions {
     void grant(Collection<Tuple> tuples);
 
     void withdraw(Collection<Tuple> tuples);
+
+    /** Package 14: everything the account could do, everywhere. */
+    void forgetAccount(UUID accountId);
+
+    /** Package 14: everything anybody could do on that object. */
+    void forget(FgaObject object);
 }

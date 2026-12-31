@@ -48,6 +48,14 @@ class KeycloakProvider implements IdentityProvider {
         }
     }
 
+    @Override
+    public void deleteUser(String idpSubject) {
+        int status = admin("DELETE", "/users/" + URLEncoder.encode(idpSubject, StandardCharsets.UTF_8));
+        if (status != 204 && status != 200 && status != 404) {
+            throw new IllegalStateException("Keycloak responded " + status + " when deleting a user");
+        }
+    }
+
     private int admin(String method, String path) {
         return submit(HttpRequest.newBuilder(URI.create(base + "/admin/realms/" + realm + path))
                 .timeout(Duration.ofSeconds(10))

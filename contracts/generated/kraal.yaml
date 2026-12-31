@@ -137,6 +137,51 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /v1/accounts/me/deletion:
+    get:
+      operationId: viewAccountDeletion
+      x-public: common
+      x-package: "14"
+      tags:
+        - access
+      summary: What deleting my account would mean, group by group
+      description: |
+        Every group the account is linked to: deleting it affects all of them. In each one, whom it acts for and whether nobody else
+        would be left who can (`onlyGuardian`), so that the app offers asking for the withdrawal first; and whether it is the only
+        group coordination. None of it prevents the deletion.
+      responses:
+        "200":
+          description: What it affects
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountDeletionPreview"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: deleteMyAccount
+      x-public: common
+      x-package: "14"
+      tags:
+        - access
+      summary: Delete my mikraal account
+      description: |
+        Not the same as leaving the group: the members stay in it, with their record. The person has to have signed in a few minutes
+        ago (403 `sign-in-again-required`). When it answers, no session works any more and nobody can sign in with the account; the rest
+        (links, phones, preferences and the user at the identity provider) goes on by itself and, if it stops halfway,
+        continues from there. It cannot be undone. The person can sign up again later, as somebody new.
+        Event `access.account-deleted.v1`.
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /v1/accounts/me/sessions:
     delete:
       operationId: closeAllMySessions
@@ -2763,6 +2808,48 @@ paths:
           $ref: "#/components/responses/Problem"
         "503":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/members/{id}/withdrawal-summary:
+    get:
+      operationId: viewWithdrawalSummary
+      x-public: kraal
+      x-package: "14"
+      tags:
+        - groups
+      summary: What a withdrawal would close and what would be kept
+      description: |
+        Before handling it: `POST /v1/kraal/members/{id}/withdrawal` or accepting the family's request. The secretary and the group
+        coordination. How many payments would no longer be asked for, never how much: the secretary does not see the money.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: lastDay
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Last day in the group; today if absent
+      responses:
+        "200":
+          description: What closes and what is kept
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WithdrawalSummary"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /v1/kraal/notice-audiences:
     get:
       operationId: listNoticeAudiences
@@ -3434,6 +3521,168 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/KraalPaymentDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/rights-requests:
+    get:
+      operationId: listRightsRequests
+      x-public: kraal
+      x-package: "14"
+      tags:
+        - groups
+      summary: Requests about leaving the group and deleting data
+      description: |
+        The secretary and the group coordination (`manage_families`). The open ones come first, by the day they have to be
+        answered; the closed ones, newest first. `overdue` once that day has passed without an answer.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - open
+              - closed
+        - name: before
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: The last closed one of the previous page
+      responses:
+        "200":
+          description: Requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RightsRequests"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/rights-requests/{id}:
+    get:
+      operationId: viewRightsRequest
+      x-public: kraal
+      x-package: "14"
+      tags:
+        - groups
+      summary: One request, with its history
+      description: |
+        `member` is null once their data was deleted: only the proof that it was asked for and done remains.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RightsRequestDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/rights-requests/{id}/accept:
+    post:
+      operationId: acceptRightsRequest
+      x-public: kraal
+      x-package: "14"
+      tags:
+        - groups
+      summary: Do what the family asks
+      description: |
+        Handles the withdrawal with `lastDay`, exactly as `POST /v1/kraal/members/{id}/withdrawal` does; `lastDay` is required
+        while the member is in the group and ignored otherwise. For an `erasure`, the deletion starts by itself a day after the
+        withdrawal takes effect (or after accepting it, if they had already left) and cannot be undone: each module deletes its part, what the retention says is kept stays
+        blocked, and the request becomes `completed`. If it stops halfway it goes on from there. Idempotent.
+        409 `rights-request-closed` if it was rejected or cancelled.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptRightsRequest"
+      responses:
+        "200":
+          description: The request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RightsRequestDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/rights-requests/{id}/reject:
+    post:
+      operationId: rejectRightsRequest
+      x-public: kraal
+      x-package: "14"
+      tags:
+        - groups
+      summary: Say no, with the reason the family will read
+      description: |
+        The reason is required. Idempotent with the same reason. 409 `rights-request-closed` if it was already answered.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectRightsRequest"
+      responses:
+        "200":
+          description: The request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RightsRequestDetail"
         "400":
           $ref: "#/components/responses/Problem"
         "401":
@@ -4272,6 +4521,37 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /v1/legal-texts/{document}:
+    get:
+      operationId: viewLegalText
+      x-public: common
+      x-package: "14"
+      tags:
+        - access
+      summary: Legal notice, privacy or cookies
+      description: |
+        No session. Samples marked DRAFT until a professional writes them (D6): `draft` says so and the text begins with it. In the
+        request's language if there is one, and in Spanish otherwise.
+      security: []
+      parameters:
+        - name: document
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - notice
+              - privacy
+              - cookies
+      responses:
+        "200":
+          description: The text
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegalText"
+        "404":
+          $ref: "#/components/responses/Problem"
   /v1/session:
     get:
       operationId: viewSession
@@ -4460,6 +4740,15 @@ components:
         Session of a browser: an opaque identifier (`HttpOnly`, `Secure`, `SameSite=Lax`). Each web has its own cookie
         (`__Host-mikraal-` and its name) on its own domain, and it is only valid for its API and the common one.
   schemas:
+    AcceptRightsRequest:
+      x-public: kraal
+      type: object
+      additionalProperties: false
+      properties:
+        lastDay:
+          type: string
+          format: date
+          description: Last day in the group, included
     AcceptedInvitation:
       x-public: common
       type: object
@@ -4517,6 +4806,53 @@ components:
         version:
           type: integer
           format: int64
+    AccountDeletionPreview:
+      x-public: common
+      type: object
+      required:
+        - groups
+      properties:
+        groups:
+          type: array
+          items:
+            type: object
+            required:
+              - groupId
+              - groupName
+              - people
+              - onlyCoordinator
+            properties:
+              groupId:
+                type: string
+                format: uuid
+              groupName:
+                type: string
+              onlyCoordinator:
+                type: boolean
+                description: Nobody else holds the group coordination
+              people:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - id
+                    - name
+                    - isMe
+                    - inGroup
+                    - onlyGuardian
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    name:
+                      type: string
+                    isMe:
+                      type: boolean
+                    inGroup:
+                      type: boolean
+                    onlyGuardian:
+                      type: boolean
+                      description: No other guardian or holder with an account would be left
     AccountSignup:
       x-public: common
       type: object
@@ -6439,6 +6775,32 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/KraalInvitation"
+    KeptData:
+      x-public: kraal
+      type: object
+      required:
+        - category
+        - until
+        - onErasure
+      properties:
+        category:
+          type: string
+          enum:
+            - profile
+            - documents
+            - health
+            - signatures
+            - payments
+            - activities
+            - audit
+        until:
+          type: string
+          format: date
+        onErasure:
+          type: string
+          enum:
+            - erase
+            - keep
     KraalActivities:
       x-public: kraal
       type: object
@@ -7376,7 +7738,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/SummaryArea"
-          description: "Only the areas the person decides, in a fixed order: enrollments, waitlist, link-requests, documents, health, data-changes, renewal-not-continuing, payments"
+          description: "Only the areas the person decides, in a fixed order: rights-requests, enrollments, waitlist, link-requests, documents, health, data-changes, renewal-not-continuing, payments"
         complete:
           type: boolean
           description: Every area answered
@@ -7471,6 +7833,35 @@ components:
         - ca-ES
         - ca-ES-valencia
         - eu-ES
+    LegalText:
+      x-public: common
+      type: object
+      required:
+        - document
+        - version
+        - draft
+        - language
+        - title
+        - paragraphs
+      properties:
+        document:
+          type: string
+          enum:
+            - notice
+            - privacy
+            - cookies
+        version:
+          type: string
+        draft:
+          type: boolean
+        language:
+          $ref: "#/components/schemas/Language"
+        title:
+          type: string
+        paragraphs:
+          type: array
+          items:
+            type: string
     LinkRequests:
       x-public: kraal
       type: object
@@ -8760,6 +9151,17 @@ components:
           format: uuid
         name:
           type: string
+    RejectRightsRequest:
+      x-public: kraal
+      type: object
+      additionalProperties: false
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
     Rejection:
       x-public: kraal
       type: object
@@ -8978,6 +9380,123 @@ components:
         in:
           type: string
           format: date-time
+    RightsRequest:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - kind
+        - status
+        - submittedAt
+        - answerBy
+        - overdue
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/RightsRequestKind"
+        status:
+          $ref: "#/components/schemas/RightsRequestStatus"
+        member:
+          $ref: "#/components/schemas/PersonName"
+        section:
+          $ref: "#/components/schemas/SectionSummary"
+        submittedAt:
+          type: string
+          format: date-time
+        submittedBy:
+          $ref: "#/components/schemas/PersonName"
+        answerBy:
+          type: string
+          format: date
+        overdue:
+          type: boolean
+        resolvedAt:
+          type: string
+          format: date-time
+    RightsRequestDetail:
+      x-public: kraal
+      type: object
+      required:
+        - request
+        - inGroup
+        - guardians
+        - history
+      properties:
+        request:
+          $ref: "#/components/schemas/RightsRequest"
+        inGroup:
+          type: boolean
+          description: "Still in the group: accepting needs `lastDay`"
+        lastDay:
+          type: string
+          format: date
+        reason:
+          type: string
+        guardians:
+          type: array
+          description: So that the group can talk to the other one before accepting
+          items:
+            type: object
+            required:
+              - person
+              - asked
+            properties:
+              person:
+                $ref: "#/components/schemas/PersonName"
+              relationship:
+                type: string
+              asked:
+                type: boolean
+                description: Whoever sent the request
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/RightsRequestStep"
+    RightsRequestKind:
+      x-public: common
+      type: string
+      enum:
+        - withdrawal
+        - erasure
+    RightsRequestStatus:
+      x-public: common
+      type: string
+      description: "`accepted` means decided; `completed`, done: the last day passed and, for an erasure, everything was deleted"
+      enum:
+        - submitted
+        - accepted
+        - rejected
+        - cancelled
+        - completed
+    RightsRequestStep:
+      x-public: kraal
+      type: object
+      required:
+        - status
+        - at
+      properties:
+        status:
+          $ref: "#/components/schemas/RightsRequestStatus"
+        at:
+          type: string
+          format: date-time
+        by:
+          $ref: "#/components/schemas/PersonName"
+    RightsRequests:
+      x-public: kraal
+      type: object
+      required:
+        - requests
+        - hasMore
+      properties:
+        requests:
+          type: array
+          items:
+            $ref: "#/components/schemas/RightsRequest"
+        hasMore:
+          type: boolean
     Roster:
       x-public: kraal
       type: object
@@ -9264,7 +9783,7 @@ components:
       properties:
         key:
           type: string
-          description: enrollments, waitlist, link-requests, documents, health, data-changes or renewal-not-continuing (members who do not continue in the open renewal, for the secretary to handle) or payments (proofs to look at, the treasury and the group coordination)
+          description: rights-requests (what the families ask about their data, with a legal term), enrollments, waitlist, link-requests, documents, health, data-changes or renewal-not-continuing (members who do not continue in the open renewal, for the secretary to handle) or payments (proofs to look at, the treasury and the group coordination)
         count:
           type: integer
           minimum: 0
@@ -9545,6 +10064,63 @@ components:
         - arrival
         - coordination
       description: "Who gets a place that is free again: the first who asked for it (`arrival`, if none is sent), or whoever the coordination chooses"
+    WithdrawalSummary:
+      x-public: kraal
+      type: object
+      required:
+        - memberId
+        - lastDay
+        - closes
+        - keeps
+        - draft
+      properties:
+        memberId:
+          type: string
+          format: uuid
+        section:
+          $ref: "#/components/schemas/SectionSummary"
+        lastDay:
+          type: string
+          format: date
+        firstPossibleDay:
+          type: string
+          format: date
+        lastPossibleDay:
+          type: string
+          format: date
+        alreadyWithdrawn:
+          type: boolean
+        closes:
+          type: object
+          required:
+            - payments
+            - signups
+            - openRequests
+            - kraalAccess
+          properties:
+            payments:
+              type: integer
+              minimum: 0
+              description: Payments that would no longer be asked for
+            signups:
+              type: integer
+              minimum: 0
+              description: Sign-ups for activities after the last day
+            openRequests:
+              type: integer
+              minimum: 0
+              description: Changes and documents still to review
+            kraalAccess:
+              type: integer
+              minimum: 0
+              description: People of the section who would stop seeing their record
+        keeps:
+          type: array
+          items:
+            $ref: "#/components/schemas/KeptData"
+        draft:
+          type: boolean
+          description: The terms are still to be validated by a professional
     WorkspaceDestination:
       x-public: kraal
       type: string
@@ -9841,7 +10417,7 @@ x-error-codes:
     description: The group has not said which account to transfer to, so nothing can be paid or asked for yet. The treasury sets it in the settings.
   sign-in-again-required:
     status: 403
-    description: To change the group's account, the person has to have signed in a few minutes ago (detail `maxAgeSeconds`). The web asks the provider to identify them again and repeats the request with the same id.
+    description: To change the group's account or delete one's own, the person has to have signed in a few minutes ago (detail `maxAgeSeconds`). The web asks the provider to identify them again and repeats the request with the same id.
   refund-not-due:
     status: 409
     description: There is nothing to refund for that payment, or something else was already written down.
@@ -9851,3 +10427,6 @@ x-error-codes:
   payment-plan-not-open:
     status: 409
     description: The plan was already confirmed or cancelled (detail `planStatus`).
+  rights-request-closed:
+    status: 409
+    description: The request was already answered or taken back (detail `requestStatus`). It is read again.

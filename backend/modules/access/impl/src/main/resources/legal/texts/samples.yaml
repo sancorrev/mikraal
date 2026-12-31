@@ -1,0 +1,29 @@
+# Sample legal texts (package 14). They are NOT legal texts: a professional writes those (D6). Every one carries the word
+# BORRADOR, and while any is left the backend does not start unless mikraal.terms.allow-draft is true (only locally and in
+# tests). Production points mikraal.terms.legal-texts to the reviewed ones. Only Spanish: translations are not invented.
+notice:
+  version: "2026-12-draft"
+  texts:
+    es-ES:
+      title: "Aviso legal"
+      paragraphs:
+        - "BORRADOR. Texto de muestra, no es un texto legal."
+        - "Aquí irán los datos de la entidad que ofrece mikraal, cómo contactar con ella y las condiciones de uso de la web y de la app."
+privacy:
+  version: "2026-12-draft"
+  texts:
+    es-ES:
+      title: "Política de privacidad"
+      paragraphs:
+        - "BORRADOR. Texto de muestra, no es un texto legal."
+        - "Aquí se explicará quién es responsable de los datos de cada familia, para qué se usan, cuánto tiempo se guardan y con quién se comparten."
+        - "Puedes descargar una copia de tus datos, eliminar tu cuenta y pedir al grupo la baja o el borrado de los datos desde la app, en Familia."
+        - "Las copias de seguridad caducan solas, con su propio plazo: lo que se borra desaparece de ellas cuando se renuevan."
+cookies:
+  version: "2026-12-draft"
+  texts:
+    es-ES:
+      title: "Cookies"
+      paragraphs:
+        - "BORRADOR. Texto de muestra, no es un texto legal."
+        - "mikraal usa solo las cookies necesarias para mantener tu sesión abierta. No usa cookies de publicidad ni de análisis."

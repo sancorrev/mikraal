@@ -1,0 +1,24 @@
+meta {
+  name: Anybody reads the legal notice
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{url}}/v1/legal-texts/{{legal_document}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.draft: eq true
+}
+
+script:pre-request {
+  bru.setVar("legal_document", "notice");
+}
+
+docs {
+  Package 14.
+}

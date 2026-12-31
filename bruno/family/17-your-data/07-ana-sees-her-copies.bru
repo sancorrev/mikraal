@@ -1,0 +1,45 @@
+meta {
+  name: Ana sees her copies
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/v1/family/data-exports
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.exports: isArray
+}
+
+script:pre-request {
+  // The copy is prepared apart: up to 30 s.
+  const axios = require("axios");
+  const headers = { Authorization: `Bearer ${bru.getVar("token_ana")}`, "Mikraal-App": bru.getEnvVar("app_version") };
+  for (let i = 0; i < 60; i++) {
+    const r = await axios.get(`${bru.getEnvVar("url")}/v1/family/data-exports`, { headers }).catch(() => null);
+    const mine = r && r.data.exports.find((e) => e.id === bru.getVar("export_id"));
+    if (mine && mine.status !== "preparing") break;
+    await bru.sleep(500);
+  }
+}
+
+tests {
+  test("it is ready, and says until when", function () {
+    const mine = res.body.exports.find((e) => e.id === bru.getVar("export_id"));
+    expect(mine.status).to.equal("ready");
+    expect(mine.expiresAt).to.be.a("string");
+    expect(mine.size).to.be.above(0);
+  });
+}
+
+docs {
+  Only one's own. Package 14.
+}

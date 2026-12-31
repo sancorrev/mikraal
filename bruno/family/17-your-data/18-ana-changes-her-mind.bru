@@ -1,0 +1,24 @@
+meta {
+  name: Ana changes her mind
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{url}}/v1/family/rights-requests/{{request_id}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq cancelled
+}
+
+docs {
+  While the group has not answered. Package 14.
+}

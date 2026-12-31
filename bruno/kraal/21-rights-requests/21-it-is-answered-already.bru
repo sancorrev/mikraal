@@ -1,0 +1,28 @@
+meta {
+  name: It is answered already
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{url}}/v1/kraal/rights-requests/{{request_id}}/accept
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_group_coordinator}}
+}
+
+body:json {
+  { "lastDay": "2027-08-31" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq rights-request-closed
+}
+
+docs {
+  Package 14.
+}

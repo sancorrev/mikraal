@@ -139,6 +139,23 @@ class TreasuryConfiguration {
         return new ProofsReviewQueue(db, access);
     }
 
+    // --- Package 14 ---
+
+    @Bean
+    TreasuryExporter treasuryExporter(FamilyPaymentsJdbc payments) {
+        return new TreasuryExporter(payments);
+    }
+
+    @Bean
+    TreasuryEraser treasuryEraser(@Qualifier("treasuryDb") ModuleDb db) {
+        return new TreasuryEraser(db);
+    }
+
+    @Bean
+    UnpaidAfterWithdrawal unpaidAfterWithdrawal(@Qualifier("treasuryDb") ModuleDb db, PaymentData data) {
+        return new UnpaidAfterWithdrawal(db, data);
+    }
+
     /** The kraal web's menu (package 01). */
     @Bean
     Destination treasuryDestination() {

@@ -137,6 +137,51 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /v1/accounts/me/deletion:
+    get:
+      operationId: viewAccountDeletion
+      x-public: common
+      x-package: "14"
+      tags:
+        - access
+      summary: What deleting my account would mean, group by group
+      description: |
+        Every group the account is linked to: deleting it affects all of them. In each one, whom it acts for and whether nobody else
+        would be left who can (`onlyGuardian`), so that the app offers asking for the withdrawal first; and whether it is the only
+        group coordination. None of it prevents the deletion.
+      responses:
+        "200":
+          description: What it affects
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountDeletionPreview"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: deleteMyAccount
+      x-public: common
+      x-package: "14"
+      tags:
+        - access
+      summary: Delete my mikraal account
+      description: |
+        Not the same as leaving the group: the members stay in it, with their record. The person has to have signed in a few minutes
+        ago (403 `sign-in-again-required`). When it answers, no session works any more and nobody can sign in with the account; the rest
+        (links, phones, preferences and the user at the identity provider) goes on by itself and, if it stops halfway,
+        continues from there. It cannot be undone. The person can sign up again later, as somebody new.
+        Event `access.account-deleted.v1`.
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /v1/accounts/me/sessions:
     delete:
       operationId: closeAllMySessions
@@ -1190,6 +1235,117 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/FamilyHealthChange"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/data-exports:
+    get:
+      operationId: listMyDataExports
+      x-public: family
+      x-package: "14"
+      tags:
+        - groups
+      summary: The copies of my data I asked for
+      description: |
+        Only the ones this account asked for in the active group, newest first. An expired one stays in the list without its file
+        for a month.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+      responses:
+        "200":
+          description: My copies
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataExports"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+    post:
+      operationId: requestDataExport
+      x-public: family
+      x-package: "14"
+      tags:
+        - groups
+      summary: Ask for a copy of my data
+      description: |
+        Of one person (`memberId`) or, without it, of the whole family in the active group and of the account itself. Nobody has
+        to approve it. It holds what this account may see today and nothing else: without the `view` right there is no health
+        record, and of the other guardians only the name and the relationship. It is prepared apart; when it is ready there is
+        a notification that does not say what is in it. Idempotent by `id`. Asking again for the same while one is being prepared
+        returns that one. 429 `too-many-requests` after ten in a day.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewDataExport"
+      responses:
+        "202":
+          description: The copy, being prepared or ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataExport"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+        "429":
+          $ref: "#/components/responses/Problem"
+  /v1/family/data-exports/{id}/content:
+    get:
+      operationId: downloadDataExport
+      x-public: family
+      x-package: "14"
+      tags:
+        - groups
+      summary: Download the copy, a ZIP with a PDF to read, the same in JSON and the files
+      description: |
+        Only with the session of the account that asked for it, until `expiresAt`: there is no link that works on its own. For any
+        other account, `not-found`. 409 `data-export-not-ready` while it is being prepared and `data-export-expired` afterwards,
+        also if the account has since lost a right the copy was made with: it is asked for again. Answers with
+        `Cache-Control: no-store`. Each download is audited.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The copy
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
         "400":
           $ref: "#/components/responses/Problem"
         "401":
@@ -2534,6 +2690,36 @@ paths:
           $ref: "#/components/responses/Problem"
         "426":
           $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/privacy:
+    get:
+      operationId: viewPrivacy
+      x-public: family
+      x-package: "14"
+      tags:
+        - groups
+      summary: What the group keeps, for how long and why, and how fast it has to answer
+      description: |
+        What the app explains before leaving the group or asking for the data to be deleted. `retention` comes from the
+        configuration, by category: the exceptions to the general rule are still to be validated by a professional (`draft`).
+        `people` are those the account acts for in the active group and what it can ask about each one: asking needs the `sign`
+        right, or being the holder; whoever cannot is told who can.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+      responses:
+        "200":
+          description: Retention, terms and people
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Privacy"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
   /v1/family/renewal:
     get:
       operationId: getMyRenewal
@@ -2656,6 +2842,110 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RenewalMember"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/rights-requests:
+    get:
+      operationId: listMyRightsRequests
+      x-public: family
+      x-package: "14"
+      tags:
+        - groups
+      summary: What my family has asked the group about its data
+      description: |
+        Withdrawals from the group and deletions, of the people this account acts for, also the ones another guardian asked for.
+        Newest first. `answerBy` is the last day the group has to answer.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+      responses:
+        "200":
+          description: Requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyRightsRequests"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+    post:
+      operationId: sendRightsRequest
+      x-public: family
+      x-package: "14"
+      tags:
+        - groups
+      summary: Ask to leave the group or for the data to be deleted
+      description: |
+        `withdrawal` leaves the group and keeps the data for as long as `GET /v1/family/privacy` says; `erasure` also asks for what can be
+        deleted to be deleted now (for whoever is still in the group, it includes leaving). The group decides it. Needs the
+        `sign` right over the member or being the holder (403 `missing-right`). No reason is asked. Idempotent by `id`; 409
+        `rights-request-open` if there is one open for that member and 409 `member-withdrawn` when asking to leave having left.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewRightsRequest"
+      responses:
+        "200":
+          description: The request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyRightsRequest"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "426":
+          $ref: "#/components/responses/UnsupportedVersion"
+  /v1/family/rights-requests/{id}/cancel:
+    post:
+      operationId: cancelRightsRequest
+      x-public: family
+      x-package: "14"
+      tags:
+        - groups
+      summary: Take back a request the group has not answered
+      description: |
+        Whoever could ask for it. Idempotent. 409 `rights-request-closed` if it was already answered.
+      parameters:
+        - $ref: "#/components/parameters/AppVersion"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyRightsRequest"
         "400":
           $ref: "#/components/responses/Problem"
         "401":
@@ -2961,6 +3251,37 @@ paths:
           $ref: "#/components/responses/Problem"
         "410":
           $ref: "#/components/responses/Problem"
+  /v1/legal-texts/{document}:
+    get:
+      operationId: viewLegalText
+      x-public: common
+      x-package: "14"
+      tags:
+        - access
+      summary: Legal notice, privacy or cookies
+      description: |
+        No session. Samples marked DRAFT until a professional writes them (D6): `draft` says so and the text begins with it. In the
+        request's language if there is one, and in Spanish otherwise.
+      security: []
+      parameters:
+        - name: document
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - notice
+              - privacy
+              - cookies
+      responses:
+        "200":
+          description: The text
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegalText"
+        "404":
+          $ref: "#/components/responses/Problem"
   /v1/session:
     get:
       operationId: viewSession
@@ -3206,6 +3527,53 @@ components:
         version:
           type: integer
           format: int64
+    AccountDeletionPreview:
+      x-public: common
+      type: object
+      required:
+        - groups
+      properties:
+        groups:
+          type: array
+          items:
+            type: object
+            required:
+              - groupId
+              - groupName
+              - people
+              - onlyCoordinator
+            properties:
+              groupId:
+                type: string
+                format: uuid
+              groupName:
+                type: string
+              onlyCoordinator:
+                type: boolean
+                description: Nobody else holds the group coordination
+              people:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - id
+                    - name
+                    - isMe
+                    - inGroup
+                    - onlyGuardian
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    name:
+                      type: string
+                    isMe:
+                      type: boolean
+                    inGroup:
+                      type: boolean
+                    onlyGuardian:
+                      type: boolean
+                      description: No other guardian or holder with an account would be left
     AccountSignup:
       x-public: common
       type: object
@@ -3689,6 +4057,54 @@ components:
         - adjusted
         - rejected
         - withdrawn
+    DataExport:
+      x-public: family
+      type: object
+      required:
+        - id
+        - status
+        - requestedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        member:
+          $ref: "#/components/schemas/RightsMember"
+        status:
+          type: string
+          enum:
+            - preparing
+            - ready
+            - failed
+            - expired
+        requestedAt:
+          type: string
+          format: date-time
+        readyAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+          description: Until when it can be downloaded
+        size:
+          type: integer
+          minimum: 0
+          description: Bytes
+        filesLeftOut:
+          type: integer
+          minimum: 0
+          description: Files that did not fit; the copy says which and they can be opened in the app
+    DataExports:
+      x-public: family
+      type: object
+      required:
+        - exports
+      properties:
+        exports:
+          type: array
+          items:
+            $ref: "#/components/schemas/DataExport"
     DataField:
       x-public: common
       type: string
@@ -4936,6 +5352,61 @@ components:
           items:
             $ref: "#/components/schemas/RenewalText"
           description: Each text to sign once
+    FamilyRightsRequest:
+      x-public: family
+      type: object
+      required:
+        - id
+        - kind
+        - status
+        - member
+        - submittedAt
+        - submittedByMe
+        - answerBy
+        - canCancel
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/RightsRequestKind"
+        status:
+          $ref: "#/components/schemas/RightsRequestStatus"
+        member:
+          $ref: "#/components/schemas/RightsMember"
+        submittedAt:
+          type: string
+          format: date-time
+        submittedByMe:
+          type: boolean
+        submittedByName:
+          type: string
+        answerBy:
+          type: string
+          format: date
+          description: Last day the group has to answer, in its time zone
+        resolvedAt:
+          type: string
+          format: date-time
+        lastDay:
+          type: string
+          format: date
+          description: Last day in the group
+        reason:
+          type: string
+          description: Why the group said no
+        canCancel:
+          type: boolean
+    FamilyRightsRequests:
+      x-public: family
+      type: object
+      required:
+        - requests
+      properties:
+        requests:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyRightsRequest"
     FamilySignUpConditions:
       x-public: family
       type: object
@@ -5759,6 +6230,35 @@ components:
         - ca-ES
         - ca-ES-valencia
         - eu-ES
+    LegalText:
+      x-public: common
+      type: object
+      required:
+        - document
+        - version
+        - draft
+        - language
+        - title
+        - paragraphs
+      properties:
+        document:
+          type: string
+          enum:
+            - notice
+            - privacy
+            - cookies
+        version:
+          type: string
+        draft:
+          type: boolean
+        language:
+          $ref: "#/components/schemas/Language"
+        title:
+          type: string
+        paragraphs:
+          type: array
+          items:
+            type: string
     LinkRequest:
       x-public: family
       type: object
@@ -6044,6 +6544,21 @@ components:
         value:
           $ref: "#/components/schemas/MemberData"
           description: The new values
+    NewDataExport:
+      x-public: family
+      type: object
+      additionalProperties: false
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: UUIDv7 generated by the client; idempotent by it
+        memberId:
+          type: string
+          format: uuid
+          description: Only this person; absent for the whole family and the account
     NewFileUpload:
       x-public: family
       type: object
@@ -6118,6 +6633,24 @@ components:
         name:
           type: string
           maxLength: 200
+    NewRightsRequest:
+      x-public: family
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - memberId
+        - kind
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: UUIDv7 generated by the client; idempotent by it
+        memberId:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/RightsRequestKind"
     NewSignatures:
       x-public: family
       type: object
@@ -6365,6 +6898,71 @@ components:
         expiresIn:
           type: string
           format: date-time
+    Privacy:
+      x-public: family
+      type: object
+      required:
+        - answerWithinMonths
+        - copyAvailableHours
+        - draft
+        - retention
+        - people
+      properties:
+        answerWithinMonths:
+          type: integer
+          minimum: 1
+        copyAvailableHours:
+          type: integer
+          minimum: 1
+        draft:
+          type: boolean
+          description: The terms are still to be validated by a professional
+        retention:
+          type: array
+          items:
+            $ref: "#/components/schemas/RetentionRule"
+        people:
+          type: array
+          items:
+            $ref: "#/components/schemas/PrivacyPerson"
+    PrivacyPerson:
+      x-public: family
+      type: object
+      required:
+        - id
+        - name
+        - surnames
+        - isMe
+        - inGroup
+        - canAsk
+        - whoCanAsk
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        surnames:
+          type: string
+        isMe:
+          type: boolean
+        inGroup:
+          type: boolean
+          description: False once the withdrawal has taken effect
+        lastDay:
+          type: string
+          format: date
+          description: If the withdrawal is handled, the last day in the group
+        canAsk:
+          type: boolean
+        whoCanAsk:
+          type: array
+          items:
+            type: string
+          description: Names of who can, when this account cannot
+        openRequestId:
+          type: string
+          format: uuid
     Problem:
       x-public: common
       type: object
@@ -6744,6 +7342,40 @@ components:
         sha256:
           type: string
           description: Sent back when signing
+    RetentionRule:
+      x-public: common
+      type: object
+      required:
+        - category
+        - keepFor
+        - unit
+        - onErasure
+      properties:
+        category:
+          type: string
+          enum:
+            - profile
+            - documents
+            - health
+            - signatures
+            - payments
+            - activities
+            - audit
+        keepFor:
+          type: integer
+          minimum: 0
+          description: How long after leaving the group
+        unit:
+          type: string
+          enum:
+            - rounds
+            - years
+        onErasure:
+          type: string
+          enum:
+            - erase
+            - keep
+          description: "What happens to it if the family asks for the data to be deleted: `keep` stays blocked until its term ends"
     Right:
       x-public: common
       type: string
@@ -6754,6 +7386,40 @@ components:
         - pay
         - notices
         - pickup
+    RightsMember:
+      x-public: family
+      type: object
+      required:
+        - id
+        - name
+        - surnames
+        - isMe
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        surnames:
+          type: string
+        isMe:
+          type: boolean
+    RightsRequestKind:
+      x-public: common
+      type: string
+      enum:
+        - withdrawal
+        - erasure
+    RightsRequestStatus:
+      x-public: common
+      type: string
+      description: "`accepted` means decided; `completed`, done: the last day passed and, for an erasure, everything was deleted"
+      enum:
+        - submitted
+        - accepted
+        - rejected
+        - cancelled
+        - completed
     SectionSummary:
       x-public: common
       type: object
@@ -7303,3 +7969,18 @@ x-error-codes:
   group-account-missing:
     status: 409
     description: The group has not said which account to transfer to, so nothing can be paid or asked for yet. The treasury sets it in the settings.
+  sign-in-again-required:
+    status: 403
+    description: To change the group's account or delete one's own, the person has to have signed in a few minutes ago (detail `maxAgeSeconds`). The web asks the provider to identify them again and repeats the request with the same id.
+  data-export-not-ready:
+    status: 409
+    description: The copy of the data is still being prepared, or could not be prepared (detail `exportStatus`).
+  data-export-expired:
+    status: 409
+    description: The copy can no longer be downloaded, because its time passed or because the account may no longer see something it held. It is asked for again.
+  rights-request-open:
+    status: 409
+    description: There is already a request open for that member (detail `rightsRequestId`).
+  rights-request-closed:
+    status: 409
+    description: The request was already answered or taken back (detail `requestStatus`). It is read again.

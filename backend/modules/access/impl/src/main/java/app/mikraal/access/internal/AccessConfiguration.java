@@ -11,15 +11,22 @@ import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.outbox.EventErrors;
 import app.mikraal.platform.outbox.Outbox;
 import app.mikraal.platform.outbox.SchemaRegistry;
+import app.mikraal.access.api.LegalTexts;
+import app.mikraal.platform.personaldata.PersonalDataEraser;
+import app.mikraal.platform.tasks.PeriodicTask;
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
+import org.springframework.core.io.ResourceLoader;
 import tools.jackson.databind.json.JsonMapper;
 
 @Configuration(proxyBeanMethods = false)
@@ -72,6 +79,38 @@ class AccessConfiguration {
     Accounts accounts(@Qualifier("accessDb") ModuleDb db, @Qualifier("accessOutbox") Outbox outbox, Terms terms,
                     IdentityProvider provider, WebSessionStore webSessions, Clock clock) {
         return new AccountsJdbc(db, outbox, terms, provider, webSessions, clock);
+    }
+
+    // --- Package 14: deleting the account, and the legal texts ---
+
+    @Bean
+    AccessExporter accessExporter(@Qualifier("accessDb") ModuleDb db, Accounts accounts) {
+        return new AccessExporter(db, accounts);
+    }
+
+    @Bean
+    AccessEraser accessEraser(@Qualifier("accessDb") ModuleDb db, Permissions permissions) {
+        return new AccessEraser(db, permissions);
+    }
+
+    @Bean
+    AccountDeletionJdbc accountDeletion(@Qualifier("accessDb") ModuleDb db, @Qualifier("accessOutbox") Outbox outbox, IdentityProvider provider,
+                                        WebSessionStore webSessions, Permissions permissions, ObjectProvider<PersonalDataEraser> erasers, Clock clock) {
+        return new AccountDeletionJdbc(db, outbox, provider, webSessions, permissions, erasers, clock);
+    }
+
+    @Bean(destroyMethod = "close")
+    PeriodicTask accountDeletionTask(AccountDeletionJdbc deletion, Environment env) {
+        boolean seeding = env.getProperty("mikraal.seed.exit", Boolean.class, false);
+        return new PeriodicTask("account-deletion", Duration.ofMillis(seeding ? 0
+                : env.getProperty("mikraal.privacy.account-deletion.interval-ms", Long.class, 60_000L)), deletion::resume);
+    }
+
+    @Bean
+    LegalTexts legalTexts(Environment env, ResourceLoader resources) throws IOException {
+        try (InputStream in = resources.getResource(env.getProperty("mikraal.terms.legal-texts", "classpath:legal/texts/samples.yaml")).getInputStream()) {
+            return ConfiguredLegalTexts.load(in, env.getProperty("mikraal.terms.allow-draft", Boolean.class, false));
+        }
     }
 
     @Bean

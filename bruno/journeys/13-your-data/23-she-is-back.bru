@@ -1,0 +1,32 @@
+meta {
+  name: She is back
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{way_back}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{attempt_cookies}}
+}
+
+assert {
+  res.status: eq 302
+}
+
+script:pre-request {
+  req.setMaxRedirects(0);
+}
+
+script:post-response {
+  const c = [].concat(res.getHeader("set-cookie") || []).find((x) => x.startsWith("__Host-mikraal-family="));
+  bru.setVar("session_cookie", c ? c.split(";")[0] : "");
+}
+
+docs {
+  Journey 13 (package 14).
+}

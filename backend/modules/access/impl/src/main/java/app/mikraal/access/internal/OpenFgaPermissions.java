@@ -66,6 +66,25 @@ class OpenFgaPermissions implements Permissions {
         fga.write(List.of(), tuples.stream().map(OpenFgaPermissions::key).toList());
     }
 
+    @Override
+    public void forgetAccount(UUID accountId) {
+        String user = FgaObject.account(accountId).toString();
+        for (String type : fga.types()) {
+            remove(fga.read(user, type + ":"));
+        }
+    }
+
+    @Override
+    public void forget(FgaObject object) {
+        remove(fga.read(null, object.toString()));
+    }
+
+    private void remove(List<OpenFgaClient.Key> keys) {
+        for (int i = 0; i < keys.size(); i += OpenFgaClient.BATCH) {
+            fga.write(List.of(), keys.subList(i, Math.min(i + OpenFgaClient.BATCH, keys.size())));
+        }
+    }
+
     private static OpenFgaClient.Key key(Tuple t) {
         return new OpenFgaClient.Key(t.subject().toString(), t.relation(), t.object().toString());
     }

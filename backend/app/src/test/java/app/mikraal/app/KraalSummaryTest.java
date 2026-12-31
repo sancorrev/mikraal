@@ -62,7 +62,8 @@ class KraalSummaryTest extends IntegrationTest {
             "health", new String[] {"/v1/kraal/health-change-requests", "changeRequests", "submittedAt"},
             "data-changes", new String[] {"/v1/kraal/data-change-requests", "changeRequests", "submittedAt"},
             "renewal-tracking", new String[] {"/v1/kraal/rounds/{roundId}/tracking", "sections", "decidedAt"},
-            "payments", new String[] {"/v1/kraal/payments", "payments", "sentAt"});
+            "payments", new String[] {"/v1/kraal/payments", "payments", "sentAt"},
+            "rights-requests", new String[] {"/v1/kraal/rights-requests", "requests", "submittedAt"});
 
     @Autowired
     TestSetup.TestReviewQueue testQueue;
@@ -246,10 +247,10 @@ class KraalSummaryTest extends IntegrationTest {
         String irene = session("irene", BREZO);
         // Who decides what (S50, S55, S76, S86), always in the same order.
         assertThat(areas(summary(marta)).keySet())
-                .containsExactly("enrollments", "waitlist", "link-requests", "documents", "health", "data-changes",
+                .containsExactly("rights-requests", "enrollments", "waitlist", "link-requests", "documents", "health", "data-changes",
                         "renewal-not-continuing", "payments");
         assertThat(areas(summary(pablo)).keySet())
-                .containsExactly("link-requests", "documents", "data-changes", "renewal-not-continuing");
+                .containsExactly("rights-requests", "link-requests", "documents", "data-changes", "renewal-not-continuing");
         assertThat(areas(summary(irene)).keySet()).containsExactly("enrollments", "waitlist", "documents", "health");
         for (String token : List.of(marta, pablo, irene, session("tomas", DRAGO))) {
             matchesInboxes(token);
@@ -342,9 +343,9 @@ class KraalSummaryTest extends IntegrationTest {
 
     /** The areas each position of the seed decides (S50, S55, S76, S86, S108), in the order they are shown. */
     static final Map<String, List<String>> AREAS = Map.of(
-            "group-coordinator", List.of("enrollments", "waitlist", "link-requests", "documents", "health", "data-changes",
+            "group-coordinator", List.of("rights-requests", "enrollments", "waitlist", "link-requests", "documents", "health", "data-changes",
                     "renewal-not-continuing", "payments"),
-            "secretary", List.of("link-requests", "documents", "data-changes", "renewal-not-continuing"),
+            "secretary", List.of("rights-requests", "link-requests", "documents", "data-changes", "renewal-not-continuing"),
             "section-coordinator", List.of("enrollments", "waitlist", "documents", "health"),
             "treasurer", List.of("payments"),
             "scouter", List.of());

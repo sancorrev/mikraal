@@ -383,7 +383,15 @@ class NotificationsJdbc implements NotificationQueue, AutoCloseable {
             case FAMILY -> family(d);
             case APPLICANT -> recipients.applicant(d.reference()).filter(a -> a.accountId().equals(d.account()))
                     .map(a -> new Looked(new Live(d, null, a.email()), null)).orElse(Looked.skip("no-longer-applies"));
+            case ACCOUNT -> (d.template() == Template.DATA_EXPORT_READY ? recipients.dataExport(d.reference())
+                    : recipients.rightsRequestFamily(d.reference())).contains(d.account()) ? as(d) : Looked.skip("no-longer-applies");
             case COORDINATION -> switch (d.template()) {
+                case RIGHTS_REQUEST_SUBMITTED, RIGHTS_REQUEST_DUE -> {
+                    if (!permissions.can(d.account(), Relations.MANAGE_FAMILIES, FgaObject.group(CurrentContext.tenantRequired()))) {
+                        yield Looked.skip("no-longer-coordinates");
+                    }
+                    yield recipients.awaitsRightsAnswer(d.reference()) ? as(d) : Looked.skip(NO_LONGER_NEEDED);
+                }
                 case EMAIL_ACCOUNT_DISCONNECTED -> mailbox(d);
                 case PAYMENT_PLAN_TO_CONFIRM, REFUND_TO_SETTLE -> permissions.can(d.account(), Relations.MANAGE_PAYMENTS,
                         FgaObject.group(CurrentContext.tenantRequired())) ? as(d) : Looked.skip("no-longer-coordinates");

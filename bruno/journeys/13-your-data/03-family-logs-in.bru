@@ -1,0 +1,31 @@
+meta {
+  name: The mother logs in
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{keycloak}}/protocol/openid-connect/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: password
+  client_id: bruno
+  username: {{family_email}}
+  password: {{seed_password}}
+  scope: openid
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("token_family", res.body.access_token);
+}
+
+docs {
+  Through the local `bruno` client. Package 02.
+}

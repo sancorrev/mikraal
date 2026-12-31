@@ -64,6 +64,11 @@ class AccountsJdbc implements Accounts {
                     return new SignupResult(data.get(), false);
                 }
             }
+            // A token of an account just deleted is still valid for some minutes: it does not bring it back.
+            if (db.jdbc().sql("select exists (select 1 from account_deletion where subject_sha256 = ?)")
+                    .param(AccountDeletionJdbc.sha256(idpSubject)).query(Boolean.class).single()) {
+                throw new BusinessError("unauthenticated", 401);
+            }
             validate(registration);
             Timestamp now = Timestamp.from(clock.instant());
             db.jdbc().sql("insert into account (id, idp_subject, created_at) values (?, ?, ?) on conflict do nothing")

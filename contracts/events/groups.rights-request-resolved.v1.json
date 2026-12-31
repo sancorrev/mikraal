@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.rights-request-resolved.v1",
+  "description": "The group answered a request about data, or it was taken back (package 14). Never the reason.",
+  "type": "object",
+  "required": [
+    "rightsRequestId",
+    "memberId",
+    "kind",
+    "status"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "rightsRequestId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "withdrawal",
+        "erasure"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "accepted",
+        "rejected",
+        "cancelled"
+      ]
+    }
+  }
+}

@@ -83,6 +83,23 @@ class ActivitiesConfiguration {
         return n;
     }
 
+    // --- Package 14 ---
+
+    @Bean
+    ActivitiesExporter activitiesExporter(@Qualifier("activitiesDb") ModuleDb db, NotificationPreferencesJdbc preferences) {
+        return new ActivitiesExporter(db, preferences);
+    }
+
+    @Bean
+    ActivitiesEraser activitiesEraser(@Qualifier("activitiesDb") ModuleDb db, app.mikraal.platform.personaldata.Retention retention) {
+        return new ActivitiesEraser(db, retention);
+    }
+
+    @Bean
+    SignupsAfterWithdrawal signupsAfterWithdrawal(@Qualifier("activitiesDb") ModuleDb db) {
+        return new SignupsAfterWithdrawal(db);
+    }
+
     @Bean
     AutomaticNotifications automaticNotifications(@Qualifier("activitiesDb") ModuleDb db, NotificationsJdbc notifications,
             NotificationAudiences recipients) {

@@ -30,6 +30,10 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
     @org.springframework.beans.factory.annotation.Autowired
     app.mikraal.access.api.Permissions permissions;
     @org.springframework.beans.factory.annotation.Autowired
+    app.mikraal.groups.api.DataExports exports;
+    @org.springframework.beans.factory.annotation.Autowired
+    app.mikraal.app.testing.TestSetup.TestEraser eraser;
+    @org.springframework.beans.factory.annotation.Autowired
     app.mikraal.groups.api.RoundTurnover turnover;
     @org.springframework.beans.factory.annotation.Autowired
     java.time.Clock clock;
@@ -376,7 +380,22 @@ class LogWithoutPersonalDataTest extends IntegrationTest {
         assertThat(familyApp("DELETE", "/v1/family/calendar-link", anaPhone, null).statusCode()).isEqualTo(204);
         assertThat(get("/v1/calendars/" + calendarToken + ".ics", null).statusCode()).isEqualTo(404);
 
+        // Package 14: a copy of the data, a request answered with a reason and an account that is deleted, with a failure halfway.
+        java.util.UUID copy = app.mikraal.platform.id.Ids.newId();
+        assertThat(familyApp("POST", "/v1/family/data-exports", anaPhone, "{\"id\":\"" + copy + "\"}").statusCode()).isEqualTo(202);
+        assertThat(exports.work()).isPositive();
+        assertThat(familyApp("GET", "/v1/family/data-exports/" + copy + "/content", anaPhone, null).statusCode()).isEqualTo(200);
+        java.util.UUID asked = app.mikraal.platform.id.Ids.newId();
+        assertThat(familyApp("POST", "/v1/family/rights-requests", anaPhone, "{\"id\":\"" + asked + "\",\"memberId\":\"" + SeedData.person("brezo", "lucia")
+                + "\",\"kind\":\"erasure\"}").statusCode()).isEqualTo(200);
+        assertThat(submit("POST", "/v1/kraal/rights-requests/" + asked + "/reject", marta, "{\"reason\":\"Derechosprueba\"}").statusCode()).isEqualTo(200);
+        eraser.fail = true;
+        String leaving = Tokens.with(subject, sid(), java.util.Map.of("email", email, "email_verified", true, "auth_time", clock.instant().getEpochSecond()));
+        assertThat(submit("POST", "/v1/accounts/me/deletion", leaving, null).statusCode()).isEqualTo(204);
+        eraser.fail = false;
+
         String log = output.getAll();
+        assertThat(log).contains("stopped halfway").doesNotContain("Derechosprueba").doesNotContain(subject);
         assertThat(log).doesNotContain("Salidaprueba").doesNotContain(calendarToken).doesNotContain(toSign.path("sha256").asString());
         assertThat(log).contains("The provider no longer accepts the mailbox of a group");
         assertThat(log).doesNotContainIgnoringCase("tablonprueba").doesNotContain("Codigoprueba").doesNotContain(mailState);

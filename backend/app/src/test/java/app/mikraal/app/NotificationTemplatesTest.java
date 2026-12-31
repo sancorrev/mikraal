@@ -28,10 +28,11 @@ class NotificationTemplatesTest {
     static final Map<String, Set<String>> REVIEWED = new TreeMap<>(Map.of(
             "notifications", Set.of("{group}", "{section}", "{deadline}"),
             "invitation", Set.of("{0}", "{1}"),
-            "receipt", Set.of()));
+            "receipt", Set.of(),
+            "data-export", Set.of()));
 
     /** What is not sent to anybody: the family opens it with its session, and it exists to say what was paid. */
-    private static final Set<String> DOCUMENTS = Set.of("receipt");
+    private static final Set<String> DOCUMENTS = Set.of("receipt", "data-export");
 
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{[^}]*}?");
 

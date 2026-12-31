@@ -1,0 +1,28 @@
+meta {
+  name: Tomas does not accept it
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{url}}/v1/kraal/rights-requests/{{target_request}}/accept
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  { "lastDay": "2027-08-31" }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Journey 14 (package 14): somebody from Drago does not reach Brezo.
+}

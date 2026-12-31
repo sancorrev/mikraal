@@ -1,0 +1,23 @@
+meta {
+  name: Her session no longer works
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{url}}/v1/accounts/me
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{session_cookie}}
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Journey 13 (package 14).
+}

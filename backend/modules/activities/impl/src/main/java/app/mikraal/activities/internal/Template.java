@@ -46,6 +46,12 @@ enum Template {
     PAYMENT_VERIFIED("payment-verified", Topic.RESOLUTIONS, Audience.FAMILY, "payment", Set.of(Field.GROUP)),
     PAYMENT_OVERDUE("payment-overdue", Topic.REMINDERS, Audience.FAMILY, "payment", Set.of(Field.GROUP)),
 
+    /** About one's data (package 14). To whoever asked, or to whoever the answer concerns: never what was asked. */
+    DATA_EXPORT_READY("data-export-ready", Topic.RESOLUTIONS, Audience.ACCOUNT, "privacy", Set.of(Field.GROUP)),
+    RIGHTS_REQUEST_RESOLVED("rights-request-resolved", Topic.RESOLUTIONS, Audience.ACCOUNT, "privacy", Set.of(Field.GROUP)),
+    RIGHTS_REQUEST_SUBMITTED("rights-request-submitted", Topic.REVIEW, Audience.COORDINATION, null, Set.of(Field.GROUP)),
+    RIGHTS_REQUEST_DUE("rights-request-due", Topic.REVIEW, Audience.COORDINATION, null, Set.of(Field.GROUP)),
+
     CAME_OF_AGE("came-of-age", Topic.MEMBERSHIP, Audience.FAMILY, "child", Set.of(Field.GROUP)),
     MEMBER_WITHDRAWN("member-withdrawn", Topic.MEMBERSHIP, Audience.FAMILY, "child", Set.of(Field.GROUP)),
     SECTION_CHANGED("section-changed", Topic.MEMBERSHIP, Audience.FAMILY, "child", Set.of(Field.GROUP, Field.SECTION)),
@@ -71,7 +77,7 @@ enum Template {
     static final String EMAIL = "email";
 
     enum Audience {
-        FAMILY, APPLICANT, COORDINATION
+        FAMILY, APPLICANT, ACCOUNT, COORDINATION
     }
 
     enum Field {

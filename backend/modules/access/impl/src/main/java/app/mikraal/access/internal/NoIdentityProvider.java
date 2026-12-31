@@ -15,6 +15,11 @@ class NoIdentityProvider implements IdentityProvider {
         throw notConfigured();
     }
 
+    @Override
+    public void deleteUser(String idpSubject) {
+        throw notConfigured();
+    }
+
     private static IllegalStateException notConfigured() {
         return new IllegalStateException("No identity provider configured (D4)");
     }

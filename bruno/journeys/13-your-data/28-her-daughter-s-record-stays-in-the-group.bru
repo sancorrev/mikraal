@@ -1,0 +1,29 @@
+meta {
+  name: Her daughter s record stays in the group
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{child_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("it is hers", function () {
+    expect(JSON.stringify(res.body)).to.contain("Nora");
+  });
+}
+
+docs {
+  Journey 13 (package 14).
+}

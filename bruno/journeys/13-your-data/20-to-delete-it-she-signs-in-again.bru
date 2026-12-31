@@ -1,0 +1,33 @@
+meta {
+  name: To delete it she signs in again
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{url}}/v1/session/sign-in
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{web}}
+}
+
+body:json {
+  { "intent": "sign-in" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const jar = (h) => [].concat(h || []).map((x) => x.split(";")[0]).join("; ");
+  bru.setVar("authorization_url", res.body.authorizationUrl);
+  bru.setVar("attempt_cookies", jar(res.getHeader("set-cookie")));
+}
+
+docs {
+  Journey 13 (package 14). As in `journeys/15-browser-session`.
+}

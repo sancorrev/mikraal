@@ -1,0 +1,27 @@
+meta {
+  name: Ana s daughter
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}/v1/family/privacy
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("target", res.body.people.find((p) => p.name === "Lucía").id);
+}
+
+docs {
+  Journey 14 (package 14): somebody from Drago does not reach Brezo.
+}

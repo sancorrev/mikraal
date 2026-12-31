@@ -47,7 +47,7 @@ public class SecurityConfiguration {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/health", "/error", "/v1/terms/current", "/v1/files/content").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/v1/calendars/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v1/calendars/*", "/v1/legal-texts/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/v1/session", WebSessions.CALLBACK_PATH).permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/v1/session").permitAll()
                         .requestMatchers(HttpMethod.POST, "/v1/session/sign-in").permitAll()

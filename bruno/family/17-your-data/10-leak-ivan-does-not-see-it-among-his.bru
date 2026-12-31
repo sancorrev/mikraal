@@ -1,0 +1,29 @@
+meta {
+  name: Leak: Ivan does not see it among his
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{url}}/v1/family/data-exports
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("only his", function () {
+    expect(res.body.exports.map((e) => e.id)).to.not.include(bru.getVar("export_id"));
+  });
+}
+
+docs {
+  Package 14.
+}

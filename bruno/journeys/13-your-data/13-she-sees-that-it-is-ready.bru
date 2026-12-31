@@ -1,0 +1,36 @@
+meta {
+  name: She sees that it is ready
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{url}}/v1/family/data-exports
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.exports[0].status: eq ready
+}
+
+script:pre-request {
+  // The copy is prepared apart: up to 30 s.
+  const axios = require("axios");
+  const headers = { Authorization: `Bearer ${bru.getVar("token_family")}`, "Mikraal-App": bru.getEnvVar("app_version") };
+  for (let i = 0; i < 60; i++) {
+    const r = await axios.get(`${bru.getEnvVar("url")}/v1/family/data-exports`, { headers }).catch(() => null);
+    const mine = r && r.data.exports.find((e) => e.id === bru.getVar("export_id"));
+    if (mine && mine.status !== "preparing") break;
+    await bru.sleep(500);
+  }
+}
+
+docs {
+  Journey 13 (package 14).
+}

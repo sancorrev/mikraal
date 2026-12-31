@@ -1,0 +1,24 @@
+meta {
+  name: Ivan does not open her payment
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{url}}/v1/family/payments/{{target_payment}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Journey 14 (package 14): somebody from Drago does not reach Brezo.
+}

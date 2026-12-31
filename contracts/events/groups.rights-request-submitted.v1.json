@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.rights-request-submitted.v1",
+  "description": "A family asked for a member to leave the group or for their data to be deleted (package 14). Identifiers and which of the two.",
+  "type": "object",
+  "required": [
+    "rightsRequestId",
+    "memberId",
+    "kind"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "rightsRequestId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "withdrawal",
+        "erasure"
+      ]
+    }
+  }
+}

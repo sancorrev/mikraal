@@ -1,0 +1,25 @@
+meta {
+  name: Ana sees what she asked for
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{url}}/v1/family/rights-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.requests[0].id: eq {{request_id}}
+  res.body.requests[0].status: eq submitted
+}
+
+docs {
+  Package 14.
+}

@@ -1,0 +1,23 @@
+meta {
+  name: Elena cancels the payment
+  type: http
+  seq: 30
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/{{target_payment}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Clean-up. Journey 14 (package 14): somebody from Drago does not reach Brezo.
+}

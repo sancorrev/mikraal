@@ -858,8 +858,15 @@ class AutomaticNotificationsTest extends NotificationFlowTest {
         data.put("paymentId", Ids.newId().toString());
         data.put("paymentIds", List.of(Ids.newId().toString()));
         data.put("planId", Ids.newId().toString());
+        UUID copy = Ids.newId();
+        assertThat(app("POST", "/v1/family/data-exports", mother(a, 0), "{\"id\":\"" + copy + "\"}").statusCode()).isEqualTo(202);
+        UUID asked = Ids.newId();
+        ok(app("POST", "/v1/family/rights-requests", mother(a, 0), "{\"id\":\"" + asked + "\",\"memberId\":\"" + member + "\",\"kind\":\"withdrawal\"}"));
+        data.put("dataExportId", copy.toString());
+        data.put("accountId", account);
+        data.put("rightsRequestId", asked.toString());
         EventConsumer c = consumers.stream().filter(x -> CONSUMER.equals(x.name())).findFirst().orElseThrow();
-        assertThat(c.types()).hasSize(26);
+        assertThat(c.types()).hasSize(30);
         for (String t : c.types()) {
             if ("treasury.group-account-changed.v1".equals(t)) {
                 continue; // It is about nobody: PaymentsTest checks who is told.

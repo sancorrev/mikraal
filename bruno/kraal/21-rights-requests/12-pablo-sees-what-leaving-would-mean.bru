@@ -1,0 +1,25 @@
+meta {
+  name: Pablo sees what leaving would mean
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{url}}/v1/kraal/members/{{p_mario}}/withdrawal-summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.closes: isDefined
+  res.body.keeps: isArray
+}
+
+docs {
+  Counts, before handling a withdrawal. Package 14.
+}

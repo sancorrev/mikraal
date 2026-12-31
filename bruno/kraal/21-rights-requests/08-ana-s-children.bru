@@ -1,0 +1,27 @@
+meta {
+  name: Ana s children
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}/v1/family/privacy
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("p_mario", res.body.people.find((p) => p.name === "Mario").id);
+}
+
+docs {
+  Setup. Package 14.
+}

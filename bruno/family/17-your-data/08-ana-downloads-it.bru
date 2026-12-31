@@ -1,0 +1,25 @@
+meta {
+  name: Ana downloads it
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}/v1/family/data-exports/{{export_id}}/content
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.headers.content-type: eq application/zip
+  res.headers.cache-control: eq no-store
+}
+
+docs {
+  A ZIP, never kept by the browser. Package 14.
+}

@@ -89,3 +89,15 @@
 - table: activities.calendar_link
   reason: "The link to an account's calendar in a group (package 12). Whoever opens it has no session, so it is what says the account and the group. Only the SHA-256 of its random token (256 bits) and ids; what is then shown goes through the group's RLS and the account's rights."
   rls: none
+
+- table: access.account_deletion
+  reason: "Accounts being deleted (package 14), which belong to no group. The worker goes on with them without anybody's session. Only ids, hashes and dates; the provider's identifier, only until its user is deleted."
+  rls: none
+
+- table: access.account_deletion_group
+  reason: "The groups and people of an account being deleted (package 14), to go through them one by one. Identifiers only."
+  rls: none
+
+- table: access.account_deletion_step
+  reason: "What has already been deleted of an account (package 14): the name of the step and when."
+  rls: none

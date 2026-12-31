@@ -214,6 +214,12 @@ aquí antes de usarlo.
 | descuento por hermanos | sibling discount | `siblingDiscount`; `twoPercent`, `threeOrMorePercent` |
 | plan de pagos / por confirmar / ajustar | payment plan / proposed / adjust | `treasury.payment_plan`; `/v1/kraal/payment-plans` |
 | pendientes de un pago en el inicio | payment pending items | `payment-to-send`, `payment-rejected`, `payment-in-review`; pantalla `payment` |
+| copia de mis datos | data export | `groups.data_export`; `/v1/family/data-exports` (`preparing`, `ready`, `failed`, `expired`) |
+| petición de derechos: baja / borrado | rights request: withdrawal / erasure | `groups.rights_request`; `/v1/family/rights-requests`, `/v1/kraal/rights-requests` (`submitted`, `accepted`, `rejected`, `cancelled`, `completed`) |
+| eliminar la cuenta | account deletion | `access.account_deletion`; `/v1/accounts/me/deletion` |
+| plazo de conservación / categoría | retention / category | `mikraal.privacy.retention`; `profile`, `documents`, `health`, `signatures`, `payments`, `activities`, `audit` |
+| identidad bloqueada | blocked identity | `groups.blocked_identity` |
+| inventario de datos personales | personal data inventory | `backend/personal-data.yaml` |
 | semilla | seed | `make seed` |
 | outbox | outbox | |
 | auditoría | audit | |
@@ -446,3 +452,9 @@ aquí antes de usarlo.
 | `tesoreria.devolucion-pendiente.v1` | `treasury.refund-due.v1` |
 | `tesoreria.plan-pagos-propuesto.v1` | `treasury.payment-plan-proposed.v1` |
 | `tesoreria.cuenta-del-grupo-cambiada.v1` | `treasury.group-account-changed.v1` (sin el número) |
+| `acceso.cuenta-eliminada.v1` | `access.account-deleted.v1` (cuenta; evento de cuenta, sin grupo) |
+| `grupo.copia-de-datos-lista.v1` | `groups.data-export-ready.v1` (nunca de quién son los datos) |
+| `grupo.peticion-derechos-enviada.v1` | `groups.rights-request-submitted.v1` |
+| `grupo.peticion-derechos-por-vencer.v1` | `groups.rights-request-due.v1` |
+| `grupo.peticion-derechos-resuelta.v1` | `groups.rights-request-resolved.v1` (sin el motivo) |
+| `grupo.educando-borrado.v1` | `groups.member-erased.v1` |

@@ -11,4 +11,7 @@ public interface IdentityProvider {
 
     /** Ends one session, for every web that shares it: the next one to sign in there identifies themselves. Already over is fine. */
     void closeSession(String sid);
+
+    /** Package 14: deletes the user, with their sessions and second factors. One that no longer exists is fine. */
+    void deleteUser(String idpSubject);
 }

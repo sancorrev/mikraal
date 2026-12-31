@@ -1,0 +1,24 @@
+meta {
+  name: Leak: Ivan does not open her copy
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{url}}/v1/family/data-exports/{{export_id}}/content
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Another group and another account. Package 14.
+}

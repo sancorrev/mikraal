@@ -1,0 +1,24 @@
+meta {
+  name: Ivan does not download her data
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{url}}/v1/family/data-exports/{{target_export}}/content
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Journey 14 (package 14): somebody from Drago does not reach Brezo.
+}

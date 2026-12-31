@@ -137,6 +137,42 @@ class OpenFgaClient {
         return r;
     }
 
+    /** The types something can be related to. */
+    List<String> types() {
+        List<String> r = new ArrayList<>();
+        for (JsonNode t : model.path("type_definitions")) {
+            if (!t.path("relations").isEmpty()) {
+                r.add(t.path("type").asString());
+            }
+        }
+        return r;
+    }
+
+    /** The tuples written, not what they imply. @param user null: anybody's @param object an object, or {@code type:} for all of a type */
+    List<Key> read(String user, String object) {
+        List<Key> r = new ArrayList<>();
+        String next = "";
+        do {
+            ObjectNode body = json.createObjectNode();
+            ObjectNode key = body.putObject("tuple_key");
+            if (user != null) {
+                key.put("user", user);
+            }
+            key.put("object", object);
+            body.put("page_size", 100);
+            if (!next.isEmpty()) {
+                body.put("continuation_token", next);
+            }
+            JsonNode page = post("stores/" + store + "/read", body);
+            for (JsonNode t : page.path("tuples")) {
+                JsonNode k = t.path("key");
+                r.add(new Key(k.path("user").asString(), k.path("relation").asString(), k.path("object").asString()));
+            }
+            next = page.path("continuation_token").asString("");
+        } while (!next.isEmpty());
+        return r;
+    }
+
     void write(List<Key> registrations, List<Key> withdrawals) {
         if (registrations.isEmpty() && withdrawals.isEmpty()) {
             return;

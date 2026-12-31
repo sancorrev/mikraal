@@ -270,4 +270,35 @@ final class ReviewQueues {
             return Optional.of(renewals.notContinuing());
         }
     }
+
+    /** Package 14: what the families ask about their data. The one with a legal term, so it goes first. */
+    static final class RightsQueue implements ReviewQueueProvider {
+
+        private final ModuleDb db;
+        private final Permissions permissions;
+
+        RightsQueue(ModuleDb db, Permissions permissions) {
+            this.db = db;
+            this.permissions = permissions;
+        }
+
+        @Override
+        public String key() {
+            return "rights-requests";
+        }
+
+        @Override
+        public int order() {
+            return 5;
+        }
+
+        @Override
+        public Optional<Queue> queue() {
+            if (!permissions.can(account(), Relations.MANAGE_FAMILIES, FgaObject.group(CurrentContext.tenantRequired()))) {
+                return Optional.empty();
+            }
+            return Optional.of(count(db, "select count(*), min(submitted_at) from rights_request where status = 'submitted'", "rights-requests",
+                    Map.of("status", "open")));
+        }
+    }
 }

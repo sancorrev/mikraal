@@ -199,6 +199,54 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /v1/accounts/me/deletion:
+    get:
+      operationId: viewAccountDeletion
+      x-public: common
+      x-package: "14"
+      tags: [access]
+      summary: What deleting my account would mean, group by group
+      description: |
+        Every group the account is linked to: deleting it affects all of them. In each one, whom it acts for and whether nobody else
+        would be left who can (`onlyGuardian`), so that the app offers asking for the withdrawal first; and whether it is the only
+        group coordination. None of it prevents the deletion.
+      responses:
+        "200": { description: What it affects, content: { application/json: { schema: { $ref: "#/components/schemas/AccountDeletionPreview" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: deleteMyAccount
+      x-public: common
+      x-package: "14"
+      tags: [access]
+      summary: Delete my mikraal account
+      description: |
+        Not the same as leaving the group: the members stay in it, with their record. The person has to have signed in a few minutes
+        ago (403 `sign-in-again-required`). When it answers, no session works any more and nobody can sign in with the account; the rest
+        (links, phones, preferences and the user at the identity provider) goes on by itself and, if it stops halfway,
+        continues from there. It cannot be undone. The person can sign up again later, as somebody new.
+        Event `access.account-deleted.v1`.
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/legal-texts/{document}:
+    get:
+      operationId: viewLegalText
+      x-public: common
+      x-package: "14"
+      tags: [access]
+      summary: Legal notice, privacy or cookies
+      description: |
+        No session. Samples marked DRAFT until a professional writes them (D6): `draft` says so and the text begins with it. In the
+        request's language if there is one, and in Spanish otherwise.
+      security: []
+      parameters:
+        - { name: document, in: path, required: true, schema: { type: string, enum: [notice, privacy, cookies] } }
+      responses:
+        "200": { description: The text, content: { application/json: { schema: { $ref: "#/components/schemas/LegalText" } } } }
+        "404": { $ref: "#/components/responses/Problem" }
 components:
   schemas:
     CurrentTerms:
@@ -311,3 +359,39 @@ components:
       additionalProperties: false
       properties:
         groupId: { type: string, format: uuid }
+    AccountDeletionPreview:
+      x-public: common
+      type: object
+      required: [groups]
+      properties:
+        groups:
+          type: array
+          items:
+            type: object
+            required: [groupId, groupName, people, onlyCoordinator]
+            properties:
+              groupId: { type: string, format: uuid }
+              groupName: { type: string }
+              onlyCoordinator: { type: boolean, description: "Nobody else holds the group coordination" }
+              people:
+                type: array
+                items:
+                  type: object
+                  required: [id, name, isMe, inGroup, onlyGuardian]
+                  properties:
+                    id: { type: string, format: uuid }
+                    name: { type: string }
+                    isMe: { type: boolean }
+                    inGroup: { type: boolean }
+                    onlyGuardian: { type: boolean, description: No other guardian or holder with an account would be left }
+    LegalText:
+      x-public: common
+      type: object
+      required: [document, version, draft, language, title, paragraphs]
+      properties:
+        document: { type: string, enum: [notice, privacy, cookies] }
+        version: { type: string }
+        draft: { type: boolean }
+        language: { $ref: "#/components/schemas/Language" }
+        title: { type: string }
+        paragraphs: { type: array, items: { type: string } }

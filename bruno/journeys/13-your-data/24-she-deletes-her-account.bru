@@ -1,0 +1,30 @@
+meta {
+  name: She deletes her account
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{url}}/v1/accounts/me/deletion
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{session_cookie}}
+  Origin: {{web}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+tests {
+  test("the browser forgets the session", function () {
+    expect([].concat(res.getHeader("set-cookie")).join(" ")).to.contain("__Host-mikraal-family=;").and.contain("Max-Age=0");
+  });
+}
+
+docs {
+  Journey 13 (package 14).
+}

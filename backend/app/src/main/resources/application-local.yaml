@@ -40,6 +40,9 @@ mikraal:
   terms:
     # Local only: the legal texts are samples (D6).
     allow-draft: true
+  privacy:
+    # Local only: the terms data are kept for are still to be validated (D6).
+    allow-draft: true
   groups:
     consents:
       # Local only: the texts to sign are samples marked BORRADOR (D6).

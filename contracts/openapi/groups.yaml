@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: mikraal · groups module
-  version: 0.14.0
+  version: 0.15.0
   description: |
     People, guardians, sections and rounds (package 03 onwards). The group being worked on is always the
     session's active group (`PUT /v1/session/context`): no parameter changes it.
@@ -2151,6 +2151,259 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
         "503": { $ref: "#/components/responses/Problem" }
+  /v1/family/privacy:
+    get:
+      operationId: viewPrivacy
+      x-public: family
+      x-package: "14"
+      tags: [groups]
+      summary: What the group keeps, for how long and why, and how fast it has to answer
+      description: |
+        What the app explains before leaving the group or asking for the data to be deleted. `retention` comes from the
+        configuration, by category: the exceptions to the general rule are still to be validated by a professional (`draft`).
+        `people` are those the account acts for in the active group and what it can ask about each one: asking needs the `sign`
+        right, or being the holder; whoever cannot is told who can.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+      responses:
+        "200": { description: "Retention, terms and people", content: { application/json: { schema: { $ref: "#/components/schemas/Privacy" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/data-exports:
+    get:
+      operationId: listMyDataExports
+      x-public: family
+      x-package: "14"
+      tags: [groups]
+      summary: The copies of my data I asked for
+      description: |
+        Only the ones this account asked for in the active group, newest first. An expired one stays in the list without its file
+        for a month.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+      responses:
+        "200": { description: My copies, content: { application/json: { schema: { $ref: "#/components/schemas/DataExports" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+    post:
+      operationId: requestDataExport
+      x-public: family
+      x-package: "14"
+      tags: [groups]
+      summary: Ask for a copy of my data
+      description: |
+        Of one person (`memberId`) or, without it, of the whole family in the active group and of the account itself. Nobody has
+        to approve it. It holds what this account may see today and nothing else: without the `view` right there is no health
+        record, and of the other guardians only the name and the relationship. It is prepared apart; when it is ready there is
+        a notification that does not say what is in it. Idempotent by `id`. Asking again for the same while one is being prepared
+        returns that one. 429 `too-many-requests` after ten in a day.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewDataExport" } } }
+      responses:
+        "202": { description: "The copy, being prepared or ready", content: { application/json: { schema: { $ref: "#/components/schemas/DataExport" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/data-exports/{id}/content:
+    get:
+      operationId: downloadDataExport
+      x-public: family
+      x-package: "14"
+      tags: [groups]
+      summary: Download the copy, a ZIP with a PDF to read, the same in JSON and the files
+      description: |
+        Only with the session of the account that asked for it, until `expiresAt`: there is no link that works on its own. For any
+        other account, `not-found`. 409 `data-export-not-ready` while it is being prepared and `data-export-expired` afterwards,
+        also if the account has since lost a right the copy was made with: it is asked for again. Answers with
+        `Cache-Control: no-store`. Each download is audited.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: The copy, content: { application/zip: { schema: { type: string, format: binary } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/rights-requests:
+    get:
+      operationId: listMyRightsRequests
+      x-public: family
+      x-package: "14"
+      tags: [groups]
+      summary: What my family has asked the group about its data
+      description: |
+        Withdrawals from the group and deletions, of the people this account acts for, also the ones another guardian asked for.
+        Newest first. `answerBy` is the last day the group has to answer.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+      responses:
+        "200": { description: Requests, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyRightsRequests" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+    post:
+      operationId: sendRightsRequest
+      x-public: family
+      x-package: "14"
+      tags: [groups]
+      summary: Ask to leave the group or for the data to be deleted
+      description: |
+        `withdrawal` leaves the group and keeps the data for as long as `GET /v1/family/privacy` says; `erasure` also asks for what can be
+        deleted to be deleted now (for whoever is still in the group, it includes leaving). The group decides it. Needs the
+        `sign` right over the member or being the holder (403 `missing-right`). No reason is asked. Idempotent by `id`; 409
+        `rights-request-open` if there is one open for that member and 409 `member-withdrawn` when asking to leave having left.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewRightsRequest" } } }
+      responses:
+        "200": { description: The request, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyRightsRequest" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/family/rights-requests/{id}/cancel:
+    post:
+      operationId: cancelRightsRequest
+      x-public: family
+      x-package: "14"
+      tags: [groups]
+      summary: Take back a request the group has not answered
+      description: |
+        Whoever could ask for it. Idempotent. 409 `rights-request-closed` if it was already answered.
+      parameters:
+        - { $ref: "#/components/parameters/AppVersion" }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: The request, content: { application/json: { schema: { $ref: "#/components/schemas/FamilyRightsRequest" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "426": { $ref: "#/components/responses/UnsupportedVersion" }
+  /v1/kraal/rights-requests:
+    get:
+      operationId: listRightsRequests
+      x-public: kraal
+      x-package: "14"
+      tags: [groups]
+      summary: Requests about leaving the group and deleting data
+      description: |
+        The secretary and the group coordination (`manage_families`). The open ones come first, by the day they have to be
+        answered; the closed ones, newest first. `overdue` once that day has passed without an answer.
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string, enum: [open, closed] } }
+        - { name: before, in: query, required: false, schema: { type: string, format: uuid }, description: The last closed one of the previous page }
+      responses:
+        "200": { description: Requests, content: { application/json: { schema: { $ref: "#/components/schemas/RightsRequests" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/rights-requests/{id}:
+    get:
+      operationId: viewRightsRequest
+      x-public: kraal
+      x-package: "14"
+      tags: [groups]
+      summary: One request, with its history
+      description: |
+        `member` is null once their data was deleted: only the proof that it was asked for and done remains.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: The request, content: { application/json: { schema: { $ref: "#/components/schemas/RightsRequestDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/rights-requests/{id}/accept:
+    post:
+      operationId: acceptRightsRequest
+      x-public: kraal
+      x-package: "14"
+      tags: [groups]
+      summary: Do what the family asks
+      description: |
+        Handles the withdrawal with `lastDay`, exactly as `POST /v1/kraal/members/{id}/withdrawal` does; `lastDay` is required
+        while the member is in the group and ignored otherwise. For an `erasure`, the deletion starts by itself a day after the
+        withdrawal takes effect (or after accepting it, if they had already left) and cannot be undone: each module deletes its part, what the retention says is kept stays
+        blocked, and the request becomes `completed`. If it stops halfway it goes on from there. Idempotent.
+        409 `rights-request-closed` if it was rejected or cancelled.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AcceptRightsRequest" } } }
+      responses:
+        "200": { description: The request, content: { application/json: { schema: { $ref: "#/components/schemas/RightsRequestDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/rights-requests/{id}/reject:
+    post:
+      operationId: rejectRightsRequest
+      x-public: kraal
+      x-package: "14"
+      tags: [groups]
+      summary: Say no, with the reason the family will read
+      description: |
+        The reason is required. Idempotent with the same reason. 409 `rights-request-closed` if it was already answered.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/RejectRightsRequest" } } }
+      responses:
+        "200": { description: The request, content: { application/json: { schema: { $ref: "#/components/schemas/RightsRequestDetail" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/kraal/members/{id}/withdrawal-summary:
+    get:
+      operationId: viewWithdrawalSummary
+      x-public: kraal
+      x-package: "14"
+      tags: [groups]
+      summary: What a withdrawal would close and what would be kept
+      description: |
+        Before handling it: `POST /v1/kraal/members/{id}/withdrawal` or accepting the family's request. The secretary and the group
+        coordination. How many payments would no longer be asked for, never how much: the secretary does not see the money.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: lastDay, in: query, required: false, schema: { type: string, format: date }, description: Last day in the group; today if absent }
+      responses:
+        "200": { description: What closes and what is kept, content: { application/json: { schema: { $ref: "#/components/schemas/WithdrawalSummary" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
 components:
   schemas:
     Right:
@@ -3938,7 +4191,7 @@ components:
       type: object
       required: [areas, complete, unavailable, generatedAt]
       properties:
-        areas: { type: array, items: { $ref: "#/components/schemas/SummaryArea" }, description: "Only the areas the person decides, in a fixed order: enrollments, waitlist, link-requests, documents, health, data-changes, renewal-not-continuing, payments" }
+        areas: { type: array, items: { $ref: "#/components/schemas/SummaryArea" }, description: "Only the areas the person decides, in a fixed order: rights-requests, enrollments, waitlist, link-requests, documents, health, data-changes, renewal-not-continuing, payments" }
         complete: { type: boolean, description: Every area answered }
         unavailable: { type: array, items: { type: string }, description: Areas that failed }
         generatedAt: { type: string, format: date-time }
@@ -3947,7 +4200,7 @@ components:
       type: object
       required: [key, count, inbox]
       properties:
-        key: { type: string, description: "enrollments, waitlist, link-requests, documents, health, data-changes or renewal-not-continuing (members who do not continue in the open renewal, for the secretary to handle) or payments (proofs to look at, the treasury and the group coordination)" }
+        key: { type: string, description: "rights-requests (what the families ask about their data, with a legal term), enrollments, waitlist, link-requests, documents, health, data-changes or renewal-not-continuing (members who do not continue in the open renewal, for the secretary to handle) or payments (proofs to look at, the treasury and the group coordination)" }
         count: { type: integer, minimum: 0 }
         oldestSince: { type: [string, "null"], format: date-time, description: When the oldest one was sent; null with nothing }
         inbox: { $ref: "#/components/schemas/SummaryInbox" }
@@ -4268,3 +4521,207 @@ components:
         section: { $ref: "#/components/schemas/SectionSummary", description: The section they leave }
         registeredAt: { type: string, format: date-time }
         registeredBy: { $ref: "#/components/schemas/PersonName" }
+    RetentionRule:
+      x-public: common
+      type: object
+      required: [category, keepFor, unit, onErasure]
+      properties:
+        category: { type: string, enum: [profile, documents, health, signatures, payments, activities, audit] }
+        keepFor: { type: integer, minimum: 0, description: How long after leaving the group }
+        unit: { type: string, enum: [rounds, years] }
+        onErasure: { type: string, enum: [erase, keep], description: "What happens to it if the family asks for the data to be deleted: `keep` stays blocked until its term ends" }
+    Privacy:
+      x-public: family
+      type: object
+      required: [answerWithinMonths, copyAvailableHours, draft, retention, people]
+      properties:
+        answerWithinMonths: { type: integer, minimum: 1 }
+        copyAvailableHours: { type: integer, minimum: 1 }
+        draft: { type: boolean, description: The terms are still to be validated by a professional }
+        retention: { type: array, items: { $ref: "#/components/schemas/RetentionRule" } }
+        people:
+          type: array
+          items: { $ref: "#/components/schemas/PrivacyPerson" }
+    PrivacyPerson:
+      x-public: family
+      type: object
+      required: [id, name, surnames, isMe, inGroup, canAsk, whoCanAsk]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        surnames: { type: string }
+        isMe: { type: boolean }
+        inGroup: { type: boolean, description: False once the withdrawal has taken effect }
+        lastDay: { type: string, format: date, description: "If the withdrawal is handled, the last day in the group" }
+        canAsk: { type: boolean }
+        whoCanAsk: { type: array, items: { type: string }, description: "Names of who can, when this account cannot" }
+        openRequestId: { type: string, format: uuid }
+    NewDataExport:
+      x-public: family
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id: { type: string, format: uuid, description: UUIDv7 generated by the client; idempotent by it }
+        memberId: { type: string, format: uuid, description: Only this person; absent for the whole family and the account }
+    DataExport:
+      x-public: family
+      type: object
+      required: [id, status, requestedAt]
+      properties:
+        id: { type: string, format: uuid }
+        member: { $ref: "#/components/schemas/RightsMember" }
+        status: { type: string, enum: [preparing, ready, failed, expired] }
+        requestedAt: { type: string, format: date-time }
+        readyAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time, description: Until when it can be downloaded }
+        size: { type: integer, minimum: 0, description: Bytes }
+        filesLeftOut: { type: integer, minimum: 0, description: Files that did not fit; the copy says which and they can be opened in the app }
+    DataExports:
+      x-public: family
+      type: object
+      required: [exports]
+      properties:
+        exports: { type: array, items: { $ref: "#/components/schemas/DataExport" } }
+    RightsMember:
+      x-public: family
+      type: object
+      required: [id, name, surnames, isMe]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        surnames: { type: string }
+        isMe: { type: boolean }
+    RightsRequestKind:
+      x-public: common
+      type: string
+      enum: [withdrawal, erasure]
+    RightsRequestStatus:
+      x-public: common
+      type: string
+      description: "`accepted` means decided; `completed`, done: the last day passed and, for an erasure, everything was deleted"
+      enum: [submitted, accepted, rejected, cancelled, completed]
+    NewRightsRequest:
+      x-public: family
+      type: object
+      additionalProperties: false
+      required: [id, memberId, kind]
+      properties:
+        id: { type: string, format: uuid, description: UUIDv7 generated by the client; idempotent by it }
+        memberId: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/RightsRequestKind" }
+    FamilyRightsRequest:
+      x-public: family
+      type: object
+      required: [id, kind, status, member, submittedAt, submittedByMe, answerBy, canCancel]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/RightsRequestKind" }
+        status: { $ref: "#/components/schemas/RightsRequestStatus" }
+        member: { $ref: "#/components/schemas/RightsMember" }
+        submittedAt: { type: string, format: date-time }
+        submittedByMe: { type: boolean }
+        submittedByName: { type: string }
+        answerBy: { type: string, format: date, description: "Last day the group has to answer, in its time zone" }
+        resolvedAt: { type: string, format: date-time }
+        lastDay: { type: string, format: date, description: Last day in the group }
+        reason: { type: string, description: Why the group said no }
+        canCancel: { type: boolean }
+    FamilyRightsRequests:
+      x-public: family
+      type: object
+      required: [requests]
+      properties:
+        requests: { type: array, items: { $ref: "#/components/schemas/FamilyRightsRequest" } }
+    AcceptRightsRequest:
+      x-public: kraal
+      type: object
+      additionalProperties: false
+      properties:
+        lastDay: { type: string, format: date, description: "Last day in the group, included" }
+    RejectRightsRequest:
+      x-public: kraal
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 1000 }
+    RightsRequest:
+      x-public: kraal
+      type: object
+      required: [id, kind, status, submittedAt, answerBy, overdue]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/RightsRequestKind" }
+        status: { $ref: "#/components/schemas/RightsRequestStatus" }
+        member: { $ref: "#/components/schemas/PersonName" }
+        section: { $ref: "#/components/schemas/SectionSummary" }
+        submittedAt: { type: string, format: date-time }
+        submittedBy: { $ref: "#/components/schemas/PersonName" }
+        answerBy: { type: string, format: date }
+        overdue: { type: boolean }
+        resolvedAt: { type: string, format: date-time }
+    RightsRequests:
+      x-public: kraal
+      type: object
+      required: [requests, hasMore]
+      properties:
+        requests: { type: array, items: { $ref: "#/components/schemas/RightsRequest" } }
+        hasMore: { type: boolean }
+    RightsRequestStep:
+      x-public: kraal
+      type: object
+      required: [status, at]
+      properties:
+        status: { $ref: "#/components/schemas/RightsRequestStatus" }
+        at: { type: string, format: date-time }
+        by: { $ref: "#/components/schemas/PersonName" }
+    RightsRequestDetail:
+      x-public: kraal
+      type: object
+      required: [request, inGroup, guardians, history]
+      properties:
+        request: { $ref: "#/components/schemas/RightsRequest" }
+        inGroup: { type: boolean, description: "Still in the group: accepting needs `lastDay`" }
+        lastDay: { type: string, format: date }
+        reason: { type: string }
+        guardians:
+          type: array
+          description: So that the group can talk to the other one before accepting
+          items:
+            type: object
+            required: [person, asked]
+            properties:
+              person: { $ref: "#/components/schemas/PersonName" }
+              relationship: { type: string }
+              asked: { type: boolean, description: Whoever sent the request }
+        history: { type: array, items: { $ref: "#/components/schemas/RightsRequestStep" } }
+    KeptData:
+      x-public: kraal
+      type: object
+      required: [category, until, onErasure]
+      properties:
+        category: { type: string, enum: [profile, documents, health, signatures, payments, activities, audit] }
+        until: { type: string, format: date }
+        onErasure: { type: string, enum: [erase, keep] }
+    WithdrawalSummary:
+      x-public: kraal
+      type: object
+      required: [memberId, lastDay, closes, keeps, draft]
+      properties:
+        memberId: { type: string, format: uuid }
+        section: { $ref: "#/components/schemas/SectionSummary" }
+        lastDay: { type: string, format: date }
+        firstPossibleDay: { type: string, format: date }
+        lastPossibleDay: { type: string, format: date }
+        alreadyWithdrawn: { type: boolean }
+        closes:
+          type: object
+          required: [payments, signups, openRequests, kraalAccess]
+          properties:
+            payments: { type: integer, minimum: 0, description: Payments that would no longer be asked for }
+            signups: { type: integer, minimum: 0, description: Sign-ups for activities after the last day }
+            openRequests: { type: integer, minimum: 0, description: Changes and documents still to review }
+            kraalAccess: { type: integer, minimum: 0, description: People of the section who would stop seeing their record }
+        keeps: { type: array, items: { $ref: "#/components/schemas/KeptData" } }
+        draft: { type: boolean, description: The terms are still to be validated by a professional }

@@ -40,5 +40,5 @@ tasks.processResources {
 }
 tasks.named<ProcessResources>("processTestFixturesResources") {
     from(rootProject.file("../infra/local/postgres")) { into("local-db"); include("01-*.sql") }
-    from(rootProject.file("tables-without-group.yaml"))
+    from(rootProject.file("tables-without-group.yaml"), rootProject.file("personal-data.yaml"))
 }

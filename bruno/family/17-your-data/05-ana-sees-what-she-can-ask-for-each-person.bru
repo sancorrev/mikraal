@@ -1,0 +1,38 @@
+meta {
+  name: Ana sees what she can ask for each person
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{url}}/v1/family/privacy
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.people: isArray
+}
+
+script:post-response {
+  bru.setVar("p_lucia", res.body.people.find((p) => p.name === "Lucía").id);
+  bru.setVar("p_mario", res.body.people.find((p) => p.name === "Mario").id);
+}
+
+tests {
+  test("she can ask for her children", function () {
+    const mario = res.body.people.find((p) => p.name === "Mario");
+    expect(mario.canAsk).to.equal(true);
+    expect(mario.inGroup).to.equal(true);
+    expect(JSON.stringify(res.body)).to.not.contain("Hugo");
+  });
+}
+
+docs {
+  Whoever sees the family. Package 14.
+}

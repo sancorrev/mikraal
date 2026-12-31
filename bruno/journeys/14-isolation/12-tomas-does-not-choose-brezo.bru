@@ -1,0 +1,33 @@
+meta {
+  name: Tomas does not choose Brezo
+  type: http
+  seq: 12
+}
+
+put {
+  url: {{url}}/v1/session/context
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  { "groupId": "{{group_brezo}}" }
+}
+
+assert {
+  res.status: neq 200
+}
+
+tests {
+  test("refused", function () {
+    expect([403, 404]).to.include(res.status);
+  });
+}
+
+docs {
+  Journey 14 (package 14): somebody from Drago does not reach Brezo.
+}

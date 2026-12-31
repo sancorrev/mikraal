@@ -1,0 +1,29 @@
+meta {
+  name: Tomas sees only his own group
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{url}}/v1/kraal/members
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("nobody from Brezo", function () {
+    expect(JSON.stringify(res.body)).to.not.contain(bru.getVar("target")).and.not.contain("Lucía");
+  });
+}
+
+docs {
+  Journey 14 (package 14): somebody from Drago does not reach Brezo.
+}

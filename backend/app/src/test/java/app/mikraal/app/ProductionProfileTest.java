@@ -48,7 +48,10 @@ import org.springframework.test.context.DynamicPropertySource;
             // Production only starts with published terms, not with the DRAFT (D6).
             "mikraal.terms.version=2027-01",
             // Nor with the sample texts to sign marked BORRADOR (package 06, D6): a stand-in for the reviewed ones.
-            "mikraal.groups.consents.samples=classpath:legal/reviewed-consents.yaml"
+            "mikraal.groups.consents.samples=classpath:legal/reviewed-consents.yaml",
+            // Nor with sample legal texts or terms of retention nobody has validated (package 14, D6).
+            "mikraal.terms.legal-texts=classpath:legal/reviewed-legal-texts.yaml",
+            "mikraal.privacy.draft=false"
         })
 @ActiveProfiles("test")
 @Import(TestSetup.class)

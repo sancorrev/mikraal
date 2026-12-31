@@ -41,8 +41,8 @@ Cada petición lleva un bloque `docs` con qué hace, quién puede usarla y qué 
 | 10 | Rover de 19 años: se gestiona solo, su familia también actúa por él, responde él mismo a sus derechos de imagen y le retira la firma |
 | 11 | Lista de espera de una actividad y plaza ofrecida: push de cada paso sin decir qué actividad es, la plaza aparece en el inicio con su plazo, la familia firma y acepta; cambia el lugar, la coordinación se lo recuerda una vez al día y firma de nuevo; el grupo la cancela |
 | 12 | Aviso a una sección: a quién llega, push en el móvil de la madre y correo al padre, los dos genéricos, lectura en la app y totales para el scouter. Después, un anuncio que sale de la cuenta de correo del grupo, su lectura confirmada, y esa cuenta que deja de funcionar: el correo sigue saliendo de mikraal y la coordinación recibe el aviso |
-| 13 | Descargar los datos, pedir la baja y eliminar la cuenta |
-| 14 | Aislamiento: una persona del grupo Drago intenta cada operación sensible sobre Brezo |
+| 13 | Una familia nueva descarga una copia de sus datos, pide la baja de su hija, la secretaría la acepta con un último día y la madre elimina su cuenta: no puede volver a entrar y la ficha sigue en el grupo (14) |
+| 14 | Aislamiento: Tomás (coordinación) e Iván (familia), de Drago, intentan cada operación sensible sobre Lucía, de Brezo; todo responde como si no existiera (14) |
 | 15 | Entrar como un navegador: Ana pasa por el formulario de Keycloak, vuelve con la sesión en cookie, cambia algo desde la app y no desde otra web, sale, y ni la cookie antigua ni el proveedor la dejan entrar sin contraseña (02) |
 | 16 | Las dos webs en un navegador: Carmen entra en la app de familias y después en la web del kraal, que vuelve a pedirle contraseña y código; ninguna sesión vale en la otra web, y salir de una cierra las dos (02) |
 
@@ -114,3 +114,6 @@ Los recorridos que dependen de la fecha (cumplir 18, caducar, vencer) usan un re
 Por dentro, desde la carpeta de cada colección: `bru run -r --env local --env-var seed_password=… --reporter-junit …`. La versión de `@usebruno/cli` se fija en un `package.json`. El informe omite cabeceras y cuerpos (`--reporter-skip-all-headers`, `--reporter-skip-request-body`, `--reporter-skip-response-body`), para que no guarde tokens ni datos de salud.
 
 Para usarlo a mano: abrir la colección en Bruno, elegir el entorno `local`, rellenar la contraseña de prueba y ejecutar primero la carpeta de entrada.
+- `family/17-your-data`, `kraal/21-rights-requests` y `journeys/14-isolation` piden y luego cancelan o rechazan, y dejan todo como estaba.
+  Las dos que piden una copia de los datos de Ana gastan dos de las diez que una cuenta puede pedir al día: con más de cinco pasadas en un
+  día, contestan `too-many-requests`. Aceptar de verdad va en `journeys/13-your-data`, con una familia nueva en cada ejecución.

@@ -1,0 +1,28 @@
+meta {
+  name: Tomas does not change her guardians rights
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{url}}/v1/kraal/members/{{target}}/guardians/{{target}}/rights
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  { "rights": [], "reason": "No" }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Journey 14 (package 14): somebody from Drago does not reach Brezo.
+}

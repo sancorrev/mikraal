@@ -1,0 +1,24 @@
+meta {
+  name: She downloads it
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{url}}/v1/family/data-exports/{{export_id}}/content
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: eq 200
+  res.headers.content-type: eq application/zip
+}
+
+docs {
+  Journey 13 (package 14).
+}

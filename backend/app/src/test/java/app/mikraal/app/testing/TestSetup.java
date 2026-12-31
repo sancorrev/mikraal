@@ -77,6 +77,7 @@ public class TestSetup {
     /** Fake identity provider: records whose sessions are closed and can fail on purpose. */
     public static final class FakeProvider implements app.mikraal.access.api.IdentityProvider {
         public final java.util.List<String> closed = new java.util.concurrent.CopyOnWriteArrayList<>();
+        public final java.util.List<String> deleted = new java.util.concurrent.CopyOnWriteArrayList<>();
         public volatile boolean fail;
         /** With a real provider in the test, it is also told. */
         public volatile app.mikraal.access.api.IdentityProvider real;
@@ -90,6 +91,17 @@ public class TestSetup {
                 real.closeSessions(idpSubject);
             }
             closed.add(idpSubject);
+        }
+
+        @Override
+        public void deleteUser(String idpSubject) {
+            if (fail) {
+                throw new IllegalStateException("forced failure");
+            }
+            if (real != null) {
+                real.deleteUser(idpSubject);
+            }
+            deleted.add(idpSubject);
         }
 
         @Override
@@ -182,6 +194,37 @@ public class TestSetup {
     @Bean
     TestReviewQueue testReviewQueue() {
         return new TestReviewQueue();
+    }
+
+    /** Package 14. One module more that erases, which can fail on purpose halfway. */
+    public static final class TestEraser implements app.mikraal.platform.personaldata.PersonalDataEraser {
+        public volatile boolean fail;
+
+        @Override
+        public String module() {
+            return "test";
+        }
+
+        @Override
+        public void eraseMember(java.util.UUID memberId, Set<java.util.UUID> others) {
+            check();
+        }
+
+        @Override
+        public void eraseAccountInGroup(java.util.UUID accountId, Set<java.util.UUID> people) {
+            check();
+        }
+
+        private void check() {
+            if (fail) {
+                throw new IllegalStateException("forced failure for Lucía Herrero Campos");
+            }
+        }
+    }
+
+    @Bean
+    TestEraser testEraser() {
+        return new TestEraser();
     }
 
     /** Records the emails instead of sending them (package 08 checks the reminders and their generic text). */

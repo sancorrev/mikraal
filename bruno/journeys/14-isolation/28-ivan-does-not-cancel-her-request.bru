@@ -1,0 +1,24 @@
+meta {
+  name: Ivan does not cancel her request
+  type: http
+  seq: 28
+}
+
+post {
+  url: {{url}}/v1/family/rights-requests/{{target_request}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Journey 14 (package 14): somebody from Drago does not reach Brezo.
+}

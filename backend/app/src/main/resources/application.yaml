@@ -33,6 +33,8 @@ mikraal:
     terms-url: https://mikraal.app/legal/terms
     privacy-url: https://mikraal.app/legal/privacy
     allow-draft: false
+    # Legal notice, privacy and cookies (package 14), with the same rule.
+    legal-texts: classpath:legal/texts/samples.yaml
   groups:
     # The families app, for the link of the invitation email and that of the group with its QR (S185): the same address as
     # its browser sessions. Each environment gives it, https and without a path; the backend does not start without it.
@@ -89,6 +91,37 @@ mikraal:
     allowed-hosts: "fcm.googleapis.com, updates.push.services.mozilla.com, web.push.apple.com, *.notify.windows.com"
     # vapid.public-key, vapid.private-key and vapid.subject (mailto: or https:) arrive through the environment's secrets
     # (MIKRAAL_PUSH_VAPID_PRIVATE_KEY...) and are never written here. Without them there is no push, only email.
+  privacy:
+    # Rights over one's data (package 14). Every term here is an assumption still to be validated by a professional (D6):
+    # while "draft" is true the backend does not start unless drafts are allowed, which only happens locally and in tests.
+    draft: true
+    allow-draft: false
+    # The last day to answer a family, and how many days before the group is told that it is about to pass.
+    answer-within-months: 1
+    warn-days-before: 7
+    # From the last day in the group, or from accepting it if later, until the data start to be deleted.
+    erasure-grace-hours: 24
+    # How long each category is kept after leaving the group (N-rounds, N-years) and what happens to it if the family asks for
+    # the deletion: "erase", or "keep" (blocked until its term ends).
+    retention:
+      profile: { keep: 5-rounds, on-erasure: erase }
+      documents: { keep: 5-rounds, on-erasure: erase }
+      health: { keep: 5-rounds, on-erasure: erase }
+      signatures: { keep: 5-rounds, on-erasure: keep }
+      payments: { keep: 6-years, on-erasure: keep }
+      activities: { keep: 5-rounds, on-erasure: erase }
+      audit: { keep: 5-rounds, on-erasure: keep }
+    # The copy of one's data: how often the queue is looked at (0 stops it), how long it can be downloaded and how many bytes
+    # of files it takes.
+    export:
+      interval-ms: 3000
+      available-hours: 72
+      max-file-bytes: 41943040
+    # How often deadlines and accepted requests are looked at, and accounts whose deletion stopped halfway. 0 stops it.
+    requests:
+      interval-ms: 300000
+    account-deletion:
+      interval-ms: 60000
   activities:
     board:
       # How often scheduled announcements, reminders and uploads left behind are looked at (package 11). 0 stops it.

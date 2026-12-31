@@ -1,0 +1,29 @@
+meta {
+  name: She sees what deleting her account would mean
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{url}}/v1/accounts/me/deletion
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("she is the only guardian", function () {
+    expect(res.body.groups[0].people.find((p) => p.id === bru.getVar("child_id")).onlyGuardian).to.equal(true);
+  });
+}
+
+docs {
+  Journey 13 (package 14).
+}

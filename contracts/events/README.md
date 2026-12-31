@@ -51,3 +51,9 @@ other type without a group goes to `platform.event_errors`.
 | `treasury.refund-due.v1` | 13 | group |
 | `treasury.payment-plan-proposed.v1` | 13 | group |
 | `treasury.group-account-changed.v1` | 13 | group |
+| `access.account-deleted.v1` | 14 | account |
+| `groups.data-export-ready.v1` | 14 | group |
+| `groups.rights-request-submitted.v1` | 14 | group |
+| `groups.rights-request-due.v1` | 14 | group |
+| `groups.rights-request-resolved.v1` | 14 | group |
+| `groups.member-erased.v1` | 14 | group |

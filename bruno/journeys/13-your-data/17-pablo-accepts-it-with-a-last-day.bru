@@ -1,0 +1,32 @@
+meta {
+  name: Pablo accepts it with a last day
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{url}}/v1/kraal/rights-requests/{{leave_id}}/accept
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  { "lastDay": "{{last_day}}" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.request.status: eq accepted
+}
+
+script:pre-request {
+  bru.setVar("last_day", new Date(Date.now() + 86400000).toISOString().slice(0, 10));
+}
+
+docs {
+  Journey 13 (package 14).
+}

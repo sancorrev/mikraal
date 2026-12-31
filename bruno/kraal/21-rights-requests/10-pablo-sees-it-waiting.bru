@@ -1,0 +1,32 @@
+meta {
+  name: Pablo sees it waiting
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{url}}/v1/kraal/rights-requests?status=open
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("with its last day to answer", function () {
+    const r = res.body.requests.find((x) => x.id === bru.getVar("request_id"));
+    expect(r.member.name).to.equal("Mario");
+    expect(r.overdue).to.equal(false);
+    expect(r.answerBy).to.match(/^\d{4}-\d{2}-\d{2}$/);
+  });
+}
+
+docs {
+  The secretary and the group coordination. Package 14.
+}

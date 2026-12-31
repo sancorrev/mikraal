@@ -1,0 +1,25 @@
+meta {
+  name: She sees the last day
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{url}}/v1/family/rights-requests
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_family}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.requests[0].status: eq accepted
+  res.body.requests[0].lastDay: eq {{last_day}}
+}
+
+docs {
+  Journey 13 (package 14).
+}

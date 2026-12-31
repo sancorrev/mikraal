@@ -65,6 +65,10 @@ class LinksAndRights implements EventConsumer {
     public void process(EventReceived event) {
         JsonNode d = event.data();
         UUID tenant = event.tenantId();
+        if (d.hasNonNull("accountId") && deleted(uuid(d, "accountId"))) {
+            // Accepted an invitation and deleted the account before this arrived: nothing to link.
+            return;
+        }
         switch (event.type()) {
             case GUARDIAN_LINKED -> {
                 UUID account = uuid(d, "accountId");
@@ -146,6 +150,11 @@ class LinksAndRights implements EventConsumer {
             outbox.publish(Event.of("access.account-linked.v1",
                     Map.of("accountId", account, "personId", person, "as", as)));
         }
+    }
+
+    private boolean deleted(UUID account) {
+        return db.jdbc().sql("select exists (select 1 from account where id = ? and deleted_at is not null)").param(account)
+                .query(Boolean.class).single();
     }
 
     private Optional<UUID> accountOf(UUID tenant, UUID person) {

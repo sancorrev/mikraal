@@ -3,6 +3,12 @@ package app.mikraal.groups.internal;
 import app.mikraal.platform.db.ModuleDbFactory;
 import app.mikraal.platform.db.ModuleDb;
 import app.mikraal.platform.navigation.Destination;
+import app.mikraal.platform.personaldata.PersonalDataEraser;
+import app.mikraal.platform.personaldata.PersonalDataExporter;
+import app.mikraal.platform.personaldata.Retention;
+import app.mikraal.platform.personaldata.WithdrawalEffect;
+import app.mikraal.platform.tasks.PeriodicTask;
+import org.springframework.beans.factory.ObjectProvider;
 import app.mikraal.platform.outbox.EventErrors;
 import app.mikraal.platform.outbox.Outbox;
 import app.mikraal.platform.outbox.SchemaRegistry;
@@ -277,6 +283,82 @@ class GroupsConfiguration {
     @Bean
     app.mikraal.platform.pending.ReviewQueueProvider groupsNotContinuingQueue(RenewalsJdbc renewals, Permissions permissions) {
         return new ReviewQueues.NotContinuingQueue(renewals, permissions);
+    }
+
+    // --- Package 14: rights over one's data ---
+
+    @Bean
+    GroupsExporter groupsExporter(@Qualifier("groupsDb") ModuleDb db, Families families, app.mikraal.groups.api.Documents documents,
+            app.mikraal.groups.api.DocumentFiles files, app.mikraal.groups.api.HealthRecords health,
+            app.mikraal.groups.api.MemberDataChanges changes, EnrollmentsJdbc enrollments) {
+        return new GroupsExporter(db, families, documents, files, health, changes, enrollments);
+    }
+
+    @Bean
+    DataExportsJdbc dataExports(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox, Families families,
+            app.mikraal.groups.api.Groups groups, ObjectProvider<PersonalDataExporter> exporters, app.mikraal.platform.files.FileStore store,
+            app.mikraal.platform.encryption.FieldEncryption encryption, app.mikraal.platform.audit.Audit audit, GroupSource source,
+            app.mikraal.platform.language.TextCatalog texts, JsonMapper json, Clock clock, Environment env) {
+        return new DataExportsJdbc(db, outbox, families, groups, exporters, new DataExportDocument(texts, json), store, encryption, audit, source,
+                json, clock, new DataExportsJdbc.Settings(Duration.ofHours(copyAvailableHours(env)),
+                        env.getProperty("mikraal.privacy.export.max-file-bytes", Long.class, 41_943_040L)));
+    }
+
+    private static int copyAvailableHours(Environment env) {
+        return env.getProperty("mikraal.privacy.export.available-hours", Integer.class, 72);
+    }
+
+    @Bean
+    RightsRequestsJdbc rightsRequests(@Qualifier("groupsDb") ModuleDb db, @Qualifier("groupsOutbox") Outbox outbox, Reads reads,
+            DocumentAccess access, Permissions permissions, Families families, WithdrawalsJdbc withdrawals, GroupSource groups,
+            ObjectProvider<PersonalDataEraser> erasers, ObjectProvider<WithdrawalEffect> effects,
+            app.mikraal.platform.encryption.FieldEncryption encryption, app.mikraal.platform.audit.Audit audit, Retention retention, JsonMapper json,
+            Environment env) {
+        String p = "mikraal.privacy.";
+        return new RightsRequestsJdbc(db, outbox, reads, access, permissions, families, withdrawals, groups, erasers, effects,
+                new BlockedIdentities(db, reads, encryption, retention, json), audit, retention,
+                new RightsRequestsJdbc.Settings(env.getProperty(p + "answer-within-months", Integer.class, 1),
+                        env.getProperty(p + "warn-days-before", Integer.class, 7),
+                        Duration.ofHours(env.getProperty(p + "erasure-grace-hours", Long.class, 24L)), copyAvailableHours(env),
+                        env.getProperty(p + "draft", Boolean.class, true)));
+    }
+
+    @Bean
+    GroupsEraser groupsEraser(@Qualifier("groupsDb") ModuleDb db, Reads reads, app.mikraal.platform.files.FileStore store, DataExportsJdbc exports,
+            Permissions permissions, GroupSource groups, Retention retention) {
+        return new GroupsEraser(db, reads, store, exports, permissions, groups, retention);
+    }
+
+    @Bean
+    app.mikraal.groups.api.AccountImpact accountImpact(@Qualifier("groupsDb") ModuleDb db, Reads reads, Families families,
+            app.mikraal.groups.api.Groups groups, Accounts accounts, WithdrawalsJdbc withdrawals) {
+        return new AccountImpactJdbc(db, reads, families, groups, accounts, withdrawals);
+    }
+
+    @Bean(destroyMethod = "close")
+    PeriodicTask dataExportsTask(DataExportsJdbc exports, Environment env) {
+        return new PeriodicTask("data-exports", every(env, "mikraal.privacy.export.interval-ms", 3_000L), exports::work);
+    }
+
+    @Bean(destroyMethod = "close")
+    PeriodicTask rightsRequestsTask(RightsRequestsJdbc requests, Environment env) {
+        return new PeriodicTask("rights-requests", every(env, "mikraal.privacy.requests.interval-ms", 300_000L), requests::review);
+    }
+
+    /** Not while seeding: that process only loads data and exits. */
+    private static Duration every(Environment env, String property, long byDefault) {
+        return env.getProperty("mikraal.seed.exit", Boolean.class, false) ? Duration.ZERO
+                : Duration.ofMillis(env.getProperty(property, Long.class, byDefault));
+    }
+
+    @Bean
+    app.mikraal.platform.pending.ReviewQueueProvider groupsRightsQueue(@Qualifier("groupsDb") ModuleDb db, Permissions permissions) {
+        return new ReviewQueues.RightsQueue(db, permissions);
+    }
+
+    @Bean
+    Destination groupsRightsDestination() {
+        return new Destination("applications", 10, RightsRequestsJdbc.INBOX);
     }
 
     // --- Package 11: who receives a section's notices ---

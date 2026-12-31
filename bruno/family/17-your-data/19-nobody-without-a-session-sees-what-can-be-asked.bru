@@ -1,0 +1,20 @@
+meta {
+  name: Nobody without a session sees what can be asked
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{url}}/v1/family/privacy
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.code: eq unauthenticated
+}
+
+docs {
+  Package 14.
+}

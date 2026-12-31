@@ -89,6 +89,16 @@ public class PlatformConfiguration {
         return new EventErrors(db, clock);
     }
 
+    /** Package 14. The terms are assumptions until a professional validates them (D6): only locally and in tests as they are. */
+    @Bean
+    app.mikraal.platform.personaldata.Retention retention(Environment env) {
+        String p = "mikraal.privacy.";
+        if (env.getProperty(p + "draft", Boolean.class, true) && !env.getProperty(p + "allow-draft", Boolean.class, false)) {
+            throw new IllegalStateException("The retention of personal data is a DRAFT (D6): cannot start in this environment");
+        }
+        return app.mikraal.platform.personaldata.Retention.read(k -> env.getProperty(p + "retention." + k));
+    }
+
     @Bean
     SchemaRegistry schemaRegistry() {
         return new SchemaRegistry();

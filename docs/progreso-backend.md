@@ -19,18 +19,70 @@ Lo lleva quien ejecuta [docs/prompts/backend.md](prompts/backend.md). Cada paque
 | 11 | Avisos, tablón y notificaciones | Terminado (en tres partes) | `feat(11): avisos de sección, cola de notificaciones y dispositivos (parte 1 de 3)`, `feat(11): notificaciones automáticas, preferencias y purga (parte 2 de 3)` y `feat(11): tablón, adjuntos y cuenta de correo del grupo (parte 3 de 3)` |
 | 12 | Calendario y actividades | Terminado (en dos partes) | `feat(12): actividades, calendario e inscripciones (parte 1 de 2)` y `feat(12): avisos, recordatorios y pendientes de las actividades (parte 2 de 2)` |
 | 13 | Pagos por transferencia | Terminado | `feat(13): transfer payments, proofs, receipts, fees, payment plans and refunds (backend)` |
-| 14 | Derechos sobre los datos y baja | Sin empezar | |
+| 14 | Derechos sobre los datos y baja | Terminado, a la espera de tu revisión | `feat(14): data export, account deletion, rights requests and erasure (backend)` |
 
-**Para continuar:** las pantallas del 13 (primero el diseño, con visto bueno) y después el **paquete 14 (derechos sobre los datos y baja)**.
+**Para continuar:** parada obligatoria tras el 14. Con el visto bueno, sus pantallas (primero el diseño, como en el 12 y el 13).
 
 Lee este fichero, `CLAUDE.md`, `docs/glosario.md`, `docs/decisiones-abiertas.md` y
-`docs/paquetes/14-derechos-rgpd.md`; después `make up && make seed && make test && make bruno`. La siguiente parada obligatoria es tras el 14.
+`docs/paquetes/14-derechos-rgpd.md`; después `make up && make seed && make test && make bruno`. 
 
 **Entorno de la nube (22 dic 2026):** Maven Central respondió 429 a Gradle. Se usó, solo en la máquina de la sesión y
 fuera del repositorio, un `~/.gradle/init.d/mirror.gradle` que antepone el espejo de Google
 (`maven-central.storage-download.googleapis.com/maven2`). Si vuelve a pasar, crea ese fichero; el repositorio no cambia.
 
 ---
+
+## 14 · Derechos sobre los datos y baja (31 dic 2026, hecho el servidor)
+
+Faltan las pantallas: en la app, Familia > Tus datos y privacidad; en la web del kraal, Solicitudes > Derechos y tramitar una baja.
+
+| Parte | Qué |
+|---|---|
+| 1 | Inventario de datos personales y la copia de mis datos |
+| 2 | Eliminar la cuenta de mikraal |
+| 3 | Pedir la baja o el borrado, responder, borrar, y los textos legales |
+
+**Dónde está.** En `platform/personaldata`, los contratos que cumple cada módulo (`PersonalDataExporter`, `PersonalDataEraser`,
+`WithdrawalEffect`) y los plazos (`Retention`). En `groups`, `DataExportsJdbc`, `DataExportDocument`, `RightsRequestsJdbc`,
+`RightsRequestStateMachine`, `GroupsEraser` y `BlockedIdentities`. En `access`, `AccountDeletionJdbc` y `ConfiguredLegalTexts`.
+`activities` y `treasury` llevan su exportador y su borrador. El inventario es `backend/personal-data.yaml`. Decisiones S445 a S458.
+
+**Contrato:** 15 operaciones entre `groups.yaml` y `access.yaml`. **Migraciones:** `V6` de `access`, `V16` de `groups`, `V10` de
+`activities` y `V3` de `treasury`. **Eventos:** seis (en el glosario). **Permisos:** ninguno nuevo; responde quien ya gestiona a las
+familias (`manage_families`).
+
+| Criterio | Prueba (`DataRightsTest` si no dice otra) |
+|---|---|
+| La descarga de Ana lleva lo de Lucía y Mario de todos los módulos y nada de otra familia | `the_copy_has_everything_of_the_family_and_nothing_of_anybody_else` (con una familia inventada que tiene algo en cada módulo) y `the_copy_of_the_seeded_family_has_its_documents_and_no_label_is_missing` (con Ana, Sofía y Carmen) |
+| Sin «ver la ficha» no se recibe la ficha de salud | `without_the_right_to_see_the_record_it_is_not_in_the_copy_and_losing_it_closes_an_earlier_one` |
+| Solo con la sesión de quien la pidió, y caduca | la primera; Bruno `family/17-your-data` |
+| Sin cuenta no se entra, y la ficha sigue en el grupo | `whoever_deletes_their_account_cannot_sign_in_again_and_the_members_record_stays`; Bruno `journeys/13-your-data`, con el proveedor de verdad |
+| Cuenta en dos grupos: avisa de los dos | `an_account_in_two_groups_is_told_that_it_affects_both` |
+| Interrumpido a medias, sigue sin repetir | `if_it_stops_halfway_it_goes_on_without_repeating_what_was_done` |
+| Una tabla sin declarar hace fallar la build | `PersonalDataInventoryTest` |
+| Un borrado no deja nada de lo que se borra | `an_accepted_erasure_leaves_nothing_the_retention_does_not_keep`: recorre el inventario y busca a la persona en cada tabla |
+| Fuga, permisos y sin sesión | `who_can_ask_and_who_can_answer`, `IsolationAndSeedTest`; Bruno, en las tres carpetas y en `journeys/14-isolation` |
+
+**Lo que encontraron las pruebas**
+
+- La copia no llevaba las autorizaciones de actividad firmadas. Ahora sí.
+- Preparar la copia contaba como haber abierto la ficha de salud, y dejaba confirmar los datos sin mirarla. Ahora se audita aparte.
+- Si la copia terminaba justo al eliminar la cuenta, quedaba un aviso para una cuenta que ya no existe.
+
+**Resultados del cierre.** Pendientes de la última ejecución.
+
+**Pendiente (nada escondido en el código)**
+
+- Las pantallas. Mientras tanto, la app no reconoce el destino `privacy` de los avisos y abre el inicio, y la web del kraal cuenta estas
+  peticiones como «Otras gestiones», sin enlace.
+- Los plazos y los textos legales son borradores (D6). Producción no arranca con ellos.
+- El plazo de las copias de seguridad se fija con el alojamiento (D4).
+
+**Qué revisar con más cuidado**
+
+- S453: los plazos de conservación y qué se borra si se pide.
+- S451: que pueda pedir la baja o el borrado un solo tutor con derecho a firmar. El otro lo ve la secretaría en la petición.
+- S449: que ser el único tutor o la única coordinación avise, pero no impida eliminar la cuenta.
 
 ## 05 · Corrección: pedir un documento a varios (S422, 30 dic 2026)
 

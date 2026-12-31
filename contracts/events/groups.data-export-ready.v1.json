@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.data-export-ready.v1",
+  "description": "The copy of their data an account asked for can be downloaded (package 14). Identifiers only: never whose data it holds.",
+  "type": "object",
+  "required": [
+    "dataExportId",
+    "accountId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "dataExportId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "accountId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

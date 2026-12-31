@@ -1,0 +1,621 @@
+# Where the personal data are (package 14). Every table of every module, once: a new one that is not here stops the build, and
+# whoever adds it has to decide what happens to it. Checked by PersonalDataInventoryTest, and by DataErasureTest with real data.
+#
+# category: what retention it follows (mikraal.privacy.retention), "account" (goes with the account) or "none" (not about a person)
+# export:   the section of the copy it is in; without one, "why" says the reason
+# member:   what is left when the group deletes a member: erased, anonymized, kept (naming only an id) or none (nothing about them)
+# account:  the same when a person deletes their account
+
+- table: access.account
+  category: account
+  member: none
+  account: kept
+  why: "Only an id and, once deleted, no trace of the provider. It keeps the id from being reused."
+
+- table: access.account_data
+  category: account
+  export: account
+  member: none
+  account: erased
+
+- table: access.account_person
+  category: account
+  export: people
+  member: erased
+  account: erased
+
+- table: access.session
+  category: account
+  export: sessions
+  member: none
+  account: erased
+
+- table: access.session_web_group
+  category: account
+  member: none
+  account: erased
+  why: "Which group was open in each web: nothing the person does not see there."
+
+- table: access.web_session
+  category: account
+  member: none
+  account: erased
+  why: "Tokens of the open browsers. They are secrets, and are deleted when they expire."
+
+- table: access.sign_in_attempt
+  category: none
+  member: none
+  account: none
+  why: "Before anybody has identified themselves. Expires in an hour."
+
+- table: access.account_deletion
+  category: account
+  member: none
+  account: kept
+  why: "The proof that an account was deleted: ids, dates and a hash that keeps a valid token from reopening it."
+
+- table: access.account_deletion_group
+  category: account
+  member: none
+  account: kept
+  why: "Part of the same proof: ids."
+
+- table: access.account_deletion_step
+  category: account
+  member: none
+  account: kept
+  why: "Part of the same proof: names of steps and dates."
+
+- table: access.outbox
+  category: none
+  member: none
+  account: none
+  why: "Events carry only ids. They are purged once delivered."
+
+- table: access.account_outbox
+  category: none
+  member: none
+  account: none
+  why: "Events carry only ids. They are purged once delivered."
+
+- table: access.processed_events
+  category: none
+  member: none
+  account: none
+  why: "Which events were already handled: ids."
+
+- table: access.processed_account_events
+  category: none
+  member: none
+  account: none
+  why: "Which events were already handled: ids."
+
+- table: groups.outbox
+  category: none
+  member: none
+  account: none
+  why: "Events carry only ids. They are purged once delivered."
+
+- table: groups.account_outbox
+  category: none
+  member: none
+  account: none
+  why: "Events carry only ids. They are purged once delivered."
+
+- table: groups.processed_events
+  category: none
+  member: none
+  account: none
+  why: "Which events were already handled: ids."
+
+- table: groups.processed_account_events
+  category: none
+  member: none
+  account: none
+  why: "Which events were already handled: ids."
+
+- table: activities.outbox
+  category: none
+  member: none
+  account: none
+  why: "Events carry only ids. They are purged once delivered."
+
+- table: activities.account_outbox
+  category: none
+  member: none
+  account: none
+  why: "Events carry only ids. They are purged once delivered."
+
+- table: activities.processed_events
+  category: none
+  member: none
+  account: none
+  why: "Which events were already handled: ids."
+
+- table: activities.processed_account_events
+  category: none
+  member: none
+  account: none
+  why: "Which events were already handled: ids."
+
+- table: treasury.outbox
+  category: none
+  member: none
+  account: none
+  why: "Events carry only ids. They are purged once delivered."
+
+- table: treasury.account_outbox
+  category: none
+  member: none
+  account: none
+  why: "Events carry only ids. They are purged once delivered."
+
+- table: treasury.processed_events
+  category: none
+  member: none
+  account: none
+  why: "Which events were already handled: ids."
+
+- table: treasury.processed_account_events
+  category: none
+  member: none
+  account: none
+  why: "Which events were already handled: ids."
+
+- table: groups.scout_group
+  category: none
+  member: none
+  account: none
+  why: "The group, not a person."
+
+- table: groups.section
+  category: none
+  member: none
+  account: none
+  why: "The group, not a person."
+
+- table: groups.round
+  category: none
+  member: none
+  account: none
+  why: "The group. Who opened it is an id."
+
+- table: groups.round_section
+  category: none
+  member: none
+  account: none
+  why: "The group, not a person."
+
+- table: groups.group_link
+  category: none
+  member: none
+  account: none
+  why: "The group's own link."
+
+- table: groups.public_profile
+  category: none
+  member: none
+  account: none
+  why: "What the group publishes about itself."
+
+- table: groups.document_type
+  category: none
+  member: none
+  account: none
+  why: "What the group asks for."
+
+- table: groups.document_text
+  category: none
+  member: none
+  account: none
+  why: "What the group publishes to be signed."
+
+- table: groups.document_text_wording
+  category: none
+  member: none
+  account: none
+  why: "What the group publishes to be signed."
+
+- table: groups.health_form_field
+  category: none
+  member: none
+  account: none
+  why: "The questions the group adds."
+
+- table: groups.update_period
+  category: none
+  member: none
+  account: none
+  why: "The group's request to review the data."
+
+- table: groups.person
+  category: profile
+  export: people
+  member: anonymized
+  account: anonymized
+  why: "The row stays without a name or any other data, because what is kept names its id. With an account, only if nothing in the group needs the person."
+
+- table: groups.membership
+  category: profile
+  export: memberships
+  member: kept
+  account: kept
+  why: "Which section an id was in: without the person, it names nobody, and the figures of past rounds need it."
+
+- table: groups.withdrawal
+  category: profile
+  export: memberships
+  member: kept
+  account: kept
+  why: "The last day of an id: the retention is counted from it."
+
+- table: groups.guardianship
+  category: profile
+  export: people
+  member: erased
+  account: kept
+
+- table: groups.guardian_rights
+  category: profile
+  export: people
+  member: erased
+  account: kept
+  why: "The reason of a change is never exported: it may be about somebody else's custody."
+
+- table: groups.holdership
+  category: profile
+  member: erased
+  account: kept
+  why: "That the account holds its own record, which the copy says with its rights. Closed when the account is deleted."
+
+- table: groups.coming_of_age
+  category: profile
+  member: erased
+  account: none
+  why: "The day the group was told: it is the birth date."
+
+- table: groups.position
+  category: profile
+  member: kept
+  account: kept
+  why: "Positions in the kraal: they belong to the group's records. Their holder sees them in the kraal web."
+
+- table: groups.invitation
+  category: profile
+  member: erased
+  account: erased
+  why: "Sent by the group: the email it wrote. It may be somebody else's."
+
+- table: groups.invitation_inbox
+  category: profile
+  member: erased
+  account: erased
+  why: "The hash of that email."
+
+- table: groups.enrollment_application
+  category: profile
+  export: enrollments
+  member: erased
+  account: anonymized
+  why: "With an account, drafts go, open ones are withdrawn and the rest lose the email."
+
+- table: groups.application_inbox
+  category: profile
+  member: erased
+  account: erased
+  why: "Where each application is: ids."
+
+- table: groups.link_request
+  category: profile
+  member: none
+  account: erased
+  why: "What somebody wrote to be linked to a group. While it is not answered there is no group to take the copy from."
+
+- table: groups.link_request_inbox
+  category: profile
+  member: none
+  account: erased
+  why: "Where that request is: ids."
+
+- table: groups.account_block
+  category: profile
+  member: none
+  account: erased
+  why: "That the group does not accept requests from an account."
+
+- table: groups.member_data_change_request
+  category: profile
+  export: data-changes
+  member: erased
+  account: kept
+
+- table: groups.update_confirmation
+  category: profile
+  export: update-confirmations
+  member: erased
+  account: kept
+
+- table: groups.update_reminder
+  category: profile
+  member: none
+  account: kept
+  why: "Which day an account id was reminded."
+
+- table: groups.renewal
+  category: profile
+  export: renewals
+  member: erased
+  account: kept
+
+- table: groups.renewal_reminder
+  category: profile
+  member: none
+  account: kept
+  why: "Which day an account id was reminded."
+
+- table: groups.round_stay
+  category: profile
+  member: erased
+  account: none
+  why: "What the kraal plans about sections; the result is in the memberships."
+
+- table: groups.document_request
+  category: documents
+  member: erased
+  account: kept
+  why: "That the group asked for a document: the document itself is in the copy."
+
+- table: groups.change_request
+  category: documents
+  export: documents
+  member: erased
+  account: kept
+
+- table: groups.document_version
+  category: documents
+  export: documents
+  member: erased
+  account: kept
+
+- table: groups.document_file
+  category: documents
+  export: documents
+  member: erased
+  account: kept
+  why: "With the files in the store."
+
+- table: groups.health_record_version
+  category: health
+  export: health
+  member: erased
+  account: kept
+
+- table: groups.health_change_request
+  category: health
+  export: health-changes
+  member: erased
+  account: kept
+
+- table: groups.signature
+  category: signatures
+  export: signatures
+  member: kept
+  account: kept
+  why: "The proof of a consent: ids, the text and when. Immutable."
+
+- table: groups.blocked_identity
+  category: signatures
+  member: kept
+  account: none
+  why: "Who a deleted person was, encrypted, until the term of what is kept ends. There is nobody left to export it."
+
+- table: groups.data_export
+  category: profile
+  member: erased
+  account: erased
+  why: "The copies themselves, with their files in the store."
+
+- table: groups.rights_request
+  category: profile
+  export: rights-requests
+  member: kept
+  account: kept
+  why: "The proof that it was asked for and answered: ids and dates."
+
+- table: groups.erasure_step
+  category: none
+  member: none
+  account: none
+  why: "Which modules have deleted their part."
+
+- table: activities.activity
+  category: none
+  member: none
+  account: none
+  why: "What the group organizes. Who wrote it is an id."
+
+- table: activities.announcement
+  category: none
+  member: none
+  account: none
+  why: "What the group publishes. Who wrote it is an id."
+
+- table: activities.announcement_file
+  category: none
+  member: none
+  account: none
+  why: "What the group publishes."
+
+- table: activities.notice
+  category: none
+  member: none
+  account: none
+  why: "What the group writes to a section. Who wrote it is an id."
+
+- table: activities.group_email_account
+  category: none
+  member: none
+  account: none
+  why: "The group's mailbox."
+
+- table: activities.activity_signup
+  category: activities
+  export: signups
+  member: erased
+  account: kept
+
+- table: activities.activity_signup_transition
+  category: activities
+  member: erased
+  account: kept
+  why: "How each sign-up got to where it is."
+
+- table: activities.notice_recipient
+  category: activities
+  export: notices
+  member: erased
+  account: erased
+  why: "With a member, only their id among those the notice was about."
+
+- table: activities.announcement_reading
+  category: activities
+  export: board
+  member: none
+  account: erased
+
+- table: activities.notification
+  category: activities
+  member: erased
+  account: erased
+  why: "The queue of what is sent to the phone and by email: ids. Purged by itself."
+
+- table: activities.notification_delivery
+  category: activities
+  member: erased
+  account: erased
+  why: "The queue of what is sent to the phone and by email: ids. Purged by itself."
+
+- table: activities.notification_preference
+  category: account
+  export: notification-preferences
+  member: none
+  account: erased
+
+- table: activities.device
+  category: account
+  export: devices
+  member: none
+  account: erased
+  why: "Only since when: the rest is a secret of the browser."
+
+- table: activities.device_endpoint_owner
+  category: account
+  member: none
+  account: erased
+  why: "Which account has each phone now: a hash."
+
+- table: activities.calendar_link
+  category: account
+  export: calendar-links
+  member: none
+  account: erased
+
+- table: treasury.fee
+  category: none
+  member: none
+  account: none
+  why: "What the group asks everybody for."
+
+- table: treasury.fee_instalment
+  category: none
+  member: none
+  account: none
+  why: "What the group asks everybody for."
+
+- table: treasury.sibling_discount
+  category: none
+  member: none
+  account: none
+  why: "A rule of the group."
+
+- table: treasury.receipt_counter
+  category: none
+  member: none
+  account: none
+  why: "The last number of each year."
+
+- table: treasury.group_account
+  category: none
+  member: none
+  account: none
+  why: "The group's bank account."
+
+- table: treasury.payment
+  category: payments
+  export: payments
+  member: kept
+  account: kept
+  why: "Accounting: it names the member by id."
+
+- table: treasury.payment_transition
+  category: payments
+  member: kept
+  account: kept
+  why: "How each payment got to where it is."
+
+- table: treasury.payment_plan
+  category: payments
+  member: kept
+  account: kept
+  why: "What the treasury prepares; once confirmed, it is the payments."
+
+- table: treasury.payment_plan_line
+  category: payments
+  member: kept
+  account: kept
+  why: "What the treasury prepares; once confirmed, it is the payments."
+
+- table: treasury.proof
+  category: payments
+  export: payment-proofs
+  member: kept
+  account: kept
+  why: "Accounting. The file can be opened in the app."
+
+- table: treasury.receipt
+  category: payments
+  export: payments
+  member: kept
+  account: kept
+  why: "Accounting: it carries the name, encrypted, because that is what a receipt is."
+
+- table: treasury.refund
+  category: payments
+  member: kept
+  account: kept
+  why: "What the group did with a payment that no longer applied."
+
+- table: treasury.group_account_acknowledgement
+  category: payments
+  member: none
+  account: erased
+  why: "That an account saw the change of the group's bank account."
+
+- table: platform.audit
+  category: audit
+  export: health-accesses
+  member: kept
+  account: kept
+  why: "Who did what, with ids. It cannot be changed."
+
+- table: platform.data_keys
+  category: none
+  member: none
+  account: none
+  why: "Encryption keys, per round."
+
+- table: platform.event_errors
+  category: none
+  member: none
+  account: none
+  why: "Events that could not be handled: ids and a reason without data."

@@ -1,0 +1,24 @@
+meta {
+  name: Leak: Tomas does not open it
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{url}}/v1/kraal/rights-requests/{{request_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Another group. Package 14.
+}

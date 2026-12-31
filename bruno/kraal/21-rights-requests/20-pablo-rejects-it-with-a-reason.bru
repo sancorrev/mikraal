@@ -1,0 +1,28 @@
+meta {
+  name: Pablo rejects it with a reason
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{url}}/v1/kraal/rights-requests/{{request_id}}/reject
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  { "reason": "Hablamos antes contigo y con Javier" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.request.status: eq rejected
+}
+
+docs {
+  The family reads it in the app. Package 14.
+}

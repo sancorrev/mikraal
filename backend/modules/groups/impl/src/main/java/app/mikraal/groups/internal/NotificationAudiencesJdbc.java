@@ -116,6 +116,43 @@ class NotificationAudiencesJdbc implements NotificationAudiences {
         });
     }
 
+    @Override
+    public Set<UUID> rightsDesk(UUID rightsRequestId) {
+        if (!awaitsRightsAnswer(rightsRequestId)) {
+            return Set.of();
+        }
+        return db.tx().inGroup(() -> {
+            Set<UUID> r = holding("secretary", null);
+            r.addAll(holding("group-coordinator", null));
+            return r;
+        });
+    }
+
+    @Override
+    public boolean awaitsRightsAnswer(UUID rightsRequestId) {
+        return db.tx().inGroup(() -> db.jdbc().sql("select exists (select 1 from rights_request where id = ? and status = 'submitted')")
+                .param(rightsRequestId).query(Boolean.class).single());
+    }
+
+    @Override
+    public Set<UUID> rightsRequestFamily(UUID rightsRequestId) {
+        record Asked(UUID member, UUID account) {
+        }
+        return db.tx().inGroup(() -> db.jdbc().sql("select member_id, account_id from rights_request where id = ?").param(rightsRequestId)
+                .query((rs, n) -> new Asked(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class))).optional()).map(a -> {
+                    Set<UUID> r = new HashSet<>(families(List.of(a.member())).keySet());
+                    // Whoever sent it may no longer have an account, or anything to do with the group.
+                    r.addAll(accounts.emailsOf(List.of(a.account())).keySet());
+                    return r;
+                }).orElse(Set.of());
+    }
+
+    @Override
+    public Set<UUID> dataExport(UUID dataExportId) {
+        return db.tx().inGroup(() -> new HashSet<>(db.jdbc().sql("select account_id from data_export where id = ? and status = 'ready' and expires_at > ?")
+                .params(dataExportId, reads.now()).query(UUID.class).list()));
+    }
+
     private Set<UUID> holding(String position, UUID section) {
         Timestamp now = reads.now();
         List<UUID> people = db.jdbc().sql("""

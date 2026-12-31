@@ -1,0 +1,27 @@
+meta {
+  name: Ivan's groups
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{url}}/v1/session/contexts
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("group_drago", res.body.contexts.find((c) => c.groupName.includes("Drago")).groupId);
+}
+
+docs {
+  Setup: the id of the group. Package 02.
+}

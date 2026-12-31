@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "groups.rights-request-due.v1",
+  "description": "A request about data is about to pass its legal term without an answer (package 14). Published once per request.",
+  "type": "object",
+  "required": [
+    "rightsRequestId",
+    "answerBy"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "rightsRequestId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "answerBy": {
+      "type": "string",
+      "format": "date"
+    }
+  }
+}

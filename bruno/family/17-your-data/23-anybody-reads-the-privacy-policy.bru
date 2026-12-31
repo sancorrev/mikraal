@@ -1,0 +1,26 @@
+meta {
+  name: Anybody reads the privacy policy
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{url}}/v1/legal-texts/{{legal_document}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.draft: eq true
+  res.body.title: isString
+  res.body.paragraphs: isArray
+}
+
+script:pre-request {
+  bru.setVar("legal_document", "privacy");
+}
+
+docs {
+  Also without an account. Locally it is a sample. Package 14.
+}
