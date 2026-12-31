@@ -1,0 +1,27 @@
+meta {
+  name: Whom to ask
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{url}}/v1/kraal/payment-members
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  bru.setVar("wp_member", res.body.members.find((m) => m.name.startsWith("Lucía")).id);
+}
+
+docs {
+  Package 17.
+}

@@ -1,10 +1,10 @@
-# 17 · Control de pagos y cuadre
+# 17 · Control de pagos, ingresos y gastos
 
-> **Propuesta, a la espera de aprobación.** La pidió el usuario el 31 de diciembre de 2026, al aplazar el cobro en la app ([paquete 16](16-cobro-en-la-app-y-banco.md)). No se programa hasta que la apruebe.
+> **Aprobado el 31 de diciembre de 2026.** Lo pidió el usuario al aplazar el cobro en la app ([paquete 16](16-cobro-en-la-app-y-banco.md)). La parte 2 iba a cuadrar las cuentas con el saldo del banco; pidió llevar los ingresos y gastos **sin saber lo que hay en el banco**, y así queda.
 
-**Lo que pidió:** ver los pagos y marcarlos como pagados desde la app, lo que hoy se hace a mano en Excel, con la ventaja de que el censo, las inscripciones y las bajas ya están al día. Y un aviso cuando el dinero que hay no cuadre con lo que lleva apuntado tesorería.
+**Lo que pidió:** ver los pagos y marcarlos como pagados desde la app, lo que hoy se hace a mano en Excel, con la ventaja de que el censo, las inscripciones y las bajas ya están al día. Y llevar los ingresos y gastos sin tener que escribir nunca el saldo del banco.
 
-**Objetivo:** que tesorería sepa quién ha pagado y si las cuentas cuadran sin llevar un Excel aparte.
+**Objetivo:** que tesorería sepa quién ha pagado, qué ha entrado y qué se ha gastado sin llevar un Excel aparte.
 
 **Depende de:** 13, 15 · **Módulo:** `tesoreria`, solo web del kraal; en la app la familia ve el pago como pagado, con su recibo.
 
@@ -19,38 +19,32 @@
 - **Deshacer un error**, con motivo: el pago vuelve a estar pendiente y su recibo queda **anulado, sin borrarse**, para que la numeración no tenga huecos. Solo lo marcado a mano. Queda quién y cuándo.
 - **Descargar para Excel** lo que se ve en la tabla: nombre, sección, importes y estados. Nada más. Queda auditado quién lo descargó.
 
-## Parte 2 · Cuadrar cuentas
+## Parte 2 · Ingresos y gastos
 
-- Hay dos sitios con dinero: **banco** y **caja** (lo que se cobra en mano). La primera vez se escribe cuánto hay en cada uno.
-- mikraal calcula lo que **debería haber**:
-
-```
-lo que había + pagos recibidos + otros ingresos − gastos − devoluciones
-```
-
-- Tesorería escribe **el saldo que ve en el banco** y lo que cuenta en la caja. Sin ese dato no se puede saber si hay descuadre: no hay con qué comparar.
-- **Si no coincide**, dice cuánto falta o sobra y avisa también en Pagos. Si un solo pago explica la diferencia, lo señala, sin afirmar que sea ese.
-- **Si coincide**, queda como punto de partida de la próxima vez.
-- **Los gastos y otros ingresos se apuntan a mano**: concepto, importe, fecha y sitio. Sin ellos el banco nunca cuadraría. Se puede apuntar una sola línea por varios gastos. También «de la caja al banco».
-- **Leer el saldo solo, más adelante:** el saldo es un dato que entra por un sitio, a mano o desde un proveedor con licencia que lea **únicamente el saldo**, sin movimientos ni nombres. Queda preparado y no se contrata nada.
+- **mikraal no sabe ni pregunta cuánto hay en el banco.** Lleva la cuenta de lo que entra y lo que sale de cada ronda.
+- **Lo que pagan las familias entra solo**, en cuanto un pago queda pagado. Lo que se devuelve sale solo, cuando se anota la devolución.
+- **Lo demás lo apunta tesorería:** un gasto o un ingreso (una subvención, una venta), con concepto, importe, fecha y, si se quiere, de qué cuota, actividad o pedido es.
+- **El resultado:** lo que ha entrado menos lo que se ha gastado y devuelto, de toda la ronda y de cada cosa. Así se ve si el campamento ha salido a cuenta.
+- Se pueden mirar rondas anteriores.
+- Un movimiento no se borra ni se cambia: se anula con motivo y se apunta otro.
 
 ## Reglas
 
 - Solo quien lleva la tesorería, con el mismo permiso que los pagos.
 - mikraal sigue sin tocar el dinero.
 - Marcar varios a la vez es todo o nada: si uno ha cambiado mientras tanto, no se marca ninguno y se dice cuál.
-- Un movimiento no se borra: se anula con motivo.
 
 ## Criterios de aceptación
 
-- Marcar a dos personas el plazo 1 en mano deja dos pagos pagados, dos recibos y 130 € más en la caja.
+- Marcar a dos personas el plazo 1 en mano deja dos pagos pagados, dos recibos y 130 € más de ingresos.
 - Repetir la petición no duplica pagos ni recibos.
 - Una actividad pagada a mano figura como pagada en la inscripción.
-- Deshacer deja el pago pendiente, el recibo anulado con su número y la caja con 65 € menos.
+- Deshacer deja el pago pendiente, el recibo anulado con su número y 65 € menos de ingresos.
 - Con un justificante por revisar, no se puede marcar a mano.
-- Con 3.360 € calculados y 3.295 € en el banco, avisa de que faltan 65 €.
+- Con 70 € de familias, 100 € de una subvención y 12 € de autobús, el resultado es 158 €, y el de la salida, lo suyo menos el autobús.
+- Un movimiento anulado sigue en la lista, con su motivo, y no cuenta.
 - Quien no lleva tesorería y quien es de otro grupo no ve ni cambia nada.
 
 ## Fuera
 
-Pagar una parte de un plazo, presupuestos, facturas, categorías de gasto y conexión con el banco.
+El saldo del banco o de la caja, pagar una parte de un plazo, presupuestos, facturas, categorías de gasto y conexión con el banco.

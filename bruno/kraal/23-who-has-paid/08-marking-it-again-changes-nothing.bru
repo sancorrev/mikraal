@@ -1,0 +1,28 @@
+meta {
+  name: Marking it again changes nothing
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/by-hand
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "id": "{{wp_batch}}", "paymentIds": ["{{wp}}"], "method": "cash", "receivedOn": "{{wp_today}}", "note": "En la reunión (muestra)" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.payments.length: eq 1
+}
+
+docs {
+  Package 17.
+}

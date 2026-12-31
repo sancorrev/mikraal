@@ -1,0 +1,23 @@
+meta {
+  name: Nobody without a session voids it
+  type: http
+  seq: 50
+}
+
+post {
+  url: {{url}}/v1/kraal/ledger/movements/{{wm}}/void
+  body: json
+  auth: none
+}
+
+body:json {
+  { "reason": "Repetido (muestra)" }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 17.
+}

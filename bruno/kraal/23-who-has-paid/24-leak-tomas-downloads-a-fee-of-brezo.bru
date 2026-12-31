@@ -1,0 +1,24 @@
+meta {
+  name: Leak: Tomas downloads a fee of Brezo
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{url}}/v1/kraal/payment-board/file?sourceId={{wp_fee}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Leak test. Package 17.
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Pablo does not undo it
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/{{wp}}/undo
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  { "reason": "Era de otra familia (muestra)" }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  Package 17.
+}

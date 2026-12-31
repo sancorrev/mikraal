@@ -866,7 +866,7 @@ class AutomaticNotificationsTest extends NotificationFlowTest {
         data.put("accountId", account);
         data.put("rightsRequestId", asked.toString());
         EventConsumer c = consumers.stream().filter(x -> CONSUMER.equals(x.name())).findFirst().orElseThrow();
-        assertThat(c.types()).hasSize(30);
+        assertThat(c.types()).hasSize(31);
         for (String t : c.types()) {
             if ("treasury.group-account-changed.v1".equals(t)) {
                 continue; // It is about nobody: PaymentsTest checks who is told.

@@ -1,0 +1,36 @@
+meta {
+  name: Who has paid
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{url}}/v1/kraal/payment-board
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.people: gte 1
+}
+
+script:post-response {
+  bru.setVar("wp_fee", res.body.sources.find((s) => s.kind === "fee").id);
+}
+
+tests {
+  test("Lucía has it paid by hand", function () {
+    const l = res.body.rows.find((r) => r.member.id === bru.getVar("wp_member"));
+    expect(l.payments.find((p) => p.id === bru.getVar("wp")).byHand).to.eql("cash");
+    expect(l.askedCents).to.eql(l.paidCents + l.leftCents);
+  });
+}
+
+docs {
+  Package 17.
+}

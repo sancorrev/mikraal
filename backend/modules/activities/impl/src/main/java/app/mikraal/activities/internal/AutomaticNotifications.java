@@ -43,7 +43,7 @@ class AutomaticNotifications implements EventConsumer {
                 "groups.update-period-opened.v1", "groups.update-reminder-requested.v1", "groups.round-opened.v1",
                 "groups.renewal-reminder-requested.v1", "groups.member-came-of-age.v1", "groups.person-withdrawn.v1",
                 "groups.member-section-changed.v1", "groups.health-change-submitted.v1", "groups.member-data-changed.v1",
-                "treasury.payments-requested.v1", "treasury.payment-rejected.v1", "treasury.payment-verified.v1", "treasury.payment-overdue.v1",
+                "treasury.payments-requested.v1", "treasury.payment-rejected.v1", "treasury.payment-verified.v1", "treasury.payment-reopened.v1", "treasury.payment-overdue.v1",
                 "treasury.payment-no-longer-due.v1", "treasury.payment-plan-proposed.v1", "treasury.refund-due.v1",
                 "treasury.group-account-changed.v1", "groups.data-export-ready.v1", "groups.rights-request-submitted.v1",
                 "groups.rights-request-due.v1", "groups.rights-request-resolved.v1");
@@ -136,9 +136,10 @@ class AutomaticNotifications implements EventConsumer {
                 tell(Template.PAYMENT_REQUESTED, "payments/" + id(d.path("paymentIds").get(0)), member, null, families(List.of(member)));
             }
             case "treasury.payment-rejected.v1" -> payment(Template.PAYMENT_REJECTED, "payment-rejected/" + event.id(), d);
-            case "treasury.payment-verified.v1" -> payment(Template.PAYMENT_VERIFIED, "payment-verified/" + id(d, "paymentId"), d);
+            case "treasury.payment-verified.v1" -> payment(Template.PAYMENT_VERIFIED, "payment-verified/" + event.id(), d);
+            case "treasury.payment-reopened.v1" -> payment(Template.PAYMENT_REOPENED, "payment-reopened/" + event.id(), d);
             case "treasury.payment-overdue.v1" -> payment(Template.PAYMENT_OVERDUE, "payment-overdue/" + event.id(), d);
-            case "treasury.payment-no-longer-due.v1" -> notifications.withdraw(Set.of(Template.PAYMENT_REJECTED, Template.PAYMENT_OVERDUE),
+            case "treasury.payment-no-longer-due.v1" -> notifications.withdraw(Set.of(Template.PAYMENT_REJECTED, Template.PAYMENT_OVERDUE, Template.PAYMENT_REOPENED),
                     id(d, "paymentId"));
             case "treasury.payment-plan-proposed.v1" -> treasury(Template.PAYMENT_PLAN_TO_CONFIRM, id(d, "planId"), id(d, "memberId"));
             case "treasury.refund-due.v1" -> treasury(Template.REFUND_TO_SETTLE, id(d, "paymentId"), id(d, "memberId"));

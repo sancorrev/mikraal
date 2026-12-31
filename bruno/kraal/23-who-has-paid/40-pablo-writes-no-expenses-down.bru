@@ -1,0 +1,28 @@
+meta {
+  name: Pablo writes no expenses down
+  type: http
+  seq: 40
+}
+
+post {
+  url: {{url}}/v1/kraal/ledger/movements
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  { "id": "{{wm}}", "kind": "expense", "concept": "Bruno: autobús (muestra)", "amountCents": 1200, "date": "{{wp_today}}", "sourceId": "{{wp_fee}}" }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  Package 17.
+}

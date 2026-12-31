@@ -407,7 +407,7 @@ Montada con los componentes reales y datos inventados. Bocetos en [fuente/privac
 
 # Tanda 7 (49 a 51, y cambios en 39 y 40): plazos y pedidos
 
-**Propuesta, a la espera de aprobación.** Paquete [15](../../../paquetes/15-plazos-pedidos-y-loteria.md), partes 1 y 2. De un vistazo: [conjunto-7-plazos-y-pedidos.png](conjunto-7-plazos-y-pedidos.png). Lo que ve el kraal, en [kraal/propuestas](../../kraal/propuestas/README.md#pedidos-y-plazos-en-la-web-del-kraal).
+**Aprobada por el usuario el 31 de diciembre de 2026.** Paquete [15](../../../paquetes/15-plazos-pedidos-y-loteria.md), partes 1 y 2. De un vistazo: [conjunto-7-plazos-y-pedidos.png](conjunto-7-plazos-y-pedidos.png). Lo que ve el kraal, en [kraal/propuestas](../../kraal/propuestas/README.md#pedidos-y-plazos-en-la-web-del-kraal).
 
 Montada con los componentes reales y datos inventados. Bocetos en [fuente/pedidos/](fuente/pedidos/).
 

@@ -1,0 +1,19 @@
+meta {
+  name: Nobody without a session sees what was spent
+  type: http
+  seq: 47
+}
+
+get {
+  url: {{url}}/v1/kraal/ledger
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 17.
+}

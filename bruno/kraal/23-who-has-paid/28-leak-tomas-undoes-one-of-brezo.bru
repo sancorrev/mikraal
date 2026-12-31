@@ -1,0 +1,28 @@
+meta {
+  name: Leak: Tomas undoes one of Brezo
+  type: http
+  seq: 28
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/{{wp}}/undo
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  { "reason": "Era de otra familia (muestra)" }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Leak test. Package 17.
+}

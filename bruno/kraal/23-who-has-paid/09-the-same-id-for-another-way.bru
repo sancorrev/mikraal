@@ -1,0 +1,28 @@
+meta {
+  name: The same id for another way
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/by-hand
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "id": "{{wp_batch}}", "paymentIds": ["{{wp}}"], "method": "other", "receivedOn": "{{wp_today}}", "note": "En la reunión (muestra)" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq conflict
+}
+
+docs {
+  Package 17.
+}

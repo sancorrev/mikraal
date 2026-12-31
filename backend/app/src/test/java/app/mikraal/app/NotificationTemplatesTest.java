@@ -29,10 +29,11 @@ class NotificationTemplatesTest {
             "notifications", Set.of("{group}", "{section}", "{deadline}"),
             "invitation", Set.of("{0}", "{1}"),
             "receipt", Set.of(),
+            "payment-board", Set.of("{0}"),
             "data-export", Set.of()));
 
-    /** What is not sent to anybody: the family opens it with its session, and it exists to say what was paid. */
-    private static final Set<String> DOCUMENTS = Set.of("receipt", "data-export");
+    /** What is not sent to anybody: the family or the treasury opens it with its session, and it exists to say what was paid. */
+    private static final Set<String> DOCUMENTS = Set.of("receipt", "data-export", "payment-board");
 
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{[^}]*}?");
 

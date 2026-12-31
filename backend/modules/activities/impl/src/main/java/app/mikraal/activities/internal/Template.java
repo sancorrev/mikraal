@@ -44,6 +44,8 @@ enum Template {
     PAYMENT_REQUESTED("payment-requested", Topic.REQUESTS, Audience.FAMILY, "payments", Set.of(Field.GROUP)),
     PAYMENT_REJECTED("payment-rejected", Topic.RESOLUTIONS, Audience.FAMILY, "payment", Set.of(Field.GROUP)),
     PAYMENT_VERIFIED("payment-verified", Topic.RESOLUTIONS, Audience.FAMILY, "payment", Set.of(Field.GROUP)),
+    /** It was marked as paid by hand and it was not so (package 17). */
+    PAYMENT_REOPENED("payment-reopened", Topic.RESOLUTIONS, Audience.FAMILY, "payment", Set.of(Field.GROUP)),
     PAYMENT_OVERDUE("payment-overdue", Topic.REMINDERS, Audience.FAMILY, "payment", Set.of(Field.GROUP)),
 
     /** About one's data (package 14). To whoever asked, or to whoever the answer concerns: never what was asked. */

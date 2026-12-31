@@ -1,0 +1,28 @@
+meta {
+  name: Leak: Tomas writes one about a fee of Brezo
+  type: http
+  seq: 41
+}
+
+post {
+  url: {{url}}/v1/kraal/ledger/movements
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  { "id": "{{wp_never}}", "kind": "expense", "concept": "Bruno: autobús (muestra)", "amountCents": 1200, "date": "{{wp_today}}", "sourceId": "{{wp_fee}}" }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+docs {
+  Leak test. Package 17.
+}

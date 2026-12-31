@@ -1,0 +1,35 @@
+meta {
+  name: Ana sees it paid and not the note
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{url}}/v1/family/payments/{{wp}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Mikraal-App: {{app_version}}
+}
+
+auth:bearer {
+  token: {{token_ana}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.payment.status: eq paid
+  res.body.receipt.number: isString
+}
+
+tests {
+  test("the note is only for the treasury", function () {
+    expect(JSON.stringify(res.body)).to.not.contain("reunión");
+  });
+}
+
+docs {
+  Package 17.
+}

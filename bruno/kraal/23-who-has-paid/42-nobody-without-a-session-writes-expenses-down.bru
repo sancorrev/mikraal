@@ -1,0 +1,23 @@
+meta {
+  name: Nobody without a session writes expenses down
+  type: http
+  seq: 42
+}
+
+post {
+  url: {{url}}/v1/kraal/ledger/movements
+  body: json
+  auth: none
+}
+
+body:json {
+  { "id": "{{wm}}", "kind": "expense", "concept": "Bruno: autobús (muestra)", "amountCents": 1200, "date": "{{wp_today}}", "sourceId": "{{wp_fee}}" }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 17.
+}

@@ -1,0 +1,24 @@
+meta {
+  name: Leak: Tomas asks for the round of Brezo
+  type: http
+  seq: 46
+}
+
+get {
+  url: {{url}}/v1/kraal/ledger?roundId={{wp_round}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Leak test. Package 17.
+}

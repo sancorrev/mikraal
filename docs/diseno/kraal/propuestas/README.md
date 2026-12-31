@@ -121,7 +121,7 @@ Montado con los componentes reales y datos inventados. Bocetos en [fuente/bajas/
 
 # Pedidos y plazos en la web del kraal
 
-**Propuesta, a la espera de aprobación.** Paquete [15](../../../paquetes/15-plazos-pedidos-y-loteria.md), partes 1 y 2. De un vistazo: [conjunto-pedidos.png](conjunto-pedidos.png). La app de familias, en su [tanda 7](../../app/propuestas/README.md#tanda-7-49-a-51-y-cambios-en-39-y-40-plazos-y-pedidos).
+**Aprobada por el usuario el 31 de diciembre de 2026.** Paquete [15](../../../paquetes/15-plazos-pedidos-y-loteria.md), partes 1 y 2. De un vistazo: [conjunto-pedidos.png](conjunto-pedidos.png). La app de familias, en su [tanda 7](../../app/propuestas/README.md#tanda-7-49-a-51-y-cambios-en-39-y-40-plazos-y-pedidos).
 
 Montado con los componentes reales y datos inventados. Bocetos en [fuente/pedidos/](fuente/pedidos/); capturas en [pantallas/](pantallas/), en `claro`, `oscuro` y `movil`, con `pedidos-` delante.
 
@@ -149,9 +149,9 @@ Montado con los componentes reales y datos inventados. Bocetos en [fuente/pedido
 
 **Sin comprobar:** lector de pantalla, uso solo con teclado, móviles reales y Safari. A 360 con letra al 200 %, el título «Justificantes» se parte, como ya pasaba. Sin dibujar: los diálogos de cerrar un pedido y de cancelar uno, carga y error, que usan los componentes que ya hay.
 
-# Control de pagos y cuadre en la web del kraal
+# Control de pagos en la web del kraal
 
-**Propuesta, a la espera de aprobación.** Paquete [17](../../../paquetes/17-control-de-pagos.md). De un vistazo: [conjunto-control.png](conjunto-control.png).
+**Aprobada por el usuario el 31 de diciembre de 2026, menos «Cuadrar cuentas»**, que se cambia por «Ingresos y gastos», sin el saldo del banco. Sus imágenes (`cuadre*`) ya no valen. Paquete [17](../../../paquetes/17-control-de-pagos.md). De un vistazo: [conjunto-control.png](conjunto-control.png).
 
 Montado con los componentes reales y datos inventados. Bocetos en [fuente/control/](fuente/control/); capturas en [pantallas/](pantallas/), en `claro`, `oscuro` y `movil`, con `control-` delante.
 
@@ -167,7 +167,6 @@ Montado con los componentes reales y datos inventados. Bocetos en [fuente/contro
 - **La tabla se lee como un Excel:** personas en filas, plazos en columnas, y lo que queda al final. En el móvil, cada persona es una línea con su resumen.
 - **Se marca a varios** con las casillas de siempre. El botón del diálogo dice el total que se va a marcar.
 - **Deshacer** va discreto, y solo en lo marcado a mano.
-- **El descuadre se dice con palabras y cifra**, con lo que podría explicarlo y sin acusar.
 
 ## Comprobado en el control de pagos
 

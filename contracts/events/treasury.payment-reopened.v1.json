@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "treasury.payment-reopened.v1",
+  "description": "A payment that the treasury had marked as paid by hand is to be paid again (package 17).",
+  "type": "object",
+  "required": [
+    "paymentId",
+    "memberId"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "paymentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memberId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "alsoReopened": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "description": "The others that shared its receipt"
+    },
+    "signupId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The signup it was for, if it was of an activity: it is no longer settled"
+    }
+  }
+}

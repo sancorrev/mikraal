@@ -1,0 +1,29 @@
+meta {
+  name: Elena marks it as paid in cash
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/by-hand
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "id": "{{wp_batch}}", "paymentIds": ["{{wp}}"], "method": "cash", "receivedOn": "{{wp_today}}", "note": "En la reunión (muestra)" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.payments[0].status: eq paid
+  res.body.payments[0].byHand.method: eq cash
+}
+
+docs {
+  Package 17.
+}

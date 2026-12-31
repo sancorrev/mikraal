@@ -1,0 +1,29 @@
+meta {
+  name: Leak: Tomas does not see what Brezo spent
+  type: http
+  seq: 45
+}
+
+get {
+  url: {{url}}/v1/kraal/ledger
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("nothing of Brezo", function () {
+    expect(JSON.stringify(res.body)).to.not.contain(bru.getVar("wm"));
+  });
+}
+
+docs {
+  Leak test. Package 17.
+}

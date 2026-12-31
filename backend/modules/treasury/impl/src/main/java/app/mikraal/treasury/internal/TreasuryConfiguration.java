@@ -85,6 +85,29 @@ class TreasuryConfiguration {
         return new PaymentManagementJdbc(db, data, book, files, receipts, settings, access, groups, people, audit, clock);
     }
 
+    // --- Who has paid, and what came in and was spent (package 17) ---
+
+    @Bean
+    Sources paymentSources(@Qualifier("treasuryDb") ModuleDb db) {
+        return new Sources(db);
+    }
+
+    @Bean
+    PaymentControlJdbc paymentControl(@Qualifier("treasuryDb") ModuleDb db, PaymentData data, PaymentBook book, Sources sources,
+            PaymentManagementJdbc payments, TreasuryAccess access, BillableMembers groups, NoticeAudiences people, BoardFile file, Audit audit, Clock clock) {
+        return new PaymentControlJdbc(db, data, book, sources, payments, access, groups, people, file, audit, clock);
+    }
+
+    @Bean
+    BoardFile boardFile(TextCatalog texts) {
+        return new BoardFile(texts);
+    }
+
+    @Bean
+    LedgerJdbc ledger(@Qualifier("treasuryDb") ModuleDb db, Sources sources, TreasuryAccess access, BillableMembers groups, Clock clock) {
+        return new LedgerJdbc(db, sources, access, groups, clock);
+    }
+
     // --- Fees and plans ---
 
     @Bean

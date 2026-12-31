@@ -1,0 +1,24 @@
+meta {
+  name: In a state that does not exist
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{url}}/v1/kraal/payment-board?state=late
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+docs {
+  Package 17.
+}

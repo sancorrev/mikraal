@@ -1,0 +1,23 @@
+meta {
+  name: Nobody without a session undoes it
+  type: http
+  seq: 29
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/{{wp}}/undo
+  body: json
+  auth: none
+}
+
+body:json {
+  { "reason": "Era de otra familia (muestra)" }
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 17.
+}

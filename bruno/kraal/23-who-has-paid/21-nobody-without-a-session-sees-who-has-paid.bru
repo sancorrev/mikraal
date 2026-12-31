@@ -1,0 +1,19 @@
+meta {
+  name: Nobody without a session sees who has paid
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{url}}/v1/kraal/payment-board
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 17.
+}

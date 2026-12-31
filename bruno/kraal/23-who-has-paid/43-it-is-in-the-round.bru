@@ -1,0 +1,30 @@
+meta {
+  name: It is in the round
+  type: http
+  seq: 43
+}
+
+get {
+  url: {{url}}/v1/kraal/ledger
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("and it counts", function () {
+    expect(res.body.movements.find((m) => m.id === bru.getVar("wm")).amountCents).to.eql(1200);
+    expect(res.body.resultCents).to.eql(res.body.familiesCents + res.body.otherIncomeCents - res.body.expenseCents - res.body.refundedCents);
+  });
+}
+
+docs {
+  Package 17.
+}

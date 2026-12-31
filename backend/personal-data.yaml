@@ -589,6 +589,24 @@
   account: none
   why: "Accounting: which other parts were paid with a transfer."
 
+- table: treasury.payment_by_hand
+  category: payments
+  member: kept
+  account: kept
+  why: "Accounting: what the treasury marked as paid without a proof, and who did it."
+
+- table: treasury.payment_by_hand_pays
+  category: payments
+  member: kept
+  account: none
+  why: "Accounting: which payments were marked as paid by hand."
+
+- table: treasury.movement
+  category: payments
+  member: none
+  account: kept
+  why: "The group's expenses and other income, and who wrote them down."
+
 - table: treasury.order_form
   category: none
   member: none

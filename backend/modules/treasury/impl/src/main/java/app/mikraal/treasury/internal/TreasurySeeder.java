@@ -116,6 +116,12 @@ class TreasurySeeder implements Seeder {
             payment(g, t, p, round, people, accounts, by, days);
         }
         orders(tenant, t.node("order_form"), round, people, accounts, by);
+        for (Seed.Node m : t.list("movements")) {
+            db.jdbc().sql("""
+                    insert into movement (id, tenant_id, round_id, kind, concept, amount_cents, occurred_on, recorded_by_account_id, recorded_at)
+                    values (?, ?, ?, ?, ?, ?, ?, ?, ?)""").params(m.id("id"), tenant, round, m.text("kind"), m.text("concept"),
+                    Integer.valueOf(m.text("amount_cents")), LocalDate.parse(m.text("date")), by, now()).update();
+        }
     }
 
     /** Package 15. An open form, and somebody who ordered from it and has not paid. */
@@ -183,6 +189,9 @@ class TreasurySeeder implements Seeder {
                     .params(tenant, p.node("paid_with").id("id"), id).update();
             step(tenant, id, Payments.PENDING, Payments.IN_REVIEW, "family", accounts.get(p.node("paid_with").text("sender")));
         }
+        if (p.has("by_hand")) {
+            byHand(g, p, by, title, money, reference);
+        }
         if (!p.has("proof")) {
             return;
         }
@@ -199,15 +208,34 @@ class TreasurySeeder implements Seeder {
         step(tenant, id, Payments.PENDING, Payments.IN_REVIEW, "family", accounts.get(sender));
         if (paid) {
             step(tenant, id, Payments.IN_REVIEW, Payments.PAID, "kraal", by);
-            Seed.Node member = g.list("people").stream().filter(x -> x.text("key").equals(p.text("member"))).findFirst().orElseThrow();
-            receipts.issue(id, new Receipts.Content(g.text("name"), member.text("name") + " " + member.text("surnames"), title,
+            receipts.issue(id, null, LocalDate.now(clock), new Receipts.Content(g.text("name"), nameOf(g, p), title,
                     part ? position + "/" + days.size() : null, money.baseCents(), money.discountCents(), money.amountCents(), reference,
-                    LocalDate.now(clock)));
+                    LocalDate.now(clock), null));
             if (p.has("refund")) {
                 db.jdbc().sql("insert into refund (payment_id, tenant_id, reason, due_since) values (?, ?, ?, ?)")
                         .params(id, tenant, p.text("refund"), now()).update();
             }
         }
+    }
+
+    /** Package 17. Without a proof, today. */
+    private void byHand(Seed.Node g, Seed.Node p, UUID by, String title, FeeCalculator.Part money, String reference) {
+        UUID tenant = g.id("id");
+        UUID id = p.id("id");
+        Seed.Node how = p.node("by_hand");
+        LocalDate today = LocalDate.now(clock);
+        db.jdbc().sql("""
+                insert into payment_by_hand (id, tenant_id, batch_id, payment_id, method, received_on, recorded_by_account_id, recorded_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?)""").params(how.id("id"), tenant, how.id("id"), id, how.text("method"), today, by, now()).update();
+        db.jdbc().sql("insert into payment_by_hand_pays (tenant_id, by_hand_id, payment_id) values (?, ?, ?)").params(tenant, how.id("id"), id).update();
+        step(tenant, id, Payments.PENDING, Payments.PAID, "kraal", by);
+        receipts.issue(id, how.id("id"), today, new Receipts.Content(g.text("name"), nameOf(g, p), title, null, money.baseCents(), money.discountCents(),
+                money.amountCents(), reference, today, how.text("method")));
+    }
+
+    private static String nameOf(Seed.Node g, Seed.Node payment) {
+        Seed.Node member = g.list("people").stream().filter(x -> x.text("key").equals(payment.text("member"))).findFirst().orElseThrow();
+        return member.text("name") + " " + member.text("surnames");
     }
 
     private void step(UUID tenant, UUID payment, String from, String to, String actor, UUID account) {

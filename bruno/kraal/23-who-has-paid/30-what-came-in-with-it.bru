@@ -1,0 +1,29 @@
+meta {
+  name: What came in with it
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{url}}/v1/kraal/ledger
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.round.id: isString
+}
+
+script:post-response {
+  bru.setVar("wp_families", res.body.familiesCents);
+  bru.setVar("wp_round", res.body.round.id);
+}
+
+docs {
+  Package 17.
+}

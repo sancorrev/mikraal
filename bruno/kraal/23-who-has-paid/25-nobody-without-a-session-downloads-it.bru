@@ -1,0 +1,19 @@
+meta {
+  name: Nobody without a session downloads it
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{url}}/v1/kraal/payment-board/file
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+docs {
+  Package 17.
+}

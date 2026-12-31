@@ -27,11 +27,12 @@ class PaymentData {
      * @param sentAt     when the proof that waits was sent, or null
      * @param together   the transfer that waits or that paid it, if it is of several
      * @param proven     the family sent a proof of it once, whatever became of it
+     * @param byHand     how it was paid, if the treasury marked it without a proof
      */
     record Row(UUID id, UUID memberId, UUID roundId, String kind, UUID feeId, int position, Payments.Instalment instalment, UUID signupId, UUID activityId,
                UUID orderFormId, String title, int baseCents, int discountCents, int amountCents, boolean adjusted, String adjustmentReason, LocalDate dueDate,
                String reference, String status, Integer verifiedCents, Instant paidAt, String overReason, Instant createdAt, Instant sentAt,
-               Payments.Together together, boolean proven) {
+               Payments.Together together, boolean proven, PaymentManagement.ByHand byHand) {
         boolean toPay() {
             return PaymentStateMachine.toPay(status);
         }
@@ -55,13 +56,20 @@ class PaymentData {
                     Instant reviewedAt, String familyMessage) {
     }
 
+    /** @param undoneAt null while it stands */
+    record HandRow(String method, LocalDate receivedOn, String note, UUID person, Instant recordedAt, String receiptNumber, Instant undoneAt,
+                   String undoneReason) {
+    }
+
     record StepRow(String from, String to, String actor, String reason, Instant at) {
     }
 
     private static final String FROM = """
             from payment p left join lateral (select count(*)::int as parts from fee_instalment i where i.fee_id = p.fee_id) f on p.fee_id is not null
-            left join lateral (select s.id, s.payment_id, case when s.status = 'sent' then s.sent_at end as sent_at from proof_pays x
-              join proof s on s.id = x.proof_id where x.payment_id = p.id and s.status in ('sent', 'accepted')) s on true
+            left join lateral (select s.id, s.payment_id, case when s.status = 'sent' then s.sent_at end as sent_at, null as method, null::date as received_on
+              from proof_pays x join proof s on s.id = x.proof_id where x.payment_id = p.id and s.status in ('sent', 'accepted')
+              union all select h.id, h.payment_id, null, h.method, h.received_on
+              from payment_by_hand_pays x join payment_by_hand h on h.id = x.by_hand_id where x.payment_id = p.id and h.undone_at is null) s on true
             left join refund r on r.payment_id = p.id\s""";
     private static final String FIELDS = """
             select p.id, p.member_id, p.round_id, p.kind, p.fee_id, coalesce(p.fee_position, p.source_position, 1) as position,
@@ -69,11 +77,12 @@ class PaymentData {
               (select o.form_id from member_order o where o.id = p.order_id) as order_form_id, p.title, p.base_cents,
               p.discount_cents, p.amount_cents, p.adjusted, p.adjustment_reason, p.due_date, p.reference, p.status, p.verified_cents, p.paid_at,
               p.over_reason, p.created_at, s.sent_at, s.payment_id as lead_id, t.reference as lead_reference, t.amount_cents as together_cents,
-              t.payments as together_payments,
+              t.payments as together_payments, s.method, s.received_on,
               exists (select 1 from proof_pays x join proof y on y.id = x.proof_id where x.payment_id = p.id and y.sent_at is not null) as proven
             """ + FROM + """
             left join lateral (select max(q.reference) filter (where q.id = s.payment_id) as reference, sum(q.amount_cents)::int as amount_cents,
-              count(*)::int as payments from proof_pays x join payment q on q.id = x.payment_id where x.proof_id = s.id) t on t.payments > 1\s""";
+              count(*)::int as payments from (select payment_id from proof_pays where proof_id = s.id
+                union all select payment_id from payment_by_hand_pays where by_hand_id = s.id) x join payment q on q.id = x.payment_id) t on t.payments > 1\s""";
 
     private final ModuleDb db;
 
@@ -83,6 +92,10 @@ class PaymentData {
 
     Optional<Row> find(UUID id) {
         return db.jdbc().sql(FIELDS + "where p.id = ?").param(id).query(PaymentData::row).optional();
+    }
+
+    List<Row> find(Set<UUID> ids) {
+        return db.jdbc().sql(FIELDS + "where p.id = any(?) order by p.due_date, p.id").param(ids.toArray(UUID[]::new)).query(PaymentData::row).list();
     }
 
     /** With its row locked, and read once it is. */
@@ -99,7 +112,7 @@ class PaymentData {
         db.jdbc().sql("""
                 select id from payment where id = any(?) or source_id in (select source_id from payment where id = any(?)) order by id for update""")
                 .params(all, all).query(UUID.class).list();
-        return db.jdbc().sql(FIELDS + "where p.id = any(?) order by p.due_date, p.id").param(all).query(PaymentData::row).list();
+        return find(ids);
     }
 
     /** The parts still to be paid of what this one is a part of, soonest first. */
@@ -127,6 +140,19 @@ class PaymentData {
 
     List<Row> ofActivity(UUID activity) {
         return locked("activity_id = ?", activity);
+    }
+
+    /** What was asked for in a round, and what is left of any other. Without the cancelled ones, like the next. */
+    List<Row> askedIn(UUID round) {
+        return db.jdbc().sql(FIELDS + "where p.status <> 'cancelled' and (p.round_id = ? or p.status <> 'paid') order by p.due_date, p.id").param(round)
+                .query(PaymentData::row).list();
+    }
+
+    /** Of a fee, an activity or an order form. */
+    List<Row> askedFor(UUID source) {
+        return db.jdbc().sql(FIELDS + """
+                where p.status <> 'cancelled' and (p.fee_id = ? or p.activity_id = ? or p.order_id in (select id from member_order where form_id = ?))
+                order by position, p.due_date, p.id""").params(source, source, source).query(PaymentData::row).list();
     }
 
     /** What a member still has to pay or has in review, whatever it is for. */
@@ -209,6 +235,16 @@ class PaymentData {
         return db.jdbc().sql(PROOF + "where id = ?").param(id).query(PaymentData::proof).optional();
     }
 
+    /** Each time it was marked as paid by hand, newest first. */
+    List<HandRow> byHand(UUID payment) {
+        return db.jdbc().sql("""
+                select h.method, h.received_on, h.note, h.recorded_by_person_id, h.recorded_at, r.year, r.number, h.undone_at, h.undone_reason
+                from payment_by_hand_pays x join payment_by_hand h on h.id = x.by_hand_id join receipt r on r.by_hand_id = h.id
+                where x.payment_id = ? order by h.recorded_at desc, h.id desc""").param(payment)
+                .query((rs, n) -> new HandRow(rs.getString(1), rs.getObject(2, LocalDate.class), rs.getString(3), rs.getObject(4, UUID.class),
+                        instant(rs, "recorded_at"), Receipts.number(rs.getInt(6), rs.getInt(7)), instant(rs, "undone_at"), rs.getString(9))).list();
+    }
+
     List<StepRow> steps(UUID payment) {
         return db.jdbc().sql("select from_status, to_status, actor, reason, occurred_at from payment_transition where payment_id = ? order by occurred_at, id")
                 .param(payment).query((rs, n) -> new StepRow(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
@@ -234,7 +270,8 @@ class PaymentData {
                 rs.getString("reference"), rs.getString("status"), (Integer) rs.getObject("verified_cents"), instant(rs, "paid_at"),
                 rs.getString("over_reason"), rs.getTimestamp("created_at").toInstant(), instant(rs, "sent_at"),
                 rs.getObject("together_payments") == null ? null : new Payments.Together(rs.getObject("lead_id", UUID.class),
-                        rs.getString("lead_reference"), rs.getInt("together_cents"), rs.getInt("together_payments")), rs.getBoolean("proven"));
+                        rs.getString("lead_reference"), rs.getInt("together_cents"), rs.getInt("together_payments")), rs.getBoolean("proven"),
+                rs.getString("method") == null ? null : new PaymentManagement.ByHand(rs.getString("method"), rs.getObject("received_on", LocalDate.class)));
     }
 
     static Instant instant(ResultSet rs, String column) throws SQLException {

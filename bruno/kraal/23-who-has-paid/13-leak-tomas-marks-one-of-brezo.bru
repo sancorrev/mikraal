@@ -1,0 +1,28 @@
+meta {
+  name: Leak: Tomas marks one of Brezo
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/by-hand
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_drago_coordinator}}
+}
+
+body:json {
+  { "id": "{{wp_batch}}", "paymentIds": ["{{wp}}"], "method": "cash", "receivedOn": "{{wp_today}}", "note": "En la reunión (muestra)" }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq not-found
+}
+
+docs {
+  Leak test. Package 17.
+}

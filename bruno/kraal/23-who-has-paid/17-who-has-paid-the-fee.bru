@@ -1,0 +1,31 @@
+meta {
+  name: Who has paid the fee
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{url}}/v1/kraal/payment-board?sourceId={{wp_fee}}&state=left
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.source.kind: eq fee
+}
+
+tests {
+  test("each one with something left", function () {
+    expect(res.body.parts.length).to.be.greaterThan(0);
+    expect(res.body.rows.every((r) => r.leftCents > 0)).to.eql(true);
+  });
+}
+
+docs {
+  Package 17.
+}

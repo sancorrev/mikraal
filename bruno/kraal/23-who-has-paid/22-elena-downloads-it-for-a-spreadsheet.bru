@@ -1,0 +1,31 @@
+meta {
+  name: Elena downloads it for a spreadsheet
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{url}}/v1/kraal/payment-board/file?sourceId={{wp_fee}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("a CSV that nobody keeps", function () {
+    expect(res.getHeader("content-type")).to.contain("text/csv");
+    expect(res.getHeader("cache-control")).to.contain("no-store");
+    expect(String(res.body)).to.contain("Apellidos");
+  });
+}
+
+docs {
+  Package 17.
+}

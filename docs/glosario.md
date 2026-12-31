@@ -208,6 +208,9 @@ aquí antes de usarlo.
 | referencia (concepto de la transferencia) | payment reference | `reference`; `PaymentReference` |
 | justificante | proof | `treasury.proof`; `…/payments/{id}/proofs` |
 | recibo | receipt | `treasury.receipt`; `…/payments/{id}/receipt`. Nunca «invoice» |
+| marcar como pagado a mano / deshacer | paid by hand / undo | `treasury.payment_by_hand` (`transfer`, `cash`, `other`); `…/payments/by-hand`, `…/payments/{id}/undo`; `treasury.payment-reopened.v1` |
+| quién ha pagado | payment board | `/v1/kraal/payment-board`; de qué es: `source` |
+| ingresos y gastos / movimiento | ledger / movement | `treasury.movement` (`expense`, `income`); `/v1/kraal/ledger` |
 | no pedir un pago (perdonarlo) | waive | `treasury.payment-waived.v1` |
 | devolución | refund | `treasury.refund`; `…/payments/{id}/refund` (`refunded`, `not-refunded`) |
 | cuenta del grupo / titular | group account / holder | `treasury.group_account`; `/v1/kraal/treasury-settings`; `…/group-accounts/{id}/acknowledge` |

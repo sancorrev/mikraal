@@ -30,17 +30,21 @@ class Receipts {
     /**
      * What it says, encrypted in its row.
      *
+     * @param paidOn     the day the treasury checked it; if it was marked by hand, the day the money came in
+     * @param method     only if it was marked by hand (package 17)
      * @param instalment which part, as «2/3»; with several, «1, 2, 3/3»
      */
     record Content(String group, String member, String title, String instalment, int baseCents, int discountCents, int amountCents,
-                   String reference, LocalDate paidOn) {
+                   String reference, LocalDate paidOn, String method) {
     }
 
     private static final String CATALOG = "receipt";
-    /** The one of the transfer that paid it, which is of the payment with the reference. */
+    /** The one that stands: of whatever paid it, by hand or with a proof, which is of the payment with the reference. */
     private static final String OF_PAYMENT = """
-            from receipt r where r.payment_id = (select s.payment_id from proof_pays x join proof s on s.id = x.proof_id
-              where x.payment_id = ? and s.status = 'accepted')""";
+            from receipt r cross join (select ?::uuid as payment) p where r.by_hand_id = (select h.id from payment_by_hand_pays x
+                join payment_by_hand h on h.id = x.by_hand_id where x.payment_id = p.payment and h.undone_at is null)
+              or (r.by_hand_id is null and r.payment_id = (select s.payment_id from proof_pays x join proof s on s.id = x.proof_id
+                where x.payment_id = p.payment and s.status = 'accepted'))""";
 
     private final ModuleDb db;
     private final FieldEncryption encryption;
@@ -56,17 +60,22 @@ class Receipts {
         this.clock = clock;
     }
 
-    /** Inside the payment's transaction: the counter's row stays locked until it ends, so a number is never left unused. */
-    UUID issue(UUID payment, Content c) {
+    /**
+     * Inside the payment's transaction: the counter's row stays locked until it ends, so a number is never left unused.
+     *
+     * @param byHand   what marked it as paid by hand, or null if it was a proof
+     * @param issuedOn today, by the group's clock
+     */
+    UUID issue(UUID payment, UUID byHand, LocalDate issuedOn, Content c) {
         UUID tenant = CurrentContext.tenantRequired();
-        int year = c.paidOn().getYear();
+        int year = issuedOn.getYear();
         int number = db.jdbc().sql("""
                 insert into receipt_counter (tenant_id, year, last_number) values (?, ?, 1)
                 on conflict (tenant_id, year) do update set last_number = receipt_counter.last_number + 1 returning last_number""")
                 .params(tenant, year).query(Integer.class).single();
         UUID id = Ids.newId();
-        db.jdbc().sql("insert into receipt (id, tenant_id, payment_id, year, number, content, issued_at) values (?, ?, ?, ?, ?, ?, ?)")
-                .params(id, tenant, payment, year, number, encryption.encrypt(tenant, json.writeValueAsString(c), location(id)),
+        db.jdbc().sql("insert into receipt (id, tenant_id, payment_id, by_hand_id, year, number, content, issued_at) values (?, ?, ?, ?, ?, ?, ?, ?)")
+                .params(id, tenant, payment, byHand, year, number, encryption.encrypt(tenant, json.writeValueAsString(c), location(id)),
                         Timestamp.from(clock.instant())).update();
         return id;
     }
@@ -101,8 +110,8 @@ class Receipts {
         }
         lines.add(new PlainPdf.Line(text("amount", language) + ": " + money(c.amountCents(), language), true));
         lines.add(PlainPdf.Line.BLANK);
-        lines.add(field("paidOn", date.format(c.paidOn()), language));
-        lines.add(field("method", text("method.transfer", language), language));
+        lines.add(field(c.method() == null ? "paidOn" : "receivedOn", date.format(c.paidOn()), language));
+        lines.add(field("method", text("method." + (c.method() == null ? Payments.TRANSFER : c.method()), language), language));
         lines.add(field("reference", c.reference(), language));
         lines.add(field("issuedOn", date.format(issued), language));
         lines.add(PlainPdf.Line.BLANK);
@@ -124,7 +133,7 @@ class Receipts {
         return f.format(cents / 100.0) + " €";
     }
 
-    private static String number(int year, int number) {
+    static String number(int year, int number) {
         return String.format("%d-%04d", year, number);
     }
 

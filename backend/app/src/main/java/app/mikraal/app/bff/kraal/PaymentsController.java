@@ -42,7 +42,14 @@ class PaymentsController {
 
     record KraalPayment(UUID id, PayingMember member, String kind, String title, KraalInstalment instalment, int amountCents, LocalDate dueDate,
                         String status, boolean overdue, String reference, Instant sentAt, Instant paidAt, PaymentRefund refund,
-                        KraalPaidTogether together) {
+                        KraalPaidTogether together, PaidByHand byHand) {
+    }
+
+    record PaidByHand(String method, LocalDate receivedOn) {
+    }
+
+    record HandRecord(String method, LocalDate receivedOn, String note, String name, String surnames, Instant recordedAt, String receiptNumber,
+                      Instant undoneAt, String undoneReason) {
     }
 
     record KraalPaidTogether(UUID paymentId, String reference, int amountCents, int payments) {
@@ -65,7 +72,8 @@ class PaymentsController {
     }
 
     record KraalPaymentDetail(KraalPayment payment, int baseCents, int siblingDiscountCents, String adjustmentReason, UUID activityId, UUID orderFormId,
-                              Integer verifiedCents, List<KraalProof> proofs, List<PaymentStep> steps, KraalReceipt receipt) {
+                              Integer verifiedCents, List<KraalProof> proofs, List<PaymentStep> steps, List<HandRecord> handRecords,
+                              KraalReceipt receipt) {
     }
 
     record NewPayment(UUID id, UUID memberId, String title, Integer amountCents, LocalDate dueDate) {
@@ -163,19 +171,22 @@ class PaymentsController {
         return i == null ? null : new KraalInstalment(i.position(), i.of());
     }
 
-    private static KraalPayment view(PaymentManagement.Payment p) {
+    static KraalPayment view(PaymentManagement.Payment p) {
         PaymentManagement.Refund r = p.refund();
         Payments.Together t = p.together();
         return new KraalPayment(p.id(), member(p.member()), p.kind(), p.title(), instalment(p.instalment()), p.amountCents(), p.dueDate(), p.status(),
                 p.overdue(), p.reference(), p.sentAt(), p.paidAt(), r == null ? null : new PaymentRefund(r.reason(), r.since(), r.outcome(), r.settledAt()),
-                t == null ? null : new KraalPaidTogether(t.paymentId(), t.reference(), t.amountCents(), t.payments()));
+                t == null ? null : new KraalPaidTogether(t.paymentId(), t.reference(), t.amountCents(), t.payments()),
+                p.byHand() == null ? null : new PaidByHand(p.byHand().method(), p.byHand().receivedOn()));
     }
 
-    private static KraalPaymentDetail view(PaymentManagement.Detail d) {
+    static KraalPaymentDetail view(PaymentManagement.Detail d) {
         return new KraalPaymentDetail(view(d.payment()), d.baseCents(), d.siblingDiscountCents(), d.adjustmentReason(), d.activityId(), d.orderFormId(),
                 d.verifiedCents(), d.proofs().stream().map(p -> new KraalProof(p.id(), p.status(), p.mimeType(), p.sentAt(), p.name(), p.surnames(),
                         p.reviewedAt(), p.familyMessage())).toList(),
                 d.steps().stream().map(s -> new PaymentStep(s.from(), s.to(), s.actor(), s.reason(), s.at())).toList(),
+                d.handRecords().isEmpty() ? null : d.handRecords().stream().map(h -> new HandRecord(h.method(), h.receivedOn(), h.note(), h.name(), h.surnames(),
+                        h.recordedAt(), h.receiptNumber(), h.undoneAt(), h.undoneReason())).toList(),
                 d.receipt() == null ? null : new KraalReceipt(d.receipt().number(), d.receipt().issuedAt()));
     }
 }

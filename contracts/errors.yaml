@@ -497,6 +497,21 @@ codes:
     audience: common
     package: "13"
     description: The payment is not in a state that allows it (detail `paymentStatus`, the current one). It is read again.
+  payments-not-open:
+    status: 409
+    audience: kraal
+    package: "17"
+    description: Some of the payments cannot be marked as paid by hand, because they are no longer to be paid or wait with a proof (detail `paymentIds`). None was marked.
+  payment-not-by-hand:
+    status: 409
+    audience: kraal
+    package: "17"
+    description: The payment was not marked as paid by hand, so there is nothing to undo.
+  payment-has-refund:
+    status: 409
+    audience: kraal
+    package: "17"
+    description: There is a refund of the payment, so that it was paid cannot be undone.
   payments-left-changed:
     status: 409
     audience: family

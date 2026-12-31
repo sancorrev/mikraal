@@ -1,0 +1,28 @@
+meta {
+  name: Voiding it again changes nothing
+  type: http
+  seq: 52
+}
+
+post {
+  url: {{url}}/v1/kraal/ledger/movements/{{wm}}/void
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "reason": "Repetido (muestra)" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.voidReason: contains Repetido
+}
+
+docs {
+  Package 17.
+}

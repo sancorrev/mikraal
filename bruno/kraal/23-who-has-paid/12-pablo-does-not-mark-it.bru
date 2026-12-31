@@ -1,0 +1,28 @@
+meta {
+  name: Pablo does not mark it
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/by-hand
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_secretary}}
+}
+
+body:json {
+  { "id": "{{wp_batch}}", "paymentIds": ["{{wp}}"], "method": "cash", "receivedOn": "{{wp_today}}", "note": "En la reunión (muestra)" }
+}
+
+assert {
+  res.status: eq 403
+  res.body.code: eq forbidden
+}
+
+docs {
+  Package 17.
+}

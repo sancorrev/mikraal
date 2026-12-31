@@ -1,0 +1,28 @@
+meta {
+  name: The same id for another amount
+  type: http
+  seq: 38
+}
+
+post {
+  url: {{url}}/v1/kraal/ledger/movements
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "id": "{{wm}}", "kind": "expense", "concept": "Bruno: autobús (muestra)", "amountCents": 1300, "date": "{{wp_today}}", "sourceId": "{{wp_fee}}" }
+}
+
+assert {
+  res.status: eq 409
+  res.body.code: eq conflict
+}
+
+docs {
+  Package 17.
+}

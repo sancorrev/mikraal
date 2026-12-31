@@ -1,0 +1,35 @@
+meta {
+  name: Elena undoes it
+  type: http
+  seq: 31
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/{{wp}}/undo
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "reason": "Era de otra familia (muestra)" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.payment.status: eq pending
+  res.body.handRecords[0].undoneReason: contains otra familia
+}
+
+tests {
+  test("its receipt is void", function () {
+    expect(res.body.receipt).to.eql(undefined);
+  });
+}
+
+docs {
+  Package 17.
+}

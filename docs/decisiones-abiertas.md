@@ -15,7 +15,7 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | D6 | **Textos legales** (privacidad, condiciones, consentimientos): los redacta un profesional | Textos de muestra marcados «BORRADOR». Un control impide publicar en producción mientras quede alguno | 02, 04, 06, 07 |
 | D7 | **¿La plaza en una actividad se reserva antes de pagar?** La pantalla dice «Paso 2 de 3 · Inscrita» al final; los requisitos dicen que aceptar ya firma y genera el pago | Aceptar reserva la plaza. «Completa» es autorización firmada y pago verificado | 12, 13 |
 | D8 | **¿Las pantallas de crear cuenta y entrar son de la app o del proveedor de identidad?** | **Cerrada el 28 dic 2026:** las páginas de crear cuenta, entrar, verificar el correo y recuperar la contraseña son del proveedor de identidad, con el diseño de mikraal. La contraseña no pasa por la app ni por el backend. «Tus datos» (05) sigue en la app. Qué proveedor es sigue abierto (D4) | 02 · cerrada |
-| D9 | **¿Se paga en la app y se conecta el banco del grupo?** Lo pidió el usuario el 31 dic 2026 y ese día lo aplazó | **Aplazada.** Propuesta guardada en el [paquete 16](paquetes/16-cobro-en-la-app-y-banco.md). Mientras, control a mano y cuadre con el saldo escrito por tesorería: [paquete 17](paquetes/17-control-de-pagos.md), sin aprobar. Leer solo el saldo de forma automática queda abierto | 16, 17 |
+| D9 | **¿Se paga en la app y se conecta el banco del grupo?** Lo pidió el usuario el 31 dic 2026 y ese día lo aplazó | **Aplazada.** Propuesta guardada en el [paquete 16](paquetes/16-cobro-en-la-app-y-banco.md). Mientras, control a mano, con ingresos y gastos y sin el saldo del banco: [paquete 17](paquetes/17-control-de-pagos.md) | 16, 17 |
 
 ## Cerradas el 18 de diciembre de 2026
 
@@ -466,6 +466,13 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | S474 | Pedidos de quien deja el grupo | Lo que no ha pagado se cancela solo. Lo pagado y sin entregar sigue como estaba, y decide la tesorería. | 15 |
 | S475 | Entregado | Lo anota la tesorería, esté pagado o no, y se puede deshacer. Un pedido entregado no se cancela. | 15 |
 | S476 | Sin naranja en la web del kraal | Lo pidió el usuario el 31 de diciembre de 2026. Lo que pide atención pasa a lila con texto e iconos en morado oscuro, como en la app de familias; el punto de la campana, a morado. Verde para lo resuelto y gris para lo que espera, igual que antes. Corrige S389 en ese punto. **A tener en cuenta:** el fondo es el mismo tono que el de una fila elegida, porque uno más oscuro no deja ver el borde de los controles; ahí se distingue por el icono y el texto | Web del kraal |
+| S477 | Recibo de lo marcado a mano | Uno por persona y cosa, con todos sus plazos dentro. Dice la forma de pago y el día en que se recibió. El número es del año en que se emite, no del día que se recibió. | 17 |
+| S478 | Deshacer lo marcado a mano | Se deshace el recibo entero, con todos sus plazos, y cada pago vuelve a como estaba. No se puede si ya hay una devolución de ese pago. Se avisa a la familia, sin el motivo. | 17 |
+| S479 | Cuándo se recibió | Hoy o hasta un año atrás. Hasta 500 pagos a la vez. | 17 |
+| S480 | Quién sale en la tabla | A quien se le ha pedido algo, siga o no en el grupo. Sin elegir nada: lo pedido en la ronda abierta y lo que quede sin pagar de otras. Lo que se dejó de pedir no sale. Las cifras de arriba son siempre de todos, aunque se filtre. | 17 |
+| S481 | Archivo para Excel | CSV con punto y coma y coma decimal, que Excel abre bien en español. Solo nombre, sección, importes y estados. Un texto que empiece como una fórmula se guarda como texto. | 17 |
+| S482 | De qué ronda es cada cosa | Un pago cuenta en la ronda en que se pidió. Lo que se apunta a mano, en la que esté abierta ese día. | 17 |
+| S483 | Devoluciones en el resultado | Restan cuando tesorería anota que ha devuelto el dinero, no al quedar pendientes. | 17 |
 
 ## Diferencias entre documentos ya resueltas
 

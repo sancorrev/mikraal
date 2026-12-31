@@ -160,7 +160,12 @@ class PaymentBook {
     }
 
     /** The money arrived, for all that the transfer pays: its only receipt is issued in the same transaction. */
-    void paid(List<PaymentData.Row> transfer, Actor actor, Receipts.Content content) {
+    void paid(List<PaymentData.Row> transfer, Actor actor, LocalDate today, Receipts.Content content) {
+        paid(transfer, null, actor, today, content);
+    }
+
+    /** @param byHand what marks it as paid without a proof (package 17), or null */
+    void paid(List<PaymentData.Row> transfer, UUID byHand, Actor actor, LocalDate today, Receipts.Content content) {
         for (PaymentData.Row p : transfer) {
             PaymentStateMachine.check(p.status(), PAID);
             db.jdbc().sql("update payment set verified_cents = amount_cents, paid_at = ?, status = 'paid', updated_at = ?, version = version + 1 where id = ?")
@@ -168,7 +173,7 @@ class PaymentBook {
             step(p.id(), p.status(), PAID, actor, null);
         }
         PaymentData.Row first = lead(transfer);
-        UUID receipt = receipts.issue(first.id(), content);
+        UUID receipt = receipts.issue(first.id(), byHand, today, content);
         Map<String, Object> d = new HashMap<>(Map.of("paymentId", first.id().toString(), "memberId", first.memberId().toString(), "kind", first.kind()));
         if (transfer.size() > 1) {
             d.put("alsoPaid", transfer.stream().filter(p -> p != first).map(p -> p.id().toString()).toList());
@@ -181,6 +186,26 @@ class PaymentBook {
         outbox.publish(Event.of("treasury.receipt-issued.v1", Map.of("receiptId", receipt.toString(), "paymentId", first.id().toString(),
                 "memberId", first.memberId().toString())));
         transfer.stream().filter(p -> p.overReason() != null).forEach(p -> refund(p, p.overReason()));
+    }
+
+    /** It was marked by hand and it was not so: all that shared the receipt go back to how they were. */
+    void reopened(List<PaymentData.Row> paid, Actor actor) {
+        for (PaymentData.Row p : paid) {
+            String before = data.steps(p.id()).getLast().from();
+            PaymentStateMachine.check(p.status(), before);
+            db.jdbc().sql("update payment set verified_cents = null, paid_at = null, status = ?, updated_at = ?, version = version + 1 where id = ?")
+                    .params(before, now(), p.id()).update();
+            step(p.id(), p.status(), before, actor, null);
+        }
+        PaymentData.Row first = lead(paid);
+        Map<String, Object> d = new HashMap<>(Map.of("paymentId", first.id().toString(), "memberId", first.memberId().toString()));
+        if (paid.size() > 1) {
+            d.put("alsoReopened", paid.stream().filter(p -> p != first).map(p -> p.id().toString()).toList());
+        }
+        if (first.signupId() != null) {
+            d.put("signupId", first.signupId().toString());
+        }
+        outbox.publish(Event.of("treasury.payment-reopened.v1", d));
     }
 
     static PaymentData.Row lead(List<PaymentData.Row> transfer) {

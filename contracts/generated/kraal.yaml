@@ -2476,6 +2476,113 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/ledger:
+    get:
+      operationId: viewLedger
+      x-public: kraal
+      x-package: "17"
+      tags:
+        - treasury
+      summary: What came in and what was spent in a round
+      description: |
+        What the families paid counts by itself. The rest is what the treasury wrote down. What the group has in the bank is not known nor
+        asked. By default, of the open round, or of the last one. 409 `no-open-round` if there was never any.
+      parameters:
+        - name: roundId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Of another round
+      responses:
+        "200":
+          description: What came in and what was spent in a round
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ledger"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/ledger/movements:
+    post:
+      operationId: recordMovement
+      x-public: kraal
+      x-package: "17"
+      tags:
+        - treasury
+      summary: Write down an expense or another income
+      description: |
+        For the open round. What a family pays is not written here: it already counts. Idempotent by `id`; with other content, 409 `conflict`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewMovement"
+      responses:
+        "200":
+          description: Write down an expense or another income
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LedgerMovement"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/ledger/movements/{id}/void:
+    post:
+      operationId: voidMovement
+      x-public: kraal
+      x-package: "17"
+      tags:
+        - treasury
+      summary: Void an expense or income
+      description: |
+        It no longer counts, but stays there with its reason. To correct one, it is voided and written again. Idempotent.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MovementVoiding"
+      responses:
+        "200":
+          description: Void an expense or income
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LedgerMovement"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /v1/kraal/link-requests:
     get:
       operationId: listLinkRequests
@@ -3260,6 +3367,127 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/payment-board:
+    get:
+      operationId: viewPaymentBoard
+      x-public: kraal
+      x-package: "17"
+      tags:
+        - treasury
+      summary: Who has paid
+      description: |
+        One row for each person who was asked for something, by surnames, with each of their payments. Without `sourceId`, what was asked for
+        in the open round and whatever is left of the others. It keeps itself: whoever joins appears when they are asked for something, and
+        whoever left (`inGroup` false) stays with what they paid. What nobody asks for any more is not there: a part without its payment is
+        not asked of them. The totals and `parts` are of everybody, whatever the filters. 404 if `sourceId` has asked for nothing.
+      parameters:
+        - name: sourceId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Only of this fee, activity or order form
+        - name: sectionId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Only whoever is there today
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - overdue
+              - left
+              - paid
+          description: Who is late with something, who has something left, or who has nothing left
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+          description: Part of a name
+      responses:
+        "200":
+          description: Who has paid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentBoard"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/payment-board/file:
+    get:
+      operationId: downloadPaymentBoard
+      x-public: kraal
+      x-package: "17"
+      tags:
+        - treasury
+      summary: The same table for a spreadsheet
+      description: |
+        With the same filters. Names, sections, amounts and states, and nothing else. It is audited who took it.
+      parameters:
+        - name: sourceId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Only of this fee, activity or order form
+        - name: sectionId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Only whoever is there today
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - overdue
+              - left
+              - paid
+          description: Who is late with something, who has something left, or who has nothing left
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+          description: Part of a name
+      responses:
+        "200":
+          description: The same table for a spreadsheet
+          content:
+            text/csv:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /v1/kraal/payment-members:
     get:
       operationId: listPaymentMembers
@@ -3546,6 +3774,42 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /v1/kraal/payments/by-hand:
+    post:
+      operationId: recordPaymentsByHand
+      x-public: kraal
+      x-package: "17"
+      tags:
+        - treasury
+      summary: Mark as paid without a proof
+      description: |
+        Because it was paid in cash, or because the treasury saw it in the bank. All of them or none. For each member and thing there is one
+        receipt, with all its parts in `paymentIds`, and the family is told as always. 409 `payments-not-open` (detail `paymentIds`) with
+        those that are no longer to be paid or wait with a proof, which gets its answer first. Idempotent by `id`; with other content,
+        409 `conflict`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentsByHand"
+      responses:
+        "200":
+          description: Mark as paid without a proof
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordedPayments"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
   /v1/kraal/payments/{id}:
     get:
       operationId: viewGroupPayment
@@ -3758,6 +4022,47 @@ paths:
       responses:
         "200":
           description: Ask for another proof
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KraalPaymentDetail"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /v1/kraal/payments/{id}/undo:
+    post:
+      operationId: undoPaymentByHand
+      x-public: kraal
+      x-package: "17"
+      tags:
+        - treasury
+      summary: Undo a payment marked by hand
+      description: |
+        It goes back to how it was, with the others that share its receipt, and the receipt is void: its number is not used again. The family is
+        told. Idempotent. 409 `payment-not-by-hand` if it was paid with a proof, and `payment-has-refund` if there is a refund of it.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentUndo"
+      responses:
+        "200":
+          description: Undo a payment marked by hand
           content:
             application/json:
               schema:
@@ -5738,6 +6043,88 @@ components:
       enum:
         - unchanged
         - changed
+    BoardPart:
+      x-public: kraal
+      type: object
+      required:
+        - position
+        - dueDate
+      properties:
+        position:
+          type: integer
+          minimum: 1
+        dueDate:
+          type: string
+          format: date
+          description: That of most people
+    BoardPayment:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - title
+        - position
+        - amountCents
+        - status
+        - overdue
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        position:
+          type: integer
+          minimum: 1
+        amountCents:
+          type: integer
+          description: In cents of euro
+        status:
+          type: string
+          enum:
+            - pending
+            - in-review
+            - paid
+            - rejected
+        overdue:
+          type: boolean
+        byHand:
+          type: string
+          enum:
+            - transfer
+            - cash
+            - other
+          description: "Only if the treasury marked it as paid without a proof: how it was paid"
+    BoardRow:
+      x-public: kraal
+      type: object
+      required:
+        - member
+        - inGroup
+        - askedCents
+        - paidCents
+        - leftCents
+        - payments
+      properties:
+        member:
+          $ref: "#/components/schemas/PayingMember"
+        inGroup:
+          type: boolean
+          description: Whether they are in some section today
+        askedCents:
+          type: integer
+          format: int64
+        paidCents:
+          type: integer
+          format: int64
+        leftCents:
+          type: integer
+          format: int64
+          description: Also what waits with a proof
+        payments:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoardPayment"
     ChangeRequestAdjustment:
       x-public: kraal
       type: object
@@ -6677,6 +7064,43 @@ components:
           $ref: "#/components/schemas/GroupAccount"
         siblingDiscount:
           $ref: "#/components/schemas/SiblingDiscount"
+    HandRecord:
+      x-public: kraal
+      type: object
+      description: Each time it was marked as paid by hand, newest first
+      required:
+        - method
+        - receivedOn
+        - recordedAt
+        - receiptNumber
+      properties:
+        method:
+          type: string
+          enum:
+            - transfer
+            - cash
+            - other
+        receivedOn:
+          type: string
+          format: date
+        note:
+          type: string
+        name:
+          type: string
+          description: Of whoever marked it
+        surnames:
+          type: string
+        recordedAt:
+          type: string
+          format: date-time
+        receiptNumber:
+          type: string
+        undoneAt:
+          type: string
+          format: date-time
+          description: "If it was undone: the receipt is void"
+        undoneReason:
+          type: string
     Health:
       x-public: common
       type: object
@@ -8034,6 +8458,8 @@ components:
           $ref: "#/components/schemas/PaymentRefund"
         together:
           $ref: "#/components/schemas/KraalPaidTogether"
+        byHand:
+          $ref: "#/components/schemas/PaidByHand"
     KraalPaymentDetail:
       x-public: kraal
       type: object
@@ -8071,6 +8497,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PaymentStep"
+        handRecords:
+          type: array
+          items:
+            $ref: "#/components/schemas/HandRecord"
+          description: Only if there is any
         receipt:
           $ref: "#/components/schemas/KraalReceipt"
     KraalPayments:
@@ -8375,6 +8806,134 @@ components:
         - ca-ES
         - ca-ES-valencia
         - eu-ES
+    Ledger:
+      x-public: kraal
+      type: object
+      required:
+        - round
+        - rounds
+        - familiesCents
+        - otherIncomeCents
+        - expenseCents
+        - refundedCents
+        - resultCents
+        - sources
+        - movements
+      properties:
+        round:
+          $ref: "#/components/schemas/LedgerRound"
+        rounds:
+          type: array
+          items:
+            $ref: "#/components/schemas/LedgerRound"
+          description: Those with something, newest first
+        familiesCents:
+          type: integer
+          format: int64
+          description: What the families paid
+        otherIncomeCents:
+          type: integer
+          format: int64
+        expenseCents:
+          type: integer
+          format: int64
+        refundedCents:
+          type: integer
+          format: int64
+          description: What was given back to families
+        resultCents:
+          type: integer
+          format: int64
+          description: What came in, less what was spent and given back
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/LedgerSource"
+          description: One for each thing; the one without `source` gathers what was asked of one family
+        movements:
+          type: array
+          items:
+            $ref: "#/components/schemas/LedgerMovement"
+          description: Newest first, also the voided ones
+    LedgerMovement:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - kind
+        - concept
+        - amountCents
+        - date
+        - recordedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+            - expense
+            - income
+        concept:
+          type: string
+        amountCents:
+          type: integer
+        date:
+          type: string
+          format: date
+        source:
+          $ref: "#/components/schemas/PaymentSource"
+        recordedAt:
+          type: string
+          format: date-time
+        voidedAt:
+          type: string
+          format: date-time
+        voidReason:
+          type: string
+    LedgerRound:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    LedgerSource:
+      x-public: kraal
+      type: object
+      required:
+        - payments
+        - paidCents
+        - refundedCents
+        - otherIncomeCents
+        - expenseCents
+        - resultCents
+      properties:
+        source:
+          $ref: "#/components/schemas/PaymentSource"
+        payments:
+          type: integer
+          description: How many are paid
+        paidCents:
+          type: integer
+          format: int64
+        refundedCents:
+          type: integer
+          format: int64
+        otherIncomeCents:
+          type: integer
+          format: int64
+        expenseCents:
+          type: integer
+          format: int64
+        resultCents:
+          type: integer
+          format: int64
     LegalText:
       x-public: common
       type: object
@@ -8688,6 +9247,16 @@ components:
           format: date-time
         registeredBy:
           $ref: "#/components/schemas/PersonName"
+    MovementVoiding:
+      x-public: kraal
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
     MyInvitations:
       x-public: common
       type: object
@@ -8983,6 +9552,42 @@ components:
         iban:
           type: string
           description: With or without spaces; its check digits are looked at
+    NewMovement:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - kind
+        - concept
+        - amountCents
+        - date
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: UUIDv7 that the client generates
+        kind:
+          type: string
+          enum:
+            - expense
+            - income
+        concept:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Without names of members
+        amountCents:
+          type: integer
+          minimum: 1
+          maximum: 10000000
+        date:
+          type: string
+          format: date
+          description: Today or up to a year ago
+        sourceId:
+          type: string
+          format: uuid
+          description: The fee, activity or order form it is of
     NewNotice:
       x-public: kraal
       type: object
@@ -9329,6 +9934,23 @@ components:
         paid:
           type: integer
           description: How many of those are paid
+    PaidByHand:
+      x-public: kraal
+      type: object
+      description: Only if the treasury marked it as paid without a proof
+      required:
+        - method
+        - receivedOn
+      properties:
+        method:
+          type: string
+          enum:
+            - transfer
+            - cash
+            - other
+        receivedOn:
+          type: string
+          format: date
     PayingMember:
       x-public: kraal
       type: object
@@ -9356,6 +9978,41 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PayingMember"
+    PaymentBoard:
+      x-public: kraal
+      type: object
+      required:
+        - sources
+        - parts
+        - people
+        - askedCents
+        - paidCents
+        - rows
+      properties:
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentSource"
+          description: What can be chosen, newest first
+        source:
+          $ref: "#/components/schemas/PaymentSource"
+        parts:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoardPart"
+          description: Its columns. Empty without `sourceId`
+        people:
+          type: integer
+        askedCents:
+          type: integer
+          format: int64
+        paidCents:
+          type: integer
+          format: int64
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoardRow"
     PaymentPlan:
       x-public: kraal
       type: object
@@ -9536,6 +10193,26 @@ components:
             - troop
             - ventures
             - rovers
+    PaymentSource:
+      x-public: kraal
+      type: object
+      description: Something many are asked to pay for
+      required:
+        - id
+        - kind
+        - title
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+            - fee
+            - activity
+            - order
+        title:
+          type: string
     PaymentStep:
       x-public: kraal
       type: object
@@ -9579,6 +10256,52 @@ components:
         at:
           type: string
           format: date-time
+    PaymentUndo:
+      x-public: kraal
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Only for the treasury
+    PaymentsByHand:
+      x-public: kraal
+      type: object
+      required:
+        - id
+        - paymentIds
+        - method
+        - receivedOn
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: UUIDv7 that the client generates
+        paymentIds:
+          type: array
+          minItems: 1
+          maxItems: 500
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        method:
+          type: string
+          enum:
+            - transfer
+            - cash
+            - other
+        receivedOn:
+          type: string
+          format: date
+          description: "When the money came in: today or up to a year ago"
+        note:
+          type: string
+          maxLength: 200
+          description: Only for the treasury
     PaymentsSummary:
       x-public: kraal
       type: object
@@ -9811,6 +10534,16 @@ components:
           description: Set by the adult member themselves; the coordination no longer changes them
         appState:
           $ref: "#/components/schemas/AppState"
+    RecordedPayments:
+      x-public: kraal
+      type: object
+      required:
+        - payments
+      properties:
+        payments:
+          type: array
+          items:
+            $ref: "#/components/schemas/KraalPayment"
     RefundSettlement:
       x-public: kraal
       type: object
@@ -11097,6 +11830,15 @@ x-error-codes:
   payment-not-open:
     status: 409
     description: The payment is not in a state that allows it (detail `paymentStatus`, the current one). It is read again.
+  payments-not-open:
+    status: 409
+    description: Some of the payments cannot be marked as paid by hand, because they are no longer to be paid or wait with a proof (detail `paymentIds`). None was marked.
+  payment-not-by-hand:
+    status: 409
+    description: The payment was not marked as paid by hand, so there is nothing to undo.
+  payment-has-refund:
+    status: 409
+    description: There is a refund of the payment, so that it was paid cannot be undone.
   order-form-changed:
     status: 409
     description: The form is no longer the one they saw, by its version, its prices or what it offers. It is read again.

@@ -1,0 +1,29 @@
+meta {
+  name: It no longer counts as income
+  type: http
+  seq: 33
+}
+
+get {
+  url: {{url}}/v1/kraal/ledger?roundId={{wp_round}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("fifteen euros less", function () {
+    expect(res.body.familiesCents).to.eql(Number(bru.getVar("wp_families")) - 1500);
+  });
+}
+
+docs {
+  Package 17.
+}

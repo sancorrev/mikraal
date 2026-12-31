@@ -1,0 +1,27 @@
+meta {
+  name: Writing it again changes nothing
+  type: http
+  seq: 37
+}
+
+post {
+  url: {{url}}/v1/kraal/ledger/movements
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "id": "{{wm}}", "kind": "expense", "concept": "Bruno: autobús (muestra)", "amountCents": 1200, "date": "{{wp_today}}", "sourceId": "{{wp_fee}}" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Package 17.
+}

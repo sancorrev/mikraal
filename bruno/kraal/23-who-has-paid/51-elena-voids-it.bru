@@ -1,0 +1,28 @@
+meta {
+  name: Elena voids it
+  type: http
+  seq: 51
+}
+
+post {
+  url: {{url}}/v1/kraal/ledger/movements/{{wm}}/void
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "reason": "Repetido (muestra)" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.voidReason: contains Repetido
+}
+
+docs {
+  Package 17.
+}

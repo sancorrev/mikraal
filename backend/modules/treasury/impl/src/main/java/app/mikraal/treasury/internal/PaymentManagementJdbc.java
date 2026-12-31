@@ -17,10 +17,12 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.context.i18n.LocaleContextHolder;
 
 /** Package 13. The treasury's side of the payments. */
@@ -94,7 +96,7 @@ class PaymentManagementJdbc implements PaymentManagement {
         return new Page(views(rows.subList(0, Math.min(PAGE, rows.size())), today), rows.size() > PAGE);
     }
 
-    private List<Payment> views(List<PaymentData.Row> rows, LocalDate today) {
+    List<Payment> views(List<PaymentData.Row> rows, LocalDate today) {
         Map<UUID, Member> members = members(rows.stream().map(PaymentData.Row::memberId).collect(Collectors.toSet()));
         Map<UUID, Refund> refunds = db.tx().readOnly(() -> data.refunds(rows.stream().map(PaymentData.Row::id).toList()));
         return rows.stream().map(r -> view(r, members.get(r.memberId()), refunds.get(r.id()), today)).toList();
@@ -102,7 +104,7 @@ class PaymentManagementJdbc implements PaymentManagement {
 
     private static Payment view(PaymentData.Row r, Member m, Refund refund, LocalDate today) {
         return new Payment(r.id(), m, r.kind(), r.title(), r.instalment(), r.amountCents(), r.dueDate(), r.status(), r.overdue(today),
-                r.reference(), r.sentAt(), r.paidAt(), refund, r.together());
+                r.reference(), r.sentAt(), r.paidAt(), refund, r.together(), r.byHand());
     }
 
     /** Also of whoever left: what they paid stays. Without a name if the group no longer keeps it. */
@@ -127,16 +129,23 @@ class PaymentManagementJdbc implements PaymentManagement {
         return read(id);
     }
 
-    private Detail read(UUID id) {
+    Detail read(UUID id) {
         LocalDate today = access.today();
-        record Raw(PaymentData.Row row, List<PaymentData.ProofRow> proofs, List<PaymentData.StepRow> steps, Payments.Receipt receipt) {
+        record Raw(PaymentData.Row row, List<PaymentData.ProofRow> proofs, List<PaymentData.StepRow> steps, List<PaymentData.HandRow> byHand, Payments.Receipt receipt) {
         }
         Raw r = db.tx().readOnly(() -> new Raw(data.find(id).orElseThrow(TreasuryAccess::notFound), data.proofs(id), data.steps(id),
-                receipts.of(id).orElse(null)));
-        Map<UUID, NoticeAudiences.PersonName> senders = people.people(r.proofs().stream().map(PaymentData.ProofRow::person).collect(Collectors.toSet()));
+                data.byHand(id), receipts.of(id).orElse(null)));
+        Map<UUID, NoticeAudiences.PersonName> senders = people.people(Stream.concat(r.proofs().stream().map(PaymentData.ProofRow::person),
+                r.byHand().stream().map(PaymentData.HandRow::person).filter(Objects::nonNull)).collect(Collectors.toSet()));
         return new Detail(views(List.of(r.row()), today).getFirst(), r.row().baseCents(), r.row().discountCents(), r.row().adjustmentReason(),
                 r.row().activityId(), r.row().orderFormId(), r.row().verifiedCents(), r.proofs().stream().map(p -> proof(p, senders.get(p.person()))).toList(),
-                r.steps().stream().map(s -> new Step(s.from(), s.to(), s.actor(), s.reason(), s.at())).toList(), r.receipt());
+                r.steps().stream().map(s -> new Step(s.from(), s.to(), s.actor(), s.reason(), s.at())).toList(),
+                r.byHand().stream().map(h -> byHand(h, h.person() == null ? null : senders.get(h.person()))).toList(), r.receipt());
+    }
+
+    private static HandRecord byHand(PaymentData.HandRow h, NoticeAudiences.PersonName by) {
+        return new HandRecord(h.method(), h.receivedOn(), h.note(), by == null ? null : by.name(), by == null ? null : by.surnames(), h.recordedAt(),
+                h.receiptNumber(), h.undoneAt(), h.undoneReason());
     }
 
     private static Proof proof(PaymentData.ProofRow p, NoticeAudiences.PersonName by) {
@@ -248,7 +257,7 @@ class PaymentManagementJdbc implements PaymentManagement {
             }
             requireWaiting(p, transfer.getFirst());
             reviewed(p, ProofFiles.ACCEPTED, account, null);
-            book.paid(transfer, PaymentBook.Actor.kraal(account), content(transfer, group, (m.name() + " " + m.surnames()).strip(), today));
+            book.paid(transfer, PaymentBook.Actor.kraal(account), today, content(transfer, group, m, today, null));
             return null;
         });
         return read(id);
@@ -260,13 +269,14 @@ class PaymentManagementJdbc implements PaymentManagement {
         return data.lock(data.paidWith(proof));
     }
 
-    private static Receipts.Content content(List<PaymentData.Row> transfer, String group, String member, LocalDate paidOn) {
+    /** @param method only if it is marked by hand */
+    static Receipts.Content content(List<PaymentData.Row> transfer, String group, Member member, LocalDate paidOn, String method) {
         PaymentData.Row first = PaymentBook.lead(transfer);
         String parts = first.instalment() == null ? null : transfer.stream().sorted(Comparator.comparingInt(PaymentData.Row::position))
                 .map(p -> String.valueOf(p.position())).collect(Collectors.joining(", ")) + "/" + first.instalment().of();
-        return new Receipts.Content(group, member, first.title(), parts, transfer.stream().mapToInt(PaymentData.Row::baseCents).sum(),
+        return new Receipts.Content(group, (member.name() + " " + member.surnames()).strip(), first.title(), parts, transfer.stream().mapToInt(PaymentData.Row::baseCents).sum(),
                 transfer.stream().mapToInt(PaymentData.Row::discountCents).sum(), transfer.stream().mapToInt(PaymentData.Row::amountCents).sum(),
-                first.reference(), paidOn);
+                first.reference(), paidOn, method);
     }
 
     @Override

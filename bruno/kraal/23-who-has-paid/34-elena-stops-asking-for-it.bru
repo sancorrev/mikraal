@@ -1,0 +1,23 @@
+meta {
+  name: Elena stops asking for it
+  type: http
+  seq: 34
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/{{wp}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Package 17.
+}

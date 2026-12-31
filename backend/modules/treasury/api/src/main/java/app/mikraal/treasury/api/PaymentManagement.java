@@ -29,8 +29,24 @@ public interface PaymentManagement {
     record Refund(String reason, Instant since, String outcome, Instant settledAt) {
     }
 
+    /** Marked as paid without a proof (package 17). */
+    record ByHand(String method, LocalDate receivedOn) {
+    }
+
+    /**
+     * Each time it was marked, undone or not.
+     *
+     * @param note         only for the treasury, or null
+     * @param name         of whoever marked it, or null if they are no longer in the group's records
+     * @param undoneAt     null while it stands, like its reason
+     */
+    record HandRecord(String method, LocalDate receivedOn, String note, String name, String surnames, Instant recordedAt, String receiptNumber,
+                      Instant undoneAt, String undoneReason) {
+    }
+
+    /** @param byHand or null */
     record Payment(UUID id, Member member, String kind, String title, Payments.Instalment instalment, int amountCents, LocalDate dueDate,
-                   String status, boolean overdue, String reference, Instant sentAt, Instant paidAt, Refund refund, Payments.Together together) {
+                   String status, boolean overdue, String reference, Instant sentAt, Instant paidAt, Refund refund, Payments.Together together, ByHand byHand) {
     }
 
     record Page(List<Payment> payments, boolean hasMore) {
@@ -48,7 +64,7 @@ public interface PaymentManagement {
     }
 
     record Detail(Payment payment, int baseCents, int siblingDiscountCents, String adjustmentReason, UUID activityId, UUID orderFormId, Integer verifiedCents,
-                  List<Proof> proofs, List<Step> steps, Payments.Receipt receipt) {
+                  List<Proof> proofs, List<Step> steps, List<HandRecord> handRecords, Payments.Receipt receipt) {
     }
 
     /** @param before the last one of the previous page */

@@ -1,0 +1,28 @@
+meta {
+  name: Undoing it without a reason
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{url}}/v1/kraal/payments/{{wp}}/undo
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token_treasurer}}
+}
+
+body:json {
+  { "reason": " " }
+}
+
+assert {
+  res.status: eq 400
+  res.body.code: eq invalid-request
+}
+
+docs {
+  Package 17.
+}

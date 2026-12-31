@@ -33,6 +33,32 @@ fuera del repositorio, un `~/.gradle/init.d/mirror.gradle` que antepone el espej
 
 ---
 
+## 17 · Control de pagos, ingresos y gastos (31 dic 2026, hecho el servidor)
+
+Tesorería ve quién ha pagado, marca pagos sin justificante, lo deshace y lleva los ingresos y gastos de cada ronda. No se pregunta cuánto
+hay en el banco. Decisiones S477 a S483.
+
+**Dónde está.** En `treasury`: `PaymentControlJdbc` (la tabla, marcar y deshacer), `BoardFile` (el CSV), `LedgerJdbc` (ingresos y gastos) y
+`Sources` (de qué es cada cosa). Quien cambia un pago sigue siendo solo `PaymentBook`. **Migraciones:** `V6` de `treasury` y `V12` de
+`activities`. **Contrato:** 7 operaciones del kraal, los errores `payments-not-open`, `payment-not-by-hand` y `payment-has-refund`, y el
+evento `treasury.payment-reopened.v1`, que avisa a la familia y deja la inscripción de una actividad otra vez sin pagar.
+
+| Criterio | Prueba (`PaymentControlTest`, `LedgerTest`) |
+|---|---|
+| Marcar deja pagos y recibos; repetirlo no duplica | `marking_all_the_parts_leaves_one_receipt_…`, `several_families_at_once_get_a_receipt_each` |
+| Todo o nada, y el justificante se responde primero | `all_or_none_and_a_proof_gets_its_answer_first`, `two_people_marking_the_same_leave_one_receipt` |
+| Una actividad pagada a mano figura como pagada | `of_an_activity_it_completes_the_signup_until_it_is_undone_…` |
+| Deshacer deja el recibo anulado, sin reutilizar su número | `undoing_leaves_all_as_it_was_with_the_receipt_void_…` |
+| Quien se va queda con lo que pagó | `whoever_leaves_stays_with_what_they_paid` |
+| El archivo dice lo mismo, queda auditado y no ejecuta fórmulas | `the_file_has_the_same_and_it_is_audited_who_took_it` |
+| Lo que pagan las familias cuenta solo; lo anulado no cuenta | `what_families_pay_counts_by_itself_…`, `a_voided_movement_stays_but_does_not_count` |
+| Fuga, permisos y sin sesión | `only_whoever_handles_the_money_and_never_of_another_group` (en las dos), `IsolationAndSeedTest` |
+
+**Comprobado (31 dic 2026):** batería entera, 848 pruebas y 0 fallos. Bruno sobre una base recién creada: recorridos 545, familia 568 y kraal
+972 peticiones, todas bien; 257 de 257 operaciones con petición. Pruebas de los contratos en verde.
+
+---
+
 ## 15 · Pedidos (parte 2, 31 dic 2026, solo el servidor)
 
 El grupo abre un pedido con artículos, precios y tallas. Quien pide algo para un hijo debe un pago con el total; quien no pide, nada.
