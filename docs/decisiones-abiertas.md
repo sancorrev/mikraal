@@ -15,7 +15,7 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | D6 | **Textos legales** (privacidad, condiciones, consentimientos): los redacta un profesional | Textos de muestra marcados «BORRADOR». Un control impide publicar en producción mientras quede alguno | 02, 04, 06, 07 |
 | D7 | **¿La plaza en una actividad se reserva antes de pagar?** La pantalla dice «Paso 2 de 3 · Inscrita» al final; los requisitos dicen que aceptar ya firma y genera el pago | Aceptar reserva la plaza. «Completa» es autorización firmada y pago verificado | 12, 13 |
 | D8 | **¿Las pantallas de crear cuenta y entrar son de la app o del proveedor de identidad?** | **Cerrada el 28 dic 2026:** las páginas de crear cuenta, entrar, verificar el correo y recuperar la contraseña son del proveedor de identidad, con el diseño de mikraal. La contraseña no pasa por la app ni por el backend. «Tus datos» (05) sigue en la app. Qué proveedor es sigue abierto (D4) | 02 · cerrada |
-| D9 | **¿Se paga en la app y se conecta el banco del grupo?** Lo pidió el usuario el 31 dic 2026 | Propuesta en el [paquete 16](paquetes/16-cobro-en-la-app-y-banco.md): Stripe con cuenta de cada grupo, y lectura del banco con un proveedor con licencia. No se programa hasta aprobarla | 13, 15, 16 |
+| D9 | **¿Se paga en la app y se conecta el banco del grupo?** Lo pidió el usuario el 31 dic 2026 y ese día lo aplazó | **Aplazada.** Propuesta guardada en el [paquete 16](paquetes/16-cobro-en-la-app-y-banco.md). Mientras, control a mano y cuadre con el saldo escrito por tesorería: [paquete 17](paquetes/17-control-de-pagos.md), sin aprobar. Leer solo el saldo de forma automática queda abierto | 16, 17 |
 
 ## Cerradas el 18 de diciembre de 2026
 

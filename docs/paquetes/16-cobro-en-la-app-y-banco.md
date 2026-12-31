@@ -1,6 +1,6 @@
 # 16 · Pagar en la app y banco conectado
 
-> **Propuesta, a la espera de aprobación.** La pidió el usuario el 31 de diciembre de 2026. No se programa nada hasta que la apruebe. Si se aprueba, cambia dos reglas del [paquete 13](13-pagos.md): «solo transferencia» y «la tesorería comprueba cada justificante». Se mantiene la principal: **mikraal nunca toca el dinero**.
+> **Aplazado por el usuario el 31 de diciembre de 2026**, el mismo día que lo pidió. No se programa. La parte 2 (banco conectado) la ve innecesaria, porque el control es manual: lo sustituye el [paquete 17](17-control-de-pagos.md). Si se retoma, cambia dos reglas del [paquete 13](13-pagos.md): «solo transferencia» y «la tesorería comprueba cada justificante». Se mantiene la principal: **mikraal nunca toca el dinero**.
 
 **Lo que pidió:** pagar desde la app, con Stripe o algo similar, y con Apple Pay o la *wallet* del móvil. Que cada grupo configure la cuenta donde cobra. Que el dinero se cuente solo, sin intervención de la tesorería. Que la app se conecte al banco para ver ingresos y gastos y clasificarlos, sin registrarlos a mano. En el kraal, solo ver: nunca hacer transferencias.
 

@@ -148,3 +148,30 @@ Montado con los componentes reales y datos inventados. Bocetos en [fuente/pedido
 - Los bocetos pasan la revisión de tipos. Se retiraron de `web/kraal` al terminar.
 
 **Sin comprobar:** lector de pantalla, uso solo con teclado, móviles reales y Safari. A 360 con letra al 200 %, el título «Justificantes» se parte, como ya pasaba. Sin dibujar: los diálogos de cerrar un pedido y de cancelar uno, carga y error, que usan los componentes que ya hay.
+
+# Control de pagos y cuadre en la web del kraal
+
+**Propuesta, a la espera de aprobación.** Paquete [17](../../../paquetes/17-control-de-pagos.md). De un vistazo: [conjunto-control.png](conjunto-control.png).
+
+Montado con los componentes reales y datos inventados. Bocetos en [fuente/control/](fuente/control/); capturas en [pantallas/](pantallas/), en `claro`, `oscuro` y `movil`, con `control-` delante.
+
+| Pantalla | Imágenes |
+|---|---|
+| Quién ha pagado | `control`, `control-varios`, `control-marcar` |
+| Una persona | `persona`, `persona-deshacer` |
+| Cuadrar cuentas | `cuadre`, `cuadre-bien`, `cuadre-apuntar` |
+| El aviso en Pagos (la lista de pagos sigue debajo, como ahora) | `pagos` |
+
+## Reglas que propone para el control de pagos
+
+- **La tabla se lee como un Excel:** personas en filas, plazos en columnas, y lo que queda al final. En el móvil, cada persona es una línea con su resumen.
+- **Se marca a varios** con las casillas de siempre. El botón del diálogo dice el total que se va a marcar.
+- **Deshacer** va discreto, y solo en lo marcado a mano.
+- **El descuadre se dice con palabras y cifra**, con lo que podría explicarlo y sin acusar.
+
+## Comprobado en el control de pagos
+
+- Sin salirse de la pantalla: a 1440 en claro y oscuro, a 390, y a 360 con letra al 200 %.
+- Los bocetos pasan la revisión de tipos. Se retiraron de `web/kraal` al terminar.
+
+**Sin comprobar:** lector de pantalla, uso solo con teclado, móviles reales y Safari. Sin dibujar: la primera vez que se escriben los saldos, la vista «Todo», carga y error.
