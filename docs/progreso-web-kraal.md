@@ -251,7 +251,7 @@ captura renovada tras mirarla, y repetidas. 3 nuevas contra el backend real; la 
 
 ## Pedidos, plazos y control de pagos (paquetes 15 y 17): hechos el 31 de diciembre de 2026
 
-Con el diseño aprobado, salvo «Ingresos y gastos», que no se había dibujado: **falta el visto bueno a su aspecto**.
+Con el diseño aprobado. «Ingresos y gastos» no se había dibujado antes: el usuario aprobó su aspecto ya programado, el 1 de enero de 2027.
 
 - **Pedidos**, en `components/orders`, `lib/orders` y `/pagos/pedidos`: abrir, cambiar y cerrar uno, qué hay que encargar por tallas, quién ha pedido, marcar
   la entrega y cancelar. Los de mentira, en `lib/fake/orders.ts`.

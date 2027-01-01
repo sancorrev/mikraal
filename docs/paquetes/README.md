@@ -55,8 +55,8 @@ Lo que falta en la app (29 dic 2026), con el detalle en [progreso-app.md](../pro
 
 - ¹¹ **15:** hechos en el servidor, la app (39, 40 y 49 a 51) y la web del kraal pagar entero o a plazos y los pedidos (polar, uniformidad).
   Falta probar en móviles reales, con lectores de pantalla y en Safari. La lotería está pospuesta.
-- ¹² **17:** hechas quién ha pagado, marcar a mano, el archivo para Excel e ingresos y gastos. Falta el visto bueno al aspecto de «Ingresos y
-  gastos», y lo mismo que en el 15 sin probar.
+- ¹² **17:** hechas quién ha pagado, marcar a mano, el archivo para Excel e ingresos y gastos, con su aspecto aprobado. Falta
+  probar lo mismo que en el 15.
 
 Lo que falta en la web del kraal, con el detalle en [progreso-web-kraal.md](../progreso-web-kraal.md):
 
