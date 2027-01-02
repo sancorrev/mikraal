@@ -174,3 +174,36 @@ Montado con los componentes reales y datos inventados. Bocetos en [fuente/contro
 - Los bocetos pasan la revisión de tipos. Se retiraron de `web/kraal` al terminar.
 
 **Sin comprobar:** lector de pantalla, uso solo con teclado, móviles reales y Safari. Sin dibujar: la primera vez que se escriben los saldos, la vista «Todo», carga y error.
+
+# Comunicación, renovación y correo del grupo en la web del kraal
+
+**Propuesta del 2 de enero de 2027, a la espera de aprobación.** Paquetes [10](../../../paquetes/10-renovacion-de-ronda.md) y [11](../../../paquetes/11-avisos-y-notificaciones.md). El servidor ya está hecho. De un vistazo: [conjunto-comunicacion.png](conjunto-comunicacion.png), [conjunto-renovacion.png](conjunto-renovacion.png) y, en el móvil, [conjunto-comunicacion-movil.png](conjunto-comunicacion-movil.png).
+
+Montado con los componentes reales y datos inventados. Bocetos en [fuente/comunicacion/](fuente/comunicacion/); capturas en [pantallas/](pantallas/), en `claro`, `oscuro` y `movil`, con `comunicacion-` delante.
+
+| Pantalla | Imágenes |
+|---|---|
+| Tablón | `tablon`, `anuncio`, `anuncio-borrador`, `anuncio-nuevo`, `anuncio-publicar`, `anuncio-programar`, `anuncio-retirar` |
+| Avisos de sección | `avisos`, `aviso`, `aviso-nuevo`, `aviso-enviar` |
+| Preparar la ronda y abrir la renovación | `ronda-nueva`, `ronda-revisar`, `ronda-quedarse`, `ronda-abrir` |
+| Seguir la renovación | `renovacion`, `renovacion-recordar`, `renovacion-ampliar`, `no-continuan` |
+| Correo del grupo, en Ajustes | `correo-sin`, `correo-conectado`, `correo-caido` |
+
+## Reglas que propone para la comunicación y la renovación
+
+- **Comunicación** es un destino nuevo con dos sitios, «Tablón» y «Avisos de sección», en el primer control. Cada persona ve solo lo que su cargo permite, como dice el servidor (S147, S168): la coordinación de grupo publica en el tablón y lee los avisos, pero no los envía.
+- **Antes de enviar o publicar se dice a cuántos llega** y a cuántos educandos no les llega nada. El aviso no se puede corregir después; el anuncio, sí, menos para quién es y si pide confirmación.
+- **Junto al texto se recuerda** no poner datos de salud ni nombres de educandos. Al lado se ve lo que recibe la familia: el móvil y el correo nunca llevan el texto.
+- **Se sabe cuántos lo han leído, no quiénes.** Solo salen los nombres de quien confirma, si se pidió (S174).
+- **La renovación va en Censo**, no en Ajustes como decía el paquete: la secretaría no tiene Ajustes y necesita «No continúan». Al censo se llega desde una franja, como la de la revisión de datos.
+- **Preparar no avisa a nadie.** Primero las fechas y las plazas, luego quién cambia de sección. «Que se queden este año» se hace marcando a varios; con quien ya está marcado, la acción es la contraria.
+- **Una sección con más gente que plazas** se ve en la revisión y otra vez al abrir, y el botón lo dice.
+- **Seguir la renovación** enseña primero lo que pide algo: quien no continúa. Tocar una cifra filtra la lista.
+- **La secretaría** ve los totales y quién no continúa, con «Tramitar baja», que abre la pantalla que ya existe.
+
+## Comprobado en la comunicación y la renovación
+
+- Sin salirse de la pantalla: a 1440 en claro y oscuro, a 390, y a 360 con letra al 200 %.
+- Los bocetos pasan la revisión de tipos. Se retiraron de `web/kraal` al terminar.
+
+**Sin comprobar:** lector de pantalla, uso solo con teclado, móviles reales y Safari. A 360 con letra al 200 %, el título «Comunicación» se parte, como «Justificantes». Sin dibujar: la franja del censo, los diálogos de cancelar una ronda y de desconectar el correo, vacío, carga y error, que usan los componentes que ya hay.
