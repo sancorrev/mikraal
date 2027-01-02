@@ -382,8 +382,8 @@ class RenewalTest extends IntegrationTest {
 
     @Test
     void whoever_is_over_the_rovers_age_is_not_in_the_family_renewal() throws Exception {
-        // 22 in 2028–29: the coordination resolves it, the family sees no renewal.
-        Registered f = registration(ALL_RIGHTS, LocalDate.now(MADRID).minusYears(20).withDayOfYear(1).toString());
+        // Born in 2006, 22 in 2028–29 whatever year it is now: the coordination resolves it, the family sees no renewal.
+        Registered f = registration(ALL_RIGHTS, "2006-01-01");
         String mother = link(f.mother(), newAccount());
         HttpResponse<String> r = app("GET", "/v1/family/renewal", mother, null);
         assertThat(r.statusCode()).isEqualTo(200);

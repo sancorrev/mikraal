@@ -29,6 +29,10 @@ tests {
   });
 }
 
+script:post-response {
+  bru.setVar("round_version", res.body.version);
+}
+
 docs {
   Computed from the current members each time. Only the group coordination. Package 10.
 }

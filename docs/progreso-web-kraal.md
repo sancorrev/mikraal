@@ -286,6 +286,9 @@ tiene un destino más, y la del tamaño de lo que se pulsa, que recorría todas 
 scouter; conectar y desconectar el correo con el proveedor de pruebas; preparar, cambiar y cancelar una ronda; y una familia que dice que no continúa,
 otra a la que se recuerda y el plazo ampliado.
 
+**Dos personas con la misma ronda (S491, 2 ene 2027):** cambiar fechas o plazas va sobre la versión que se leyó (`rebased` en `lib/rounds/draft.ts`). Si otra persona
+la cambió entre tanto, se dice y «Seguir» junta las dos cosas: lo que has tocado tú y lo demás como lo dejó ella. Una prueba con datos de mentira y otra contra el backend real, bien.
+
 **Sin comprobar:** conectar una cuenta de Google o de Microsoft, porque hace falta registrar la aplicación en cada uno. Contra el backend real,
 abrir una renovación desde la web: se hace con datos de mentira, y en los recorridos de Bruno desde la API.
 

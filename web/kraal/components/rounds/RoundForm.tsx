@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { decide, Overtaken } from "@/lib/requests/overtaken";
 import { rounds } from "@/lib/rounds";
-import { changeOf, draftOf, NAME_LENGTH, nextRound, plan, roundGap, type MissingInRound, type RoundDraft } from "@/lib/rounds/draft";
+import { changeOf, draftOf, NAME_LENGTH, nextRound, plan, rebased, roundGap, type MissingInRound, type RoundDraft } from "@/lib/rounds/draft";
 import { roundHref } from "@/lib/rounds/routes";
 import type { Round } from "@/lib/rounds/types";
 import { useAction } from "@/lib/use-action";
@@ -27,6 +28,14 @@ interface RoundFormProps {
   back: string;
 }
 
+/** What is written, and the round it was written over: coming back to it later, it is still over that one. */
+interface Written {
+  draft: RoundDraft;
+  over?: Round;
+}
+
+const CHANGED: ReadonlySet<string> = new Set(["round-changed", "renewal-already-open", "round-not-planned"]);
+
 /** The dates of a round and its places. Nobody is told: the families know when the renewal is opened. */
 export function RoundForm({ from, back }: RoundFormProps) {
   const t = useTexts();
@@ -37,14 +46,16 @@ export function RoundForm({ from, back }: RoundFormProps) {
   const [newId] = useState(() => uuidv7());
   const isNew = !("round" in from);
   const id = isNew ? newId : from.round.id;
-  const [written, setWritten] = useDraft<RoundDraft>(`round:${isNew ? "new" : id}`);
+  const [written, setWritten] = useDraft<Written>(`round:${isNew ? "new" : id}`);
   const [wasKept, setWasKept] = useState(written !== undefined);
   const [missing, setMissing] = useState<MissingInRound>();
-  const draft = written ?? (isNew ? nextRound(from.open, from.last) : draftOf(from.round));
+  const [overtaken, setOvertaken] = useState<string>();
+  const over = written?.over ?? (isNew ? undefined : from.round);
+  const draft = written?.draft ?? (isNew ? nextRound(from.open, from.last) : draftOf(from.round));
   const { capacities } = isNew ? from.open : from.round;
 
   const change = (part: Partial<RoundDraft>) => {
-    setWritten({ ...draft, ...part });
+    setWritten({ draft: { ...draft, ...part }, over });
     setMissing(undefined);
   };
   const field = (name: string) => ({ field: name, missing: missing?.field === name ? t(`rounds.form.${missing.gap}`) : undefined });
@@ -56,18 +67,36 @@ export function RoundForm({ from, back }: RoundFormProps) {
     onChange: (value: string) => change({ [name]: value }),
   });
 
-  const saving = useAction(async () => {
-    const saved = isNew ? await plan(rounds, newId, draft) : await rounds.change(id, changeOf(draft));
+  // The form is not somewhere to come back to: it is done.
+  const leave = () => {
     setWritten(undefined);
-    // The form is not somewhere to come back to: it is done.
-    router.replace(roundHref(saved.id));
+    router.replace(roundHref(id));
+  };
+
+  const saving = useAction(async () => {
+    try {
+      if (over) await decide(() => rounds.change(id, changeOf(draft, over)), async () => t("rounds.form.overtaken"), CHANGED);
+      else await plan(rounds, newId, draft);
+      leave();
+    } catch (error) {
+      if (!(error instanceof Overtaken)) throw error;
+      setOvertaken(error.what);
+    }
+  });
+
+  /** Over how it is now. If it can no longer be changed, it is seen as it has ended up. */
+  const goOn = useAction(async () => {
+    const now = await rounds.one(id, new AbortController().signal);
+    setOvertaken(undefined);
+    if (now.status !== "planned" || now.renewalOpenedAt) return leave();
+    setWritten({ draft: rebased(draft, over ?? now, now), over: now });
   });
 
   function save() {
     const gap = roundGap(draft, capacities.map(({ section }) => section.id), today);
     setMissing(gap);
     if (gap) form.current?.querySelector<HTMLElement>(`[data-field="${gap.field}"] input`)?.focus();
-    else if (!saving.isBusy) void saving.run();
+    else if (!saving.isBusy && !overtaken) void saving.run();
   }
 
   return (
@@ -104,13 +133,27 @@ export function RoundForm({ from, back }: RoundFormProps) {
             <Section level={2} title={t("rounds.form.next")}>
               <p>{t("rounds.form.next.text")}</p>
             </Section>
-            <Button type="submit" variant="primary" size="lg" aria-disabled={saving.isBusy}>
-              {t(saving.isBusy ? "common.busy" : "rounds.form.save")}
-            </Button>
+            {overtaken ? (
+              <Notice
+                role="alert"
+                tone="attention"
+                action={
+                  <Button size="sm" aria-disabled={goOn.isBusy} onClick={() => void goOn.run()}>
+                    {t("review.continue")}
+                  </Button>
+                }
+              >
+                <p>{overtaken}</p>
+              </Notice>
+            ) : (
+              <Button type="submit" variant="primary" size="lg" aria-disabled={saving.isBusy}>
+                {t(saving.isBusy ? "common.busy" : "rounds.form.save")}
+              </Button>
+            )}
             <Button asChild size="lg">
               <Link href={back}>{t("common.cancel")}</Link>
             </Button>
-            <ProblemText problem={saving.problem} />
+            <ProblemText problem={saving.problem ?? goOn.problem} />
           </>
         }
       >

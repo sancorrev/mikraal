@@ -342,6 +342,11 @@ codes:
     audience: kraal
     package: "10"
     description: The round is not a planned one (it is open, closed or cancelled), so it cannot be changed, cancelled or opened for renewal.
+  round-changed:
+    status: 409
+    audience: kraal
+    package: "10"
+    description: The round changed since it was read (detail `version`, the current one). It is read again before changing it or opening its renewal; nothing was saved.
   renewal-already-open:
     status: 409
     audience: kraal

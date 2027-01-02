@@ -78,6 +78,7 @@ export function fakeRounds(): FakeRound[] {
   return [
     {
       id: NEXT_ROUND,
+      version: 1,
       name: "2027–28",
       validFrom: "2027-09-01",
       validTo: "2028-08-31",
@@ -99,7 +100,7 @@ export function fakeRounds(): FakeRound[] {
           }
         : {},
     },
-    { ...FAKE_GROUP.round, validFrom: "2026-09-01", validTo: "2027-08-31", status: "open", capacities: placesOfToday(), stays: [], answers: {} },
+    { ...FAKE_GROUP.round, version: 1, validFrom: "2026-09-01", validTo: "2027-08-31", status: "open", capacities: placesOfToday(), stays: [], answers: {} },
   ];
 }
 
@@ -167,7 +168,7 @@ const one: Operation = (request) => {
   return ok(whole(request.world, roundOf(request)));
 };
 
-function check(world: World, id: string, { name, validFrom, validTo, renewalDeadline }: Schemas["RoundChange"]) {
+function check(world: World, id: string, { name, validFrom, validTo, renewalDeadline }: Omit<Schemas["RoundChange"], "version">) {
   const wrong = [
     ...(name.trim() ? [] : ["name"]),
     ...(validTo > validFrom ? [] : ["validTo"]),
@@ -191,20 +192,32 @@ const create: Operation = (request) => {
   const known = world.rounds.find((round) => round.id === id);
   if (known) return ok(whole(world, known));
   check(world, id, dates);
-  const made: FakeRound = { id, ...dates, status: "planned", capacities: withPlaces(placesOfToday(), sections), stays: [], answers: {} };
+  const made: FakeRound = { id, version: 1, ...dates, status: "planned", capacities: withPlaces(placesOfToday(), sections), stays: [], answers: {} };
   world.rounds.push(made);
   return ok(whole(world, made));
 };
+/** In `overtaken`, a colleague has just given more time and more places to the troop. Once. */
+function changedByAnother({ scenario, world }: FakeRequest, round: FakeRound) {
+  if (scenario !== "overtaken" || world.wasOvertaken || round.status !== "planned") return;
+  world.wasOvertaken = true;
+  const capacities = round.capacities.map((each) => (each.section.name === "Tropa" ? { ...each, capacity: 9 } : each));
+  Object.assign(round, { renewalDeadline: "2027-07-31", capacities, version: round.version + 1 });
+}
 const change: Operation = (request) => {
-  const round = prepared(request);
-  const { sections, ...dates } = request.body as Schemas["RoundChange"];
+  onlyWhoPlans(request);
+  changedByAnother(request, roundOf(request));
+  const round = prepared({ ...request, scenario: "normal" });
+  const { sections, version, ...dates } = request.body as Schemas["RoundChange"];
   check(request.world, round.id, dates);
-  Object.assign(round, dates, { capacities: withPlaces(round.capacities, sections) });
+  const capacities = withPlaces(round.capacities, sections);
+  const isSaved = JSON.stringify({ ...viewOf(round), ...dates, capacities }) === JSON.stringify(viewOf(round));
+  if (version !== round.version && !isSaved) throw new FakeProblem(409, "round-changed", { version: round.version });
+  if (!isSaved) Object.assign(round, dates, { capacities, version: round.version + 1 });
   return ok(whole(request.world, round));
 };
 const cancel: Operation = (request) => {
   const round = prepared(request);
-  round.status = "cancelled";
+  Object.assign(round, { status: "cancelled", version: round.version + 1 });
   return ok(whole(request.world, round));
 };
 const stay: Operation = (request) => {
@@ -220,12 +233,14 @@ const stay: Operation = (request) => {
 const open: Operation = (request) => {
   const round = prepared(request);
   const preview = previewOf(request.world, round);
+  const { version, acceptOverCapacity } = request.body as Schemas["RenewalOpening"];
+  if (version !== undefined && version !== round.version) throw new FakeProblem(409, "round-changed", { version: round.version });
   if (!round.renewalDeadline || round.renewalDeadline < today()) throw new FakeProblem(409, "renewal-deadline-passed");
-  if (preview.overCapacity && !(request.body as Schemas["RenewalOpening"]).acceptOverCapacity) {
+  if (preview.overCapacity && !acceptOverCapacity) {
     throw new FakeProblem(409, "renewal-over-capacity", { sectionIds: preview.sections.filter((section) => section.overCapacity).map(({ section }) => section.id) });
   }
   const { name, surnames } = FAKE_PEOPLE[request.persona];
-  Object.assign(round, { renewalOpenedAt: now(), renewalOpenedBy: { name, surnames } });
+  Object.assign(round, { renewalOpenedAt: now(), renewalOpenedBy: { name, surnames }, version: round.version + 1 });
   return ok(whole(request.world, round));
 };
 
@@ -292,7 +307,7 @@ const extend: Operation = (request) => {
   const { renewalDeadline } = request.body as Schemas["RenewalDeadline"];
   const before = renewing(request).renewalDeadline;
   if (renewalDeadline !== before && (renewalDeadline < before || renewalDeadline < today() || renewalDeadline > round.validTo)) throw new FakeProblem(400, "invalid-request", { fields: ["renewalDeadline"] });
-  round.renewalDeadline = renewalDeadline;
+  if (renewalDeadline !== before) Object.assign(round, { renewalDeadline, version: round.version + 1 });
   return ok(whole(request.world, round));
 };
 

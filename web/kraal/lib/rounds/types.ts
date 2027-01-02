@@ -19,7 +19,8 @@ export interface RoundDesk {
   change(id: string, change: RoundChange): Promise<Round>;
   cancel(id: string): Promise<Round>;
   setStay(id: string, memberId: string, stays: boolean): Promise<Round>;
-  openRenewal(id: string, acceptOverCapacity: boolean): Promise<Round>;
+  /** With the round as it was reviewed: nobody is told dates that were not seen. */
+  openRenewal(round: Pick<Round, "id" | "version">, acceptOverCapacity: boolean): Promise<Round>;
   /** The secretary too, who only gets the figures and whoever does not go on. */
   tracking(id: string, signal: AbortSignal): Promise<Tracking>;
   /** Without members, everybody who has not finished. */

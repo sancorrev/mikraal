@@ -71,16 +71,18 @@ export function roundGap({ name, validFrom, validTo, renewalDeadline, places }: 
   return wrong ? { field: wrong, gap: "wrong-places" } : undefined;
 }
 
-export const changeOf = ({ places, name, ...dates }: RoundDraft): RoundChange => ({
+const contentOf = ({ places, name, ...dates }: RoundDraft): Omit<RoundChange, "version"> => ({
   ...dates,
   name: name.trim(),
   sections: Object.entries(places).map(([sectionId, one]) => ({ sectionId, capacity: written(one) === "" ? null : Number(one) })),
 });
-const newRoundOf = (id: string, draft: RoundDraft): NewRound => ({ id, ...changeOf(draft) });
+export const newRoundOf = (id: string, draft: RoundDraft): NewRound => ({ id, ...contentOf(draft) });
+/** Over the round as it was read: if it has changed since, the server says so and saves nothing. */
+export const changeOf = (draft: RoundDraft, { version }: Pick<Round, "version">): RoundChange => ({ version, ...contentOf(draft) });
 
 const isSame = (one: RoundDraft, other: RoundDraft) => {
   const plain = (draft: RoundDraft) => {
-    const { sections = [], ...rest } = changeOf(draft);
+    const { sections = [], ...rest } = contentOf(draft);
     return JSON.stringify([rest.name, rest.validFrom, rest.validTo, rest.renewalDeadline, sections.map(({ sectionId, capacity }) => `${sectionId} ${capacity}`).sort()]);
   };
   return plain(one) === plain(other);
@@ -92,5 +94,18 @@ const isSame = (one: RoundDraft, other: RoundDraft) => {
  */
 export async function plan(desk: Pick<RoundDesk, "create" | "change">, id: string, draft: RoundDraft): Promise<Round> {
   const made = await desk.create(newRoundOf(id, draft));
-  return isSame(draftOf(made), draft) ? made : desk.change(id, changeOf(draft));
+  return isSame(draftOf(made), draft) ? made : desk.change(id, changeOf(draft, made));
+}
+
+/** What was written over `before`, put over how the round is now: only what was touched stays as written. */
+export function rebased(draft: RoundDraft, before: Round, now: Round): RoundDraft {
+  const [old, next] = [draftOf(before), draftOf(now)];
+  const own = (field: keyof Omit<RoundDraft, "places">) => (draft[field] === old[field] ? next[field] : draft[field]);
+  return {
+    name: own("name"),
+    validFrom: own("validFrom"),
+    validTo: own("validTo"),
+    renewalDeadline: own("renewalDeadline"),
+    places: Object.fromEntries(Object.entries(next.places).map(([id, places]) => [id, draft.places[id] === old.places[id] ? places : (draft.places[id] ?? places)])),
+  };
 }

@@ -1876,7 +1876,9 @@ paths:
       summary: Change a planned round before opening its renewal
       description: |
         Name, dates, renewal deadline and caps (a section not listed keeps its cap), with the same checks as when it is
-        created. 409 `round-not-planned` for an open, closed or cancelled round and `renewal-already-open` once its
+        created and with the `version` it was read with: 409 `round-changed` (detail `version`, the current one) if
+        somebody else changed it since, and nothing is saved. Sending again what was already saved returns it unchanged.
+        409 `round-not-planned` for an open, closed or cancelled round and `renewal-already-open` once its
         renewal is open. Only the group coordination.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -1927,7 +1929,8 @@ paths:
         the second part of package 10). With a section over its cap, 409 `renewal-over-capacity` (detail
         `sectionIds`) unless `acceptOverCapacity`: the coordination sees it before opening. 409
         `renewal-deadline-passed` if the deadline is over, `renewal-already-open` if another round's renewal is open.
-        Opening it again returns it unchanged: nothing is duplicated. Only the group coordination. Event
+        With a `version`, 409 `round-changed` if the dates or the caps are no longer those: nobody is told dates that
+        whoever opens it has not seen. Opening it again returns it unchanged: nothing is duplicated. Only the group coordination. Event
         `groups.round-opened.v1` (id and dates, never who is in it), once.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -4233,8 +4236,9 @@ components:
     RoundChange:
       x-public: kraal
       type: object
-      required: [name, validFrom, validTo, renewalDeadline]
+      required: [version, name, validFrom, validTo, renewalDeadline]
       properties:
+        version: { type: integer, description: The one it was read with }
         name: { type: string, minLength: 1, maxLength: 40 }
         validFrom: { type: string, format: date }
         validTo: { type: string, format: date }
@@ -4250,6 +4254,7 @@ components:
       x-public: kraal
       type: object
       properties:
+        version: { type: integer, description: "The one it was reviewed with; missing, it is not checked" }
         acceptOverCapacity: { type: boolean, description: Open it even with sections over their cap. False if missing }
     RoundCapacity:
       x-public: kraal
@@ -4295,9 +4300,10 @@ components:
     KraalRound:
       x-public: kraal
       type: object
-      required: [id, name, validFrom, validTo, status, capacities]
+      required: [id, version, name, validFrom, validTo, status, capacities]
       properties:
         id: { type: string, format: uuid }
+        version: { type: integer, description: "Of its dates, caps and status. Goes back when it is changed or opened" }
         name: { type: string }
         validFrom: { type: string, format: date }
         validTo: { type: string, format: date }

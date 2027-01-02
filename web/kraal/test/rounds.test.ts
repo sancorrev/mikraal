@@ -6,7 +6,7 @@ import { catalogue, type Translate } from "@/lib/i18n";
 import { attendedAt } from "@/lib/requests/areas";
 import { nextRoundOf, renewalInSummary } from "@/lib/rounds/current";
 import { canStay, changesSection, everybody, followed, lastThing, placeInWords, placeStatus } from "@/lib/rounds/describe";
-import { changeOf, draftOf, nextName, nextRound, plan, roundGap, type RoundDraft } from "@/lib/rounds/draft";
+import { changeOf, draftOf, newRoundOf, nextName, nextRound, plan, rebased, roundGap, type RoundDraft } from "@/lib/rounds/draft";
 import type { PreviewMember, Round } from "@/lib/rounds/types";
 import { uuidv7 } from "@/lib/uuid";
 import { ask as asking, newWorld as startWorld, refusal } from "./contract";
@@ -23,7 +23,7 @@ type Tracking = Schemas["RenewalTracking"];
 const section = (id: string, name: string): Schemas["SectionSummary"] => ({ id, name, type: "cubs" });
 const [cubs, troop] = [section("c", "Manada"), section("t", "Tropa")];
 const round = (part: Partial<Round> = {}): Round => ({
-  id: "r", name: "2026–27", validFrom: "2026-09-01", validTo: "2027-08-31", status: "open", capacities: [{ section: cubs, capacity: 24 }, { section: troop }], ...part,
+  id: "r", version: 1, name: "2026–27", validFrom: "2026-09-01", validTo: "2027-08-31", status: "open", capacities: [{ section: cubs, capacity: 24 }, { section: troop }], ...part,
 });
 
 describe("writing a round", () => {
@@ -45,7 +45,7 @@ describe("writing a round", () => {
     expect(gap({ places: { c: "0", t: "-1" } })).toEqual({ field: "t", gap: "wrong-places" });
   });
   it("no places written is no cap, not zero places", () => {
-    expect(changeOf({ ...draftOf(round()), name: " A ", places: { c: " 0 ", t: " " } })).toMatchObject({ name: "A", sections: [{ sectionId: "c", capacity: 0 }, { sectionId: "t", capacity: null }] });
+    expect(changeOf({ ...draftOf(round()), name: " A ", places: { c: " 0 ", t: " " } }, round({ version: 3 }))).toMatchObject({ version: 3, name: "A", sections: [{ sectionId: "c", capacity: 0 }, { sectionId: "t", capacity: null }] });
   });
   it("planned again after losing the answer, it ends up as it is written now", async () => {
     const server = draftOf(round({ renewalDeadline: "2027-07-15" }));
@@ -54,6 +54,24 @@ describe("writing a round", () => {
     await plan(desk, "r", server);
     expect(desk.change).not.toHaveBeenCalled();
     expect((await plan(desk, "r", { ...server, name: "Otra" })).name).toBe("Otra");
+  });
+});
+
+describe("somebody else changed it meanwhile", () => {
+  const read = round({ renewalDeadline: "2027-07-15" });
+  it("what was written stays, and the rest is as the other one left it", () => {
+    const now = round({ version: 2, name: "Otra", renewalDeadline: "2027-07-31", capacities: [{ section: cubs, capacity: 30 }, { section: troop, capacity: 9 }] });
+    const written = { ...draftOf(read), name: "Mía", places: { c: "24", t: "40" } };
+    expect(rebased(written, read, now)).toEqual({ name: "Mía", validFrom: "2026-09-01", validTo: "2027-08-31", renewalDeadline: "2027-07-31", places: { c: "30", t: "40" } });
+  });
+  it("the server saves nothing over an older one, unless it is the same again", () => {
+    const world = before(startWorld);
+    const one = before(() => asking<Round>("GET", next(), { world }));
+    const save = (name: string) => before(() => asking<Round>("PUT", next(), { world, body: changeOf({ ...draftOf(one), name }, one) }));
+    expect(save("Una").version).toBe(2);
+    expect(save("Una").version).toBe(2);
+    expect(refusal(() => save("Otra"))).toBe("round-changed");
+    expect(refusal(() => before(() => asking("POST", next("/open-renewal"), { world, body: { version: 1, acceptOverCapacity: true } })))).toBe("round-changed");
   });
 });
 
@@ -94,14 +112,15 @@ describe("before opening it", () => {
     expect(over().overCapacity).toBe(false);
     const open = () => before(() => asking<Round>("POST", next("/open-renewal"), { world, body: {} }));
     expect(open().renewalOpenedAt).toBeDefined();
-    const dates = changeOf(draftOf(before(() => asking<Round>("GET", next(), { world }))));
+    const opened = before(() => asking<Round>("GET", next(), { world }));
+    const dates = changeOf(draftOf(opened), opened);
     expect(refusal(() => before(() => asking("PUT", next(), { world, body: dates })))).toBe("renewal-already-open");
   });
   it("planning another one, that cannot fall on it, and cancelling it", () => {
     const world = before(startWorld);
     const all = before(() => asking<Schemas["KraalRounds"]>("GET", ROUNDS, { world })).rounds;
     const draft = { ...nextRound(all.at(-1)!, all[0]!), renewalDeadline: "2028-07-15" };
-    const body = { id: uuidv7(), ...changeOf(draft) };
+    const body = newRoundOf(uuidv7(), draft);
     expect(before(() => asking<Round>("POST", ROUNDS, { world, body }))).toMatchObject({ name: "2028–29", status: "planned" });
     expect(refusal(() => before(() => asking("POST", ROUNDS, { world, body: { ...body, id: uuidv7() } })))).toBe("round-overlaps");
     expect(before(() => asking<Round>("POST", `${ROUNDS}/${body.id}/cancel`, { world })).status).toBe("cancelled");

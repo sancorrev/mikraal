@@ -37,14 +37,14 @@ class RoundsController {
                     List<SectionCapacity> sections) {
     }
 
-    record RoundChange(String name, LocalDate validFrom, LocalDate validTo, LocalDate renewalDeadline,
+    record RoundChange(Long version, String name, LocalDate validFrom, LocalDate validTo, LocalDate renewalDeadline,
                        List<SectionCapacity> sections) {
     }
 
     record RoundStay(Boolean stays) {
     }
 
-    record RenewalOpening(Boolean acceptOverCapacity) {
+    record RenewalOpening(Long version, Boolean acceptOverCapacity) {
     }
 
     record RoundCapacity(Section section, Integer capacity) {
@@ -61,7 +61,7 @@ class RoundsController {
                           int toResolve, boolean overCapacity) {
     }
 
-    record KraalRound(UUID id, String name, LocalDate validFrom, LocalDate validTo, String status, LocalDate renewalDeadline,
+    record KraalRound(UUID id, long version, String name, LocalDate validFrom, LocalDate validTo, String status, LocalDate renewalDeadline,
                       Instant renewalOpenedAt, PersonName renewalOpenedBy, List<RoundCapacity> capacities,
                       RenewalPreview preview) {
     }
@@ -154,7 +154,7 @@ class RoundsController {
         if (body == null) {
             throw new BusinessError("invalid-request", 400);
         }
-        return view(rounds.change(id, new Rounds.RoundChange(body.name(), body.validFrom(), body.validTo(),
+        return view(rounds.change(id, new Rounds.RoundChange(body.version(), body.name(), body.validFrom(), body.validTo(),
                 body.renewalDeadline(), capacities(body.sections()))));
     }
 
@@ -172,7 +172,7 @@ class RoundsController {
         if (body == null) {
             throw new BusinessError("invalid-request", 400);
         }
-        return view(rounds.openRenewal(id, Boolean.TRUE.equals(body.acceptOverCapacity())));
+        return view(rounds.openRenewal(id, body.version(), Boolean.TRUE.equals(body.acceptOverCapacity())));
     }
 
     @PostMapping(path = "/v1/kraal/rounds/{id}/cancel", produces = "application/json")
@@ -198,7 +198,7 @@ class RoundsController {
                         section(m.to()), m.stays(), m.outcome())).toList(),
                 p.renewingMembers(), p.families(), p.toResolve(), p.overCapacity());
         Rounds.Person by = r.renewalOpenedBy();
-        return new KraalRound(r.id(), r.name(), r.validFrom(), r.validTo(), r.status(), r.renewalDeadline(),
+        return new KraalRound(r.id(), r.version(), r.name(), r.validFrom(), r.validTo(), r.status(), r.renewalDeadline(),
                 r.renewalOpenedAt(), by == null ? null : new PersonName(by.personId(), by.name(), by.surnames()),
                 r.capacities().stream().map(c -> new RoundCapacity(section(c.section()), c.capacity())).toList(), preview);
     }

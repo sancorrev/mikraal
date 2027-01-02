@@ -87,6 +87,23 @@ test.describe("before the families know", () => {
     await expect(row(page, "Hugo Navarro Gil")).toContainText("Cambia de sección");
   });
 
+  test("if a colleague changes its dates meanwhile, both changes stay", async ({ page }) => {
+    await open(page, "ronda");
+    await follow(page, "Cambiar fechas y plazas");
+    await main(page).getByLabel("Nombre", { exact: true }).fill("Aniversario");
+    await simulate(page, { scenario: "overtaken" });
+    await press(page, "Guardar y revisar");
+    await expect(main(page).getByRole("alert")).toContainText("Otra persona del kraal ha cambiado esta ronda");
+    await expectNoAxeProblems(page);
+    await press(page, "Seguir");
+    await expect(main(page).getByLabel("Último día para renovar")).toHaveValue("2027-07-31");
+    await expect(main(page).getByLabel("Tropa")).toHaveValue("9");
+    await expect(main(page).getByLabel("Nombre", { exact: true })).toHaveValue("Aniversario");
+    await press(page, "Guardar y revisar");
+    await title(page, "Ronda Aniversario");
+    await expect(main(page)).toContainText("Hasta el 31 jul 2027");
+  });
+
   test("if a colleague opens it meanwhile, it is said and seen", async ({ page }) => {
     await open(page, "ronda");
     await simulate(page, { scenario: "overtaken" });

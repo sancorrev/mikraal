@@ -22,6 +22,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -57,7 +58,7 @@ final class RoundsJdbc implements Rounds {
     }
 
     record Row(UUID id, String name, LocalDate validFrom, LocalDate validTo, String status, LocalDate renewalDeadline,
-               Instant renewalOpenedAt, UUID renewalOpenerPersonId) {
+               Instant renewalOpenedAt, UUID renewalOpenerPersonId, long version) {
 
         boolean planned() {
             return PENDING_SETUP.equals(status);
@@ -69,14 +70,14 @@ final class RoundsJdbc implements Rounds {
     }
 
     private static final String COLUMNS = """
-            select id, name, valid_from, valid_to, status, renewal_deadline, renewal_opened_at, renewal_opener_person_id
+            select id, name, valid_from, valid_to, status, renewal_deadline, renewal_opened_at, renewal_opener_person_id, version
             from round\s""";
 
     private static Row row(ResultSet rs, int n) throws SQLException {
         Timestamp opened = rs.getTimestamp(7);
         return new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, LocalDate.class),
                 rs.getObject(4, LocalDate.class), rs.getString(5), rs.getObject(6, LocalDate.class),
-                opened == null ? null : opened.toInstant(), rs.getObject(8, UUID.class));
+                opened == null ? null : opened.toInstant(), rs.getObject(8, UUID.class), rs.getLong(9));
     }
 
     private Optional<Row> find(UUID id) {
@@ -170,7 +171,16 @@ final class RoundsJdbc implements Rounds {
             if (r.renewalOpen()) {
                 throw new BusinessError("renewal-already-open", 409, Map.of("roundId", id.toString()));
             }
+            if (c.version() == null) {
+                throw MemberDataRules.invalid(List.of("version"));
+            }
             validate(c.name(), c.validFrom(), c.validTo(), c.renewalDeadline(), c.sections());
+            if (c.version() != r.version()) {
+                if (isSaved(r, c)) {
+                    return view(r, true);
+                }
+                throw changed(r);
+            }
             checkPlace(id, c.validFrom(), c.validTo());
             db.jdbc().sql("""
                     update round set name = ?, valid_from = ?, valid_to = ?, renewal_deadline = ?, version = version + 1
@@ -208,7 +218,7 @@ final class RoundsJdbc implements Rounds {
     }
 
     @Override
-    public Round openRenewal(UUID roundId, boolean acceptOverCapacity) {
+    public Round openRenewal(UUID roundId, Long version, boolean acceptOverCapacity) {
         UUID account = requireManage();
         Set<UUID> me = access.myPeople();
         return db.tx().inGroup(() -> {
@@ -216,6 +226,9 @@ final class RoundsJdbc implements Rounds {
             Row r = planned(roundId);
             if (r.renewalOpen()) {
                 return view(r, true);
+            }
+            if (version != null && version != r.version()) {
+                throw changed(r);
             }
             if (r.renewalDeadline() == null || r.renewalDeadline().isBefore(reads.today())) {
                 throw new BusinessError("renewal-deadline-passed", 409);
@@ -425,6 +438,25 @@ final class RoundsJdbc implements Rounds {
                 .params(capacity, round, section).update());
     }
 
+    /** What is sent is what the round already has: the same change again, after losing the answer. */
+    private boolean isSaved(Row r, RoundChange c) {
+        Map<UUID, Integer> now = capacitiesOf(r.id());
+        return c.name().strip().equals(r.name()) && c.validFrom().equals(r.validFrom()) && c.validTo().equals(r.validTo())
+                && c.renewalDeadline().equals(r.renewalDeadline())
+                && given(c.sections()).entrySet().stream().allMatch(e -> Objects.equals(now.get(e.getKey()), e.getValue()));
+    }
+
+    private Map<UUID, Integer> capacitiesOf(UUID round) {
+        Map<UUID, Integer> capacity = new HashMap<>();
+        db.jdbc().sql("select section_id, capacity from round_section where round_id = ?").param(round)
+                .query((rs, n) -> capacity.put(rs.getObject(1, UUID.class), (Integer) rs.getObject(2))).list();
+        return capacity;
+    }
+
+    private static BusinessError changed(Row r) {
+        return new BusinessError("round-changed", 409, Map.of("version", r.version()));
+    }
+
     // --- Preview ---
 
     /** @param lastDay their last day in the group, if their withdrawal was handled */
@@ -552,9 +584,7 @@ final class RoundsJdbc implements Rounds {
     }
 
     private Preview preview(Row round) {
-        Map<UUID, Integer> capacity = new HashMap<>();
-        db.jdbc().sql("select section_id, capacity from round_section where round_id = ?").param(round.id())
-                .query((rs, n) -> capacity.put(rs.getObject(1, UUID.class), (Integer) rs.getObject(2))).list();
+        Map<UUID, Integer> capacity = capacitiesOf(round.id());
         Scope scope = scope(round);
 
         List<PreviewMember> members = new ArrayList<>();
@@ -623,7 +653,7 @@ final class RoundsJdbc implements Rounds {
         Person opener = r.renewalOpenerPersonId() == null ? null : reads.person(r.renewalOpenerPersonId())
                 .map(p -> new Person(p.id(), p.name(), p.surnames())).orElse(null);
         String status = r.planned() ? PLANNED : r.status();
-        return new Round(r.id(), r.name(), r.validFrom(), r.validTo(), status, r.renewalDeadline(), r.renewalOpenedAt(),
+        return new Round(r.id(), r.version(), r.name(), r.validFrom(), r.validTo(), status, r.renewalDeadline(), r.renewalOpenedAt(),
                 opener, capacities, withPreview && r.planned() ? preview(r) : null);
     }
 }

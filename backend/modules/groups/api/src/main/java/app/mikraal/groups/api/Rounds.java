@@ -35,7 +35,8 @@ public interface Rounds {
                     List<SectionCapacity> sections) {
     }
 
-    record RoundChange(String name, LocalDate validFrom, LocalDate validTo, LocalDate renewalDeadline,
+    /** @param version the one it was read with */
+    record RoundChange(Long version, String name, LocalDate validFrom, LocalDate validTo, LocalDate renewalDeadline,
                        List<SectionCapacity> sections) {
     }
 
@@ -62,7 +63,7 @@ public interface Rounds {
     }
 
     /** @param preview only for a planned round */
-    record Round(UUID id, String name, LocalDate validFrom, LocalDate validTo, String status, LocalDate renewalDeadline,
+    record Round(UUID id, long version, String name, LocalDate validFrom, LocalDate validTo, String status, LocalDate renewalDeadline,
                  Instant renewalOpenedAt, Person renewalOpenedBy, List<Capacity> capacities, Preview preview) {
     }
 
@@ -73,7 +74,10 @@ public interface Rounds {
 
     Round round(UUID id);
 
-    /** Only while it is planned and its renewal is not open. */
+    /**
+     * Only while it is planned and its renewal is not open, and over the version it was read with. Sending again what
+     * was already saved returns it unchanged.
+     */
     Round change(UUID id, RoundChange change);
 
     /** Marks or unmarks that a current member stays in their section in that planned round. */
@@ -82,8 +86,10 @@ public interface Rounds {
     /**
      * Opens the renewal of a planned round. Idempotent: opening it again returns it unchanged. With a section over
      * its cap it opens only if {@code acceptOverCapacity}.
+     *
+     * @param version the one it was reviewed with; null not to check it
      */
-    Round openRenewal(UUID roundId, boolean acceptOverCapacity);
+    Round openRenewal(UUID roundId, Long version, boolean acceptOverCapacity);
 
     /** Only while it is planned and its renewal is not open. Cancelling it again returns it unchanged. */
     Round cancel(UUID roundId);

@@ -54,6 +54,36 @@ test("preparing the one after, changing its dates and cancelling it", async ({ p
   await expect(main(page)).toContainText("La ronda 2027–28 está preparada");
 });
 
+test("two people changing the same round: the second one is told, and both changes stay", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  const exact = (where: Page, label: string) => main(where).getByLabel(label, { exact: true });
+  await openAs(page, MARTA, "/censo/renovacion/nueva");
+  await exact(page, "Último día para renovar").fill("2028-07-15");
+  await main(page).getByRole("button", { name: "Guardar y revisar" }).click();
+  await title(page, "Ronda 2028–29");
+  await main(page).getByRole("link", { name: "Cambiar fechas y plazas" }).click();
+  await exact(page, "Tropa").fill("32");
+
+  const other = await browser.newPage();
+  await openAs(other, MARTA, new URL(page.url()).pathname);
+  await exact(other, "Último día para renovar").fill("2028-07-31");
+  await main(other).getByRole("button", { name: "Guardar y revisar" }).click();
+  await expect(main(other)).toContainText("Hasta el 31 jul 2028");
+  await other.close();
+
+  await main(page).getByRole("button", { name: "Guardar y revisar" }).click();
+  await expect(main(page).getByRole("alert")).toContainText("Otra persona del kraal ha cambiado esta ronda");
+  await main(page).getByRole("button", { name: "Seguir" }).click();
+  await expect(exact(page, "Último día para renovar")).toHaveValue("2028-07-31");
+  await expect(exact(page, "Tropa")).toHaveValue("32");
+  await main(page).getByRole("button", { name: "Guardar y revisar" }).click();
+  await expect(main(page)).toContainText("Hasta el 31 jul 2028");
+  await expect(main(page)).toContainText(/Tropa\s*\d+ de 32/);
+  await main(page).getByRole("button", { name: "Cancelar esta ronda" }).click();
+  await dialog(page).getByRole("button", { name: "Cancelar esta ronda" }).click();
+  await title(page, "Censo");
+});
+
 test("an open renewal: who does not go on, reminding one family and giving more time", async ({ page }) => {
   test.setTimeout(120_000);
   const [family] = await newParents("Drago 77", ["Nira", "Zeus"]);

@@ -277,15 +277,18 @@ class RoundPlanningTest extends IntegrationTest {
                     "invalid-request");
 
             // Changing it: name and a cap; the others keep theirs. Overlapping dates are refused.
-            HttpResponse<String> changed = marta("PUT", "/v1/kraal/rounds/" + id, "{" + fields("Ronda 2028–29", 2028,
+            HttpResponse<String> changed = marta("PUT", "/v1/kraal/rounds/" + id, "{\"version\":1," + fields("Ronda 2028–29", 2028,
                     today().plusDays(20), "[{\"sectionId\":\"" + VENTURES + "\",\"capacity\":7}]") + "}");
             assertThat(changed.statusCode()).as(changed.body()).isEqualTo(200);
             assertThat(read(changed).path("name").asString()).isEqualTo("Ronda 2028–29");
             assertThat(capacity(read(changed), VENTURES).path("capacity").asInt()).isEqualTo(7);
             assertThat(capacity(read(changed), TROOP).path("capacity").asInt()).isEqualTo(5);
-            problem(marta("PUT", "/v1/kraal/rounds/" + id, "{" + fields("Solapa", 2027, today().plusDays(20), null) + "}"),
+            problem(marta("PUT", "/v1/kraal/rounds/" + id, "{\"version\":2," + fields("Solapa", 2027, today().plusDays(20), null) + "}"),
                     409, "round-overlaps");
-            problem(marta("PUT", "/v1/kraal/rounds/" + id, "{\"name\":\"x\"}"), 400, "invalid-request");
+            problem(marta("PUT", "/v1/kraal/rounds/" + id, "{\"version\":2,\"name\":\"x\"}"), 400, "invalid-request");
+            JsonNode without = problem(marta("PUT", "/v1/kraal/rounds/" + id, "{" + fields("x", 2028, today().plusDays(20), null) + "}"),
+                    400, "invalid-request");
+            assertThat(without.path("fields").toString()).contains("version");
 
             // Cancelled, it is still listed, does not count for overlaps and cannot be changed.
             JsonNode cancelled = read(marta("POST", "/v1/kraal/rounds/" + id + "/cancel", null));
@@ -293,14 +296,14 @@ class RoundPlanningTest extends IntegrationTest {
             assertThat(cancelled.path("preview").isMissingNode()).isTrue();
             assertThat(read(marta("POST", "/v1/kraal/rounds/" + id + "/cancel", null)).path("status").asString())
                     .isEqualTo("cancelled");
-            problem(marta("PUT", "/v1/kraal/rounds/" + id, "{" + fields("x", 2028, today().plusDays(20), null) + "}"), 409,
+            problem(marta("PUT", "/v1/kraal/rounds/" + id, "{\"version\":1," + fields("x", 2028, today().plusDays(20), null) + "}"), 409,
                     "round-not-planned");
             problem(marta("POST", "/v1/kraal/rounds/" + id + "/open-renewal", "{}"), 409, "round-not-planned");
             second = plan(2028, null);
             assertThat(marta("GET", "/v1/kraal/rounds", null).body()).contains(id.toString(), second.toString());
             // The open round cannot be cancelled or changed here.
             problem(marta("POST", "/v1/kraal/rounds/" + OPEN_BREZO + "/cancel", null), 409, "round-not-planned");
-            problem(marta("PUT", "/v1/kraal/rounds/" + OPEN_BREZO, "{" + fields("x", 2026, today().plusDays(1), null) + "}"),
+            problem(marta("PUT", "/v1/kraal/rounds/" + OPEN_BREZO, "{\"version\":1," + fields("x", 2026, today().plusDays(1), null) + "}"),
                     409, "round-not-planned");
             problem(marta("GET", "/v1/kraal/rounds/" + Ids.newId(), null), 404, "not-found");
         } finally {
@@ -500,7 +503,7 @@ class RoundPlanningTest extends IntegrationTest {
             assertThat(event).contains("2028-09-01", "2029-08-31").doesNotContain(MARIO.toString()).doesNotContain("Mario");
 
             // Once open: dates and caps stay, it cannot be cancelled, the marks can still change.
-            problem(marta("PUT", "/v1/kraal/rounds/" + id, "{" + fields("x", 2028, today().plusDays(20), null) + "}"), 409,
+            problem(marta("PUT", "/v1/kraal/rounds/" + id, "{\"version\":1," + fields("x", 2028, today().plusDays(20), null) + "}"), 409,
                     "renewal-already-open");
             problem(marta("POST", "/v1/kraal/rounds/" + id + "/cancel", null), 409, "renewal-already-open");
             assertThat(marta("PUT", "/v1/kraal/rounds/" + id + "/members/" + HUGO + "/stay", "{\"stays\":true}").statusCode())
@@ -589,7 +592,7 @@ class RoundPlanningTest extends IntegrationTest {
         String tomas = session("tomas", DRAGO);
         String path = "/v1/kraal/rounds/" + PLANNED_BREZO;
         problem(get(path, tomas), 404, "not-found");
-        problem(submit("PUT", path, tomas, "{" + fields("x", 2027, today().plusDays(1), null) + "}"), 404, "not-found");
+        problem(submit("PUT", path, tomas, "{\"version\":1," + fields("x", 2027, today().plusDays(1), null) + "}"), 404, "not-found");
         problem(submit("PUT", path + "/members/" + MARIO + "/stay", tomas, "{\"stays\":true}"), 404, "not-found");
         problem(submit("POST", path + "/open-renewal", tomas, "{}"), 404, "not-found");
         problem(submit("POST", path + "/cancel", tomas, null), 404, "not-found");
@@ -614,13 +617,63 @@ class RoundPlanningTest extends IntegrationTest {
     }
 
     @Test
+    void two_people_changing_the_same_round_lose_nothing_without_notice() throws Exception {
+        UUID id = plan(2028, null);
+        try {
+            String path = "/v1/kraal/rounds/" + id;
+            long read = view(id).path("version").asLong();
+            String first = "{\"version\":" + read + "," + fields("Primera", 2028, today().plusDays(20),
+                    "[{\"sectionId\":\"" + VENTURES + "\",\"capacity\":7}]") + "}";
+            JsonNode saved = read(marta("PUT", path, first));
+            long now = saved.path("version").asLong();
+            assertThat(now).isGreaterThan(read);
+            // The same again, as after losing the answer: nothing new is saved.
+            HttpResponse<String> again = marta("PUT", path, first);
+            assertThat(again.statusCode()).as(again.body()).isEqualTo(200);
+            assertThat(read(again).path("version").asLong()).isEqualTo(now);
+
+            // Over what was read before: refused, with the version it has now, also when only a cap is different.
+            for (String other : List.of(
+                    fields("Segunda", 2028, today().plusDays(30), null),
+                    fields("Primera", 2028, today().plusDays(20), "[{\"sectionId\":\"" + VENTURES + "\",\"capacity\":null}]"))) {
+                JsonNode late = problem(marta("PUT", path, "{\"version\":" + read + "," + other + "}"), 409, "round-changed");
+                assertThat(late.path("version").asLong()).isEqualTo(now);
+            }
+            JsonNode kept = view(id);
+            assertThat(kept.path("name").asString()).isEqualTo("Primera");
+            assertThat(capacity(kept, VENTURES).path("capacity").asInt()).isEqualTo(7);
+
+            // Nor is its renewal opened with dates that whoever opens it has not seen.
+            problem(marta("POST", path + "/open-renewal", "{\"version\":" + read + ",\"acceptOverCapacity\":true}"), 409, "round-changed");
+            assertThat(view(id).path("renewalOpenedAt").isMissingNode()).isTrue();
+
+            // Two at the same time: one is saved and the other one is told.
+            String token = session("marta", BREZO);
+            List<CompletableFuture<Integer>> both = new ArrayList<>();
+            for (String name : List.of("Una", "Otra")) {
+                both.add(CompletableFuture.supplyAsync(() -> {
+                    try {
+                        return submit("PUT", path, token, "{\"version\":" + now + "," + fields(name, 2028, today().plusDays(20), null) + "}")
+                                .statusCode();
+                    } catch (Exception e) {
+                        throw new IllegalStateException(e);
+                    }
+                }));
+            }
+            assertThat(both.stream().map(CompletableFuture::join).toList()).containsExactlyInAnyOrder(200, 409);
+        } finally {
+            forget(id);
+        }
+    }
+
+    @Test
     void only_the_group_coordination_manages_rounds() throws Exception {
         String round = "/v1/kraal/rounds/" + PLANNED_BREZO;
         String[][] ops = {
                 {"GET", "/v1/kraal/rounds", null},
                 {"POST", "/v1/kraal/rounds", round(Ids.newId(), "x", 2028, null)},
                 {"GET", round, null},
-                {"PUT", round, "{" + fields("x", 2027, today().plusDays(1), null) + "}"},
+                {"PUT", round, "{\"version\":1," + fields("x", 2027, today().plusDays(1), null) + "}"},
                 {"PUT", round + "/members/" + MARIO + "/stay", "{\"stays\":true}"},
                 {"POST", round + "/open-renewal", "{}"},
                 {"POST", round + "/cancel", null}};

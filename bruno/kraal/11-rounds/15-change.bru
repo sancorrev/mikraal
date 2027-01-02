@@ -15,11 +15,12 @@ auth:bearer {
 }
 
 body:json {
-  { "name": "2028–29 (Bruno, cambiada)", "validFrom": "2028-09-01", "validTo": "2029-08-31", "renewalDeadline": "{{round_deadline}}", "sections": [{ "sectionId": "{{section_cubs}}", "capacity": 25 }] }
+  { "version": {{round_version}}, "name": "2028–29 (Bruno, cambiada)", "validFrom": "2028-09-01", "validTo": "2029-08-31", "renewalDeadline": "{{round_deadline}}", "sections": [{ "sectionId": "{{section_cubs}}", "capacity": 25 }] }
 }
 
 assert {
   res.status: eq 200
+  res.body.version: gt {{round_version}}
   res.body.name: eq 2028–29 (Bruno, cambiada)
 }
 
@@ -36,5 +37,5 @@ tests {
 }
 
 docs {
-  Only while planned and with its renewal not open; same checks as when created. Package 10.
+  Only while planned and with its renewal not open; same checks as when created, and over the version it was read with. Package 10.
 }
