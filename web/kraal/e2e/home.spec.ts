@@ -119,7 +119,7 @@ test("whoever answers nothing goes straight to their first destination, with no 
   await page.goto("/");
   await expect(page).toHaveURL(/\/censo$/);
   const links = page.getByRole("navigation", { name: "Principal" }).getByRole("link");
-  await expect(links).toHaveText(["Censo", "Documentos", "Actividades"]);
+  await expect(links).toHaveText(["Censo", "Documentos", "Comunicación", "Actividades"]);
 });
 
 test("with nothing left to answer it says so", async ({ page }) => {

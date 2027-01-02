@@ -29,7 +29,7 @@ test("the application only offers what has a screen", async ({ page }) => {
   await expect(page.getByText("Ronda 2026–27", { exact: true })).toBeVisible();
   await expect(page.getByText("Marta Ibáñez")).toBeVisible();
   const links = page.getByRole("navigation", { name: "Principal" }).getByRole("link");
-  await expect(links).toHaveText(["Inicio", /^Solicitudes/, "Censo", "Familias", "Documentos", "Actividades", "Pagos", "Ajustes del grupo"]);
+  await expect(links).toHaveText(["Inicio", /^Solicitudes/, "Censo", "Familias", "Documentos", "Comunicación", "Actividades", "Pagos", "Ajustes del grupo"]);
   await expect(links.first()).toHaveAttribute("aria-current", "page");
   await expect(links.nth(1)).toHaveAccessibleName(/21 por decidir/);
 });
@@ -105,11 +105,10 @@ test("the first stop of the keyboard skips to the content", async ({ page }) => 
 
 test("the bell says how many there are, what they are, and leads to what can be answered here", async ({ page }) => {
   await open(page, "censo");
-  await page.getByRole("button", { name: "Pendiente de tu decisión: 25" }).press("Enter");
+  await page.getByRole("button", { name: "Pendiente de tu decisión: 24" }).press("Enter");
   const panel = page.getByRole("dialog", { name: "Pendiente de tu decisión" });
-  await expect(panel.getByRole("listitem")).toHaveText([/Inscripciones.*5/, /Lista de espera.*2/, /Documentos.*3/, /Cambios de salud.*3/, /Cambios de datos.*3/, /Peticiones de vínculo.*2/, /Bajas y borrado de datos.*3/, /Justificantes por revisar.*3/, /No continúan la próxima ronda.*1/]);
+  await expect(panel.getByRole("listitem")).toHaveText([/Inscripciones.*5/, /Lista de espera.*2/, /Documentos.*3/, /Cambios de salud.*3/, /Cambios de datos.*3/, /Peticiones de vínculo.*2/, /Bajas y borrado de datos.*3/, /Justificantes por revisar.*3/]);
   await expect(panel.getByRole("link")).toHaveCount(8);
-  await expect(panel.getByRole("listitem").last()).toContainText("Aún no se puede responder desde aquí");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /Pendiente/ })).toBeFocused();
 
@@ -117,6 +116,16 @@ test("the bell says how many there are, what they are, and leads to what can be 
   await panel.getByRole("link", { name: /Documentos/ }).press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "Documentos" })).toBeVisible();
   await expect(panel).toBeHidden();
+});
+
+test("what a newer server asks for, and has no screen yet, is said too", async ({ page }) => {
+  const areas = [{ key: "from-a-newer-server", count: 2, inbox: { name: "something", filter: {} } }];
+  await page.route("**/v1/kraal/summary", (route) => route.fulfill({ json: { areas, unavailable: [], complete: true, generatedAt: "2026-11-05T10:00:00Z" } }));
+  await open(page, "censo");
+  await page.getByRole("button", { name: "Pendiente de tu decisión: 2" }).click();
+  const panel = page.getByRole("dialog", { name: "Pendiente de tu decisión" });
+  await expect(panel.getByRole("listitem")).toContainText("Aún no se puede responder desde aquí");
+  await expect(panel.getByRole("link")).toHaveCount(0);
 });
 
 test("the menu and the bell ask for what is pending only once", async ({ page }) => {

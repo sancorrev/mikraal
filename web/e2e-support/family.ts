@@ -168,3 +168,19 @@ export async function paymentCalled(family: Family, title: string): Promise<stri
   if (!found) throw new Error(`The family has nothing to pay called ${title}`);
   return found.id;
 }
+
+interface Renewing {
+  renewal: { deadline: string; members: { member: { id: string }; version: number }[] };
+}
+/** She says, in the open renewal, that one of her children does not go on. */
+export async function sayNotContinuing(family: Family, child: Child) {
+  const { renewal } = await family.ask<Renewing>("/v1/family/renewal");
+  const { version } = renewal.members.find(({ member }) => member.id === child.id)!;
+  await call("PUT", `${BACKEND}/v1/family/renewal/members/${child.id}`, family.session, { version, step: "decision", answer: "not-continuing" });
+}
+
+export const renewalDeadlineSeenBy = async (family: Family) => (await family.ask<Renewing>("/v1/family/renewal")).renewal.deadline;
+
+/** What the board and the notices say to a family, as text. */
+export const boardSeenBy = async (family: Family) =>
+  JSON.stringify([await family.ask("/v1/family/announcements"), await family.ask("/v1/family/notices")]);

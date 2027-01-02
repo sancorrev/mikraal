@@ -35,7 +35,7 @@ import tools.jackson.databind.json.JsonMapper;
 class MailboxProvidersTest {
 
     static final FakeMailProviders SERVER = new FakeMailProviders();
-    static final URI BACK = URI.create("https://kraal.example.com/settings/email-account");
+    static final URI BACK = URI.create("https://kraal.example.com/ajustes/correo");
     static final String VERIFIER = "a-verifier-of-at-least-forty-three-characters-long";
     static final EmailChannel.Email EMAIL = new EmailChannel.Email("test.family@example.com", "Novedades del Grupo Ñ", "Entra en la app.");
 

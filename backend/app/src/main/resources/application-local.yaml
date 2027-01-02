@@ -32,7 +32,7 @@ mikraal:
       host: localhost
       port: 1025
     mailbox:
-      redirect-uri: http://localhost:3001/settings/email-account
+      redirect-uri: http://localhost:3001/ajustes/correo
   security:
     issuer: http://localhost:8180/realms/mikraal
     jwks: http://localhost:8180/realms/mikraal/protocol/openid-connect/certs

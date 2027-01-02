@@ -1,10 +1,12 @@
 import type { Schemas } from "../api/client";
 import { fakeActivities, type FakeActivity } from "./activities";
+import { fakeCommunication, type FakeCommunication } from "./communication";
 import { fakeDataChanges, type FakeDataChange } from "./data-changes";
 import { fakeDocumentTypes, type FakeDocumentType } from "./document-types";
 import { fakeReviews } from "./documents";
 import { fakeEnrollments, fakeOccupancy } from "./enrollments";
 import { fakeLinkRequests, type FakeLinkRequest } from "./families";
+import { fakeMailbox, type FakeMailbox } from "./group-email";
 import { fakeHealthChanges, fakeHealthRecords, type FakeHealthChange, type FakeHealthRecord } from "./health";
 import { fakeMemberDocuments, type FakeMemberDocument } from "./member-documents";
 import { fakeMembers, type FakeMember } from "./members";
@@ -13,6 +15,7 @@ import { fakeTreasury, type FakeTreasury } from "./payments";
 import { fakePeriods, type FakePeriod } from "./periods";
 import { FAKE_GROUP } from "./people";
 import { fakeRights, type FakeRights } from "./rights";
+import { fakeRounds, type FakeRound } from "./rounds";
 import { fakeSettings, type FakeSettings } from "./settings";
 
 /** What the fake server remembers of one browser: what has been decided in it, and nothing of any other. */
@@ -32,7 +35,10 @@ export interface World {
   settings: FakeSettings;
   treasury: FakeTreasury;
   rights: FakeRights;
-  /** In `overtaken`, whether a colleague has already changed the settings. */
+  communication: FakeCommunication;
+  mailbox: FakeMailbox;
+  rounds: FakeRound[];
+  /** In `overtaken`, whether a colleague has already changed it. */
   wasOvertaken?: boolean;
   activeGroupId?: string;
   returnTo?: string;
@@ -60,6 +66,9 @@ export function worldOf(id: string): World {
     settings: fakeSettings(),
     treasury: withOrders(fakeTreasury()),
     rights: fakeRights(fakeMembers()),
+    communication: fakeCommunication(),
+    mailbox: fakeMailbox(),
+    rounds: fakeRounds(),
     activeGroupId: FAKE_GROUP.id,
   };
   // The oldest one goes: this is a server for trying things, and it never stops being asked for new ones by the tests.

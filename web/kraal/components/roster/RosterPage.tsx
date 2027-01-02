@@ -20,6 +20,7 @@ import { FilterToggle } from "../FilterToggle";
 import { useFrame } from "../frame/FrameContext";
 import { KraalPage } from "../frame/KraalPage";
 import { CurrentPeriod } from "../periods/CurrentPeriod";
+import { RoundStrip } from "../rounds/RoundStrip";
 import { SearchField } from "../SearchField";
 import { ResourceView } from "../states/ResourceView";
 import { StateMessage } from "../states/StateMessage";
@@ -40,6 +41,7 @@ export function RosterPage() {
   const canReview = reviews.status === "ready";
   return (
     <KraalPage title={t("nav.roster")} action={canReview ? { label: t("periods.new"), href: NEW_PERIOD } : undefined}>
+      <RoundStrip />
       {canReview && <CurrentPeriod all={reviews.data} />}
       <ResourceView
         resource={members}

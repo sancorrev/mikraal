@@ -1,5 +1,6 @@
 import { PROOFS } from "../payments/routes";
 import type { Resource } from "../resource";
+import { roundHref } from "../rounds/routes";
 import type { Summary } from "../workspace/types";
 
 /** The parts of «Solicitudes» that have a screen, by their key in the summary and in the order they are attended. */
@@ -16,8 +17,13 @@ export type RequestArea = keyof typeof REQUEST_AREAS;
 
 export const isRequestArea = (key: string): key is RequestArea => Object.hasOwn(REQUEST_AREAS, key);
 
-/** Where what waits in an area is attended: also what is not a request, like the proofs of the payments. */
-export const attendedAt = (key: string): string | undefined => (isRequestArea(key) ? REQUEST_AREAS[key] : key === "payments" ? PROOFS : undefined);
+/** Where what waits in an area is attended: also what is not a request, like the proofs of the payments or who does not go on. */
+export function attendedAt({ key, inbox }: Pick<Summary["areas"][number], "key" | "inbox">): string | undefined {
+  if (isRequestArea(key)) return REQUEST_AREAS[key];
+  if (key === "payments") return PROOFS;
+  const { roundId } = inbox.filter;
+  return key === "renewal-not-continuing" && roundId ? roundHref(roundId) : undefined;
+}
 
 export interface OpenArea {
   key: RequestArea;

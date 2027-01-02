@@ -177,7 +177,7 @@ Montado con los componentes reales y datos inventados. Bocetos en [fuente/contro
 
 # Comunicación, renovación y correo del grupo en la web del kraal
 
-**Propuesta del 2 de enero de 2027, a la espera de aprobación.** Paquetes [10](../../../paquetes/10-renovacion-de-ronda.md) y [11](../../../paquetes/11-avisos-y-notificaciones.md). El servidor ya está hecho. De un vistazo: [conjunto-comunicacion.png](conjunto-comunicacion.png), [conjunto-renovacion.png](conjunto-renovacion.png) y, en el móvil, [conjunto-comunicacion-movil.png](conjunto-comunicacion-movil.png).
+**Aprobada por el usuario el 2 de enero de 2027.** Paquetes [10](../../../paquetes/10-renovacion-de-ronda.md) y [11](../../../paquetes/11-avisos-y-notificaciones.md). El servidor ya está hecho. De un vistazo: [conjunto-comunicacion.png](conjunto-comunicacion.png), [conjunto-renovacion.png](conjunto-renovacion.png) y, en el móvil, [conjunto-comunicacion-movil.png](conjunto-comunicacion-movil.png).
 
 Montado con los componentes reales y datos inventados. Bocetos en [fuente/comunicacion/](fuente/comunicacion/); capturas en [pantallas/](pantallas/), en `claro`, `oscuro` y `movil`, con `comunicacion-` delante.
 

@@ -9,6 +9,9 @@ export const SESSION_COOKIE = "__Host-mikraal-kraal";
 export const MARTA = "marta.gil@example.com";
 export const IRENE = "irene.molina@example.com";
 export const PABLO = "pablo.ruiz@example.com";
+/** Raúl, a scouter of the troop. And Tomás, who coordinates the other group, Drago 77. */
+export const RAUL = "raul.prieto@example.com";
+export const TOMAS = "tomas.rivero@example.com";
 export const ANA = "ana.campos@example.com";
 
 /** The provider's pages, by the names of their fields: how they look is not this web's business. */

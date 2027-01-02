@@ -21,7 +21,12 @@ function respond({ status = 200, body, bytes, type }: FakeAnswer): NextResponse 
   return NextResponse.json(body, { status, headers: NO_STORE });
 }
 
+/** A file that is sent is read and dropped. */
 const sentJson = async (request: Request): Promise<unknown> => {
+  if (!request.headers.get("content-type")?.includes("json")) {
+    await request.arrayBuffer();
+    return {};
+  }
   const text = await request.text();
   return text ? JSON.parse(text) : {};
 };

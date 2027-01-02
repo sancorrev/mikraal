@@ -1,7 +1,7 @@
 import type { ERROR_CODES } from "./generated/error-codes";
 
-/** Codes of our own, for when there is no answer from the server to read one from. */
-export type LocalErrorCode = "offline" | "timeout" | "unknown";
+/** Codes of our own, for when there is no answer from the server to read one from, and those its catalogue leaves out. */
+export type LocalErrorCode = "offline" | "timeout" | "unknown" | "file-empty" | "file-too-large" | "file-type-not-allowed" | "file-not-uploaded" | "file-not-available";
 export type ErrorCode = (typeof ERROR_CODES)[number] | LocalErrorCode;
 
 /** A call that did not end well. Carries the stable `code`, never the body: it could have personal data. */

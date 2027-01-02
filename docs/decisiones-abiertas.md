@@ -478,6 +478,12 @@ Los paquetes funcionan con el supuesto de la tercera columna. Cuando Santiago ci
 | S486 | «Todo lo que queda», en la dirección | Se guarda como `?todo=1`, sin datos de nadie, para que volver atrás conserve lo elegido. Si lo que queda ha cambiado, no se envía nada y se dice. | 15 |
 | S487 | Un pedido no se guarda como borrador | Si se sale antes de enviarlo, hay que elegir otra vez. Son pocos toques, y los precios podrían haber cambiado. | 15 |
 | S488 | Cuándo desaparece un pedido de «Pagos» | Cuando ya no se puede pedir y no queda nada por entregar a la familia. | 15 |
+| S489 | Dónde se prepara la próxima ronda | En Censo, con una franja arriba, y no en los ajustes. Cada ronda tiene una sola dirección: antes de abrirla enseña quién cambia de sección y, desde que se abre, cómo va. | 10 |
+| S490 | «Se queda este año», con la renovación abierta | El servidor lo permite, pero la web solo lo ofrece antes de abrirla, como en el diseño aprobado. | 10 |
+| S491 | Dos personas cambiando las fechas de una ronda | Vale lo último que se guarda: el servidor no da versión de la ronda. Sí se dice si entre tanto se ha abierto o cancelado. | 10 |
+| S492 | «Revisar y publicar» | Guarda antes el borrador, así que si se cierra el diálogo el anuncio queda como borrador en el tablón. | 11 |
+| S493 | Vuelta del proveedor del correo | La página es `/ajustes/correo` (antes se había previsto `/settings/email-account`). Es la que hay que registrar en Google y en Microsoft. | 11 |
+| S494 | Adjuntos desde la web del kraal | Se suben directos al almacén con un enlace firmado, como en la app: su dirección se ha añadido a las permitidas. En producción hay que permitir las dos. | 11 |
 
 ## Diferencias entre documentos ya resueltas
 

@@ -79,13 +79,13 @@ Solo se enseñan los destinos que existen, sin enlaces muertos ni «Próximament
 |---|---|---|
 | Inicio | Cómo va el grupo: lo que espera respuesta, plazas y revisión de datos. Solo para quien responde solicitudes (S394) | 09, 12, 13 |
 | Solicitudes | Bandeja única: inscripciones y cambios por revisar | 04, 05 |
-| Censo | Educandos con sus tutores y el estado de su documentación; ficha | 03, 05 |
+| Censo | Educandos con sus tutores y el estado de su documentación; ficha; la próxima ronda y su renovación | 03, 05, 10 |
 | Familias | Tutores, invitaciones y estado de la app | 03 |
 | Documentos | Tipos de documento que se piden | 05, 06 |
-| Comunicación | Avisos y tablón | 11 |
+| Comunicación | Tablón y avisos de sección, cada uno en su pestaña. Cada cargo ve solo la parte que le toca | 11 |
 | Actividades | Actividades e inscritos | 12 |
 | Pagos | Lo que se pide a las familias, justificantes, cuotas, planes de quien entra, cuenta y descuento | 13 |
-| Ajustes del grupo | Enlace de inscripción, secciones, plazas, ronda | 04, 10 |
+| Ajustes del grupo | Enlace de inscripción, secciones, plazas, correo del grupo | 04, 11 |
 
 Cada persona ve los destinos que su cargo permite.
 
@@ -109,6 +109,8 @@ Cada persona ve los destinos que su cargo permite.
 - **Aviso:** una franja con su icono, su texto y, al final, un botón pequeño.
 - **Dinero:** céntimos solo si los hay («18 €», «18,50 €»), cifras alineadas a la derecha en las tablas y separador de miles siempre. Un importe vacío es un dato que falta, nunca cero.
 - **Lo que se pide a muchos** se ve antes de pedirlo: el cálculo lo hace el servidor mientras se escribe, y el botón dice a cuántas personas.
+- **Lo que no tiene vuelta atrás** (publicar, enviar, abrir la renovación) se confirma en un diálogo que dice a cuántas personas llega y qué se podrá cambiar después.
+- **La próxima ronda** se anuncia en una franja de Censo: prepararla, revisarla o seguirla, según esté. Es una sola dirección de principio a fin.
 - **Datos de salud:** nunca en tablas, bandejas ni buscadores. Solo en la ficha, tras abrir el bloque, con el aviso de que la consulta queda registrada.
 
 Base técnica: shadcn/ui con los tokens de mikraal. No se usa su tema por defecto.

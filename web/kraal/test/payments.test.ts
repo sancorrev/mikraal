@@ -57,7 +57,7 @@ describe("how it is said", () => {
     expect(readableIban("ES9121000418450200051332")).toBe("ES91 2100 0418 4502 0005 1332");
     expect(["ES91 2100 0418 4502 0005 1332", "es9121000418450200051332", "ES92 2100 0418 4502 0005 1332", "ES91 2100", ""].map(isIban)).toEqual([true, true, false, false, false]);
   });
-  it("the bell leads to the proofs", () => expect(attendedAt("payments")).toBe("/pagos/justificantes"));
+  it("the bell leads to the proofs", () => expect(attendedAt({ key: "payments", inbox: { name: "payments", filter: {} } })).toBe("/pagos/justificantes"));
 });
 
 describe("a fee being written", () => {

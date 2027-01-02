@@ -16,7 +16,7 @@ const config: NextConfig = {
   // Inlined at build time: with `api`, the fake adapters are dead code and are left out.
   env: { NEXT_PUBLIC_MIKRAAL_DATA: data },
   // `next dev` prints every address: the way back from the provider carries a code, and a file's link is a credential.
-  logging: { incomingRequests: { ignore: [/^\/v1\//] } },
+  logging: { incomingRequests: { ignore: [/^\/v1\//, /^\/ajustes\/correo/] } },
 };
 
 export default config;

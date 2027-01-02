@@ -8,7 +8,7 @@ const SIZES = {
 } as const;
 
 /** The ones where most of the drawing is; the rest are looked at on the desktop and on a phone. */
-const AT_1200: readonly ScreenName[] = ["inicio", "censo", "solicitudes", "inscripciones", "documentos", "salud", "datos", "educandos", "tutores", "vinculos", "ajustes", "revisiones", "pedir-revision", "revision", "tipos", "tipo", "tipo-nuevo", "texto", "actividades", "actividad", "actividad-espera", "actividad-nueva", "pagos", "justificantes", "cuota-nueva", "planes", "quien-ha-pagado-cuota", "pagos-de-una-persona", "ingresos-y-gastos", "pedidos", "pedido", "pedido-editar", "bajas", "dar-de-baja", "galeria"];
+const AT_1200: readonly ScreenName[] = ["inicio", "censo", "solicitudes", "inscripciones", "documentos", "salud", "datos", "educandos", "tutores", "vinculos", "ajustes", "revisiones", "pedir-revision", "revision", "tipos", "tipo", "tipo-nuevo", "texto", "actividades", "actividad", "actividad-espera", "actividad-nueva", "pagos", "justificantes", "cuota-nueva", "planes", "quien-ha-pagado-cuota", "pagos-de-una-persona", "ingresos-y-gastos", "pedidos", "pedido", "pedido-editar", "bajas", "dar-de-baja", "ronda", "ronda-nueva", "renovacion", "renovacion-secretaria", "tablon", "anuncio", "anuncio-nuevo", "avisos", "aviso", "aviso-nuevo", "galeria"];
 
 for (const scheme of ["light", "dark"] as const) {
   const theme = scheme === "light" ? "claro" : "oscuro";
@@ -27,7 +27,7 @@ for (const scheme of ["light", "dark"] as const) {
   }
 }
 
-for (const name of ["inicio", "censo", "solicitudes", "inscripciones", "documentos", "salud", "datos", "educandos", "tutores", "vinculos", "ajustes", "revisiones", "pedir-revision", "revision", "tipos", "tipo", "tipo-nuevo", "texto", "actividades", "actividad", "actividad-espera", "actividad-nueva", "pagos", "justificantes", "cuota-nueva", "planes", "quien-ha-pagado-cuota", "pagos-de-una-persona", "ingresos-y-gastos", "pedidos", "pedido", "pedido-editar", "bajas", "dar-de-baja", "galeria"] as const) {
+for (const name of ["inicio", "censo", "solicitudes", "inscripciones", "documentos", "salud", "datos", "educandos", "tutores", "vinculos", "ajustes", "revisiones", "pedir-revision", "revision", "tipos", "tipo", "tipo-nuevo", "texto", "actividades", "actividad", "actividad-espera", "actividad-nueva", "pagos", "justificantes", "cuota-nueva", "planes", "quien-ha-pagado-cuota", "pagos-de-una-persona", "ingresos-y-gastos", "pedidos", "pedido", "pedido-editar", "bajas", "dar-de-baja", "ronda", "ronda-nueva", "renovacion", "renovacion-secretaria", "tablon", "anuncio", "anuncio-nuevo", "avisos", "aviso", "aviso-nuevo", "galeria"] as const) {
   for (const size of ["360", "1200"] as const) {
     test(`${name} · ${size} · text at 200 %`, async ({ page }) => {
       await page.setViewportSize(SIZES[size]);
@@ -103,12 +103,12 @@ test("at 1200 the whole table is in view, with no need to scroll it", async ({ p
   expect(await region.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-test("everything that can be pressed takes 48 px or more of a finger, as in the app", async ({ browser }) => {
-  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: SIZES[360] });
-  const page = await context.newPage();
-  for (const name of ["inicio", "censo", "solicitudes", "inscripciones", "lista-de-espera", "documentos", "salud", "datos", "educandos", "tutores", "vinculos", "ajustes", "revisiones", "pedir-revision", "revision", "tipos", "tipo", "tipo-nuevo", "tipo-editar", "texto", "version", "actividades", "actividad", "actividad-espera", "actividad-nueva", "actividad-editar"] as const) {
+// Each one on its own: a screen brings its day, and together they no longer fit in the time of one test.
+for (const name of ["inicio", "censo", "solicitudes", "inscripciones", "lista-de-espera", "documentos", "salud", "datos", "educandos", "tutores", "vinculos", "ajustes", "revisiones", "pedir-revision", "revision", "tipos", "tipo", "tipo-nuevo", "tipo-editar", "texto", "version", "actividades", "actividad", "actividad-espera", "actividad-nueva", "actividad-editar", "ronda", "ronda-nueva", "renovacion", "renovacion-secretaria", "tablon", "anuncio", "anuncio-nuevo", "anuncio-editar", "avisos", "aviso", "aviso-nuevo"] as const)
+  test(`${name}: everything that can be pressed takes 48 px or more of a finger, as in the app`, async ({ browser }) => {
+    const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: SIZES[360] });
+    const page = await context.newPage();
     await open(page, name);
-    expect(await tooSmallForAFinger(page.locator("button, main a, nav a[href]")), name).toEqual([]);
-  }
-  await context.close();
-});
+    expect(await tooSmallForAFinger(page.locator("button, main a, nav a[href]"))).toEqual([]);
+    await context.close();
+  });

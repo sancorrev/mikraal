@@ -11,6 +11,7 @@ import { OnlyFor } from "../frame/OnlyFor";
 import { Notice } from "../Notice";
 import { ResourceView } from "../states/ResourceView";
 import { useTexts } from "../Texts";
+import { GroupEmail } from "./GroupEmail";
 import { GroupLink } from "./GroupLink";
 import { PublicProfile } from "./PublicProfile";
 import { SettingsForm } from "./SettingsForm";
@@ -67,6 +68,7 @@ function Settings({ loaded }: { loaded: GroupSettings }) {
         />
         <div className="flex min-w-0 flex-col gap-6 desktop:gap-4">
           <GroupLink link={base.link} onRenewed={(latest) => refresh(latest, t("link.renewed"))} onOvertaken={refresh} />
+          <GroupEmail />
           <PublicProfile profile={{ ...base.preview, enrollmentOpen: draft.enrollmentOpen }} visibility={draft.visibility} isVerified={base.verified} />
         </div>
       </div>

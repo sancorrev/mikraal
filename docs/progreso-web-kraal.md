@@ -51,11 +51,16 @@ rehicieron el 30 de diciembre con la propuesta que eligió: titular grande y una
 | Cuenta del grupo y descuento por hermanos | `/pagos/cuenta` | `cuenta-*` |
 | Bajas y borrado de datos: por responder, fuera de plazo, solo borrar y respondida | `/solicitudes/bajas/{id}` | `bajas-*`, `baja-pedida-*`, `baja-tarde-*`, `baja-solo-borrar-*`, `baja-respondida-*` |
 | Dar de baja, con y sin petición de la familia | `/censo/{id}/baja` | `dar-de-baja-*`, `dar-de-baja-sin-pedir-*` |
+| Tablón: los anuncios, uno con quién lo ha confirmado, un borrador, escribir y corregir | `/comunicacion`, `/comunicacion/anuncios/{id}`, `/comunicacion/anuncios/nuevo`, `/comunicacion/anuncios/{id}/editar` | `tablon-*`, `anuncio-*`, `anuncio-borrador-*`, `anuncio-nuevo-*`, `anuncio-editar-*` |
+| Avisos de sección: los enviados, uno con sus lecturas, y enviar | `/comunicacion/avisos`, `/comunicacion/avisos/{id}`, `/comunicacion/avisos/nuevo` | `avisos-*`, `aviso-*`, `aviso-nuevo-*` |
+| Preparar la próxima ronda, y revisarla antes de abrirla | `/censo/renovacion/nueva`, `/censo/renovacion/{id}`, `/censo/renovacion/{id}/fechas` | `ronda-nueva-*`, `ronda-*` |
+| Seguir la renovación; secretaría, solo quién no continúa | `/censo/renovacion/{id}` | `renovacion-*`, `renovacion-secretaria-*` |
+| Correo del grupo, y la vuelta del proveedor | `/ajustes`, `/ajustes/correo` | `ajustes-*` |
 | Ajustes del grupo | `/ajustes` | `ajustes-*`, `ajustes-sin-verificar` |
 
 Falta la parte web de lo demás: alta, derechos y documento de custodia (03), bloquear una cuenta que abusa (04), el
-formulario de salud del grupo (07), activar el segundo paso (02), rondas (10) y avisos (11). Lo decidido sin preguntar, en S260 a
-S275, S320 a S334, S370 a S388, S443, S444, S460 y S461 de [decisiones-abiertas.md](decisiones-abiertas.md). Para probarlo: [probar-la-app.md](probar-la-app.md).
+formulario de salud del grupo (07) y activar el segundo paso (02). Lo decidido sin preguntar, en S260 a
+S275, S320 a S334, S370 a S388, S443, S444, S460, S461 y S489 a S494 de [decisiones-abiertas.md](decisiones-abiertas.md). Para probarlo: [probar-la-app.md](probar-la-app.md).
 
 ## Cómo se arranca
 
@@ -263,6 +268,26 @@ Con el diseño aprobado. «Ingresos y gastos» no se había dibujado antes: el u
 **Resultados (31 dic 2026, Chromium):** 356 pruebas de funciones sueltas. Las de Playwright con datos de mentira, enteras: 680 bien; fallaron tres por textos
 que habían cambiado, cuatro por un título repetido para lectores de pantalla en «Ingresos y gastos» (era un fallo de la pantalla) y las demás por capturas nuevas o cambiadas.
 Corregidas, renovadas y repetidas las afectadas. Las 50 contra el backend real, bien: 3 nuevas, un pedido hasta entregarlo, una transferencia que paga dos plazos, y un gasto apuntado y anulado.
+
+## Comunicación y renovación (paquetes 11 y 10): hechas el 2 de enero de 2027
+
+Con el diseño aprobado por el usuario el 2 de enero, en [diseno/kraal/propuestas](diseno/kraal/propuestas/README.md). No ha hecho falta cambiar el contrato.
+
+- **Tablón y avisos**, en `components/communication` y `lib/communication`. Los de mentira, en `lib/fake/communication.ts`. Un anuncio se puede corregir y
+  retirar; un aviso, no, y se dice antes de enviarlo.
+- **Correo del grupo**, en `components/settings/GroupEmail.tsx` y `lib/group-email`. Lo que el proveedor pone en la dirección se usa una vez, se borra de
+  la barra y no sale en los registros del servidor web.
+- **Renovación**, en `components/rounds` y `lib/rounds`. Los de mentira, en `lib/fake/rounds.ts`. Se entra por una franja en Censo.
+- **La campana** lleva de «No continúan la próxima ronda» a la renovación. Ya no queda ninguna cosa pendiente sin pantalla.
+
+**Resultados (2 ene 2027, Chromium):** 389 pruebas de funciones sueltas. Las de Playwright con datos de mentira, enteras: 863 bien de 865. Falló una porque el menú
+tiene un destino más, y la del tamaño de lo que se pulsa, que recorría todas las pantallas en una sola prueba y ahora hace una por pantalla; repetidas las dos, bien. Las
+58 contra el backend real, bien (57 en la pasada entera; la otra pedía un texto equivocado, corregida y repetida). 8 nuevas: un anuncio con un adjunto desde que se publica hasta que se retira, visto por la familia; un aviso de un
+scouter; conectar y desconectar el correo con el proveedor de pruebas; preparar, cambiar y cancelar una ronda; y una familia que dice que no continúa,
+otra a la que se recuerda y el plazo ampliado.
+
+**Sin comprobar:** conectar una cuenta de Google o de Microsoft, porque hace falta registrar la aplicación en cada uno. Contra el backend real,
+abrir una renovación desde la web: se hace con datos de mentira, y en los recorridos de Bruno desde la API.
 
 ## Decisiones tomadas por mi cuenta (revisables)
 

@@ -75,7 +75,7 @@ mikraal:
       # A group's own mailbox (package 11). Each provider exists only with its client-id and client-secret, which arrive
       # through the environment's secrets (MIKRAAL_EMAIL_MAILBOX_GOOGLE_CLIENT_ID...) and are never written here.
       # The page of the kraal web the provider goes back to; it has to be registered in each provider.
-      redirect-uri: https://kraal.mikraal.app/settings/email-account
+      redirect-uri: https://kraal.mikraal.app/ajustes/correo
       google:
         authorization-url: https://accounts.google.com/o/oauth2/v2/auth
         token-url: https://oauth2.googleapis.com/token

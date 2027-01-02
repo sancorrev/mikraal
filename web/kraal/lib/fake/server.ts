@@ -1,7 +1,9 @@
 import type { Schemas } from "../api/client";
 import { activityOperations } from "./activities";
+import { attachmentOf, communicationOperations } from "./communication";
 import { dataChangeOperations, dataChangesOf } from "./data-changes";
 import { documentTypeOperations } from "./document-types";
+import { mailboxOperations } from "./group-email";
 import { healthChangesOf, healthOperations } from "./health";
 import { familyOperations, linkRequestsOf } from "./families";
 import { samplePdf, samplePicture } from "./files";
@@ -13,6 +15,7 @@ import { orderOperations } from "./orders";
 import { paymentOperations, proofFileOf, proofsWaiting } from "./payments";
 import { periodOperations } from "./periods";
 import { openRights, rightsOperations } from "./rights";
+import { notContinuing, roundOperations } from "./rounds";
 import { settingsOperations } from "./settings";
 import type { Scenario } from "./simulation";
 
@@ -116,7 +119,7 @@ const summary: Operation = (request) => {
       ...(reach.families ? [area("link-requests", linkRequestsOf(request).map((one) => one.createdAt))] : []),
       ...(reach.families ? [area("rights-requests", openRights(request).map(({ request: one }) => one.submittedAt))] : []),
       ...(reach.payments ? [area("payments", proofsWaiting(request))] : []),
-      ...reach.others,
+      ...(reach.rounds || reach.families ? [notContinuing(request)] : []),
     ],
     complete: true,
     unavailable: [],
@@ -245,7 +248,7 @@ const fileLink: Operation = (request) => {
 
 const fileContent: Operation = (request) => {
   const token = request.query.get("token") ?? "";
-  const file = fileOf(request, token) ?? proofFileOf(request, token);
+  const file = fileOf(request, token) ?? proofFileOf(request, token) ?? attachmentOf(request, token);
   if (!file) throw new FakeProblem(403, "link-expired");
   const isPdf = file.mimeType === "application/pdf";
   return { bytes: isPdf ? samplePdf() : samplePicture(), type: isPdf ? file.mimeType : "image/png" };
@@ -287,6 +290,9 @@ const OPERATIONS: Operations = {
   ...paymentOperations,
   ...orderOperations,
   ...rightsOperations,
+  ...communicationOperations,
+  ...mailboxOperations,
+  ...roundOperations,
 };
 
 const UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;

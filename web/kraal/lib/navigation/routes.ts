@@ -9,6 +9,7 @@ export const ROUTES = {
   roster: "/censo",
   families: "/familias",
   documents: "/documentos",
+  communication: "/comunicacion",
   activities: ACTIVITIES,
   payments: PAYMENTS,
   settings: "/ajustes",

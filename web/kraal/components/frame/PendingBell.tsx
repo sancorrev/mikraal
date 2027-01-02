@@ -55,7 +55,7 @@ function PendingAreas({ summary }: { summary: Resource<Summary> }) {
           {waiting.map((area) => (
             <li key={area.key}>
               <PendingArea
-                href={attendedAt(area.key)}
+                href={attendedAt(area)}
                 name={t(areaKey(area.key))}
                 since={area.oldestSince ? t("bell.since", { date: shortDate(area.oldestSince, timeZone, locale) }) : undefined}
                 count={area.count}

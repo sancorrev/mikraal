@@ -21,15 +21,18 @@ interface FileViewerProps {
   content: Blob;
   /** Missing when it is there from the start: nobody opened it, so it does not take the focus either. */
   onClose?: () => void;
+  /** Of its heading, under the one of where it is. */
+  level?: 3 | 4;
 }
 
 /**
  * Looks at a file inside the page. Nothing in it can run: a picture is only a picture and a PDF is drawn on a canvas,
  * without its scripts, links or forms. Any other type is not opened, whatever its name says.
  */
-export function FileViewer({ name, content, onClose }: FileViewerProps) {
+export function FileViewer({ name, content, onClose, level = 4 }: FileViewerProps) {
   const t = useTexts();
   const id = useId();
+  const Heading = `h${level}` as const;
   const region = useRef<HTMLElement>(null);
   const [step, setStep] = useState(0);
   const [hasFailed, setHasFailed] = useState(false);
@@ -45,9 +48,9 @@ export function FileViewer({ name, content, onClose }: FileViewerProps) {
   return (
     <section ref={region} tabIndex={-1} aria-labelledby={id} className="flex min-w-0 flex-col rounded-card border border-line-strong">
       <div className="flex flex-wrap items-center gap-2 px-3 py-2 compact:gap-1">
-        <h4 id={id} className="mr-auto min-w-0 text-strong wrap-anywhere">
+        <Heading id={id} className="mr-auto min-w-0 text-strong wrap-anywhere">
           {name}
-        </h4>
+        </Heading>
         {isReadable && (
           <>
             <Button variant="ghost" size="icon" aria-label={t("viewer.smaller")} aria-disabled={step === 0} onClick={() => setStep((n) => Math.max(0, n - 1))}>

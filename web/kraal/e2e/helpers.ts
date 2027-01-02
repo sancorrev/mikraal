@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { activityId } from "../lib/fake/activities";
 import { DAY_COOKIE } from "../lib/fake/clock";
+import { announcementId, noticeId } from "../lib/fake/communication";
+import { NEXT_ROUND } from "../lib/fake/rounds";
 import { orderFormId } from "../lib/fake/orders";
 import { feeId, paymentId, planId } from "../lib/fake/payments";
 import { rightsRequestId } from "../lib/fake/rights";
@@ -27,6 +29,13 @@ export const ACTIVITY = { meeting: activityId(1), outing: activityId(3), line: a
 /** Twelve days before the first part of the round's fee. */
 export const MONEY_DAY = "2026-11-03";
 export const PAYMENT = { inReview: paymentId(1), refund: paymentId(6), pending: paymentId(8), paid: paymentId(12) };
+
+/** With the renewal of the next round open. Before, it is only prepared. */
+export const RENEWAL_DAY = "2027-06-30";
+export const ROUND = NEXT_ROUND;
+
+/** On the board and in the notices of the troop. */
+export const ANNOUNCEMENT = { draft: announcementId(1), camp: announcementId(2), scheduled: announcementId(4) };
 
 /** Unai Soto: one part paid by hand and two left. */
 export const PAYER = "0193f1a0-0000-7000-8000-0000fd000006";
@@ -59,7 +68,7 @@ const ALL_SCREENS = {
   revision: { path: "/censo/revisiones/0193f1a0-0000-7000-8000-0000000eb001", ready: "Sofía Navarro Gil" },
   tutores: { path: "/familias", ready: "Rosa Rey" },
   vinculos: { path: "/solicitudes/vinculos", ready: "Vega Montes Rey" },
-  ajustes: { path: "/ajustes", ready: "Así ven el grupo las familias" },
+  ajustes: { path: "/ajustes", ready: ["Así ven el grupo las familias", "Conectar con Google"] },
   tipos: { path: "/documentos", ready: "Normas del grupo" },
   tipo: { path: `/documentos/${TYPES.imageRights}`, ready: "Versiones anteriores" },
   "tipo-sin-texto": { path: `/documentos/${TYPES.groupRules}`, ready: "Sin texto: no se ve" },
@@ -74,6 +83,18 @@ const ALL_SCREENS = {
   "actividad-monitor": { path: `/actividades/${ACTIVITY.outing}`, day: DAY, ready: "Lo que ven las familias", persona: "scouter" },
   "actividad-nueva": { path: "/actividades/nueva", day: DAY, ready: "Así lo verán las familias" },
   "actividad-editar": { path: `/actividades/${ACTIVITY.outing}/editar`, day: DAY, ready: "Guardar cambios" },
+  ronda: { path: `/censo/renovacion/${ROUND}`, day: DAY, ready: "Todavía no lo sabe ninguna familia. Revisa quién cambia de sección y abre la renovación cuando esté bien." },
+  "ronda-nueva": { path: "/censo/renovacion/nueva", day: DAY, ready: "Plazas de cada sección" },
+  renovacion: { path: `/censo/renovacion/${ROUND}`, day: RENEWAL_DAY, ready: "Renovadas por sección" },
+  "renovacion-secretaria": { path: `/censo/renovacion/${ROUND}`, day: RENEWAL_DAY, ready: "2 bajas por tramitar", persona: "secretary" },
+  tablon: { path: "/comunicacion", day: DAY, ready: "Recogida de alimentos" },
+  anuncio: { path: `/comunicacion/anuncios/${ANNOUNCEMENT.camp}`, day: DAY, ready: "Han confirmado que lo han leído" },
+  "anuncio-borrador": { path: `/comunicacion/anuncios/${ANNOUNCEMENT.draft}`, day: DAY, ready: "No está en el tablón" },
+  "anuncio-nuevo": { path: "/comunicacion/anuncios/nuevo", day: DAY, ready: "Cómo lo verá la familia" },
+  "anuncio-editar": { path: `/comunicacion/anuncios/${ANNOUNCEMENT.camp}/editar`, day: DAY, ready: "Cómo lo verá la familia" },
+  avisos: { path: "/comunicacion/avisos", day: DAY, ready: "3 avisos", persona: "section-coordinator" },
+  aviso: { path: `/comunicacion/avisos/${noticeId(1)}`, day: DAY, ready: "Cómo ha llegado" },
+  "aviso-nuevo": { path: "/comunicacion/avisos/nuevo", day: DAY, ready: "Qué recibe la familia", persona: "section-coordinator" },
   bajas: { path: "/solicitudes/bajas", day: DAY, ready: "Bruno Lara" },
   "baja-pedida": { path: `/solicitudes/bajas/${RIGHTS.leaveAndDelete}`, day: DAY, ready: "Qué ha pasado" },
   "baja-tarde": { path: `/solicitudes/bajas/${RIGHTS.late}`, day: DAY, ready: "Qué ha pasado" },
